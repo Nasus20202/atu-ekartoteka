@@ -21,15 +21,16 @@ interface Props {
 function Voter({ voter }: { voter: VoterDto }) {
   return (
     <>
-      <div className="font-medium">{voter.voterName}</div>
-      {voter.fromMeeting ? (
-        <Badge variant="secondary" className="mt-1">
-          Z zebrania
-        </Badge>
-      ) : (
+      <div className="font-medium">{voter.owner}</div>
+      {voter.voterEmail && (
         <div className="break-all text-xs text-muted-foreground">
           {voter.voterEmail}
         </div>
+      )}
+      {voter.fromMeeting && (
+        <Badge variant="secondary" className="mt-1">
+          Z zebrania
+        </Badge>
       )}
     </>
   );

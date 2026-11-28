@@ -24,7 +24,7 @@ describe('VotingVotersTable', () => {
         voters={[
           {
             ballotId: 'b1',
-            voterName: 'Anna Nowak',
+            owner: 'Anna Nowak',
             voterEmail: 'anna@example.com',
             fromMeeting: false,
             apartment: { address: 'ul. Lipowa', building: '1', number: '2' },
@@ -48,14 +48,14 @@ describe('VotingVotersTable', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
-  it('marks a vote entered after a meeting instead of an email', () => {
+  it('marks a vote entered after a meeting and shows the owner without an email', () => {
     render(
       <VotingVotersTable
         questions={[]}
         voters={[
           {
             ballotId: 'm',
-            voterName: 'Jan',
+            owner: 'Jan',
             voterEmail: null,
             fromMeeting: true,
             apartment: { address: 'Lipowa', building: '1', number: '3' },

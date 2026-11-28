@@ -47,8 +47,9 @@ answers given for their own apartments.
    an apartment that has not voted are preselected, so you can use it as a
    reminder.
 6. Follow the turnout (ballots out of all active apartments) and the answers on
-   the voting page. **Oddane głosy** lists every apartment with the voter and
-   their answers; votes entered after a meeting are marked **Z zebrania**.
+   the voting page. **Oddane głosy** lists every apartment with its owner and
+   their answers, plus the voter's email for online votes; votes entered after
+   a meeting are marked **Z zebrania**.
 7. Choose **Zakończ głosowanie** to stop accepting votes, then **Zarchiwizuj**
    when it is done.
 

@@ -140,7 +140,9 @@ export interface VoterSource {
 
 export interface VoterDto {
   ballotId: string;
-  voterName: string;
+  /** The owner recorded on the apartment, whoever cast the ballot */
+  owner: string;
+  /** The email of the account that voted; null for a ballot cast at a meeting */
   voterEmail: string | null;
   fromMeeting: boolean;
   apartment: {
@@ -157,9 +159,7 @@ export function toVoterDto(ballot: VoterSource): VoterDto {
 
   return {
     ballotId: ballot.id,
-    voterName: ballot.user
-      ? (ballot.user.name ?? ballot.user.email)
-      : (owner ?? UNKNOWN_OWNER),
+    owner: owner ?? UNKNOWN_OWNER,
     voterEmail: ballot.user?.email ?? null,
     fromMeeting: ballot.user === null,
     apartment,

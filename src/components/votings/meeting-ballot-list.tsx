@@ -43,7 +43,7 @@ export function MeetingBallotList({
                     <span className="font-medium">{label}</span>
                     <span className="text-muted-foreground">
                       {' '}
-                      – {ballot.voterName}
+                      – {ballot.owner}
                     </span>
                   </p>
                   <AnswerChips answers={ballot.answers} questions={questions} />
