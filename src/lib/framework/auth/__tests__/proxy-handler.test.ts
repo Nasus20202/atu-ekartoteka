@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { handleMustChangePassword } from '@/lib/framework/auth/proxy-handler';
+import {
+  handleMustChangePassword,
+  handleUnauthenticated,
+} from '@/lib/framework/auth/proxy-handler';
 
 vi.mock('next/server', async (importOriginal) => {
   const actual = await importOriginal<typeof import('next/server')>();
@@ -149,5 +152,68 @@ describe('proxy-handler: handleMustChangePassword', () => {
     const result = handleMustChangePassword(makeRequest('/admin/users', true));
     expect(result).not.toBeNull();
     expect(NextResponse.redirect).toHaveBeenCalled();
+  });
+});
+
+function makeAnonymousRequest(pathname: string, search = '', method = 'GET') {
+  const url = new URL(`http://localhost${pathname}${search}`);
+  return {
+    method,
+    nextUrl: {
+      pathname,
+      search,
+      clone: () => new URL(url.toString()),
+    },
+    auth: null,
+  } as unknown as NextRequest & { auth: Session | null };
+}
+
+describe('proxy-handler: handleUnauthenticated', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sends an anonymous visitor to the login with the requested path', () => {
+    handleUnauthenticated(
+      makeAnonymousRequest('/dashboard/votings/abc', '?tab=1')
+    );
+
+    const url = (NextResponse.redirect as ReturnType<typeof vi.fn>).mock
+      .calls[0][0] as URL;
+    expect(url.pathname).toBe('/login');
+    expect(url.searchParams.get('callbackUrl')).toBe(
+      '/dashboard/votings/abc?tab=1'
+    );
+    expect(url.searchParams.size).toBe(1);
+  });
+
+  it('protects the admin pages as well', () => {
+    expect(
+      handleUnauthenticated(makeAnonymousRequest('/admin/users'))
+    ).not.toBe(null);
+  });
+
+  it.each(['/', '/login', '/privacy', '/register', '/api/health'])(
+    'leaves the public path %s alone',
+    (pathname) => {
+      expect(handleUnauthenticated(makeAnonymousRequest(pathname))).toBeNull();
+    }
+  );
+
+  it('leaves a Server Action post to answer with its own denial', () => {
+    const result = handleUnauthenticated(
+      makeAnonymousRequest('/dashboard', '', 'POST')
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it('lets a signed-in user through', () => {
+    const request = {
+      ...makeAnonymousRequest('/dashboard'),
+      auth: { user: { mustChangePassword: false } },
+    } as unknown as NextRequest & { auth: Session | null };
+
+    expect(handleUnauthenticated(request)).toBeNull();
   });
 });

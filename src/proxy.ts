@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
 
 import { auth } from '@/auth';
-import { handleMustChangePassword } from '@/lib/framework/auth/proxy-handler';
+import {
+  handleMustChangePassword,
+  handleUnauthenticated,
+} from '@/lib/framework/auth/proxy-handler';
 import { STATIC_SECURITY_HEADERS } from '@/lib/framework/security-headers';
 
 function applySecurityHeaders(response: NextResponse): NextResponse {
@@ -36,7 +39,8 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
 export const proxy = auth(function middleware(
   request: NextRequest & { auth: Session | null }
 ) {
-  const redirect = handleMustChangePassword(request);
+  const redirect =
+    handleMustChangePassword(request) ?? handleUnauthenticated(request);
   if (redirect) {
     applySecurityHeaders(redirect);
     return redirect;

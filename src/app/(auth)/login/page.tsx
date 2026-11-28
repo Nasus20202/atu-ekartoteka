@@ -9,6 +9,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { AuthLoading } from '@/components/auth/auth-loading';
 import { GoogleSignInSlot } from '@/components/auth/google-sign-in';
 import { TurnstileField } from '@/components/auth/turnstile-field';
+import { useLoginTarget } from '@/components/auth/use-login-target';
 import { startAuthExit } from '@/components/layout/auth-exit';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -29,18 +30,19 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { status } = useSession();
+  const { requested, target } = useLoginTarget();
 
   const resetSuccess = searchParams.get('reset') === 'success';
 
   // Redirect if already logged in
   useEffect(() => {
     if (status === 'authenticated') {
-      router.push('/');
+      router.push(requested ?? '/');
     }
-  }, [status, router]);
+  }, [status, router, requested]);
 
   const handleGoogleSignIn = () => {
-    signIn('google', { callbackUrl: '/dashboard' });
+    signIn('google', { callbackUrl: target });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,7 +62,7 @@ function LoginForm() {
         setError('Nieprawidłowy email lub hasło');
       } else {
         startAuthExit();
-        router.push('/dashboard');
+        router.push(target);
         router.refresh();
       }
     } finally {
