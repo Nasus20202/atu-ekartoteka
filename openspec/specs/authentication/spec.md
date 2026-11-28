@@ -284,6 +284,29 @@ The system SHALL redirect users who must change their password away from all rou
 - **WHEN** the request succeeds
 - **THEN** the session is refreshed from the database through the auth session endpoint and the user is taken to `/dashboard` by client-side navigation, without a Server Action
 
+### Requirement: Return To The Requested Page After Login
+
+The proxy SHALL send an anonymous visitor who reads (`GET` or `HEAD`) a page under `/dashboard` or `/admin` to `/login?callbackUrl=<path and query>`, and the login page SHALL open that path after a successful credentials or Google sign-in, and when an already signed-in user lands on it. The target SHALL be accepted only as a path of this application: a value that is another origin, protocol-relative, contains a backslash or control character, or leads to `/login`, `/api` or `/logout` SHALL be ignored in favour of `/dashboard`. Server Action posts SHALL NOT be redirected.
+
+#### Scenario: Anonymous visitor opens a protected page
+
+- **GIVEN** a signed-out visitor
+- **WHEN** they open `/dashboard/votings/abc?tab=1`
+- **THEN** they are redirected to `/login?callbackUrl=%2Fdashboard%2Fvotings%2Fabc%3Ftab%3D1`
+- **AND** after signing in they land on `/dashboard/votings/abc?tab=1`
+
+#### Scenario: Login opened directly
+
+- **GIVEN** a signed-out visitor
+- **WHEN** they open `/login` and sign in
+- **THEN** they land on `/dashboard`
+
+#### Scenario: Foreign or looping target
+
+- **GIVEN** a login URL whose `callbackUrl` is `https://evil.example/`, `//evil.example` or `/login`
+- **WHEN** the user signs in
+- **THEN** they land on `/dashboard`
+
 ### Requirement: Admin Rights
 
 Admin API routes and the `/admin` area SHALL require the signed-in user's role

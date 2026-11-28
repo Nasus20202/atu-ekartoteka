@@ -266,6 +266,38 @@ describe('LoginPage — form submission', () => {
     });
   });
 
+  it('opens the page the visitor asked for after a successful login', async () => {
+    mockGet.mockImplementation((key) =>
+      key === 'callbackUrl' ? '/dashboard/votings/abc?tab=1' : null
+    );
+    vi.mocked(signIn).mockResolvedValue({ error: null } as never);
+
+    render(<LoginPage />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'user@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith('/dashboard/votings/abc?tab=1')
+    );
+  });
+
+  it('ignores a requested address of another site', async () => {
+    mockGet.mockImplementation((key) =>
+      key === 'callbackUrl' ? 'https://evil.example/' : null
+    );
+    vi.mocked(signIn).mockResolvedValue({ error: null } as never);
+
+    render(<LoginPage />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'user@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard'));
+  });
+
   it('shows error message when credentials are invalid', async () => {
     vi.mocked(signIn).mockResolvedValue({
       error: 'CredentialsSignin',

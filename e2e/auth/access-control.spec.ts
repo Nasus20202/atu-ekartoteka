@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
 import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
+import { USER_EMAIL, USER_PASSWORD } from '../utils/test-credentials';
 
 const DASHBOARD_PATH = '/dashboard';
 const REDIRECT_STATUS = 307;
@@ -30,6 +31,22 @@ test.describe('Access Control', () => {
 
     await page.waitForURL('**/login**', { timeout: 10000 });
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test('login returns to the page an anonymous visitor asked for', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard/profile?from=e2e');
+    await page.waitForURL('**/login**');
+    expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe(
+      '/dashboard/profile?from=e2e'
+    );
+
+    await page.getByLabel('Email').fill(USER_EMAIL);
+    await page.getByLabel('Hasło', { exact: true }).fill(USER_PASSWORD);
+    await page.getByRole('button', { name: 'Zaloguj się' }).click();
+
+    await page.waitForURL('**/dashboard/profile?from=e2e');
   });
 
   test('non-admin cannot access admin pages', async ({ userPage }) => {

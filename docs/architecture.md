@@ -67,7 +67,9 @@ queries. [Importing data](importing-data.md) explains why.
 1. **`src/proxy.ts`** runs on almost every request. It adds the security
    headers (CSP, HSTS, frame and content-type protection) and redirects users
    who must change their password to `/change-password`. That redirect uses a
-   flag in the session token as a hint only.
+   flag in the session token as a hint only. Anonymous visitors of `/dashboard`
+   and `/admin` are sent to `/login?callbackUrl=<path>`, and the login page
+   opens that path after the sign-in (only a path of this app is accepted).
 2. **Pages and layouts** call `getSession()`. Anonymous visitors are redirected
    to `/login`, except on `/privacy`, which is public. The auth, dashboard,
    admin and privacy layouts are full-height flex columns that end with

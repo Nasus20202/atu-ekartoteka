@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
 
+import {
+  CALLBACK_URL_PARAM,
+  isProtectedPath,
+} from '@/lib/auth/rules/callback-url';
+
 const CHANGE_PASSWORD_PATH = '/change-password';
 const DASHBOARD_PATH = '/dashboard';
+const LOGIN_PATH = '/login';
+const PAGE_METHODS = ['GET', 'HEAD'];
 
 const ALLOWED_PREFIXES: string[] = [
   CHANGE_PASSWORD_PATH,
@@ -46,4 +53,30 @@ export function handleMustChangePassword(
   }
 
   return null;
+}
+
+/**
+ * Sends an anonymous visitor of a protected page to the login page, which
+ * opens the requested path (with its query) after the sign-in. Only page reads
+ * are redirected: a Server Action post answers with its own denial.
+ */
+export function handleUnauthenticated(
+  request: NextRequest & { auth: Session | null }
+): NextResponse | null {
+  const { pathname, search } = request.nextUrl;
+
+  if (
+    request.auth?.user ||
+    !PAGE_METHODS.includes(request.method) ||
+    !isProtectedPath(pathname)
+  ) {
+    return null;
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = LOGIN_PATH;
+  url.search = '';
+  url.searchParams.set(CALLBACK_URL_PARAM, `${pathname}${search}`);
+
+  return NextResponse.redirect(url);
 }

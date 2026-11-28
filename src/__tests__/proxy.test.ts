@@ -2,15 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockHandleMustChangePassword } = vi.hoisted(() => ({
-  mockHandleMustChangePassword: vi.fn(),
-}));
+const { mockHandleMustChangePassword, mockHandleUnauthenticated } = vi.hoisted(
+  () => ({
+    mockHandleMustChangePassword: vi.fn(),
+    mockHandleUnauthenticated: vi.fn(),
+  })
+);
 
 vi.mock('@/auth', () => ({
   auth: <T>(handler: T) => handler,
 }));
 vi.mock('@/lib/framework/auth/proxy-handler', () => ({
   handleMustChangePassword: mockHandleMustChangePassword,
+  handleUnauthenticated: mockHandleUnauthenticated,
 }));
 
 import { config, proxy } from '@/proxy';
@@ -33,6 +37,7 @@ describe('proxy', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHandleMustChangePassword.mockReturnValue(null);
+    mockHandleUnauthenticated.mockReturnValue(null);
   });
 
   afterEach(() => {
@@ -89,6 +94,18 @@ describe('proxy', () => {
   it('returns the password change redirect with security headers', () => {
     const redirect = NextResponse.redirect('http://localhost/change-password');
     mockHandleMustChangePassword.mockReturnValue(redirect);
+
+    const response = runProxy();
+
+    expect(response).toBe(redirect);
+    expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+  });
+
+  it('returns the login redirect of an anonymous visitor with security headers', () => {
+    const redirect = NextResponse.redirect(
+      'http://localhost/login?callbackUrl=%2Fdashboard'
+    );
+    mockHandleUnauthenticated.mockReturnValue(redirect);
 
     const response = runProxy();
 
