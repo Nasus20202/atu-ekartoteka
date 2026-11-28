@@ -18,6 +18,8 @@ export function useBallot(
   apartmentIds: string[],
   questionIds: string[]
 ) {
+  // Several apartments start with one set of answers shared by all of them
+  const [shared, setShared] = useState(apartmentIds.length > 1);
   const [stage, setStage] = useState<BallotStage>('answer');
   const [answers, setAnswers] = useState<DraftAnswers>({});
   const [pending, setPending] = useState(false);
@@ -45,6 +47,27 @@ export function useBallot(
 
   function clear(apartmentId: string) {
     setAnswers((current) => ({ ...current, [apartmentId]: {} }));
+  }
+
+  function chooseAll(questionId: string, choice: VoteChoice) {
+    setAnswers((current) =>
+      Object.fromEntries(
+        apartmentIds.map((id) => [id, { ...current[id], [questionId]: choice }])
+      )
+    );
+  }
+
+  function clearAll() {
+    setAnswers(Object.fromEntries(apartmentIds.map((id) => [id, {}])));
+  }
+
+  /** Sharing starts from the first apartment's answers, which then count for all. */
+  function changeShared(on: boolean) {
+    if (on) {
+      const first = answers[apartmentIds[0]] ?? {};
+      setAnswers(Object.fromEntries(apartmentIds.map((id) => [id, first])));
+    }
+    setShared(on);
   }
 
   async function sendLink() {
@@ -86,8 +109,12 @@ export function useBallot(
     notice,
     progress,
     canSubmit,
+    shared,
+    changeShared,
     choose,
+    chooseAll,
     clear,
+    clearAll,
     sendLink,
     backToAnswers,
   } as const;

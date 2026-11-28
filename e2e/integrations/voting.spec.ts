@@ -18,8 +18,10 @@ import {
 } from '../utils/mock-server';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
 import {
+  answerApartmentsSeparately,
   answerQuestion,
   apartmentBallot,
+  confirmWithDeclaration,
   countBallots,
   createDraftVoting,
   publishVoting,
@@ -80,7 +82,7 @@ test.describe('Voting emails', () => {
 
   async function confirm(owner: Page, link: string) {
     await owner.goto(link);
-    await owner.getByRole('button', { name: 'Potwierdź i zagłosuj' }).click();
+    await confirmWithDeclaration(owner);
     await expect(owner.getByText('Dziękujemy, głos oddany')).toBeVisible();
   }
 
@@ -114,6 +116,7 @@ test.describe('Voting emails', () => {
     try {
       await loginWithTurnstile(owner, tenant.email, tenant.password);
       await owner.goto(extractLink(notice, `/dashboard/votings/${votingId}`));
+      await answerApartmentsSeparately(owner);
       await answerQuestion(apartmentBallot(owner, 'V1'), 1, 'Za');
       await answerQuestion(apartmentBallot(owner, 'V2'), 1, 'Przeciw');
       const mail = await requestLink(owner, request, tenant, '/V2');
@@ -165,6 +168,7 @@ test.describe('Voting emails', () => {
         ['/V2', '/V1', 2],
       ] as const) {
         await owner.goto(`/dashboard/votings/${votingId}`);
+        await answerApartmentsSeparately(owner);
         await answerQuestion(
           apartmentBallot(owner, apartment.slice(1)),
           1,

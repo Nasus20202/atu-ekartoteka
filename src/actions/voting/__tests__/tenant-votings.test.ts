@@ -48,9 +48,13 @@ describe('tenant voting actions', () => {
     });
 
     expect(
-      await confirmVoteAction({ token: 'abc', userId: 'someone-else' })
+      await confirmVoteAction({
+        token: 'abc',
+        declared: true,
+        userId: 'someone-else',
+      })
     ).toEqual({ ok: true, data: { ballots: 1, votingId: 'v1' } });
-    expect(mocks.confirm).toHaveBeenCalledWith('user-1', 'abc');
+    expect(mocks.confirm).toHaveBeenCalledWith('user-1', 'abc', true);
   });
 
   it('denies an anonymous caller', async () => {

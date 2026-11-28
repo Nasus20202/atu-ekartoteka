@@ -37,7 +37,9 @@ vi.mock('@/components/votings/use-meeting-apartments', () => ({
 const entered: VoterDto = {
   ballotId: 'b1',
   owner: 'Jan',
+  accountName: null,
   voterEmail: null,
+  share: 0.0123,
   fromMeeting: true,
   apartment: { address: 'Lipowa', building: '1', number: '3' },
   votedAt: '2026-06-01T10:00:00.000Z',

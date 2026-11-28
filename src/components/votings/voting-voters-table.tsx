@@ -12,6 +12,7 @@ import { AnswerChips } from '@/components/votings/answer-chips';
 import { formatApartmentLabel } from '@/lib/shared/utils/apartment-label';
 import { formatDateTime } from '@/lib/shared/utils/format-date-time';
 import type { VoterDto, VotingQuestionDto } from '@/lib/voting/dto/voting-dto';
+import { formatApartmentShare } from '@/lib/voting/rules/results';
 
 interface Props {
   voters: VoterDto[];
@@ -22,9 +23,10 @@ function Voter({ voter }: { voter: VoterDto }) {
   return (
     <>
       <div className="font-medium">{voter.owner}</div>
-      {voter.voterEmail && (
+      {(voter.accountName || voter.voterEmail) && (
         <div className="break-all text-xs text-muted-foreground">
-          {voter.voterEmail}
+          <span className="sr-only">Konto: </span>
+          {[voter.accountName, voter.voterEmail].filter(Boolean).join(' · ')}
         </div>
       )}
       {voter.fromMeeting && (
@@ -59,6 +61,9 @@ export function VotingVotersTable({ voters, questions }: Props) {
                 <p className="text-sm">
                   {formatApartmentLabel(voter.apartment)}
                   <span className="block text-xs text-muted-foreground">
+                    Udział: {formatApartmentShare(voter.share)}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
                     {formatDateTime(voter.votedAt)}
                   </span>
                 </p>
@@ -74,6 +79,7 @@ export function VotingVotersTable({ voters, questions }: Props) {
             <TableRow>
               <TableHead>Właściciel</TableHead>
               <TableHead>Lokal</TableHead>
+              <TableHead className="text-right">Udział</TableHead>
               <TableHead>Data głosu</TableHead>
               <TableHead>Odpowiedzi</TableHead>
             </TableRow>
@@ -85,6 +91,9 @@ export function VotingVotersTable({ voters, questions }: Props) {
                   <Voter voter={voter} />
                 </TableCell>
                 <TableCell>{formatApartmentLabel(voter.apartment)}</TableCell>
+                <TableCell className="whitespace-nowrap text-right tabular-nums">
+                  {formatApartmentShare(voter.share)}
+                </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {formatDateTime(voter.votedAt)}
                 </TableCell>

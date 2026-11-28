@@ -28,7 +28,7 @@ export async function confirmVoteAction(
   const { session, denied } = await requireUserAction();
   if (denied) return denied;
 
-  const { token } = readInput(input);
+  const { token, declared } = readInput(input);
 
-  return fromUseCaseResult(await confirmVote(session.user.id, token));
+  return fromUseCaseResult(await confirmVote(session.user.id, token, declared));
 }

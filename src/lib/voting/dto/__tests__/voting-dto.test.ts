@@ -2,65 +2,33 @@ import { describe, expect, it } from 'vitest';
 
 import { toTenantVotingDto } from '@/lib/voting/dto/tenant-voting-dto';
 import {
-  toQuestionResults,
   toVoterDto,
   toVotingDto,
   toVotingListItemDto,
 } from '@/lib/voting/dto/voting-dto';
 import { VoteChoice, VotingStatus } from '@/lib/voting/types/voting';
 
-const questions = [
-  { id: 'q1', position: 0, text: 'Pierwsze' },
-  { id: 'q2', position: 1, text: 'Drugie' },
-];
-
-describe('toQuestionResults', () => {
-  it('folds grouped counts per question and totals them', () => {
-    const results = toQuestionResults(questions, [
-      { questionId: 'q1', choice: VoteChoice.FOR, count: 3 },
-      { questionId: 'q1', choice: VoteChoice.AGAINST, count: 1 },
-      { questionId: 'q2', choice: VoteChoice.ABSTAIN, count: 2 },
-    ]);
-
-    expect(results).toEqual([
-      {
-        questionId: 'q1',
-        text: 'Pierwsze',
-        counts: { FOR: 3, AGAINST: 1, ABSTAIN: 0 },
-        total: 4,
-      },
-      {
-        questionId: 'q2',
-        text: 'Drugie',
-        counts: { FOR: 0, AGAINST: 0, ABSTAIN: 2 },
-        total: 2,
-      },
-    ]);
-  });
-
-  it('reports zeros when nobody voted', () => {
-    expect(toQuestionResults(questions, [])[0]).toMatchObject({ total: 0 });
-  });
-});
-
 describe('toVoterDto', () => {
-  it('falls back to the email when the voter has no name', () => {
+  it('names the owner from the import and keeps the account apart', () => {
     const dto = toVoterDto({
       id: 'b1',
       createdAt: new Date('2026-06-01T12:00:00Z'),
-      user: { name: null, email: 'a@example.com' },
+      user: { name: 'Ania (konto)', email: 'a@example.com' },
       apartment: {
         owner: 'Anna Kowalska',
         address: 'Lipowa',
         building: '1',
         number: '2',
+        shareRatio: 0.0123,
       },
       votes: [{ questionId: 'q1', choice: VoteChoice.FOR }],
     });
 
     expect(dto).toMatchObject({
       owner: 'Anna Kowalska',
+      accountName: 'Ania (konto)',
       voterEmail: 'a@example.com',
+      share: 0.0123,
       fromMeeting: false,
       answers: { q1: 'FOR' },
       votedAt: '2026-06-01T12:00:00.000Z',

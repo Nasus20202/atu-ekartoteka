@@ -17,6 +17,7 @@ import {
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
 import {
   answerQuestion,
+  confirmWithDeclaration,
   countBallots,
   createDraftVoting,
   expireVoteConfirmations,
@@ -122,7 +123,7 @@ test('a link only works for the owner it was sent to', async ({
 
     // The rightful owner can still use it
     await owner.goto(link);
-    await owner.getByRole('button', { name: 'Potwierdź i zagłosuj' }).click();
+    await confirmWithDeclaration(owner);
     await expect(owner.getByText('Dziękujemy, głos oddany')).toBeVisible();
     expect(await countBallots(votingId)).toBe(1);
   } finally {

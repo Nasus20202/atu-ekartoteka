@@ -24,9 +24,14 @@ describe('useConfirmVote', () => {
     const { result } = renderHook(() => useConfirmVote('tok'));
     expect(result.current.castCount).toBeNull();
 
+    expect(result.current.declared).toBe(false);
+    act(() => result.current.setDeclared(true));
     await act(() => result.current.confirm());
 
-    expect(mocks.confirm).toHaveBeenCalledWith({ token: 'tok' });
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      token: 'tok',
+      declared: true,
+    });
     expect(result.current.castCount).toBe(2);
     expect(result.current.error).toBeNull();
     expect(result.current.pending).toBe(false);

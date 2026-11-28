@@ -8,7 +8,7 @@ const apartment = { address: 'Lipowa', building: '1', number: '2' };
 const ballot = (id: string, userId: string | null) => ({
   id,
   userId,
-  apartment,
+  apartment: { ...apartment, shareRatio: 0.25 },
   votes: [{ questionId: 'q1', choice: 'FOR' as const }],
 });
 
@@ -30,6 +30,7 @@ describe('meeting ballot DTOs', () => {
     expect(toOwnBallotDto(ballot('b1', userId))).toEqual({
       id: 'b1',
       apartment: 'Lipowa 1/2',
+      share: 0.25,
       fromMeeting,
       answers: { q1: 'FOR' },
     });
@@ -43,13 +44,15 @@ describe('meeting ballot DTOs', () => {
       id: 'b',
       createdAt: new Date(),
       user: null,
-      apartment: { owner, ...apartment },
+      apartment: { owner, shareRatio: 0.5, ...apartment },
       votes: [],
     });
 
     expect(dto).toMatchObject({
       owner: name,
+      accountName: null,
       voterEmail: null,
+      share: 0.5,
       fromMeeting: true,
     });
     expect(dto.apartment).toEqual(apartment);

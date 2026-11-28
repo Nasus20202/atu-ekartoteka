@@ -75,6 +75,8 @@ effective date.
   switched off (`TURNSTILE_*` and `GOOGLE_*` in [configuration](configuration.md)).
 - **Transfers outside the EEA** (`Czy dane trafiają poza Europejski Obszar Gospodarczy`): the safeguard for each recipient
   outside the EEA, or delete the paragraph when there is none.
+- **Voting** (`Po co i na jakiej podstawie`, point on votings): choose the legal
+  basis, art. 6 ust. 1 lit. c (art. 23 of the act on apartment ownership) or f.
 - **Retention** (`Jak długo przechowujemy dane`): a period for each category of data, including
   logs and backups.
 - **Analytics** (`Pliki cookies i podobne technologie`): if `TRACKING_SCRIPT` is

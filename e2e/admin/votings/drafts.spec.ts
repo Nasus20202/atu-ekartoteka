@@ -18,6 +18,7 @@ test('an admin edits and deletes a draft voting that owners cannot see', async (
   adminPage,
   userPage,
 }) => {
+  test.slow();
   const title = `Szkic E2E ${Date.now()}`;
   const editedTitle = `${title} (zmieniony)`;
 

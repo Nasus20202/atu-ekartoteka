@@ -4,7 +4,9 @@
 
 import { expect, test } from '../fixtures';
 import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
+import { waitForScrollSettled } from '../utils/scroll';
 import {
+  VISUAL_CONFIRM_TOKEN,
   VISUAL_VOTING_ACTIVE,
   VISUAL_VOTING_DRAFT,
   VISUAL_VOTING_RESULTS,
@@ -45,6 +47,9 @@ test.describe('Visual: tenant votings', () => {
       .getByRole('group', { name: /^2\./ })
       .getByText('Przeciw', { exact: true })
       .click();
+    // Clicking scrolled the page, which would draw the pinned page header in the middle
+    await visualPage.evaluate(() => window.scrollTo(0, 0));
+    await waitForScrollSettled(visualPage);
 
     await expect(visualPage).toHaveScreenshot('voting-ballot-dark.png', {
       fullPage: true,
@@ -61,6 +66,35 @@ test.describe('Visual: tenant votings', () => {
     await expectNoHorizontalOverflow(visualMultiPage);
 
     await expect(visualMultiPage).toHaveScreenshot('voting-partly-voted.png', {
+      fullPage: true,
+    });
+  });
+
+  test('confirmation page of the emailed link', async ({ visualPage }) => {
+    await visualPage.goto(`${TENANT_VOTINGS}/confirm/${VISUAL_CONFIRM_TOKEN}`);
+    await expect(
+      visualPage.getByRole('button', { name: 'Potwierdź i zagłosuj' })
+    ).toBeDisabled();
+    await expectNoHorizontalOverflow(visualPage);
+
+    await expect(visualPage).toHaveScreenshot('voting-confirm.png', {
+      fullPage: true,
+    });
+  });
+
+  test('confirmation page with the declaration ticked, in dark mode', async ({
+    visualPage,
+  }) => {
+    await visualPage.emulateMedia({ colorScheme: 'dark' });
+    await visualPage.goto(`${TENANT_VOTINGS}/confirm/${VISUAL_CONFIRM_TOKEN}`);
+    await visualPage
+      .getByRole('checkbox', { name: /Oświadczam, że jestem/ })
+      .check();
+    await expect(
+      visualPage.getByRole('button', { name: 'Potwierdź i zagłosuj' })
+    ).toBeEnabled();
+
+    await expect(visualPage).toHaveScreenshot('voting-confirm-dark.png', {
       fullPage: true,
     });
   });

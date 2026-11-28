@@ -15,7 +15,7 @@ describe('confirmVote', () => {
 
   describe('confirmation metrics', () => {
     it('counts a confirmed link with the ballots it stored', async () => {
-      await confirmVote('user-1', TOKEN);
+      await confirmVote('user-1', TOKEN, true);
 
       expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
         result: 'confirmed',
@@ -24,7 +24,7 @@ describe('confirmVote', () => {
     });
 
     it('counts a link that is not in the expected format as invalid', async () => {
-      await confirmVote('user-1', '123456');
+      await confirmVote('user-1', '123456', true);
 
       expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
         result: 'rejected',
@@ -34,7 +34,7 @@ describe('confirmVote', () => {
 
     it('counts an unknown link as invalid', async () => {
       mocks.findByToken.mockResolvedValue(null);
-      await confirmVote('user-1', TOKEN);
+      await confirmVote('user-1', TOKEN, true);
 
       expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
         result: 'rejected',
@@ -44,7 +44,7 @@ describe('confirmVote', () => {
 
     it("counts another user's link as foreign", async () => {
       mocks.findByToken.mockResolvedValue(pending({ userId: 'user-2' }));
-      await confirmVote('user-1', TOKEN);
+      await confirmVote('user-1', TOKEN, true);
 
       expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
         result: 'rejected',
@@ -56,7 +56,7 @@ describe('confirmVote', () => {
       mocks.findByToken.mockResolvedValue(
         pending({ expiresAt: new Date(Date.now() - 1) })
       );
-      await confirmVote('user-1', TOKEN);
+      await confirmVote('user-1', TOKEN, true);
 
       expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
         result: 'rejected',
@@ -71,7 +71,7 @@ describe('confirmVote', () => {
           failure: { ok: false, code: 'invalid', message: 'x' },
           denial,
         });
-        await confirmVote('user-1', TOKEN);
+        await confirmVote('user-1', TOKEN, true);
 
         expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
           result: 'rejected',
@@ -85,7 +85,7 @@ describe('confirmVote', () => {
         failure: { ok: false, code: 'invalid', message: 'x' },
         denial: 'no-access',
       });
-      await confirmVote('user-1', TOKEN);
+      await confirmVote('user-1', TOKEN, true);
 
       expect(mocks.metrics.recordConfirmation).not.toHaveBeenCalled();
     });
@@ -94,7 +94,7 @@ describe('confirmVote', () => {
       mocks.findByToken.mockResolvedValue(
         pending({ answers: { 'apt-1': { other: 'FOR' } } })
       );
-      await confirmVote('user-1', TOKEN);
+      await confirmVote('user-1', TOKEN, true);
 
       expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
         result: 'rejected',
@@ -111,7 +111,7 @@ describe('confirmVote', () => {
       'counts a cast refused as %s with the reason %s',
       async (reason, expected) => {
         mocks.castBallots.mockResolvedValue({ ok: false, reason });
-        await confirmVote('user-1', TOKEN);
+        await confirmVote('user-1', TOKEN, true);
 
         expect(mocks.metrics.recordConfirmation).toHaveBeenCalledWith({
           result: 'rejected',

@@ -55,6 +55,7 @@ const votable = {
   address: 'Lipowa',
   building: '1',
   number: '3',
+  shareRatio: 0.05,
 };
 
 /** The user owns `owned` apartments, of which `waiting` have not voted. */
@@ -66,7 +67,12 @@ function apartments(owned: number, waiting: number) {
 const ballot = (choice: string, userId: string | null = 'user-1') => ({
   id: `b-${choice}`,
   userId,
-  apartment: { address: 'Lipowa', building: '1', number: '2' },
+  apartment: {
+    address: 'Lipowa',
+    building: '1',
+    number: '2',
+    shareRatio: 0.0123,
+  },
   votes: [{ questionId: 'q1', choice }],
 });
 
@@ -95,7 +101,7 @@ describe('TenantVotingDetail', () => {
     expect(mocks.ballot).toHaveBeenCalledWith(
       expect.objectContaining({
         votingId: 'v1',
-        apartments: [{ id: 'a2', label: 'Lipowa 1/3' }],
+        apartments: [{ id: 'a2', label: 'Lipowa 1/3', share: 0.05 }],
         severalOwned: false,
       })
     );
@@ -113,7 +119,7 @@ describe('TenantVotingDetail', () => {
     );
     expect(
       screen.getByText(
-        'Lokal Lipowa 1/2: Twój głos został oddany i potwierdzony'
+        'Lokal Lipowa 1/2 (udział 1,23%): Twój głos został oddany i potwierdzony'
       )
     ).toBeInTheDocument();
   });
@@ -168,7 +174,7 @@ describe('TenantVotingDetail', () => {
 
     expect(
       screen.getByText(
-        'Lokal Lipowa 1/2: głos oddany na zebraniu i wpisany przez zarządcę'
+        'Lokal Lipowa 1/2 (udział 1,23%): głos oddany na zebraniu i wpisany przez zarządcę'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText('ballot')).not.toBeInTheDocument();

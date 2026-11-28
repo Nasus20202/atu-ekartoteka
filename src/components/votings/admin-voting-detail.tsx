@@ -12,17 +12,20 @@ import { VotingVotersTable } from '@/components/votings/voting-voters-table';
 import { requireAdminAccess } from '@/lib/framework/auth/require-admin-access';
 import { getRequestNow } from '@/lib/framework/request-now';
 import { toEligibleVoterDto } from '@/lib/voting/dto/eligible-voter-dto';
-import {
-  toQuestionResults,
-  toVoterDto,
-  toVotingDto,
-} from '@/lib/voting/dto/voting-dto';
+import { toQuestionResults } from '@/lib/voting/dto/question-result-dto';
+import { toVoterDto, toVotingDto } from '@/lib/voting/dto/voting-dto';
 import { countVotingApartments } from '@/lib/voting/queries/count-voting-apartments';
 import { countVotingResults } from '@/lib/voting/queries/count-voting-results';
 import { findEligibleVoters } from '@/lib/voting/queries/find-eligible-voters';
 import { findVotingBallots } from '@/lib/voting/queries/find-voting-ballots';
 import { findVotingById } from '@/lib/voting/queries/find-voting-by-id';
-import { choicePercent } from '@/lib/voting/rules/results';
+import { sumHoaShares } from '@/lib/voting/queries/sum-hoa-shares';
+import { sumVotingShares } from '@/lib/voting/queries/sum-voting-shares';
+import {
+  choicePercent,
+  formatPercent,
+  sharePercent,
+} from '@/lib/voting/rules/results';
 import { isVotingOpen, voteChoices } from '@/lib/voting/rules/voting-status';
 import { VotingStatus } from '@/lib/voting/types/voting';
 
@@ -37,16 +40,23 @@ export async function AdminVotingDetail({ votingId }: Props) {
   if (!found) notFound();
 
   const voting = toVotingDto(found);
-  const [counts, ballots, eligible, apartmentTotal, now] = await Promise.all([
-    countVotingResults(votingId),
-    findVotingBallots(votingId),
-    findEligibleVoters(voting.hoaId, votingId),
-    countVotingApartments(voting.hoaId),
-    getRequestNow(),
-  ]);
+  const isDraft = voting.status === VotingStatus.DRAFT;
+  const [counts, shares, hoaShares, ballots, eligible, apartmentTotal, now] =
+    await Promise.all([
+      countVotingResults(votingId),
+      // A draft shows no results, so it needs the udział of its ballots only
+      sumVotingShares(
+        votingId,
+        isDraft ? [] : voting.questions.map((question) => question.id)
+      ),
+      sumHoaShares(voting.hoaId),
+      findVotingBallots(votingId),
+      findEligibleVoters(voting.hoaId, votingId),
+      countVotingApartments(voting.hoaId),
+      getRequestNow(),
+    ]);
 
   const voters = eligible.map(toEligibleVoterDto);
-  const isDraft = voting.status === VotingStatus.DRAFT;
   const canNotify = isVotingOpen(
     { status: voting.status, endsAt: found.endsAt },
     now
@@ -61,8 +71,14 @@ export async function AdminVotingDetail({ votingId }: Props) {
           { label: 'Oddane głosy', value: String(ballots.length) },
           { label: 'Uprawnione lokale', value: String(apartmentTotal) },
           {
-            label: 'Frekwencja',
+            label: 'Frekwencja (lokale)',
             value: `${choicePercent(ballots.length, apartmentTotal)}%`,
+          },
+          {
+            label: 'Frekwencja (udziały)',
+            value: formatPercent(
+              sharePercent(shares.participating, hoaShares.total)
+            ),
           },
         ]}
         actions={
@@ -104,8 +120,16 @@ export async function AdminVotingDetail({ votingId }: Props) {
           </TabsList>
           <TabsContent value="results">
             <VotingResults
-              results={toQuestionResults(voting.questions, counts)}
+              results={toQuestionResults(
+                voting.questions,
+                counts,
+                shares.rows,
+                hoaShares.total
+              )}
               choices={voteChoices(voting.allowAbstain)}
+              decided={voting.status !== VotingStatus.ACTIVE}
+              withoutShare={hoaShares.withoutShare}
+              totalShare={hoaShares.total}
             />
           </TabsContent>
           <TabsContent value="voters">

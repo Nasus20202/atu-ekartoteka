@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   findVotingBallots: vi.fn(),
   findEligibleVoters: vi.fn(),
   countVotingApartments: vi.fn(),
+  sumHoaShares: vi.fn(),
+  sumVotingShares: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
@@ -36,6 +38,12 @@ vi.mock('@/lib/voting/queries/find-eligible-voters', () => ({
 }));
 vi.mock('@/lib/voting/queries/count-voting-apartments', () => ({
   countVotingApartments: mocks.countVotingApartments,
+}));
+vi.mock('@/lib/voting/queries/sum-hoa-shares', () => ({
+  sumHoaShares: mocks.sumHoaShares,
+}));
+vi.mock('@/lib/voting/queries/sum-voting-shares', () => ({
+  sumVotingShares: mocks.sumVotingShares,
 }));
 vi.mock('@/components/votings/meeting-ballots-card', () => ({
   MeetingBallotsCard: ({ ballots }: { ballots: unknown[] }) => (
@@ -81,6 +89,7 @@ describe('AdminVotingDetail', () => {
           address: 'Lipowa',
           building: '1',
           number: '2',
+          shareRatio: 0.3,
         },
         votes: [{ questionId: 'q1', choice: 'FOR' }],
       },
@@ -94,6 +103,11 @@ describe('AdminVotingDetail', () => {
       },
     ]);
     mocks.countVotingApartments.mockResolvedValue(2);
+    mocks.sumHoaShares.mockResolvedValue({ total: 0.6, withoutShare: 0 });
+    mocks.sumVotingShares.mockResolvedValue({
+      participating: 0.3,
+      rows: [{ questionId: 'q1', choice: 'FOR', share: 0.3 }],
+    });
   });
 
   it('is not found for an unknown voting', async () => {
@@ -128,12 +142,36 @@ describe('AdminVotingDetail', () => {
     expect(screen.getByText('Uprawnione lokale').nextSibling).toHaveTextContent(
       '2'
     );
-    expect(screen.getByText('Frekwencja').nextSibling).toHaveTextContent('50%');
+    expect(
+      screen.getByText('Frekwencja (lokale)').nextSibling
+    ).toHaveTextContent('50%');
+    expect(
+      screen.getByText('Frekwencja (udziały)').nextSibling
+    ).toHaveTextContent('50%');
     expect(screen.getByRole('tab', { name: 'Wyniki' })).toBeInTheDocument();
     expect(
       screen.getByRole('tab', { name: 'Oddane głosy' })
     ).toBeInTheDocument();
     expect(screen.getByText('notify-dialog')).toBeInTheDocument();
+  });
+
+  it('asks the database for the udziały of the voting and its association', async () => {
+    mocks.findVotingById.mockResolvedValue(voting('CLOSED'));
+
+    render(await AdminVotingDetail({ votingId: 'v1' }));
+
+    expect(mocks.sumHoaShares).toHaveBeenCalledWith('h1');
+    expect(mocks.sumVotingShares).toHaveBeenCalledWith('v1', ['q1']);
+    // 0.3 of 0.6 is exactly half, which does not carry a resolution
+    expect(screen.getByText('Nieprzyjęta')).toBeInTheDocument();
+  });
+
+  it('sums no udział per question for a draft, which shows no results', async () => {
+    mocks.findVotingById.mockResolvedValue(voting('DRAFT'));
+
+    render(await AdminVotingDetail({ votingId: 'v1' }));
+
+    expect(mocks.sumVotingShares).toHaveBeenCalledWith('v1', []);
   });
 
   it('flags a passed deadline and stops offering notifications', async () => {

@@ -141,6 +141,14 @@ export function apartmentBallot(page: Page, apartmentNumber: string) {
   return page.getByRole('region', { name: `/${apartmentNumber}` });
 }
 
+/** Switches off "the same answers for all apartments" when the form offers it. */
+export async function answerApartmentsSeparately(page: Page) {
+  const shared = page.getByRole('checkbox', {
+    name: 'Te same odpowiedzi dla wszystkich lokali',
+  });
+  if ((await shared.count()) > 0) await shared.uncheck();
+}
+
 /** Picks an answer for the numbered question, the way a person clicks the label. */
 export async function answerQuestion(
   scope: Page | Locator,
@@ -201,4 +209,10 @@ export function tomorrowForDeadlineField(): string {
   const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Ticks the declaration and casts the votes of the opened confirmation page. */
+export async function confirmWithDeclaration(page: Page) {
+  await page.getByRole('checkbox', { name: /Oświadczam, że jestem/ }).check();
+  await page.getByRole('button', { name: 'Potwierdź i zagłosuj' }).click();
 }

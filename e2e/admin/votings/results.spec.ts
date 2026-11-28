@@ -45,7 +45,13 @@ test.describe('Voting results', () => {
     // The apartments split on the first question
     await closeVoting(adminPage);
     await adminPage.getByRole('tab', { name: 'Wyniki' }).click();
-    await expect(adminPage.getByText('1 (50%)')).toHaveCount(2);
-    await expect(adminPage.getByText('2 (100%)')).toHaveCount(1);
+    // Both apartments have the same udział: half each, and half does not pass
+    await expect(adminPage.getByText('50% udziałów · lokali: 1')).toHaveCount(
+      2
+    );
+    await expect(adminPage.getByText('100% udziałów · lokali: 2')).toHaveCount(
+      1
+    );
+    await expect(adminPage.getByText('Nieprzyjęta')).toHaveCount(2);
   });
 });

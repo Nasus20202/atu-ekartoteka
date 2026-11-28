@@ -10,10 +10,13 @@ const QUESTIONS = [
 
 describe('OwnAnswersCard', () => {
   it.each([
-    [false, 'Lokal Lipowa 1/2: Twój głos został oddany i potwierdzony'],
+    [
+      false,
+      'Lokal Lipowa 1/2 (udział 1,23%): Twój głos został oddany i potwierdzony',
+    ],
     [
       true,
-      'Lokal Lipowa 1/2: głos oddany na zebraniu i wpisany przez zarządcę',
+      'Lokal Lipowa 1/2 (udział 1,23%): głos oddany na zebraniu i wpisany przez zarządcę',
     ],
   ])(
     'names the apartment and how it voted (meeting: %s), with a dash for a missing answer',
@@ -24,6 +27,7 @@ describe('OwnAnswersCard', () => {
           ballot={{
             id: 'b1',
             apartment: 'Lipowa 1/2',
+            share: 0.0123,
             fromMeeting,
             answers: { q1: 'ABSTAIN' },
           }}

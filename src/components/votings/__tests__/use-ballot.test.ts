@@ -67,6 +67,44 @@ describe('useBallot', () => {
     expect(result.current.canSubmit).toBe(true);
   });
 
+  it('starts sharing answers only for several apartments', () => {
+    expect(open().result.current.shared).toBe(false);
+    expect(open(['a1', 'a2']).result.current.shared).toBe(true);
+  });
+
+  it('answers every apartment at once and clears them together', async () => {
+    const { result } = open(['a1', 'a2']);
+    act(() => result.current.chooseAll('q1', 'FOR'));
+    act(() => result.current.chooseAll('q2', 'AGAINST'));
+
+    expect(result.current.progress('a1')).toBe('complete');
+    expect(result.current.progress('a2')).toBe('complete');
+    await act(() => result.current.sendLink());
+    expect(mocks.request).toHaveBeenCalledWith({
+      votingId: 'v1',
+      answers: {
+        a1: { q1: 'FOR', q2: 'AGAINST' },
+        a2: { q1: 'FOR', q2: 'AGAINST' },
+      },
+    });
+
+    act(() => result.current.clearAll());
+    expect(result.current.progress('a1')).toBe('empty');
+    expect(result.current.progress('a2')).toBe('empty');
+  });
+
+  it('shares the first apartment answers when sharing is switched on', () => {
+    const { result } = open(['a1', 'a2']);
+    act(() => result.current.changeShared(false));
+    act(() => result.current.choose('a1', 'q1', 'FOR'));
+    act(() => result.current.choose('a2', 'q1', 'AGAINST'));
+
+    act(() => result.current.changeShared(true));
+
+    expect(result.current.shared).toBe(true);
+    expect(result.current.answers.a2).toEqual({ q1: 'FOR' });
+  });
+
   it('sends the answers and moves on to the email step', async () => {
     const { result } = answered();
 

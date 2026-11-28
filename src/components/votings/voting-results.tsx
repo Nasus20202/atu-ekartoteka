@@ -1,32 +1,81 @@
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CHOICE_STYLES } from '@/components/votings/choice-styles';
+import { QuestionVerdictBadge } from '@/components/votings/question-verdict-badge';
 import { cn } from '@/lib/shared/utils';
-import type { QuestionResultDto } from '@/lib/voting/dto/voting-dto';
-import { choicePercent } from '@/lib/voting/rules/results';
+import type { QuestionResultDto } from '@/lib/voting/dto/question-result-dto';
+import {
+  formatPercent,
+  QuestionVerdict,
+  questionVerdict,
+  sharePercent,
+  sharesAddUp,
+} from '@/lib/voting/rules/results';
 import { VOTE_CHOICE_LABELS } from '@/lib/voting/rules/voting-status';
 import type { VoteChoice } from '@/lib/voting/types/voting';
 
 interface Props {
   results: QuestionResultDto[];
   choices: VoteChoice[];
+  /** The voting is over: an open question is then not carried */
+  decided: boolean;
+  /** Active apartments without a recorded udział; they weigh nothing */
+  withoutShare: number;
+  /** Udział of all active apartments, as a ratio of the whole */
+  totalShare: number;
 }
 
-export function VotingResults({ results, choices }: Props) {
+export function VotingResults({
+  results,
+  choices,
+  decided,
+  withoutShare,
+  totalShare,
+}: Props) {
+  const verdicts = results.map((result) => questionVerdict(result, decided));
+  const passed = verdicts.filter((v) => v === QuestionVerdict.PASSED).length;
+
   return (
     <div className={cn('space-y-4', REVEAL_CLASS)}>
+      <p className="text-sm font-medium">
+        {decided ? 'Przyjęte pytania' : 'Już przyjęte pytania'}: {passed} z{' '}
+        {results.length}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Głosy liczone są według udziałów w nieruchomości wspólnej. Uchwała
+        zapada, gdy za głosowało ponad 50% udziałów wszystkich lokali.
+      </p>
+      {!sharesAddUp(totalShare) && (
+        <p className="text-sm text-destructive">
+          Suma udziałów wspólnoty wynosi {formatPercent(totalShare * 100)}, a
+          nie 100%. Według art. 23 ust. 2a ustawy o własności lokali właściciele
+          z co najmniej 1/5 udziałów mogą wtedy zażądać głosowania „jeden
+          właściciel – jeden głos”.
+        </p>
+      )}
+      {withoutShare > 0 && (
+        <p className="text-sm text-destructive">
+          Lokale bez wpisanego udziału nie mają wagi głosu: {withoutShare}.
+        </p>
+      )}
       {results.map((result, index) => (
         <Card key={result.questionId}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              <span className="mr-2 text-muted-foreground">{index + 1}.</span>
-              {result.text}
+            <CardTitle className="flex items-start justify-between gap-3 text-base">
+              <span>
+                <span className="mr-2 text-muted-foreground">{index + 1}.</span>
+                {result.text}
+              </span>
+              <QuestionVerdictBadge verdict={verdicts[index]} />
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {choices.map((choice) => {
               const count = result.counts[choice];
-              const percent = choicePercent(count, result.total);
+              const percent = sharePercent(
+                result.shares[choice],
+                result.totalShare
+              );
 
               return (
                 <div key={choice} className="space-y-1">
@@ -35,12 +84,12 @@ export function VotingResults({ results, choices }: Props) {
                       {VOTE_CHOICE_LABELS[choice]}
                     </span>
                     <span className="tabular-nums text-muted-foreground">
-                      {count} ({percent}%)
+                      {formatPercent(percent)} udziałów · lokali: {count}
                     </span>
                   </div>
                   <div
                     role="progressbar"
-                    aria-label={`${VOTE_CHOICE_LABELS[choice]}: ${percent}%`}
+                    aria-label={`${VOTE_CHOICE_LABELS[choice]}: ${formatPercent(percent)}`}
                     aria-valuenow={percent}
                     aria-valuemin={0}
                     aria-valuemax={100}

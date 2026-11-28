@@ -195,6 +195,62 @@ While a draft has meeting ballots, its HOA, its questions and whether abstaining
 - **WHEN** the admin edits it
 - **THEN** everything can be changed again
 
+### Requirement: Resolutions Need a Majority of Udziały
+
+Under art. 23 ust. 2 of the act on apartment ownership, a question SHALL count as passed (`Przyjęta`) only when the udział of the apartments that voted `FOR` is strictly more than half of the udział of all active apartments of the HOA, whoever did not vote. Exactly half SHALL NOT pass. An admin SHALL see the verdict of every question and, above the questions, how many of them are carried. Once the voting is no longer `ACTIVE`, a question is `Przyjęta` or `Nieprzyjęta`. While it runs, votes are final, so a question with a majority is already `Przyjęta`, one that cannot reach a majority any more (the udział of the apartments that have not voted is too small) is already `Nieprzyjęta`, and any other is `W toku`. Active apartments without a recorded udział SHALL weigh nothing, and the results SHALL say how many there are. When the udziały of the HOA do not add up to 1, the results SHALL warn that owners with at least 1/5 of the udziały may demand one vote per owner (art. 23 ust. 2a).
+
+#### Scenario: More than half
+
+- **GIVEN** apartments with 51% of the udział voted `Za`
+- **WHEN** an admin opens the results of a closed voting
+- **THEN** the question is `Przyjęta`
+
+#### Scenario: Exactly half
+
+- **GIVEN** apartments with exactly 50% of the udział voted `Za`
+- **WHEN** an admin opens the results of a closed voting
+- **THEN** the question is `Nieprzyjęta`
+
+#### Scenario: Few voters with a large udział
+
+- **GIVEN** two apartments voted `Za` with 20% of the udział and one voted `Przeciw` with 40%
+- **WHEN** an admin opens the results
+- **THEN** `Za` has 20%, `Przeciw` 40% and the question is `Nieprzyjęta`
+
+#### Scenario: Voting still open
+
+- **GIVEN** an `ACTIVE` voting in which a question has less than half of the udział for it and enough udział has not voted yet
+- **WHEN** an admin opens the results
+- **THEN** the question is `W toku` and the summary counts only the questions already carried
+
+#### Scenario: Outcome settled early
+
+- **GIVEN** an `ACTIVE` voting
+- **WHEN** a question gets more than half of the udział `Za`, or so much `Przeciw` and `Wstrzymał(a) się` that `Za` cannot get half any more
+- **THEN** it is shown as `Przyjęta` or `Nieprzyjęta` before the voting ends
+
+### Requirement: Owner Sees The Udział And Can Answer For All Apartments At Once
+
+A voter SHALL see the udział of every apartment they vote for, next to its answers and on the answers already recorded (`—` when none is recorded). A voter with more than one apartment that has not voted SHALL be offered `Te same odpowiedzi dla wszystkich lokali`, on by default: one set of questions is shown for all apartments with their combined udział, and every answer is stored for each apartment, so one ballot per apartment remains. Switching it off SHALL show every apartment separately; switching it on again SHALL copy the first apartment's answers to all. The choice SHALL change nothing but the form: the submitted answers are per apartment either way.
+
+#### Scenario: Same answers for every apartment
+
+- **GIVEN** a voter with two apartments that have not voted
+- **WHEN** they answer once and send the ballot
+- **THEN** the same answers are submitted for both apartments
+
+#### Scenario: Separate answers
+
+- **GIVEN** the same voter who switched sharing off
+- **WHEN** they answer the apartments differently
+- **THEN** each apartment is submitted with its own answers, and an unfinished apartment still has to be finished or cleared
+
+#### Scenario: Udział shown
+
+- **GIVEN** a voter with apartments of 1,23% and 5% udział
+- **WHEN** they open the voting
+- **THEN** each apartment is shown with its udział, and the shared form shows their sum
+
 ### Requirement: Open Window
 
 A ballot SHALL be accepted only while the voting is `ACTIVE` and its deadline, when set, has not passed. The deadline SHALL be checked when the link is requested and when it is confirmed.
@@ -207,13 +263,19 @@ A ballot SHALL be accepted only while the voting is `ACTIVE` and its deadline, w
 
 ### Requirement: Email Confirmation of a Ballot
 
-A ballot SHALL be counted only after the voter opens a link emailed to the account address and confirms it while signed in. The link SHALL carry a random token of 256 bits, of which only the SHA-256 hash is stored; it SHALL expire after fifteen minutes and be usable once. The email and the page behind the link SHALL list the answers per apartment. Opening the link SHALL only show them; the ballot SHALL be cast by an explicit confirmation, so a mail scanner that fetches the link cannot vote.
+A ballot SHALL be counted only after the voter opens a link emailed to the account address and confirms it while signed in. The link SHALL carry a random token of 256 bits, of which only the SHA-256 hash is stored; it SHALL expire after fifteen minutes and be usable once. The email and the page behind the link SHALL list the answers per apartment. Before confirming, the owner SHALL tick a declaration that they own the apartments, vote in person and know the content of the voting, and acknowledge that votes are open to the administrator and final; the server SHALL refuse a confirmation without it. Opening the link SHALL only show them; the ballot SHALL be cast by an explicit confirmation, so a mail scanner that fetches the link cannot vote.
 
 #### Scenario: Link confirmed
 
 - **GIVEN** a pending confirmation
 - **WHEN** the owner opens the emailed link within fifteen minutes and confirms
 - **THEN** the ballots are stored and the confirmation is deleted
+
+#### Scenario: Declaration required
+
+- **GIVEN** a valid confirmation page
+- **WHEN** the owner has not ticked the declaration of the right to vote
+- **THEN** the confirm button is disabled, and a confirmation sent without `declared: true` is rejected without using the link
 
 #### Scenario: Link only opened
 
@@ -270,7 +332,7 @@ Wherever answers are shown, `Za`, `Przeciw` and `Wstrzymał(a) się` SHALL each 
 
 ### Requirement: Results Visibility
 
-Results SHALL be shown to admins only. An admin SHALL see, for every question, the count of each choice, the turnout and who voted what per apartment (the tab `Oddane głosy`, each entry naming the apartment, its owner and, for an online ballot, the voter's email), at any status after publication. The turnout SHALL be the ballots divided by the active apartments of the HOA. A tenant SHALL never see counts or other voters: only the state of the voting and the answers given for their own apartments.
+Results SHALL be shown to admins only. An admin SHALL see, for every question, the udział and the number of apartments of each choice, the turnout and who voted what per apartment (the tab `Oddane głosy`, each entry naming the apartment, its owner and, for an online ballot, the voter's email), at any status after publication. The turnout SHALL be shown twice: by apartments (the ballots divided by the active apartments of the HOA) and by udział (the udział of the apartments that voted divided by the udział of all active apartments of the HOA). Every voter and every meeting ballot SHALL show the udział of its apartment, `—` when none is recorded. A tenant SHALL never see counts or other voters: only the state of the voting and the answers given for their own apartments.
 
 #### Scenario: Tenant of an active voting
 
@@ -284,6 +346,12 @@ Results SHALL be shown to admins only. An admin SHALL see, for every question, t
 - **WHEN** a tenant opens it
 - **THEN** they see that it has ended and their own answers, and no counts
 
+#### Scenario: Results by udział
+
+- **GIVEN** an HOA with three active apartments of 50%, 30% and 20% udział
+- **WHEN** the apartment with 20% votes `Za` and the one with 30% votes `Przeciw`
+- **THEN** the question shows `20% udziałów` for `Za` and `30% udziałów` for `Przeciw`, not shares of the number of voters
+
 #### Scenario: Ballots of a meeting in the results
 
 - **GIVEN** ballots entered after a meeting
@@ -294,7 +362,7 @@ Results SHALL be shown to admins only. An admin SHALL see, for every question, t
 
 - **GIVEN** ballots cast online and ballots entered after a meeting
 - **WHEN** an admin opens the voter list or the list of meeting ballots
-- **THEN** every entry shows the apartment and the owner recorded on the apartment, and the email of the account that voted only when there is one
+- **THEN** every entry shows the apartment and the owner recorded on the apartment, and, when there is one, the name and the email of the account that voted; the owner is always the one recorded on the apartment by the import, because an account name can be changed by its user
 
 ### Requirement: Notifying Users
 
