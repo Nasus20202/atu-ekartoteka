@@ -60,12 +60,19 @@ export function useYearBalanceScroll() {
             (start) => start < el.scrollLeft - EDGE_TOLERANCE_PX
           ) ?? (el.scrollLeft > EDGE_TOLERANCE_PX ? 0 : undefined));
     if (target === undefined) return;
+    // A year starting within the tolerance of an edge ends at that edge
+    const destination =
+      target >= maxScroll - EDGE_TOLERANCE_PX
+        ? maxScroll
+        : target <= EDGE_TOLERANCE_PX
+          ? 0
+          : Math.round(target);
 
     const reduceMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
     el.scrollTo({
-      left: Math.max(0, Math.round(target)),
+      left: destination,
       behavior: reduceMotion ? 'auto' : 'smooth',
     });
   }, []);

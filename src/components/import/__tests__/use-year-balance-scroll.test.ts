@@ -123,6 +123,18 @@ describe('useYearBalanceScroll', () => {
     });
   });
 
+  it('goes to the right edge when the last year starts just before it', () => {
+    const almostEdge = YEAR_LEFTS.at(-1)! - STICKY_WIDTH + 1;
+    const { result } = setup(200, almostEdge + VIEWPORT_WIDTH);
+
+    act(() => result.current.scrollByYear('next'));
+
+    expect(scrollTo).toHaveBeenCalledWith({
+      left: almostEdge,
+      behavior: 'smooth',
+    });
+  });
+
   it('goes to the left edge when no year starts before the position', () => {
     const { result } = setup(100);
 
