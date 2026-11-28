@@ -270,7 +270,7 @@ Wherever answers are shown, `Za`, `Przeciw` and `Wstrzymał(a) się` SHALL each 
 
 ### Requirement: Results Visibility
 
-Results SHALL be shown to admins only. An admin SHALL see, for every question, the count of each choice, the turnout and who voted what per apartment (the tab `Oddane głosy`), at any status after publication. The turnout SHALL be the ballots divided by the active apartments of the HOA. A tenant SHALL never see counts or other voters: only the state of the voting and the answers given for their own apartments.
+Results SHALL be shown to admins only. An admin SHALL see, for every question, the count of each choice, the turnout and who voted what per apartment (the tab `Oddane głosy`, each entry naming the apartment, its owner and, for an online ballot, the voter's email), at any status after publication. The turnout SHALL be the ballots divided by the active apartments of the HOA. A tenant SHALL never see counts or other voters: only the state of the voting and the answers given for their own apartments.
 
 #### Scenario: Tenant of an active voting
 
@@ -289,6 +289,12 @@ Results SHALL be shown to admins only. An admin SHALL see, for every question, t
 - **GIVEN** ballots entered after a meeting
 - **WHEN** an admin opens the results
 - **THEN** they are counted, and the voter list names the apartment's owner and marks them `Z zebrania`
+
+#### Scenario: Apartment and owner are always shown
+
+- **GIVEN** ballots cast online and ballots entered after a meeting
+- **WHEN** an admin opens the voter list or the list of meeting ballots
+- **THEN** every entry shows the apartment and the owner recorded on the apartment, and the email of the account that voted only when there is one
 
 ### Requirement: Notifying Users
 

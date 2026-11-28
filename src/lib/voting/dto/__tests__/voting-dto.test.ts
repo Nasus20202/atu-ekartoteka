@@ -59,7 +59,9 @@ describe('toVoterDto', () => {
     });
 
     expect(dto).toMatchObject({
-      voterName: 'a@example.com',
+      owner: 'Anna Kowalska',
+      voterEmail: 'a@example.com',
+      fromMeeting: false,
       answers: { q1: 'FOR' },
       votedAt: '2026-06-01T12:00:00.000Z',
     });

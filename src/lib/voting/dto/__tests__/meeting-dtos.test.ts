@@ -38,7 +38,7 @@ describe('meeting ballot DTOs', () => {
   it.each([
     ['Anna', 'Anna'],
     [null, 'Brak danych o właścicielu'],
-  ])('names a meeting voter after the owner %s', (owner, name) => {
+  ])('names the owner %s of a meeting ballot', (owner, name) => {
     const dto = toVoterDto({
       id: 'b',
       createdAt: new Date(),
@@ -48,7 +48,7 @@ describe('meeting ballot DTOs', () => {
     });
 
     expect(dto).toMatchObject({
-      voterName: name,
+      owner: name,
       voterEmail: null,
       fromMeeting: true,
     });
