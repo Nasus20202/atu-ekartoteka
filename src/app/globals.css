@@ -85,6 +85,14 @@
   }
 }
 
+/* Set for the moment of a theme switch, so every colour changes at once */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 /* A page is printed on white paper whatever theme is on screen */
 @media print {
   .dark {
