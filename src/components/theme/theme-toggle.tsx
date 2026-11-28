@@ -3,8 +3,8 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import * as React from 'react';
+import { flushSync } from 'react-dom';
 
-import { applyThemeInstantly } from '@/components/theme/apply-theme-instantly';
 import { Button } from '@/components/ui/button';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -23,10 +23,10 @@ export function ThemeToggle() {
     const applyNextTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
     if (!canCrossFade()) {
-      applyThemeInstantly(applyNextTheme);
+      applyNextTheme();
       return;
     }
-    document.startViewTransition(() => applyThemeInstantly(applyNextTheme));
+    document.startViewTransition(() => flushSync(applyNextTheme));
   };
 
   return (
