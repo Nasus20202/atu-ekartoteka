@@ -55,7 +55,7 @@ The application SHALL use the CSS custom-property token system provided by shadc
 
 ### Requirement: Theme Switch
 
-Switching between light and dark mode SHALL change every element at the same moment. Elements SHALL NOT get a global colour transition, so no border, ring or shadow keeps the old theme's colour on the new background. Where the browser supports the View Transitions API and the user does not prefer reduced motion, the whole page SHALL cross-fade from the old theme to the new one.
+Switching between light and dark mode SHALL change every element at the same moment. Per-element CSS transitions SHALL be suspended during the switch, so no border, ring or shadow keeps the old theme's colour on the new background. Where the browser supports the View Transitions API and the user does not prefer reduced motion, the whole page SHALL cross-fade from the old theme to the new one.
 
 #### Scenario: Cross-fade on theme switch
 
@@ -67,7 +67,7 @@ Switching between light and dark mode SHALL change every element at the same mom
 
 - **GIVEN** a browser without the View Transitions API, or a user who prefers reduced motion
 - **WHEN** the user presses the theme toggle
-- **THEN** the theme changes at once
+- **THEN** the theme changes at once, with element transitions suspended
 
 ---
 
