@@ -53,6 +53,24 @@ The application SHALL use the CSS custom-property token system provided by shadc
 
 ---
 
+### Requirement: Theme Switch
+
+Switching between light and dark mode SHALL change every element at the same moment. Per-element CSS transitions SHALL be suspended during the switch, so no border, ring or shadow keeps the old theme's colour on the new background. Where the browser supports the View Transitions API and the user does not prefer reduced motion, the whole page SHALL cross-fade from the old theme to the new one.
+
+#### Scenario: Cross-fade on theme switch
+
+- **GIVEN** a browser with the View Transitions API and no reduced-motion preference
+- **WHEN** the user presses the theme toggle
+- **THEN** the page cross-fades as a whole to the new theme, with no stray outlines in the old theme's colours
+
+#### Scenario: Instant switch without support or with reduced motion
+
+- **GIVEN** a browser without the View Transitions API, or a user who prefers reduced motion
+- **WHEN** the user presses the theme toggle
+- **THEN** the theme changes at once, with element transitions suspended
+
+---
+
 ### Requirement: Auth Pages Background
 
 The public auth pages (login, register, forgot password, reset password, verify email and change password) SHALL show a barely visible skyline of skeleton-like blocks along the bottom edge, rendered by the shared auth layout behind the card. The skyline SHALL use the primary colour token at low opacity in two depth layers, fade out towards the top, and stay decorative (hidden from assistive technology, no pointer events) so it never reduces text contrast or blocks the form.
