@@ -88,42 +88,6 @@ export function toVotingDto(voting: VotingSource): VotingDto {
   };
 }
 
-export type ChoiceCounts = Record<VoteChoice, number>;
-
-export interface QuestionResultDto {
-  questionId: string;
-  text: string;
-  counts: ChoiceCounts;
-  total: number;
-}
-
-export interface VoteCountRow {
-  questionId: string;
-  choice: VoteChoice;
-  count: number;
-}
-
-/** Folds the grouped counts into one result per question, in question order. */
-export function toQuestionResults(
-  questions: VotingQuestionDto[],
-  rows: VoteCountRow[]
-): QuestionResultDto[] {
-  return questions.map((question) => {
-    const counts: ChoiceCounts = { FOR: 0, AGAINST: 0, ABSTAIN: 0 };
-
-    for (const row of rows) {
-      if (row.questionId === question.id) counts[row.choice] += row.count;
-    }
-
-    return {
-      questionId: question.id,
-      text: question.text,
-      counts,
-      total: counts.FOR + counts.AGAINST + counts.ABSTAIN,
-    };
-  });
-}
-
 export interface VoterSource {
   id: string;
   createdAt: Date;
@@ -134,14 +98,17 @@ export interface VoterSource {
     address: string | null;
     building: string | null;
     number: string;
+    shareRatio: number | null;
   };
   votes: { questionId: string; choice: VoteChoice }[];
 }
 
 export interface VoterDto {
   ballotId: string;
-  /** The owner recorded on the apartment, whoever cast the ballot */
+  /** The owner recorded on the apartment (from the import), whoever cast the ballot */
   owner: string;
+  /** The name of the account that voted, which its user can change; null at a meeting */
+  accountName: string | null;
   /** The email of the account that voted; null for a ballot cast at a meeting */
   voterEmail: string | null;
   fromMeeting: boolean;
@@ -150,19 +117,23 @@ export interface VoterDto {
     building: string | null;
     number: string;
   };
+  /** The apartment's udział as a ratio of the whole; null when not recorded */
+  share: number | null;
   votedAt: string;
   answers: Record<string, VoteChoice>;
 }
 
 export function toVoterDto(ballot: VoterSource): VoterDto {
-  const { owner, ...apartment } = ballot.apartment;
+  const { owner, shareRatio, ...apartment } = ballot.apartment;
 
   return {
     ballotId: ballot.id,
     owner: owner ?? UNKNOWN_OWNER,
+    accountName: ballot.user?.name ?? null,
     voterEmail: ballot.user?.email ?? null,
     fromMeeting: ballot.user === null,
     apartment,
+    share: shareRatio,
     votedAt: toIsoString(ballot.createdAt),
     answers: Object.fromEntries(
       ballot.votes.map((vote) => [vote.questionId, vote.choice])

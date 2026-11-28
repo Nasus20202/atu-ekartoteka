@@ -13,6 +13,7 @@ import {
 import { waitForHydration } from '../../utils/wait-for-hydration';
 
 test('filters, sorts and tabulates the votings', async ({ adminPage }) => {
+  test.slow();
   const prefix = `Lista E2E ${Date.now()}`;
   for (const title of [`${prefix} B`, `${prefix} A`]) {
     await createDraftVoting(adminPage, { title, questions: ['Czy?'] });

@@ -11,6 +11,7 @@ const LABELLED = {
   address: true,
   building: true,
   number: true,
+  shareRatio: true,
 } as const;
 
 const BY_ADDRESS = [
@@ -67,7 +68,14 @@ export function findOwnBallots(userId: string, votingId: string) {
     select: {
       id: true,
       userId: true,
-      apartment: { select: { address: true, building: true, number: true } },
+      apartment: {
+        select: {
+          address: true,
+          building: true,
+          number: true,
+          shareRatio: true,
+        },
+      },
       votes: { select: { questionId: true, choice: true } },
     },
   });

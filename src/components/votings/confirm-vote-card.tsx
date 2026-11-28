@@ -12,13 +12,20 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { ViewTransition } from '@/components/ui/view-transition';
 import { RecordedAnswers } from '@/components/votings/recorded-answers';
 import { useConfirmVote } from '@/components/votings/use-confirm-vote';
 import type { ApartmentBallotDto } from '@/lib/voting/dto/own-ballot-dto';
 import type { VotingQuestionDto } from '@/lib/voting/dto/voting-dto';
 import { VOTING_PATHS } from '@/lib/voting/rules/voting-constants';
-import { savedVoteSentence } from '@/lib/voting/rules/voting-wording';
+import {
+  savedVoteSentence,
+  VOTE_DECLARATION,
+} from '@/lib/voting/rules/voting-wording';
+
+const DECLARATION_ID = 'vote-declaration';
 
 interface Props {
   token: string;
@@ -74,7 +81,27 @@ export function ConfirmVoteCard({
                   />
                 </section>
               ))}
-              <Button disabled={vote.pending} onClick={vote.confirm}>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <Checkbox
+                  id={DECLARATION_ID}
+                  className="mt-0.5"
+                  checked={vote.declared}
+                  disabled={vote.pending}
+                  onCheckedChange={(checked) =>
+                    vote.setDeclared(checked === true)
+                  }
+                />
+                <Label
+                  htmlFor={DECLARATION_ID}
+                  className="text-sm font-normal leading-relaxed"
+                >
+                  {VOTE_DECLARATION}
+                </Label>
+              </div>
+              <Button
+                disabled={vote.pending || !vote.declared}
+                onClick={vote.confirm}
+              >
                 Potwierdź i zagłosuj
               </Button>
             </div>

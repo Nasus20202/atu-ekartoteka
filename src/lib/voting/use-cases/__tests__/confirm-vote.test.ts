@@ -8,6 +8,7 @@ import {
   TOKEN,
 } from '@/__tests__/helpers/voting/confirm-vote-mocks';
 import { hashConfirmationToken } from '@/lib/voting/rules/confirmation-token';
+import { DECLARATION_REQUIRED } from '@/lib/voting/rules/voting-wording';
 import { confirmVote, LINK_INVALID } from '@/lib/voting/use-cases/confirm-vote';
 
 describe('confirmVote', () => {
@@ -16,7 +17,7 @@ describe('confirmVote', () => {
   });
 
   it('casts the ballots for the owner of the link', async () => {
-    expect(await confirmVote('user-1', TOKEN)).toEqual({
+    expect(await confirmVote('user-1', TOKEN, true)).toEqual({
       ok: true,
       data: { ballots: 2, votingId: 'v1' },
     });
@@ -34,11 +35,24 @@ describe('confirmVote', () => {
     );
   });
 
+  it.each([undefined, false, 'true', 1, null])(
+    'refuses the vote without the declaration (%s) and keeps the link usable',
+    async (declared) => {
+      expect(await confirmVote('user-1', TOKEN, declared)).toMatchObject({
+        ok: false,
+        code: 'invalid',
+        message: DECLARATION_REQUIRED,
+      });
+      expect(mocks.findByToken).not.toHaveBeenCalled();
+      expect(mocks.castBallots).not.toHaveBeenCalled();
+    }
+  );
+
   it('rejects a malformed token without touching the database', async () => {
-    expect(await confirmVote('user-1', '123456')).toMatchObject({
+    expect(await confirmVote('user-1', '123456', true)).toMatchObject({
       message: LINK_INVALID,
     });
-    expect(await confirmVote('user-1', undefined)).toMatchObject({
+    expect(await confirmVote('user-1', undefined, true)).toMatchObject({
       message: LINK_INVALID,
     });
     expect(mocks.findByToken).not.toHaveBeenCalled();
@@ -47,7 +61,7 @@ describe('confirmVote', () => {
   it('answers an unknown token like any other bad link', async () => {
     mocks.findByToken.mockResolvedValue(null);
 
-    expect(await confirmVote('user-1', TOKEN)).toMatchObject({
+    expect(await confirmVote('user-1', TOKEN, true)).toMatchObject({
       ok: false,
       message: LINK_INVALID,
     });
@@ -57,7 +71,7 @@ describe('confirmVote', () => {
   it("refuses another user's link without revealing it and keeps it usable", async () => {
     mocks.findByToken.mockResolvedValue(pending({ userId: 'user-2' }));
 
-    expect(await confirmVote('user-1', TOKEN)).toMatchObject({
+    expect(await confirmVote('user-1', TOKEN, true)).toMatchObject({
       ok: false,
       message: LINK_INVALID,
     });
@@ -74,7 +88,9 @@ describe('confirmVote', () => {
       pending({ expiresAt: new Date(Date.now() - 1) })
     );
 
-    expect(await confirmVote('user-1', TOKEN)).toMatchObject({ ok: false });
+    expect(await confirmVote('user-1', TOKEN, true)).toMatchObject({
+      ok: false,
+    });
     expect(mocks.deleteConfirmation).toHaveBeenCalledWith('c1');
     expect(mocks.castBallots).not.toHaveBeenCalled();
   });
@@ -87,7 +103,7 @@ describe('confirmVote', () => {
     };
     mocks.resolveOpenVoting.mockResolvedValue({ failure, denial: 'closed' });
 
-    expect(await confirmVote('user-1', TOKEN)).toBe(failure);
+    expect(await confirmVote('user-1', TOKEN, true)).toBe(failure);
     expect(mocks.resolveOpenVoting).toHaveBeenCalledWith(
       'user-1',
       'v1',
@@ -102,7 +118,7 @@ describe('confirmVote', () => {
   ])('maps the %s outcome of the transaction', async (reason, message) => {
     mocks.castBallots.mockResolvedValue({ ok: false, reason });
 
-    expect(await confirmVote('user-1', TOKEN)).toMatchObject({
+    expect(await confirmVote('user-1', TOKEN, true)).toMatchObject({
       ok: false,
       message,
     });
@@ -113,7 +129,9 @@ describe('confirmVote', () => {
       pending({ answers: { 'apt-1': { other: 'FOR' } } })
     );
 
-    expect(await confirmVote('user-1', TOKEN)).toMatchObject({ ok: false });
+    expect(await confirmVote('user-1', TOKEN, true)).toMatchObject({
+      ok: false,
+    });
     expect(mocks.deleteConfirmation).toHaveBeenCalledWith('c1');
     expect(mocks.castBallots).not.toHaveBeenCalled();
   });
@@ -121,16 +139,16 @@ describe('confirmVote', () => {
   it('reports a duplicate as a failure', async () => {
     mocks.castBallots.mockResolvedValue({ ok: false, reason: 'duplicate' });
 
-    expect(await confirmVote('user-1', TOKEN)).toMatchObject({
+    expect(await confirmVote('user-1', TOKEN, true)).toMatchObject({
       ok: false,
       code: 'failed',
     });
   });
 
   it('never logs the token or the answers', async () => {
-    await confirmVote('user-1', TOKEN);
+    await confirmVote('user-1', TOKEN, true);
     mocks.findByToken.mockResolvedValue(pending({ userId: 'user-2' }));
-    await confirmVote('user-1', TOKEN);
+    await confirmVote('user-1', TOKEN, true);
 
     const logged = JSON.stringify([
       ...mocks.log.info.mock.calls,

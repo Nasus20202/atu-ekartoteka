@@ -6,11 +6,17 @@
 
 import type * as pg from 'pg';
 
+import { hashConfirmationToken } from '../../src/lib/voting/rules/confirmation-token';
 import { loadSql } from './load-sql';
+import { VISUAL_EMAIL } from './test-credentials';
 
 export const VISUAL_VOTING_ACTIVE = 'visual-voting-active';
 export const VISUAL_VOTING_RESULTS = 'visual-voting-results';
 export const VISUAL_VOTING_DRAFT = 'visual-voting-draft';
+// 43 characters, like a real token; the link is valid far past the fixed "now"
+export const VISUAL_CONFIRM_TOKEN =
+  'visual-vote-confirmation-token-0123456789ab';
+const CONFIRMATION_EXPIRES_AT = '2099-01-01T00:00:00Z';
 
 type Choice = 'FOR' | 'AGAINST' | 'ABSTAIN';
 
@@ -103,6 +109,39 @@ async function seedBallots(
   }
 }
 
+/** A submitted ballot of the single-apartment visual user, waiting for its link. */
+async function seedConfirmation(
+  client: pg.Client,
+  apartments: { id: string; userId: string }[]
+) {
+  const { rows } = await client.query<{ id: string }>(
+    loadSql('select-user-id-by-email.sql'),
+    [VISUAL_EMAIL]
+  );
+  const userId = rows[0].id;
+  const answers = Object.fromEntries(
+    apartments
+      .filter((apartment) => apartment.userId === userId)
+      .map((apartment) => [
+        apartment.id,
+        {
+          [`${VISUAL_VOTING_ACTIVE}-q0`]: 'FOR',
+          [`${VISUAL_VOTING_ACTIVE}-q1`]: 'AGAINST',
+        },
+      ])
+  );
+
+  await client.query(loadSql('insert-voting-confirmation.sql'), [
+    `${VISUAL_VOTING_ACTIVE}-confirmation`,
+    VISUAL_VOTING_ACTIVE,
+    userId,
+    hashConfirmationToken(VISUAL_CONFIRM_TOKEN),
+    JSON.stringify(answers),
+    CONFIRMATION_EXPIRES_AT,
+    VOTINGS[0].createdAt,
+  ]);
+}
+
 export async function seedVisualVotings(client: pg.Client, hoaId: string) {
   const apartments = (
     await client.query<{ id: string; userId: string; number: string }>(
@@ -131,6 +170,7 @@ export async function seedVisualVotings(client: pg.Client, hoaId: string) {
     }
   }
 
+  await seedConfirmation(client, apartments);
   await seedBallots(client, VOTINGS[1], RESULT_ANSWERS, apartments);
   await seedBallots(client, VOTINGS[0], ACTIVE_ANSWERS, apartments);
   await seedBallots(client, VOTINGS[2], DRAFT_ANSWERS, apartments, true);

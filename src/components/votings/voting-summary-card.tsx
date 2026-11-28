@@ -60,7 +60,7 @@ export function VotingSummaryCard({
             <p className="whitespace-pre-line text-sm">{voting.description}</p>
           )}
           {stats.length > 0 && (
-            <dl className="grid grid-cols-3 gap-3">
+            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {stats.map((stat) => (
                 <div key={stat.label} className="rounded-lg bg-muted/50 p-3">
                   <dt className="text-xs text-muted-foreground">

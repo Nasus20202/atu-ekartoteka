@@ -9,7 +9,11 @@ import {
 } from '../utils/create-voting-tenant';
 import { openNavigationMenu } from '../utils/navigation';
 import { seedOnlineBallot, seedVoting } from '../utils/seed-voting';
-import { answerQuestion, apartmentBallot } from '../utils/voting';
+import {
+  answerApartmentsSeparately,
+  answerQuestion,
+  apartmentBallot,
+} from '../utils/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
@@ -82,7 +86,9 @@ test.describe('Tenant votings', () => {
     await expect(badge(page)).toHaveAccessibleName(/: 1$/);
     await expect(cardLink(page, votingId, 'Zagłosuj')).toBeVisible();
     await page.goto(`/dashboard/votings/${votingId}`);
-    await expect(page.getByText(/V1: Twój głos został oddany/)).toBeVisible();
+    await expect(
+      page.getByText(/V1 \(udział .*\): Twój głos został oddany/)
+    ).toBeVisible();
     // Only the other apartment is still asked
     await expect(apartmentBallot(page, 'V2')).toBeVisible();
     await expect(apartmentBallot(page, 'V1')).toHaveCount(0);
@@ -98,6 +104,7 @@ test.describe('Tenant votings', () => {
   }) => {
     const votingId = await voting('Formularz');
     await page.goto(`/dashboard/votings/${votingId}`);
+    await answerApartmentsSeparately(page);
     await expect(page.getByText(/Każdy lokal głosuje osobno/)).toBeVisible();
     const next = page.getByRole('button', { name: /Dalej/ });
     await expect(next).toBeDisabled();
@@ -111,6 +118,25 @@ test.describe('Tenant votings', () => {
     await expect(next).toBeDisabled();
     await second.getByRole('button', { name: 'Wyczyść' }).click();
     await expect(next).toBeEnabled();
+  });
+
+  test('one set of answers can be given for every apartment, with the udział shown', async ({
+    page,
+  }) => {
+    const votingId = await voting('Wspólne');
+    await page.goto(`/dashboard/votings/${votingId}`);
+    await expect(
+      page.getByRole('checkbox', {
+        name: 'Te same odpowiedzi dla wszystkich lokali',
+      })
+    ).toBeChecked();
+    await expect(page.getByText(/Łączny udział:/)).toBeVisible();
+    await expect(page.getByText(/Lokal .*\/V1 – udział/)).toBeVisible();
+
+    await answerQuestion(page, 1, 'Za');
+    await answerQuestion(page, 2, 'Przeciw');
+
+    await expect(page.getByRole('button', { name: /Dalej/ })).toBeEnabled();
   });
 
   test('a vote is final, and a closed voting leaves the dashboard', async ({

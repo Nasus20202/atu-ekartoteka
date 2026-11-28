@@ -10,13 +10,14 @@ export function useConfirmVote(token: string) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [castCount, setCastCount] = useState<number | null>(null);
+  const [declared, setDeclared] = useState(false);
 
   async function confirm() {
     setPending(true);
     setError(null);
 
     try {
-      const result = await confirmVoteAction({ token });
+      const result = await confirmVoteAction({ token, declared });
 
       if (!result.ok) {
         setError(result.error || FAILURE);
@@ -31,5 +32,12 @@ export function useConfirmVote(token: string) {
     }
   }
 
-  return { pending, error, castCount, confirm } as const;
+  return {
+    pending,
+    error,
+    castCount,
+    declared,
+    setDeclared,
+    confirm,
+  } as const;
 }

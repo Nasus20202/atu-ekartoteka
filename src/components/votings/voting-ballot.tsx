@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/card';
 import { ViewTransition } from '@/components/ui/view-transition';
 import { BallotAnswerStep } from '@/components/votings/ballot-answer-step';
+import type { BallotApartment } from '@/components/votings/ballot-apartment';
 import { BallotSentStep } from '@/components/votings/ballot-sent-step';
 import { useBallot } from '@/components/votings/use-ballot';
 import type { VotingQuestionDto } from '@/lib/voting/dto/voting-dto';
@@ -20,7 +21,7 @@ interface Props {
   questions: VotingQuestionDto[];
   allowAbstain: boolean;
   /** The user's apartments that have not voted */
-  apartments: { id: string; label: string }[];
+  apartments: BallotApartment[];
   /** Every apartment is named when the user owns more than one */
   severalOwned: boolean;
 }
@@ -61,12 +62,16 @@ export function VotingBallot({
               choices={voteChoices(allowAbstain)}
               apartments={apartments}
               severalOwned={severalOwned}
+              shared={ballot.shared}
               answers={ballot.answers}
               progress={ballot.progress}
               canSubmit={ballot.canSubmit}
               pending={ballot.pending}
+              onSharedChange={ballot.changeShared}
               onChoose={ballot.choose}
+              onChooseAll={ballot.chooseAll}
               onClear={ballot.clear}
+              onClearAll={ballot.clearAll}
               onSubmit={ballot.sendLink}
             />
           )}

@@ -25,7 +25,9 @@ describe('VotingVotersTable', () => {
           {
             ballotId: 'b1',
             owner: 'Anna Nowak',
+            accountName: 'Ania z konta',
             voterEmail: 'anna@example.com',
+            share: 0.0123,
             fromMeeting: false,
             apartment: { address: 'ul. Lipowa', building: '1', number: '2' },
             votedAt: '2026-06-01T10:00:00.000Z',
@@ -37,7 +39,10 @@ describe('VotingVotersTable', () => {
 
     // Both layouts are rendered; CSS shows the card list below md and the table above
     expect(screen.getAllByText('Anna Nowak')).toHaveLength(2);
-    expect(screen.getAllByText('anna@example.com')).toHaveLength(2);
+    // The owner from the import comes first; the account name and email are told apart
+    expect(screen.getAllByText('Ania z konta · anna@example.com')).toHaveLength(
+      2
+    );
     expect(screen.getAllByText('ul. Lipowa 1/2')).toHaveLength(2);
     expect(screen.getAllByText('1. Za')[0]).toHaveAttribute(
       'title',
@@ -56,7 +61,9 @@ describe('VotingVotersTable', () => {
           {
             ballotId: 'm',
             owner: 'Jan',
+            accountName: null,
             voterEmail: null,
+            share: null,
             fromMeeting: true,
             apartment: { address: 'Lipowa', building: '1', number: '3' },
             votedAt: '2026-06-01T10:00:00.000Z',

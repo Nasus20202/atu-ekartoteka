@@ -64,7 +64,7 @@ test.describe('Meeting votes', () => {
     await login(page, tenant.email, tenant.password);
     await page.goto(`/dashboard/votings/${votingId}`);
     const meetingVote = page.getByText(
-      /V1: głos oddany na zebraniu i wpisany przez zarządcę/
+      /V1 \(udział .*\): głos oddany na zebraniu i wpisany przez zarządcę/
     );
     await expect(meetingVote).toBeVisible();
     // The other apartment can still vote online

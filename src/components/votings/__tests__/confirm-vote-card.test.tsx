@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConfirmVoteCard } from '@/components/votings/confirm-vote-card';
 
+const DECLARATION = /Oświadczam, że jestem/;
+
 const mocks = vi.hoisted(() => ({ confirm: vi.fn() }));
 
 vi.mock('@/actions/voting/tenant-votings', () => ({
@@ -60,15 +62,32 @@ describe('ConfirmVoteCard', () => {
     expect(mocks.confirm).not.toHaveBeenCalled();
   });
 
+  it('keeps the button off until the owner declares the right to vote', async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const button = screen.getByRole('button', { name: 'Potwierdź i zagłosuj' });
+
+    expect(button).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: DECLARATION }));
+    expect(button).toBeEnabled();
+    await user.click(screen.getByRole('checkbox', { name: DECLARATION }));
+    expect(button).toBeDisabled();
+    expect(mocks.confirm).not.toHaveBeenCalled();
+  });
+
   it('casts the vote only after the button is pressed', async () => {
     const user = userEvent.setup();
     const { container } = renderCard();
 
+    await user.click(screen.getByRole('checkbox', { name: DECLARATION }));
     await user.click(
       screen.getByRole('button', { name: 'Potwierdź i zagłosuj' })
     );
 
-    expect(mocks.confirm).toHaveBeenCalledWith({ token: 'tok' });
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      token: 'tok',
+      declared: true,
+    });
     expect(await screen.findByText('Dziękujemy, głos oddany')).toBeVisible();
     expect(
       screen.getByText('Zapisaliśmy Twój głos dla 2 lokali.')
@@ -87,6 +106,7 @@ describe('ConfirmVoteCard', () => {
     const user = userEvent.setup();
     renderCard();
 
+    await user.click(screen.getByRole('checkbox', { name: DECLARATION }));
     await user.click(
       screen.getByRole('button', { name: 'Potwierdź i zagłosuj' })
     );

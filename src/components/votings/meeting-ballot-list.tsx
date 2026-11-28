@@ -5,6 +5,7 @@ import { ViewTransition } from '@/components/ui/view-transition';
 import { AnswerChips } from '@/components/votings/answer-chips';
 import { formatApartmentLabel } from '@/lib/shared/utils/apartment-label';
 import type { VoterDto, VotingQuestionDto } from '@/lib/voting/dto/voting-dto';
+import { formatApartmentShare } from '@/lib/voting/rules/results';
 
 interface Props {
   ballots: VoterDto[];
@@ -43,7 +44,8 @@ export function MeetingBallotList({
                     <span className="font-medium">{label}</span>
                     <span className="text-muted-foreground">
                       {' '}
-                      – {ballot.owner}
+                      – {ballot.owner} · udział{' '}
+                      {formatApartmentShare(ballot.share)}
                     </span>
                   </p>
                   <AnswerChips answers={ballot.answers} questions={questions} />

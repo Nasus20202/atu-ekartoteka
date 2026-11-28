@@ -19,6 +19,7 @@ import { CONFIRM_PATH, requestLink } from '../utils/vote-link-request';
 import {
   closeVoting,
   confirmAdminAction,
+  confirmWithDeclaration,
   createDraftVoting,
   expireVoteConfirmations,
   expireVotingDeadline,
@@ -76,7 +77,7 @@ test.describe('OpenTelemetry voting metrics', () => {
       await expect(owner.getByText(UNUSABLE_LINK)).toBeVisible();
 
       await owner.goto(link);
-      await owner.getByRole('button', { name: 'Potwierdź i zagłosuj' }).click();
+      await confirmWithDeclaration(owner);
       await expect(owner.getByText('Dziękujemy, głos oddany')).toBeVisible();
     } finally {
       await ownerContext.close();

@@ -15,7 +15,7 @@ const QUESTIONS = [
   { id: 'q2', position: 1, text: 'Czy firma A?' },
 ];
 
-const FIRST = { id: 'a1', label: 'Lipowa 1/1' };
+const FIRST = { id: 'a1', label: 'Lipowa 1/1', share: 0.1 };
 
 describe('VotingBallot', () => {
   beforeEach(() => {

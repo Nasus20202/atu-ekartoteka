@@ -31,7 +31,8 @@ Każdy cel ma własną podstawę prawną według art. 6 ust. 1 RODO:
 3. **Wiadomości e-mail o koncie**: potwierdzenie adresu, przywracanie hasła, informacja o zatwierdzeniu konta i o jego założeniu przez administratora. Podstawa: wykonanie umowy (lit. b). Nie wysyłamy wiadomości marketingowych.
 4. **Powiadamianie administratorów o nowej rejestracji**, żeby mogli sprawdzić, kto prosi o dostęp do danych rozliczeniowych lokali. Podstawa: prawnie uzasadniony interes administratora (lit. f), czyli ochrona danych lokali przed dostępem osób niepowołanych.
 5. **Bezpieczeństwo i niezawodność serwisu**: sprawdzenie Turnstile, wykrywanie nieudanych prób logowania, dzienniki zdarzeń i naprawa błędów. Podstawa: prawnie uzasadniony interes administratora (lit. f), czyli zapewnienie bezpieczeństwa danych, do którego obliguje też art. 32 RODO.
-6. **Ustalenie, dochodzenie lub obrona roszczeń**. Podstawa: prawnie uzasadniony interes administratora (lit. f).
+6. **Przeprowadzanie głosowań właścicieli lokali**: sprawdzenie, że głosuje uprawniony właściciel, zapisanie jego głosu z oświadczeniem o prawie do głosowania i podanie wyników. Głosy nie są tajne: administrator widzi, kto jak głosował. Podstawa: ${p('wskaż podstawę właściwą dla administratora: obowiązek prawny wynikający z art. 23 ustawy o własności lokali (lit. c) lub prawnie uzasadniony interes (lit. f)')}.
+7. **Ustalenie, dochodzenie lub obrona roszczeń**. Podstawa: prawnie uzasadniony interes administratora (lit. f).
 
 Nie opieramy żadnego z tych celów na Twojej zgodzie. Gdy przetwarzamy dane na podstawie prawnie uzasadnionego interesu, możesz się temu sprzeciwić. Piszemy o tym w sekcji „Twoje prawa”.
 

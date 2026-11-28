@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/platform/database/prisma';
-import type { VoteCountRow } from '@/lib/voting/dto/voting-dto';
+import type { VoteCountRow } from '@/lib/voting/dto/question-result-dto';
 
 /** Counts every choice per question in the database. */
 export async function countVotingResults(

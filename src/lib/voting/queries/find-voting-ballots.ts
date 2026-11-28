@@ -10,7 +10,13 @@ export function findVotingBallots(votingId: string) {
       createdAt: true,
       user: { select: { name: true, email: true } },
       apartment: {
-        select: { owner: true, address: true, building: true, number: true },
+        select: {
+          owner: true,
+          address: true,
+          building: true,
+          number: true,
+          shareRatio: true,
+        },
       },
       votes: { select: { questionId: true, choice: true } },
     },

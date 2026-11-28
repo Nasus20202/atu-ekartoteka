@@ -35,9 +35,10 @@ export async function TenantVotingDetail({ votingId }: Props) {
     countVoterApartments(userId, voting.hoaId),
     findVotableApartments(userId, voting.hoaId, votingId),
   ]);
-  const waiting = votable.map(({ id, ...apartment }) => ({
+  const waiting = votable.map(({ id, shareRatio, ...apartment }) => ({
     id,
     label: formatApartmentLabel(apartment),
+    share: shareRatio,
   }));
 
   // Results are for admins: a tenant sees the state and their own answers

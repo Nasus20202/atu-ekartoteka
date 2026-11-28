@@ -14,6 +14,7 @@ import {
   type CastBallotsResult,
 } from '@/lib/voting/mutations/cast-ballots';
 import { deleteVoteConfirmation } from '@/lib/voting/mutations/delete-vote-confirmation';
+import { DECLARATION_REQUIRED } from '@/lib/voting/rules/voting-wording';
 import {
   linkRejectionMetric,
   resolveVoteLink,
@@ -73,11 +74,21 @@ async function refuse(
     : invalidResult(LINK_INVALID);
 }
 
-/** Redeems the emailed link of the signed-in user and stores the ballots. */
+/**
+ * Redeems the emailed link of the signed-in user and stores the ballots. The
+ * owner has to declare the right to vote first; anything but `true` is refused
+ * before the link is touched, so the link stays usable.
+ */
 export async function confirmVote(
   userId: string,
-  token: unknown
+  token: unknown,
+  declared: unknown
 ): Promise<UseCaseResult<{ ballots: number; votingId: string }>> {
+  if (declared !== true) {
+    logger.warn({ userId }, 'Vote confirmed without the declaration');
+    return invalidResult(DECLARATION_REQUIRED);
+  }
+
   const resolved = await resolveVoteLink({ userId, token, now: new Date() });
   if (!resolved.ok) return refuse(userId, resolved.rejection);
 
