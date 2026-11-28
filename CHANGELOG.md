@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.2] - 2026-11-28
+
+- feat(auth): open the requested page after login
+- feat(voting): count votes by udział and require a declaration
+- feat(voting): show the apartment owner next to the apartment
+- chore(deps): update dependency @types/react to v19.3.3 (#1027)
+- chore(deps): update vitest monorepo to v5.1.2 (#1028)
+- fix(ui): stagger animation for every select option
+- chore(deps): update dependency @types/react to v19.3.2 (#1024)
+- chore(deps): update grafana/otel-lgtm docker tag to v0.41.2 (#1025)
+- chore(deps): update dependency @napi-rs/canvas to v1.2.1 (#1022)
+- chore(deps): update dependency @types/node to v26.6.10 (#1023)
+
 ## [0.11.1] - 2026-11-28
 
 - feat(observability): add invite and admin action metrics, fix voting gauge
