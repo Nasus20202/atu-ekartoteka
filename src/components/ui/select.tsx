@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -79,12 +79,13 @@ function Select<T extends string = string>({
               setOpen(false);
             }}
           >
-            {options.map((option) => (
+            {options.map((option, index) => (
               <DropdownMenuRadioItem
                 key={option.value}
                 value={option.value}
                 disabled={option.disabled}
                 className="ui-select-option"
+                style={{ '--option-index': index } as CSSProperties}
               >
                 {option.label}
               </DropdownMenuRadioItem>
