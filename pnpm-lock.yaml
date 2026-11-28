@@ -476,8 +476,8 @@ importers:
   perf:
     devDependencies:
       '@types/k6':
-        specifier: 2.4.0
-        version: 2.4.0
+        specifier: 2.4.1
+        version: 2.4.1
 
 packages:
 
@@ -2391,8 +2391,8 @@ packages:
   '@types/json5@0.0.29':
     resolution: {integrity: sha512-dRLjCWHYg4oaA77cxO64oO+7JwCwnIzkZPdrrC71jQmQtlhM556pwKo5bUzqvZndkVbeFLIIi+9TC40JNF5hNQ==}
 
-  '@types/k6@2.4.0':
-    resolution: {integrity: sha512-FGJAyfzNyYiSdWbMjT89k4ltFM0A2Hoq/VMUp0sBA9AjU8M0e/uilJkvv12MHW/KZ3nK3SVyv30IKD4rzjaiOg==}
+  '@types/k6@2.4.1':
+    resolution: {integrity: sha512-kzF2cGnkZJML9Nk2hIgU0d2gdCvuT5Ux/7pk3bw/rd5i5RaqbO3N28l+eFcF+vHJOwU5HoYC7LP2idtmQhi4SQ==}
 
   '@types/lodash@4.17.27':
     resolution: {integrity: sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==}
@@ -7440,7 +7440,7 @@ snapshots:
 
   '@types/json5@0.0.29': {}
 
-  '@types/k6@2.4.0': {}
+  '@types/k6@2.4.1': {}
 
   '@types/lodash@4.17.27': {}
 
