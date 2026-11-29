@@ -60,10 +60,12 @@ export function useYearBalanceScroll() {
             (start) => start < el.scrollLeft - EDGE_TOLERANCE_PX
           ) ?? (el.scrollLeft > EDGE_TOLERANCE_PX ? 0 : undefined));
     if (target === undefined) return;
-    // A year starting within the tolerance of an edge ends at that edge
+    // A year starting within the tolerance of an edge ends at that edge. The
+    // browser clamps scrollWidth to its own, possibly fractional, right edge,
+    // the same position the grid opens on.
     const destination =
       target >= maxScroll - EDGE_TOLERANCE_PX
-        ? maxScroll
+        ? el.scrollWidth
         : target <= EDGE_TOLERANCE_PX
           ? 0
           : Math.round(target);
