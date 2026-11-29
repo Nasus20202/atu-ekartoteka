@@ -530,3 +530,9 @@ The apartment assignment dialog SHALL list only apartments the database reports 
 - **GIVEN** 3 pending tenant accounts
 - **WHEN** the admin shows the `Zatwierdzone` filter
 - **THEN** the header still reads `3 konta oczekują na zatwierdzenie`
+
+#### Scenario: No pending accounts
+
+- **GIVEN** the last pending account is approved
+- **WHEN** the pending count drops to zero
+- **THEN** the header reads `Brak kont oczekujących na zatwierdzenie`, so the line stays and the search, filters and list below do not move

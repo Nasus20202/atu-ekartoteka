@@ -171,7 +171,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list'], ['html']] : [['html']],
   use: {
     baseURL: FUNCTIONAL_BASE_URL,
-    trace: 'on-first-retry',
+    trace: 'retain-on-first-failure',
     screenshot: 'only-on-failure',
     // Dates come from UTC midnight timestamps; a fixed zone keeps assertions host independent
     timezoneId: TIMEZONE_ID,

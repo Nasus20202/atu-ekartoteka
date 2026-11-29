@@ -74,11 +74,12 @@ export function pinSelectedAndMatching(
   );
 }
 
-export function getPendingDescription(
-  pendingCount: number
-): string | undefined {
+export const NO_PENDING_ACCOUNTS = 'Brak kont oczekujących na zatwierdzenie';
+
+/** The header line always shows, so the page does not shift when the count drops to zero. */
+export function getPendingDescription(pendingCount: number): string {
   if (pendingCount <= 0) {
-    return undefined;
+    return NO_PENDING_ACCOUNTS;
   }
 
   if (pendingCount === 1) {
