@@ -252,7 +252,7 @@ End-to-end tests SHALL be run with Playwright against the Chromium browser.
 
 - **GIVEN** a failing E2E test
 - **WHEN** Playwright captures diagnostics
-- **THEN** a trace is recorded on the first retry and a screenshot is taken on failure
+- **THEN** the trace of the first failing attempt is kept and a screenshot is taken on failure, so a test that only passes on a retry still leaves a trace of its failure
 
 #### Scenario: External services disabled
 

@@ -2,13 +2,12 @@ import { AlertCircle } from 'lucide-react';
 
 import { Card, CardContent } from '@/components/ui/card';
 import type { UserFilter } from '@/components/users/user-filters';
+import { NO_PENDING_ACCOUNTS } from '@/components/users/utils';
 import { AccountStatus } from '@/lib/auth/types/account';
 
 function getEmptyMessage(search: string, filter: UserFilter): string {
   if (search) return 'Nie znaleziono użytkowników pasujących do wyszukiwania';
-  if (filter === AccountStatus.PENDING) {
-    return 'Brak kont oczekujących na zatwierdzenie';
-  }
+  if (filter === AccountStatus.PENDING) return NO_PENDING_ACCOUNTS;
   return 'Nie znaleziono użytkowników';
 }
 

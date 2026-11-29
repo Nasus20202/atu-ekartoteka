@@ -82,7 +82,9 @@ describe('admin users utils', () => {
   });
 
   it('returns pending description in all pluralization variants', () => {
-    expect(getPendingDescription(0)).toBeUndefined();
+    expect(getPendingDescription(0)).toBe(
+      'Brak kont oczekujących na zatwierdzenie'
+    );
     expect(getPendingDescription(1)).toBe('1 konto oczekuje na zatwierdzenie');
     expect(getPendingDescription(3)).toBe('3 konta oczekują na zatwierdzenie');
     expect(getPendingDescription(5)).toBe('5 kont oczekuje na zatwierdzenie');

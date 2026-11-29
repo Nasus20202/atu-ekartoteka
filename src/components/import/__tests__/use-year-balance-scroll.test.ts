@@ -118,7 +118,20 @@ describe('useYearBalanceScroll', () => {
     act(() => result.current.scrollByYear('next'));
 
     expect(scrollTo).toHaveBeenCalledWith({
-      left: WIDE_CONTENT_WIDTH - VIEWPORT_WIDTH,
+      left: WIDE_CONTENT_WIDTH,
+      behavior: 'smooth',
+    });
+  });
+
+  it('goes to the right edge when the last year starts just before it', () => {
+    const almostEdge = YEAR_LEFTS.at(-1)! - STICKY_WIDTH + 1;
+    const contentWidth = almostEdge + VIEWPORT_WIDTH;
+    const { result } = setup(200, contentWidth);
+
+    act(() => result.current.scrollByYear('next'));
+
+    expect(scrollTo).toHaveBeenCalledWith({
+      left: contentWidth,
       behavior: 'smooth',
     });
   });

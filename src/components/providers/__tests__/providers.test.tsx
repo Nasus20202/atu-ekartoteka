@@ -41,7 +41,7 @@ describe('SessionProvider', () => {
 });
 
 describe('ThemeProvider', () => {
-  it('passes props through and keeps theme transitions enabled', () => {
+  it('passes props through and suspends transitions on theme change', () => {
     render(
       <ThemeProvider attribute="class" defaultTheme="system">
         <p>treść</p>
@@ -54,7 +54,7 @@ describe('ThemeProvider', () => {
     expect(themeProviderProps.at(-1)).toEqual({
       attribute: 'class',
       defaultTheme: 'system',
-      disableTransitionOnChange: false,
+      disableTransitionOnChange: true,
     });
   });
 });

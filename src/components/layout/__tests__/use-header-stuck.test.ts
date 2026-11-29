@@ -6,6 +6,11 @@ import { useHeaderStuck } from '@/components/layout/use-header-stuck';
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
 const SENTINEL_TOP_AT_REST = 200;
+const SENTINEL_TOP_SCROLLED = -20;
+const UNDER_NAVBAR_ENTRY = {
+  isIntersecting: false,
+  boundingClientRect: { top: SENTINEL_TOP_SCROLLED } as DOMRectReadOnly,
+};
 
 let callback: ObserverCallback;
 const disconnect = vi.fn();
@@ -26,12 +31,13 @@ function createSentinel() {
 }
 
 function renderWithSentinel() {
-  const { sentinel } = createSentinel();
-  return renderHook(() => {
+  const { sentinel, setTop } = createSentinel();
+  const view = renderHook(() => {
     const value = useHeaderStuck();
     value.sentinelRef.current = sentinel;
     return value;
   });
+  return { ...view, setTop };
 }
 
 describe('useHeaderStuck', () => {
@@ -60,39 +66,44 @@ describe('useHeaderStuck', () => {
   });
 
   it('becomes stuck once the sentinel scrolls under the navbar', () => {
-    const { result } = renderWithSentinel();
+    const { result, setTop } = renderWithSentinel();
 
-    act(() =>
-      callback([
-        {
-          isIntersecting: false,
-          boundingClientRect: { top: -20 } as DOMRectReadOnly,
-        },
-      ])
-    );
+    setTop(SENTINEL_TOP_SCROLLED);
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
 
     expect(result.current.isStuck).toBe(true);
   });
 
   it('is released when the sentinel returns into view', () => {
-    const { result } = renderWithSentinel();
+    const { result, setTop } = renderWithSentinel();
 
-    act(() =>
-      callback([
-        {
-          isIntersecting: false,
-          boundingClientRect: { top: -20 } as DOMRectReadOnly,
-        },
-      ])
-    );
+    setTop(SENTINEL_TOP_SCROLLED);
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
+    setTop(SENTINEL_TOP_AT_REST);
     act(() =>
       callback([
         {
           isIntersecting: true,
-          boundingClientRect: { top: 200 } as DOMRectReadOnly,
+          boundingClientRect: { top: SENTINEL_TOP_AT_REST } as DOMRectReadOnly,
         },
       ])
     );
+
+    expect(result.current.isStuck).toBe(false);
+  });
+
+  it('ignores a stale observer entry that arrives after scrolling back', () => {
+    const { result, setTop } = renderWithSentinel();
+
+    setTop(SENTINEL_TOP_SCROLLED);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    setTop(SENTINEL_TOP_AT_REST);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
 
     expect(result.current.isStuck).toBe(false);
   });
@@ -105,7 +116,7 @@ describe('useHeaderStuck', () => {
       return value;
     });
 
-    setTop(-20);
+    setTop(SENTINEL_TOP_SCROLLED);
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
@@ -158,7 +169,7 @@ describe('useHeaderStuck', () => {
     let height = 96;
     Object.defineProperty(content, 'offsetHeight', { get: () => height });
 
-    const { sentinel } = createSentinel();
+    const { sentinel, setTop } = createSentinel();
     const { result } = renderHook(() => {
       const value = useHeaderStuck();
       value.sentinelRef.current = sentinel;
@@ -167,14 +178,8 @@ describe('useHeaderStuck', () => {
     });
     expect(result.current.restingHeight).toBe(96);
 
-    act(() =>
-      callback([
-        {
-          isIntersecting: false,
-          boundingClientRect: { top: -20 } as DOMRectReadOnly,
-        },
-      ])
-    );
+    setTop(SENTINEL_TOP_SCROLLED);
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
     height = 56;
     act(() => {
       resize();

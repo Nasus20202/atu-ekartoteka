@@ -127,7 +127,11 @@ describe('YearBalanceScroll', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Następny rok' }));
 
-    expect(scrollTo).toHaveBeenCalledWith({ left: 400, behavior: 'smooth' });
+    // The last year starts at the right edge, which the browser clamps scrollWidth to
+    expect(scrollTo).toHaveBeenCalledWith({
+      left: CONTENT_WIDTH,
+      behavior: 'smooth',
+    });
   });
 
   it('disables the next button at the end of the table', () => {

@@ -892,6 +892,12 @@ The system SHALL, for each HOA and each year stored for it, return the opening b
 - **WHEN** the admin presses `Późniejszy rok` or `Wcześniejszy rok` above the grid
 - **THEN** the grid scrolls so that the next or previous year starts right after the HOA name column, the button for a direction is disabled when the grid cannot scroll further that way
 
+#### Scenario: Year near the edge
+
+- **GIVEN** a year that starts within a couple of pixels of the grid's left or right scroll edge
+- **WHEN** the admin presses the button that scrolls to it
+- **THEN** the grid scrolls all the way to that edge, so pressing `Późniejszy rok` back to the newest year returns to the same position the grid opened on
+
 #### Scenario: Years without payments
 
 - **GIVEN** an HOA with no stored payments for a year

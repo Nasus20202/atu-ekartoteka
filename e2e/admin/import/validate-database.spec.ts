@@ -167,7 +167,9 @@ test.describe('Database validation', () => {
 
     await next.click();
     await settled();
-    expect(await scrollLeft()).toBe(newest);
+    // Firefox ends a smooth scroll a fraction of a pixel away from the edge it
+    // opened on, so compare whole pixels
+    expect(await scrollLeft()).toBeCloseTo(newest, 0);
     await expect(next).toBeDisabled();
   });
 });
