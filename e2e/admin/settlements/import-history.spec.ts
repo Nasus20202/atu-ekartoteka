@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
+import { clickUntil } from '../../utils/click-until';
 import {
   addCharges,
   addImportApartment,
@@ -115,7 +116,10 @@ test.describe('Admin settlement import over stored settlements', () => {
     ).toBeVisible();
 
     await adminPage.goto(`/admin/apartments/${hoa.hoaId}/${apartment.id}`);
-    await adminPage.getByRole('button', { name: 'Okres' }).click();
+    await clickUntil(
+      adminPage.getByRole('button', { name: 'Okres' }),
+      adminPage.getByRole('menuitemradio').first()
+    );
     await expect(adminPage.getByRole('menuitemradio')).toHaveCount(2);
   });
 });

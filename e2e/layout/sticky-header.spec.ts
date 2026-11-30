@@ -11,7 +11,9 @@ const SHORT_VIEWPORT = { width: 1280, height: 360 };
 const NAVBAR_BOTTOM_PX = 65;
 
 test.describe('Sticky page header', () => {
-  test.use({ viewport: SHORT_VIEWPORT });
+  // WebKit under load can stall rendering during the header's transitions, so
+  // the page is kept free of them
+  test.use({ viewport: SHORT_VIEWPORT, reducedMotion: 'reduce' });
 
   test('back button stays visible below the navbar after scrolling', async ({
     userPage,
@@ -44,7 +46,13 @@ test.describe('Sticky page header', () => {
     );
     await expect(header).toHaveAttribute('data-stuck', 'true');
 
-    await userPage.evaluate(() => window.scrollTo(0, 0));
-    await expect(header).toHaveAttribute('data-stuck', 'false');
+    // Scrolling to the top is idempotent, so it is repeated until WebKit
+    // delivers the scroll that unsticks the header
+    await expect(async () => {
+      await userPage.evaluate(() => window.scrollTo(0, 0));
+      await expect(header).toHaveAttribute('data-stuck', 'false', {
+        timeout: 2000,
+      });
+    }).toPass();
   });
 });

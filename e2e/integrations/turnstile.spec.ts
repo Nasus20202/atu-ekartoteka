@@ -36,7 +36,10 @@ test.describe('Turnstile', () => {
     await submitLogin(page);
 
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole('alert')).toBeVisible();
+    // Next.js adds its own role="alert" route announcer once it has navigated
+    await expect(
+      page.locator('[role="alert"]:not(#__next-route-announcer__)')
+    ).toBeVisible();
   });
 
   test('the form stays disabled until the widget is solved', async ({

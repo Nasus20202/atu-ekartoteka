@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
+import { USER_NAME } from './test-credentials';
+
 export const TEST_HOA = 'TEST01';
 // The name the statistics show for TEST_HOA (see e2e/test-data/seed/upsert-hoa.sql)
 export const TEST_HOA_NAME = 'Test HOA';
@@ -10,6 +12,16 @@ const NAVIGATION_TIMEOUT_MS = 10000;
 
 export function cardWithText(page: Page, text: string) {
   return page.locator('.text-card-foreground').filter({ hasText: text });
+}
+
+/**
+ * The card of the seeded apartment. A spec can add a twin with the same
+ * address to the HOA while others run, so the address alone is not unique.
+ */
+export function seededApartmentCard(page: Page) {
+  return cardWithText(page, SEEDED_APARTMENT_LABEL).filter({
+    hasText: USER_NAME,
+  });
 }
 
 /** Opens the admin HOA list and waits for the seeded HOA. */
@@ -32,7 +44,7 @@ export async function openHoaApartments(page: Page) {
 /** Opens the details page of the seeded apartment. */
 export async function openSeededApartmentDetails(page: Page) {
   await openHoaApartments(page);
-  await cardWithText(page, SEEDED_APARTMENT_LABEL)
+  await seededApartmentCard(page)
     .getByRole('button', { name: /Zobacz szczegóły/i })
     .click();
 }
