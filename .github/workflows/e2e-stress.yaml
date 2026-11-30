@@ -1,0 +1,45 @@
+name: E2E Stress
+
+# Temporary: runs the whole E2E suite many times on one commit to expose flaky
+# tests. Delete this file before merging.
+on:
+  push:
+    branches: [feat/upbeat-gauss-mldlpt]
+
+jobs:
+  build:
+    name: Build Docker Image
+    uses: ./.github/workflows/build.yaml
+
+  e2e:
+    name: E2E Run ${{ matrix.run }}
+    needs: [build]
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+          ]
+    uses: ./.github/workflows/e2e.yaml
+    with:
+      artifact-suffix: -${{ matrix.run }}
