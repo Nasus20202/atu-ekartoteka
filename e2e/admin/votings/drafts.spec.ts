@@ -44,7 +44,7 @@ test('an admin edits and deletes a draft voting that owners cannot see', async (
   await expect(adminPage).toHaveURL(/\/admin\/votings$/);
   await expect(adminPage.getByText(editedTitle)).toBeHidden();
   await adminPage.goto(`/admin/votings/${votingId}`);
-  await expect(adminPage.getByText('Strona nie znaleziona')).toBeVisible();
+  await expect(adminPage.getByText('Głosowanie nie znalezione')).toBeVisible();
 });
 
 test('an owner cannot open a draft', async ({ adminPage, userPage }) => {
@@ -56,7 +56,7 @@ test('an owner cannot open a draft', async ({ adminPage, userPage }) => {
 
   await userPage.goto(`/dashboard/votings/${votingId}`);
   await expect(userPage.getByText(title)).toBeHidden();
-  await expect(userPage.getByText('Strona nie znaleziona')).toBeVisible();
+  await expect(userPage.getByText('Głosowanie nie znalezione')).toBeVisible();
 });
 
 test.describe('The voting form', () => {

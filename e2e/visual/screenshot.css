@@ -8,6 +8,17 @@ footer > p:first-child {
   visibility: hidden !important;
 }
 
+/* The copyright year moves on every new year, so it stays out of the snapshots */
+footer [data-copyright] {
+  visibility: hidden !important;
+}
+
+/* The year in the licence notices moves on every new year. Hidden, not blank,
+   so the line keeps its spacing without a gap where the year was */
+[data-year] {
+  display: none !important;
+}
+
 /* Tall element screenshots scroll, which would draw the sticky navbar over them */
 nav.sticky {
   position: static !important;

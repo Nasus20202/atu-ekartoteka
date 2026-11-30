@@ -16,7 +16,7 @@ import {
   tomorrowForDeadlineField,
 } from '../../utils/voting';
 
-const NOT_FOUND = 'Strona nie znaleziona';
+const NOT_FOUND = 'Głosowanie nie znalezione';
 const ABSTAIN = 'Wstrzymał(a) się';
 
 test('a published voting cannot be changed and an archived one is hidden', async ({

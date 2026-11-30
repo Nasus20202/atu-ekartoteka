@@ -32,7 +32,7 @@ How to get the app running on your machine and sign in as an administrator.
 ## Set up
 
 ```bash
-pnpm install          # also generates the Prisma client
+pnpm install          # also generates the Prisma client and the licence list
 cp .env.example .env
 ```
 

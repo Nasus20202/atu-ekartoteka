@@ -1,0 +1,44 @@
+[
+  {
+    "name": "@opentelemetry/api",
+    "version": "1.10.0",
+    "license": "Apache-2.0",
+    "author": "OpenTelemetry Authors",
+    "homepage": "https://github.com/open-telemetry/opentelemetry-js/tree/main/api"
+  },
+  {
+    "name": "lucide-react",
+    "version": "1.81.0",
+    "license": "ISC",
+    "author": "Eric Fennis",
+    "homepage": "https://lucide.dev"
+  },
+  {
+    "name": "pino",
+    "version": "10.4.0",
+    "license": "MIT",
+    "author": "Matteo Collina",
+    "homepage": "https://getpino.io"
+  },
+  {
+    "name": "react",
+    "version": "19.3.1",
+    "license": "MIT",
+    "author": null,
+    "homepage": "https://react.dev/"
+  },
+  {
+    "name": "recharts",
+    "version": "3.11.2",
+    "license": "MIT",
+    "author": "recharts group",
+    "homepage": "https://github.com/recharts/recharts"
+  },
+  {
+    "name": "tslib",
+    "version": "2.9.1",
+    "license": "0BSD",
+    "author": "Microsoft Corp.",
+    "homepage": "https://www.typescriptlang.org/"
+  }
+]

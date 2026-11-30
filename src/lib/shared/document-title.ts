@@ -14,6 +14,7 @@ export const PAGE_TITLES = {
   verifyEmail: 'Weryfikacja email',
   changePassword: 'Zmiana hasła',
   profile: 'Profil',
+  licenses: 'Licencje',
   charges: 'Naliczenia',
   chargesFallback: 'Naliczenia mieszkania',
   payments: 'Wpłaty',

@@ -105,7 +105,11 @@ export function BalanceHistoryChart({ data, series }: BalanceTrend) {
               axisLine={false}
             />
             <Tooltip
-              cursor={{ fill: CHART_COLORS.grid, fillOpacity: 0.3 }}
+              cursor={{
+                fill: CHART_COLORS.grid,
+                fillOpacity: 0.3,
+                stroke: 'none',
+              }}
               formatter={formatSeriesTooltipAmount}
               labelFormatter={formatTooltipLabel}
               contentStyle={TOOLTIP_CONTENT_STYLE}

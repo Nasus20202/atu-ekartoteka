@@ -126,7 +126,9 @@ test.describe('Visual: tenant votings', () => {
   test('a draft is not found for an owner', async ({ visualPage }) => {
     await visualPage.goto(`${TENANT_VOTINGS}/${VISUAL_VOTING_DRAFT}`);
 
-    await expect(visualPage.getByText('Strona nie znaleziona')).toBeVisible();
+    await expect(
+      visualPage.getByText('Głosowanie nie znalezione')
+    ).toBeVisible();
   });
 });
 

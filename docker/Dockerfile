@@ -10,6 +10,8 @@ RUN npm install -g corepack@${COREPACK_VERSION} && corepack enable
 # Install all dependencies (for building)
 FROM base-corepack AS builder-deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# postinstall runs scripts/generate-licenses.mjs, so the script must be present for pnpm install
+COPY scripts ./scripts
 RUN corepack install
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile
@@ -17,6 +19,8 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=lock
 # Install only production dependencies (for runner; includes Prisma CLI for migrate deploy)
 FROM base-corepack AS runner-deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# postinstall runs scripts/generate-licenses.mjs, so the script must be present for pnpm install
+COPY scripts ./scripts
 RUN corepack install
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --prod

@@ -47,7 +47,7 @@ test.describe('Voting access', () => {
     ).toBeVisible();
     await expect(page.getByTestId(`voting-card-${votingId}`)).toHaveCount(0);
     await page.goto(`/dashboard/votings/${votingId}`);
-    await expect(page.getByText('Strona nie znaleziona')).toBeVisible();
+    await expect(page.getByText('Głosowanie nie znalezione')).toBeVisible();
     await expect(page.getByText(title)).toHaveCount(0);
 
     const context = await browser.newContext();

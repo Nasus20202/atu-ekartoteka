@@ -20,6 +20,7 @@ in the codebase day to day.
 | `pnpm db:migrate`           | Create and apply a migration (development).                                          |
 | `pnpm db:deploy`            | Apply pending migrations (production, CI).                                           |
 | `pnpm db:generate`          | Regenerate the Prisma client in `src/generated`.                                     |
+| `pnpm licenses:generate`    | Rewrite the package list on the licences page. Install and build run it too.         |
 
 ## Before you push
 
