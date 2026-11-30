@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const NAVBAR_HEIGHT_PX = 65;
 const RESTING_HEIGHT_SETTLE_MS = 250;
+const SCROLL_SETTLE_MS = 100;
 
 export function useHeaderStuck() {
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -30,6 +31,17 @@ export function useHeaderStuck() {
     const measure = () =>
       apply(sentinel.getBoundingClientRect().top < NAVBAR_HEIGHT_PX);
 
+    // WebKit can also drop the last scroll event of a burst, or deliver it
+    // before the final position is laid out, which would leave the header
+    // stuck at the top of the page. Measuring again once scrolling has gone
+    // quiet makes the state converge to where the page really ended up.
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      measure();
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(measure, SCROLL_SETTLE_MS);
+    };
+
     let observer: IntersectionObserver | undefined;
     if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(measure, {
@@ -39,11 +51,12 @@ export function useHeaderStuck() {
     }
 
     measure();
-    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', measure);
     return () => {
+      clearTimeout(settleTimer);
       observer?.disconnect();
-      window.removeEventListener('scroll', measure);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', measure);
     };
   }, []);
