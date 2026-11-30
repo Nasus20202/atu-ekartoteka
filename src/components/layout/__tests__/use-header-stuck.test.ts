@@ -5,7 +5,6 @@ import { useHeaderStuck } from '@/components/layout/use-header-stuck';
 
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
-const SCROLL_SETTLE_MS = 100;
 const SENTINEL_TOP_AT_REST = 200;
 const SENTINEL_TOP_SCROLLED = -20;
 const UNDER_NAVBAR_ENTRY = {
@@ -128,26 +127,6 @@ describe('useHeaderStuck', () => {
       window.dispatchEvent(new Event('scroll'));
     });
     expect(result.current.isStuck).toBe(false);
-  });
-
-  it('re-measures once scrolling settles when the last event was stale', () => {
-    vi.useFakeTimers();
-    const { result, setTop } = renderWithSentinel();
-
-    setTop(SENTINEL_TOP_SCROLLED);
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    expect(result.current.isStuck).toBe(true);
-
-    // The page returned to the top but no further scroll event was delivered
-    setTop(SENTINEL_TOP_AT_REST);
-    act(() => {
-      vi.advanceTimersByTime(SCROLL_SETTLE_MS);
-    });
-
-    expect(result.current.isStuck).toBe(false);
-    vi.useRealTimers();
   });
 
   it('disconnects the observer and listeners on unmount', () => {

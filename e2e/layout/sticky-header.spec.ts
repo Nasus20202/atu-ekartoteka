@@ -13,6 +13,13 @@ const NAVBAR_BOTTOM_PX = 65;
 test.describe('Sticky page header', () => {
   test.use({ viewport: SHORT_VIEWPORT });
 
+  // userPage lives in its own browser context. WebKit stops rendering pages
+  // it treats as background ones, which also stops their scroll events, so
+  // the header never learns that the page went back to the top.
+  test.beforeEach(async ({ userPage }) => {
+    await userPage.bringToFront();
+  });
+
   test('back button stays visible below the navbar after scrolling', async ({
     userPage,
   }) => {
