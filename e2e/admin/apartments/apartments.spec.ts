@@ -4,10 +4,10 @@
 
 import { expect, test } from '../../fixtures';
 import {
-  cardWithText,
   openHoaApartments,
   searchApartments,
   SEEDED_APARTMENT_LABEL,
+  seededApartmentCard,
 } from '../../utils/admin-apartments';
 import { createTwinUnassignedApartment } from '../../utils/create-twin-unassigned-apartment';
 import { deleteApartment } from '../../utils/delete-apartment';
@@ -16,7 +16,9 @@ test.describe('Admin apartments list', () => {
   test('admin can view apartments in HOA', async ({ adminPage }) => {
     await openHoaApartments(adminPage);
 
-    await expect(adminPage.getByText(SEEDED_APARTMENT_LABEL)).toBeVisible();
+    await expect(
+      seededApartmentCard(adminPage).getByText(SEEDED_APARTMENT_LABEL)
+    ).toBeVisible();
   });
 
   test('apartment list shows owner info', async ({ adminPage }) => {
@@ -30,7 +32,7 @@ test.describe('Admin apartments list', () => {
   }) => {
     await openHoaApartments(adminPage);
 
-    const apartmentCard = cardWithText(adminPage, SEEDED_APARTMENT_LABEL);
+    const apartmentCard = seededApartmentCard(adminPage);
     await expect(apartmentCard.getByText(SEEDED_APARTMENT_LABEL)).toBeVisible();
     await expect(apartmentCard.getByText(/Warszawa/i)).toBeVisible();
     await expect(adminPage.getByText(/W00001/i)).toBeVisible();

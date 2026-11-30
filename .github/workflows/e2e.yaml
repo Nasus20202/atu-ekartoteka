@@ -2,6 +2,11 @@ name: E2E Tests
 
 on:
   workflow_call:
+    inputs:
+      artifact-suffix:
+        description: Appended to the report artifact names, so parallel calls do not collide
+        type: string
+        default: ''
 
 jobs:
   e2e:
@@ -113,7 +118,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}${{ inputs.artifact-suffix }}
           path: playwright-report/
           retention-days: 7
 
@@ -121,6 +126,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
-          name: playwright-screenshots-${{ matrix.browser }}
+          name: playwright-screenshots-${{ matrix.browser }}${{ inputs.artifact-suffix }}
           path: test-results/
           retention-days: 7

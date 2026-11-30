@@ -5,6 +5,7 @@
 import { expect, test } from '../../fixtures';
 import { createAccountForApartment } from '../../utils/bulk-account-fixtures';
 import { clickToCheck } from '../../utils/click-to-check';
+import { clickUntil } from '../../utils/click-until';
 import { createUnassignedApartment } from '../../utils/create-unassigned-apartment';
 import { openTestHoaCard } from '../../utils/open-test-hoa';
 import { isServerActionResponse } from '../../utils/server-actions';
@@ -113,19 +114,15 @@ test.describe.serial('Admin Bulk User Creation', () => {
     });
     await expect(confirmButton).toBeEnabled();
 
-    await confirmButton.click();
-
     // Confirmation dialog appears — the first step lists the accounts
-    await expect(adminPage.getByRole('button', { name: 'Dalej' })).toBeVisible({
-      timeout: 5000,
-    });
-    await adminPage.getByRole('button', { name: 'Dalej' }).click();
+    const next = adminPage.getByRole('button', { name: 'Dalej' });
+    await clickUntil(confirmButton, next);
 
     // The second step asks once more before the invitations are sent
     const finalConfirm = adminPage
       .getByRole('dialog')
       .getByRole('button', { name: 'Zaproś użytkowników' });
-    await expect(finalConfirm).toBeVisible();
+    await clickUntil(next, finalConfirm);
 
     await Promise.all([
       adminPage.waitForResponse(isServerActionResponse),

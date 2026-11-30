@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { clickToCheck } from './click-to-check';
-import { isServerActionResponse } from './server-actions';
+import { clickUntil } from './click-until';
 import { waitForHydration } from './wait-for-hydration';
 
 const LOAD_TIMEOUT_MS = 10000;
@@ -92,14 +92,10 @@ export async function approveWithApartment(
   await expect(apartmentOption).toBeVisible({ timeout: LOAD_TIMEOUT_MS });
   await clickToCheck(apartmentOption, apartmentOption.getByRole('checkbox'));
 
-  await Promise.all([
-    page.waitForResponse(isServerActionResponse),
-    page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^Zatwierdź$/ })
-      .click(),
-  ]);
-  await expect(page.getByText(/Zatwierdź konto/i)).not.toBeVisible({
-    timeout: LOAD_TIMEOUT_MS,
-  });
+  // The dialog closes once the approval went through
+  await clickUntil(
+    page.getByRole('dialog').getByRole('button', { name: /^Zatwierdź$/ }),
+    page.getByText(/Zatwierdź konto/i),
+    'hidden'
+  );
 }

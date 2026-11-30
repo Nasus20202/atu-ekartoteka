@@ -46,6 +46,8 @@ const REDIRECT_INTERRUPTION_MESSAGES = [
   'NS_BINDING_ABORTED',
   'NS_ERROR_FAILURE',
   '<unknown error>',
+  // What WebKit reports for the same interrupted redirect
+  'Frame load interrupted',
 ];
 
 const wrappedPages = new WeakSet<Page>();
@@ -146,7 +148,7 @@ export async function login(
  * is more precise than waiting for the React root marker, which appears before
  * the tree accepts events.
  */
-async function waitForLoginFormReady(page: Page) {
+export async function waitForLoginFormReady(page: Page) {
   await page.waitForFunction(
     ({ label, prefix }) =>
       Array.from(document.querySelectorAll('button')).some(

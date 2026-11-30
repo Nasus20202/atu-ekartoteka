@@ -2,7 +2,7 @@
  * Login tests for admin and user roles
  */
 
-import { expect, login, test } from '../fixtures';
+import { expect, login, test, waitForLoginFormReady } from '../fixtures';
 import {
   ADMIN_NAME,
   USER_EMAIL,
@@ -119,6 +119,8 @@ test.describe('Login', () => {
       page,
     }) => {
       await page.goto('/login');
+      // The toggle only reacts to a tap once the form has hydrated
+      await waitForLoginFormReady(page);
 
       const password = page.getByLabel('Hasło', { exact: true });
       const rect = await password.evaluate((field) => {
