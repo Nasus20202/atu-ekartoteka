@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 const NAVBAR_HEIGHT_PX = 65;
-const RESTING_HEIGHT_SETTLE_MS = 250;
 
 export function useHeaderStuck() {
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -18,6 +17,13 @@ export function useHeaderStuck() {
 
     const apply = (stuck: boolean) => {
       if (stuck === stuckRef.current) return;
+      // The bar compacts only after this state is rendered, so the content still
+      // holds its resting height here. Measuring it later can catch a transient
+      // layout, such as a font swap or a resized viewport, and pin the shell at
+      // a height it never settles back to.
+      if (stuck && contentRef.current) {
+        setRestingHeight(contentRef.current.offsetHeight);
+      }
       stuckRef.current = stuck;
       setIsStuck(stuck);
     };
@@ -45,26 +51,6 @@ export function useHeaderStuck() {
       observer?.disconnect();
       window.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
-    };
-  }, []);
-
-  useEffect(() => {
-    const content = contentRef.current;
-    if (!content || typeof ResizeObserver === 'undefined') return;
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const measure = () => {
-      if (!stuckRef.current) setRestingHeight(content.offsetHeight);
-    };
-    const observer = new ResizeObserver(() => {
-      clearTimeout(timer);
-      timer = setTimeout(measure, RESTING_HEIGHT_SETTLE_MS);
-    });
-    observer.observe(content);
-    measure();
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
     };
   }, []);
 
