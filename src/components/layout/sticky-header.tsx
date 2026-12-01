@@ -12,7 +12,9 @@ interface StickyHeaderProps {
 
 /**
  * The shell keeps the resting height while the bar inside compacts, so the
- * content below does not move when the header morphs.
+ * content below does not move when the header morphs. At rest the shell already
+ * is that tall, and holding it there only lets a stale measurement push the
+ * page down for good.
  */
 export function StickyHeader({ children, className }: StickyHeaderProps) {
   const { sentinelRef, contentRef, isStuck, restingHeight } = useHeaderStuck();
@@ -26,7 +28,7 @@ export function StickyHeader({ children, className }: StickyHeaderProps) {
       />
       <div
         data-stuck={isStuck}
-        style={{ minHeight: restingHeight }}
+        style={isStuck ? { minHeight: restingHeight } : undefined}
         className={cn(
           'group/header pointer-events-none sticky top-[65px] z-40 -mx-2 -mt-2 mb-4',
           className

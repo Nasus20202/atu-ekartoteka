@@ -152,19 +152,7 @@ describe('useHeaderStuck', () => {
     expect(result.current.isStuck).toBe(false);
   });
 
-  it('measures the resting height and keeps it while stuck', () => {
-    vi.useFakeTimers();
-    let resize: () => void = () => undefined;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(cb: () => void) {
-          resize = cb;
-        }
-        observe = vi.fn();
-        disconnect = vi.fn();
-      }
-    );
+  it('measures the resting height when the header becomes stuck', () => {
     const content = document.createElement('div');
     let height = 96;
     Object.defineProperty(content, 'offsetHeight', { get: () => height });
@@ -176,17 +164,44 @@ describe('useHeaderStuck', () => {
       value.contentRef.current = content;
       return value;
     });
-    expect(result.current.restingHeight).toBe(96);
+    expect(result.current.restingHeight).toBeUndefined();
 
     setTop(SENTINEL_TOP_SCROLLED);
     act(() => callback([UNDER_NAVBAR_ENTRY]));
+    expect(result.current.restingHeight).toBe(96);
+
+    // The bar is compacted now, so a later measurement must not replace it
     height = 56;
-    act(() => {
-      resize();
-      vi.runAllTimers();
-    });
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
 
     expect(result.current.restingHeight).toBe(96);
-    vi.useRealTimers();
+  });
+
+  it('measures the resting height again on the next scroll under the navbar', () => {
+    const content = document.createElement('div');
+    let height = 96;
+    Object.defineProperty(content, 'offsetHeight', { get: () => height });
+
+    const { sentinel, setTop } = createSentinel();
+    const { result } = renderHook(() => {
+      const value = useHeaderStuck();
+      value.sentinelRef.current = sentinel;
+      value.contentRef.current = content;
+      return value;
+    });
+
+    setTop(SENTINEL_TOP_SCROLLED);
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
+    setTop(SENTINEL_TOP_AT_REST);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+
+    // The content actually got taller after a font swap or a resize
+    height = 120;
+    setTop(SENTINEL_TOP_SCROLLED);
+    act(() => callback([UNDER_NAVBAR_ENTRY]));
+
+    expect(result.current.restingHeight).toBe(120);
   });
 });

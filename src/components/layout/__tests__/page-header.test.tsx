@@ -78,6 +78,16 @@ describe('PageHeader', () => {
     expect(header).toHaveAttribute('data-stuck', 'false');
   });
 
+  it('reserves no height for the header at rest', () => {
+    const { container } = render(
+      <PageHeader title="Title" description="Desc" />
+    );
+
+    expect(container.querySelector('[data-stuck]')).not.toHaveAttribute(
+      'style'
+    );
+  });
+
   it('applies a custom class to the sticky header', () => {
     const { container } = render(
       <PageHeader title="Title" className="custom-class" />
