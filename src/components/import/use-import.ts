@@ -27,6 +27,7 @@ interface ImportBody {
   files: PreparedImportFile[];
   cleanImport: boolean;
   skipValidation: boolean;
+  confirmedChargeRemovals?: Record<string, number>;
 }
 
 const runImport = jsonPoster<ImportBody, ImportResponse>(IMPORT_FAILED_MESSAGE);
@@ -50,12 +51,14 @@ export function useImport(fetchStats: () => Promise<void>) {
     }
   }
 
-  async function handleImport() {
+  async function runImportWith(
+    confirmedChargeRemovals?: Record<string, number>
+  ) {
     if (!files) {
       return;
     }
 
-    if (cleanImport) {
+    if (cleanImport && !confirmedChargeRemovals) {
       const confirmed = await confirm(CLEAN_IMPORT_CONFIRMATION);
 
       if (!confirmed) {
@@ -74,6 +77,7 @@ export function useImport(fetchStats: () => Promise<void>) {
         files: fileData,
         cleanImport,
         skipValidation,
+        ...(confirmedChargeRemovals && { confirmedChargeRemovals }),
       });
 
       setResponse(data);
@@ -86,6 +90,11 @@ export function useImport(fetchStats: () => Promise<void>) {
       setLoading(false);
     }
   }
+
+  const handleImport = () => runImportWith();
+
+  const handleConfirmChargeRemovals = (confirmations: Record<string, number>) =>
+    runImportWith(confirmations);
 
   async function handleSkipValidationChange(checked: boolean) {
     if (
@@ -124,6 +133,7 @@ export function useImport(fetchStats: () => Promise<void>) {
     skipValidation,
     handleFileChange,
     handleImport,
+    handleConfirmChargeRemovals,
     handleCleanImportChange,
     handleSkipValidationChange,
   };

@@ -7,7 +7,6 @@ import {
   HOAContext,
   TransactionClient,
 } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
 import { toDecimal } from '@/lib/shared/utils/decimal';
 
@@ -61,7 +60,6 @@ describe('importNotifications', () => {
   let mockTx: ReturnType<typeof createMockTx>;
   let hoa: HOAContext;
   let stats: EntityStats;
-  let errors: ImportErrorItem[];
   let apartmentMap: Map<string, string>;
 
   beforeEach(() => {
@@ -69,7 +67,6 @@ describe('importNotifications', () => {
     mockTx = createMockTx();
     hoa = createMockHoa();
     stats = createStats();
-    errors = [];
     apartmentMap = new Map([['W001#APT001', 'apt-1']]);
   });
 
@@ -85,8 +82,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.skipped).toBe(1);
@@ -111,8 +107,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.created).toBe(1);
@@ -161,8 +156,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(1);
@@ -201,8 +195,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(0);
@@ -232,8 +225,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.deleted).toBe(1);
@@ -242,7 +234,7 @@ describe('importNotifications', () => {
     });
   });
 
-  it('should handle create errors gracefully', async () => {
+  it('rethrows a failed create so the transaction rolls back', async () => {
     const entries = [createNotificationEntry()];
 
     (mockTx.chargeNotification.findMany as ReturnType<typeof vi.fn>)
@@ -253,47 +245,18 @@ describe('importNotifications', () => {
       mockTx.chargeNotification.createMany as ReturnType<typeof vi.fn>
     ).mockRejectedValue(new Error('DB error'));
 
-    await importNotifications(
-      mockTx,
-      hoa,
-      apartmentMap,
-      makeParseResult(entries),
-      stats,
-      errors
-    );
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia powiadomień');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importNotifications(
+        mockTx,
+        hoa,
+        apartmentMap,
+        makeParseResult(entries),
+        stats
+      )
+    ).rejects.toThrow('DB error');
   });
 
-  it('reports non-Error create failures as unknown errors', async () => {
-    const entries = [createNotificationEntry()];
-
-    (mockTx.chargeNotification.findMany as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([]);
-
-    (
-      mockTx.chargeNotification.createMany as ReturnType<typeof vi.fn>
-    ).mockRejectedValue('DB error');
-
-    await importNotifications(
-      mockTx,
-      hoa,
-      apartmentMap,
-      makeParseResult(entries),
-      stats,
-      errors
-    );
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia powiadomień');
-    expect(errors[0].message).toContain('Nieznany błąd');
-    expect(stats.skipped).toBe(1);
-  });
-
-  it('should handle update errors gracefully', async () => {
+  it('rethrows a failed update so the transaction rolls back', async () => {
     const entries = [createNotificationEntry({ description: 'Updated' })];
 
     const existingNotification = {
@@ -315,55 +278,15 @@ describe('importNotifications', () => {
       mockTx.chargeNotification.update as ReturnType<typeof vi.fn>
     ).mockRejectedValue(new Error('Update failed'));
 
-    await importNotifications(
-      mockTx,
-      hoa,
-      apartmentMap,
-      makeParseResult(entries),
-      stats,
-      errors
-    );
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji powiadomienia');
-    expect(stats.skipped).toBe(1);
-  });
-
-  it('reports non-Error update failures as unknown errors', async () => {
-    const entries = [createNotificationEntry({ description: 'Updated' })];
-
-    const existingNotification = {
-      id: 'notif-1',
-      apartmentId: 'apt-1',
-      lineNo: 1,
-      description: 'Old',
-      quantity: toDecimal(1),
-      unit: 'szt',
-      unitPrice: toDecimal(100),
-      totalAmount: toDecimal(100),
-    };
-
-    (mockTx.chargeNotification.findMany as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([existingNotification])
-      .mockResolvedValueOnce([existingNotification]);
-
-    (
-      mockTx.chargeNotification.update as ReturnType<typeof vi.fn>
-    ).mockRejectedValue('Update failed');
-
-    await importNotifications(
-      mockTx,
-      hoa,
-      apartmentMap,
-      makeParseResult(entries),
-      stats,
-      errors
-    );
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji powiadomienia');
-    expect(errors[0].message).toContain('Nieznany błąd');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importNotifications(
+        mockTx,
+        hoa,
+        apartmentMap,
+        makeParseResult(entries),
+        stats
+      )
+    ).rejects.toThrow('Update failed');
   });
 
   it('should detect changes in quantity', async () => {
@@ -393,8 +316,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(1);
@@ -424,8 +346,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(0);
@@ -458,8 +379,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(1);
@@ -492,8 +412,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(1);
@@ -526,8 +445,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(1);
@@ -560,8 +478,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.updated).toBe(1);
@@ -598,8 +515,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries),
-      stats,
-      errors
+      stats
     );
 
     expect(stats.created).toBe(2);
@@ -619,8 +535,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries, header, footer),
-      stats,
-      errors
+      stats
     );
 
     expect(mockTx.homeownersAssociation.update).toHaveBeenCalledWith({
@@ -644,8 +559,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult(entries, [], []),
-      stats,
-      errors
+      stats
     );
 
     expect(mockTx.homeownersAssociation.update).toHaveBeenCalledWith({
@@ -678,8 +592,7 @@ describe('importNotifications', () => {
       hoa,
       apartmentMap,
       makeParseResult([createNotificationEntry()]),
-      stats,
-      errors
+      stats
     );
 
     expect(mockTx.chargeNotification.deleteMany).toHaveBeenCalledWith({

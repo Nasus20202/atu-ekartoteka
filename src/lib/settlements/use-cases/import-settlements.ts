@@ -26,6 +26,7 @@ import { checkSettlementFile } from '@/lib/settlements/use-cases/check-settlemen
 import { cleanImportSettlements } from '@/lib/settlements/use-cases/clean-import-settlements';
 import { prepareSettlementFiles } from '@/lib/settlements/use-cases/prepare-settlement-files';
 import { reviewSettlementFile } from '@/lib/settlements/use-cases/review-settlement-file';
+import { countByKind } from '@/lib/shared/utils/count-by-kind';
 
 const logger = createLogger('settlements:import');
 
@@ -40,7 +41,18 @@ async function importFile(
     file,
     confirmations
   );
-  if (!writable) return rejected;
+  if (!writable) {
+    // File names and findings can name owners, so only counts and kinds are logged
+    logger.warn(
+      {
+        documentType: file.documentType,
+        errors: countByKind(rejected.errors),
+        warningCount: rejected.warnings.length,
+      },
+      'Settlement file not saved'
+    );
+    return rejected;
+  }
 
   const count = (status: string) =>
     file.records.filter((r) => r.status === status).length;
@@ -58,15 +70,20 @@ async function importFile(
     return rejected;
   }
 
-  return {
-    ...rejected,
-    imported: true,
-    stats: {
-      created: count('new'),
-      updated: count('changed'),
-      unchanged: count('unchanged'),
-    },
+  const stats = {
+    created: count('new'),
+    updated: count('changed'),
+    unchanged: count('unchanged'),
   };
+  logger.info(
+    {
+      documentType: file.documentType,
+      recordCount: file.records.length,
+      ...stats,
+    },
+    'Settlement file saved'
+  );
+  return { ...rejected, imported: true, stats };
 }
 
 /**
@@ -91,6 +108,10 @@ async function runImport(
   confirmations: SettlementConfirmation[],
   options: SettlementImportOptions
 ): Promise<SettlementImportRun> {
+  logger.info(
+    { fileCount: uploads.length, ...options },
+    'Settlement import started'
+  );
   const prepared = await prepareSettlementFiles(uploads);
   if (options.cleanImport) {
     return cleanImportSettlements(prepared, confirmations, options);

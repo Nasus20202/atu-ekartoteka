@@ -172,4 +172,63 @@ describe('useImport', () => {
     expect(mocks.confirm).toHaveBeenCalledOnce();
     expect(result.current.skipValidation).toBe(false);
   });
+
+  describe('confirming a charge removal', () => {
+    function withFiles() {
+      const hook = renderHook(() => useImport(mocks.fetchStats));
+      act(() =>
+        hook.result.current.handleFileChange(
+          fileChange([new File(['x'], 'a.csv')])
+        )
+      );
+      return hook.result;
+    }
+
+    it('repeats the import with the removal the admin saw', async () => {
+      const result = withFiles();
+
+      await act(() =>
+        result.current.handleConfirmChargeRemovals({ TEST02: 55 })
+      );
+
+      expect(mocks.startImport).toHaveBeenCalledWith(
+        expect.objectContaining({ confirmedChargeRemovals: { TEST02: 55 } })
+      );
+    });
+
+    it('sends no confirmation with a normal import', async () => {
+      const result = withFiles();
+
+      await act(() => result.current.handleImport());
+
+      expect(mocks.startImport.mock.calls[0][0]).not.toHaveProperty(
+        'confirmedChargeRemovals'
+      );
+    });
+
+    it('keeps the chosen options and does not ask for the clean import again', async () => {
+      const result = withFiles();
+      await act(() => result.current.handleSkipValidationChange(true));
+      mocks.confirm.mockClear();
+
+      await act(() =>
+        result.current.handleConfirmChargeRemovals({ TEST02: 55 })
+      );
+
+      expect(mocks.confirm).not.toHaveBeenCalled();
+      expect(mocks.startImport).toHaveBeenCalledWith(
+        expect.objectContaining({ skipValidation: true })
+      );
+    });
+
+    it('does nothing without files', async () => {
+      const { result } = renderHook(() => useImport(mocks.fetchStats));
+
+      await act(() =>
+        result.current.handleConfirmChargeRemovals({ TEST02: 55 })
+      );
+
+      expect(mocks.startImport).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -12,19 +12,16 @@ import {
   STARTED_ON,
 } from '@/lib/import/importers/__tests__/apartment-validity-mocks';
 import { importApartments } from '@/lib/import/importers/apartments';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
 
 describe('importApartments former owner deactivation', () => {
   let mockTx: ReturnType<typeof createMockTx>;
   let stats: EntityStats;
-  let errors: ImportErrorItem[];
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockTx = createMockTx();
     stats = createStats();
-    errors = [];
   });
 
   it('deactivates a row in the file whose end date has passed', async () => {
@@ -40,7 +37,6 @@ describe('importApartments former owner deactivation', () => {
       HOA,
       [createEntry({ validTo: ENDED_ON })],
       stats,
-      errors,
       IMPORT_DAY
     );
 
@@ -60,7 +56,6 @@ describe('importApartments former owner deactivation', () => {
       HOA,
       [createEntry({ validTo: FUTURE_END })],
       stats,
-      errors,
       IMPORT_DAY
     );
 
@@ -81,7 +76,6 @@ describe('importApartments former owner deactivation', () => {
       HOA,
       [createEntry({ validTo: STARTED_ON })],
       stats,
-      errors,
       IMPORT_DAY
     );
 
@@ -102,7 +96,6 @@ describe('importApartments former owner deactivation', () => {
       HOA,
       [createEntry({ validTo: ENDED_ON })],
       stats,
-      errors,
       IMPORT_DAY
     );
 

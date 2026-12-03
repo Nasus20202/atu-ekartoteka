@@ -11,19 +11,16 @@ import {
   STARTED_ON,
 } from '@/lib/import/importers/__tests__/apartment-validity-mocks';
 import { importApartments } from '@/lib/import/importers/apartments';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
 
 describe('importApartments owner validity dates', () => {
   let mockTx: ReturnType<typeof createMockTx>;
   let stats: EntityStats;
-  let errors: ImportErrorItem[];
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockTx = createMockTx();
     stats = createStats();
-    errors = [];
   });
 
   it('creates a row with its dates and marks the current owner active', async () => {
@@ -39,7 +36,6 @@ describe('importApartments owner validity dates', () => {
       HOA,
       [createEntry({ validFrom: STARTED_ON, validTo: null })],
       stats,
-      errors,
       IMPORT_DAY
     );
 
@@ -68,7 +64,6 @@ describe('importApartments owner validity dates', () => {
       HOA,
       [createEntry({ validTo: ENDED_ON })],
       stats,
-      errors,
       IMPORT_DAY
     );
 
@@ -91,7 +86,6 @@ describe('importApartments owner validity dates', () => {
       HOA,
       [createEntry({ validFrom: STARTED_ON })],
       stats,
-      errors,
       IMPORT_DAY
     );
 
@@ -112,7 +106,6 @@ describe('importApartments owner validity dates', () => {
       HOA,
       [createEntry({ validFrom: STARTED_ON })],
       stats,
-      errors,
       IMPORT_DAY
     );
 

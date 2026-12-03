@@ -2,6 +2,9 @@
  * Visual regression test for the admin import page.
  */
 
+import type { Page } from '@playwright/test';
+
+import type { ImportResponse } from '../../src/components/import/types';
 import type { DatabaseStatsDto } from '../../src/lib/admin/dto/database-stats-dto';
 import { expect, test } from '../fixtures';
 import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
@@ -21,6 +24,71 @@ const IMPORT_RESPONSE = {
       warnings: [],
       apartmentsDataDate: '2025-01-15T00:00:00.000Z',
       chargesDataDate: '2025-01-20T00:00:00.000Z',
+    },
+  ],
+};
+
+const REMOVED_CHARGES = [
+  { apartmentExternalId: 'APT001', period: '2026-10', lineNo: 4, item: 'Woda' },
+  {
+    apartmentExternalId: 'APT001',
+    period: '2026-10',
+    lineNo: 5,
+    item: 'Ścieki',
+  },
+  {
+    apartmentExternalId: 'APT002',
+    period: '2026-11',
+    lineNo: 2,
+    item: 'Fundusz',
+  },
+];
+const REMOVED_CHARGES_RESPONSE: ImportResponse = {
+  success: true,
+  errors: [],
+  results: [
+    {
+      hoaId: 'TEST02',
+      apartments: { ...ENTITY_STATS, total: 3 },
+      charges: {
+        ...ENTITY_STATS,
+        created: 2,
+        updated: 1,
+        deleted: REMOVED_CHARGES.length,
+        total: 9,
+      },
+      errors: [],
+      warnings: REMOVED_CHARGES.map(({ item, ...location }) => ({
+        kind: 'charges-removed' as const,
+        ...location,
+        message: `Usunięto naliczenie „${item}” (kwota 12.50): brak w nal_czynsz.txt`,
+      })),
+      chargesDataDate: '2026-12-01T00:00:00.000Z',
+    },
+  ],
+};
+
+const HELD_BACK_REMOVAL = 55;
+const HELD_BACK_KEPT = 4;
+const HELD_BACK_RESPONSE: ImportResponse = {
+  success: false,
+  errors: [],
+  results: [
+    {
+      hoaId: 'TEST02',
+      apartments: { ...ENTITY_STATS, total: 1 },
+      errors: [
+        {
+          kind: 'charge-removal-unconfirmed',
+          message: `Usunięcie ${HELD_BACK_REMOVAL} naliczeń wymaga potwierdzenia`,
+        },
+      ],
+      warnings: [],
+      pendingChargeRemoval: {
+        removed: HELD_BACK_REMOVAL,
+        kept: HELD_BACK_KEPT,
+      },
+      chargesDataDate: '2026-12-01T00:00:00.000Z',
     },
   ],
 };
@@ -84,6 +152,28 @@ const DATABASE_STATS: DatabaseStatsDto = {
   },
 };
 
+// The response is fixed so the import does not change the shared visual
+// database that other screenshots read
+async function showImportSummary(page: Page, response: unknown) {
+  await page.route('**/api/admin/import', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    return route.fulfill({ json: response });
+  });
+  await page.goto('/admin/import');
+  await selectImportFolder(page, 'TEST02');
+
+  await page.getByRole('button', { name: /^Importuj$/ }).click();
+  const summary = page.getByRole('region', { name: 'Wynik importu' });
+  await expect(summary.getByText('Wspólnota: TEST02')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  // A tall element screenshot scrolls, which would draw the sticky page
+  // title over the top of the summary
+  await page.addStyleTag({
+    content: '.group\\/header { position: static !important; }',
+  });
+  return summary;
+}
+
 test.describe('Visual: admin import', () => {
   test('import page', async ({ visualAdminPage }) => {
     // Matches the summary request with or without the associations parameter
@@ -104,28 +194,39 @@ test.describe('Visual: admin import', () => {
   });
 
   test('import summary', async ({ visualAdminPage }) => {
-    // The response is fixed so the import does not change the shared visual
-    // database that other screenshots read
-    await visualAdminPage.route('**/api/admin/import', async (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
-      return route.fulfill({ json: IMPORT_RESPONSE });
-    });
-    await visualAdminPage.goto('/admin/import');
-    await selectImportFolder(visualAdminPage, 'TEST02');
+    await expect(
+      await showImportSummary(visualAdminPage, IMPORT_RESPONSE)
+    ).toHaveScreenshot('import-summary.png');
+  });
 
-    await visualAdminPage.getByRole('button', { name: /^Importuj$/ }).click();
-    const summary = visualAdminPage.getByRole('region', {
-      name: 'Wynik importu',
-    });
-    await expect(summary.getByText('Wspólnota: TEST02')).toBeVisible();
-    await expectNoHorizontalOverflow(visualAdminPage);
-    // A tall element screenshot scrolls, which would draw the sticky page
-    // title over the top of the summary
-    await visualAdminPage.addStyleTag({
-      content: '.group\\/header { position: static !important; }',
-    });
+  test('import summary with removed charges', async ({ visualAdminPage }) => {
+    const summary = await showImportSummary(
+      visualAdminPage,
+      REMOVED_CHARGES_RESPONSE
+    );
+    await expect(summary.getByText('Usunięte naliczenia (3)')).toBeVisible();
 
-    await expect(summary).toHaveScreenshot('import-summary.png');
+    await expect(summary).toHaveScreenshot(
+      'import-summary-removed-charges.png'
+    );
+  });
+
+  test('import summary with a held back charge removal', async ({
+    visualAdminPage,
+  }) => {
+    const summary = await showImportSummary(
+      visualAdminPage,
+      HELD_BACK_RESPONSE
+    );
+    await expect(
+      summary.getByRole('button', {
+        name: `Zaimportuj ponownie z usunięciem ${HELD_BACK_REMOVAL} naliczeń`,
+      })
+    ).toBeVisible();
+
+    await expect(summary).toHaveScreenshot(
+      'import-summary-held-back-removal.png'
+    );
   });
 
   test('validation year balances', async ({ visualAdminPage }) => {

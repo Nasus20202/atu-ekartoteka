@@ -95,7 +95,8 @@ optional clean-up, apartments, charges, notices, payments.
 ### 4. Read the result
 
 Each association gets a card with counts per kind (created, updated, skipped,
-total), the `.wmb` dates that were used, its errors and its warnings.
+total; also deleted for charges when the import removed some), the `.wmb` dates
+that were used, its errors and its warnings.
 
 - **Errors** mean the association was not imported (or, for a transaction
   error, not changed). Fix the file and import again.
@@ -153,9 +154,46 @@ it. The grips and the button are hidden while a search is active.
 notices and payments before writing the new ones. Apartments, user accounts and
 [settlements](#settlements-pdf) are kept. It asks for two confirmations, and it cannot be undone.
 
-Use it when old charge, notice or payment lines must disappear. A normal import
-updates and adds records but never deletes charges, notices or payments, so
-lines removed from the export stay in the database.
+A normal import does not delete payments, but it does remove charges and
+notices that are no longer in the file:
+
+- **Charges.** For every apartment and period that appears in `nal_czynsz*.txt`,
+  charge lines missing from the file are deleted, for example a wrong charge you
+  removed in BazaN. Other periods and other apartments are never touched, so
+  older years stay. Each removed line is listed as a warning (**Usunięte
+  naliczenia**) and counted as **Usuniętych** on the card. If an association
+  would lose a large part of those charges, the import of that association is
+  held back, nothing is saved for it, and the card asks you to confirm (see
+  below).
+- **Notices.** Notices missing from `pow_czynsz*.txt` are deleted.
+- **Payments.** Matched per apartment and year and updated, never deleted.
+
+### Large removals need confirmation
+
+A truncated or wrong-period `nal_czynsz.txt` still lists the apartments and
+periods it covers, so it could delete a lot of valid charges. The import asks
+when one association would lose **at least 10 charges and more than 20%** of the
+charges of the apartments and periods in the file. It then rolls that
+association back and shows a red alert on its card: **Import wstrzymany:
+wspólnota nie została zmieniona**, with how many charges would go, out of how
+many, and the percentage. Other associations in the same import are saved as
+usual. The limits are constants in `src/lib/import/rules/constants.ts`.
+
+1. Check the export, for example that it covers every period you expect.
+2. If the removal is intended, press **Zaimportuj ponownie z usunięciem N
+   naliczeń**. The import runs again with the same files and options, and
+   allows exactly that many removals.
+3. When several associations are held back, their cards come first and a
+   single button confirms all of them at once.
+4. If the file changed so that more than N charges would go, the import is held
+   back again and shows the new number.
+
+Smaller removals are not held back (fewer than 10 charges, or 20% or less); they
+are listed as warnings.
+
+A normal import cannot remove the last charge of an apartment and period when
+that apartment and period no longer appear in the file at all. Use a clean
+import when you need that, or when payments must disappear.
 
 ### Skip validation
 
@@ -182,6 +220,7 @@ Warnings (imported anyway):
 | Charge line total                          | `quantity x unit price` differs from the line's total by more than 0.01                                   |
 | Charges do not match the payment file      | Per apartment and month, the sum of charge lines differs from `wplaty` by more than 0.05                  |
 | Opening balance differs from previous year | The year's opening balance is not the previous year's closing balance (from the file or from the charges) |
+| Charges removed                            | A charge of an apartment and period in `nal_czynsz` is no longer in the file, so it was deleted           |
 | Skipped records                            | Rows for an owner/apartment that is not in `lok.txt` or the database, or not an owner (see below)         |
 
 Two of these are expected on data from the legacy exporter:
@@ -374,19 +413,24 @@ is stored as empty and does not fail the import.
 
 ## Troubleshooting
 
-| You see                                               | Do this                                                                                                                      |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Nieprawidłowa struktura pliku`                       | A file is not inside an association folder. Pick the parent folder, not the files.                                           |
-| `Nieznany plik: ...`                                  | Remove the file or rename it to a recognised name.                                                                           |
-| `Zduplikowane rekordy w plikach ...`                  | The listed files contain the same record. Remove it from one.                                                                |
-| `saldo zamknięcia ... ≠ ...` on a payment row         | The balance in the file does not add up. Fix the export, or skip validation if you must load it.                             |
-| `Pominięto ... identyfikator nie oznacza właściciela` | Expected for non-owner IDs. Nothing to fix.                                                                                  |
-| `Pominięto ... brak właściciela w lok.txt i w bazie`  | Rows for an owner who is in neither `lok.txt` nor the database. Include their `lok.txt` row, or ignore it for former owners. |
-| `Błąd transakcji: ...`                                | A database error. Nothing was written for that association. Check the server log and retry.                                  |
-| Old charges are still there after import              | A normal import never deletes them. Use a clean import.                                                                      |
+| You see                                               | Do this                                                                                                                                                     |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Nieprawidłowa struktura pliku`                       | A file is not inside an association folder. Pick the parent folder, not the files.                                                                          |
+| `Nieznany plik: ...`                                  | Remove the file or rename it to a recognised name.                                                                                                          |
+| `Zduplikowane rekordy w plikach ...`                  | The listed files contain the same record. Remove it from one.                                                                                               |
+| `saldo zamknięcia ... ≠ ...` on a payment row         | The balance in the file does not add up. Fix the export, or skip validation if you must load it.                                                            |
+| `Pominięto ... identyfikator nie oznacza właściciela` | Expected for non-owner IDs. Nothing to fix.                                                                                                                 |
+| `Pominięto ... brak właściciela w lok.txt i w bazie`  | Rows for an owner who is in neither `lok.txt` nor the database. Include their `lok.txt` row, or ignore it for former owners.                                |
+| `Błąd transakcji: ...`                                | A database error. Nothing was written for that association. Check the server log and retry.                                                                 |
+| A charge removed in BazaN is still there after import | A normal import removes it only if its apartment and period are still in `nal_czynsz`. Otherwise use a clean import.                                        |
+| Many charges were removed (`Usunięte naliczenia`)     | The charge file may be incomplete. Check the export, then import the full file again to restore them.                                                       |
+| `Import wstrzymany` on a result card                  | A large part of the charges would be removed (at least 10 and over 20%), so nothing was saved for that association. Check the file, then confirm or fix it. |
 
-Server-side detail is logged under the `import:handler` and
-`api:admin:import` contexts, see [Deployment](deployment.md#logs).
+Server-side detail is logged under the `import:handler` and `api:admin:import`
+contexts for the text files and `settlements:import`,
+`settlements:clean-import` and `api:admin:import:settlements` for the PDFs. The
+logs show counts, record kinds and IDs, never file names or file contents; see
+[Deployment](deployment.md#logs).
 
 ## Where the code is
 

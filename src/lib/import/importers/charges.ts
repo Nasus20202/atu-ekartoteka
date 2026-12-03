@@ -1,12 +1,12 @@
 import { Prisma } from '@/generated/prisma/client';
+import { pruneStaleCharges } from '@/lib/import/importers/charge-pruning';
 import { NalCzynszEntry } from '@/lib/import/parsers/nal-czynsz-parser';
 import { IMPORT_CREATE_BATCH_SIZE } from '@/lib/import/rules/constants';
 import { processInBatches } from '@/lib/import/rules/utils';
 import { TransactionClient } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
+import type { ImportWarning } from '@/lib/import/types/import-warning';
 import { decimalEqualsStored } from '@/lib/shared/utils/decimal';
-import { getErrorMessage } from '@/lib/shared/utils/error-message';
 
 type ChargeKey = {
   apartmentId: string;
@@ -49,7 +49,7 @@ export async function importCharges(
   apartmentMap: Map<string, string>,
   chargeEntries: NalCzynszEntry[],
   stats: EntityStats,
-  errors: ImportErrorItem[]
+  warnings: ImportWarning[]
 ): Promise<void> {
   // Filter entries with valid apartment IDs (using combined key: externalOwnerId#externalApartmentId)
   const validEntries: Array<{ entry: NalCzynszEntry; apartmentId: string }> =
@@ -124,60 +124,46 @@ export async function importCharges(
 
   // Batch create new charges
   if (toCreate.length > 0) {
-    try {
-      await processInBatches(
-        toCreate,
-        IMPORT_CREATE_BATCH_SIZE,
-        async (batch) => {
-          await tx.charge.createMany({
-            data: batch.map(({ entry, apartmentId }) => ({
-              externalLineNo: entry.lineNo,
-              apartmentId,
-              period: entry.period,
-              dateFrom: entry.dateFrom,
-              dateTo: entry.dateTo,
-              description: entry.description,
-              quantity: entry.quantity,
-              unit: entry.unit,
-              unitPrice: entry.unitPrice,
-              totalAmount: entry.totalAmount,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      );
-      stats.created = toCreate.length;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd tworzenia naliczeń: ${getErrorMessage(error)}`,
-      });
-      stats.skipped += toCreate.length;
-    }
+    await processInBatches(
+      toCreate,
+      IMPORT_CREATE_BATCH_SIZE,
+      async (batch) => {
+        await tx.charge.createMany({
+          data: batch.map(({ entry, apartmentId }) => ({
+            externalLineNo: entry.lineNo,
+            apartmentId,
+            period: entry.period,
+            dateFrom: entry.dateFrom,
+            dateTo: entry.dateTo,
+            description: entry.description,
+            quantity: entry.quantity,
+            unit: entry.unit,
+            unitPrice: entry.unitPrice,
+            totalAmount: entry.totalAmount,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    );
+    stats.created = toCreate.length;
   }
 
   // Update only changed charges
   for (const { id, entry } of toUpdate) {
-    try {
-      await tx.charge.update({
-        where: { id },
-        data: {
-          dateFrom: entry.dateFrom,
-          dateTo: entry.dateTo,
-          description: entry.description,
-          quantity: entry.quantity,
-          unit: entry.unit,
-          unitPrice: entry.unitPrice,
-          totalAmount: entry.totalAmount,
-        },
-      });
-      stats.updated++;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd aktualizacji naliczenia ${entry.id}: ${getErrorMessage(error)}`,
-      });
-      stats.skipped++;
-    }
+    await tx.charge.update({
+      where: { id },
+      data: {
+        dateFrom: entry.dateFrom,
+        dateTo: entry.dateTo,
+        description: entry.description,
+        quantity: entry.quantity,
+        unit: entry.unit,
+        unitPrice: entry.unitPrice,
+        totalAmount: entry.totalAmount,
+      },
+    });
+    stats.updated++;
   }
+
+  await pruneStaleCharges(tx, validEntries, stats, warnings);
 }

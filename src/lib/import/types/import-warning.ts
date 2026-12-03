@@ -3,6 +3,7 @@ export type ImportWarningKind =
   | 'charges-mismatch'
   | 'opening-balance-file'
   | 'opening-balance-calculated'
+  | 'charges-removed'
   | 'skipped-records';
 
 export interface ImportWarning {

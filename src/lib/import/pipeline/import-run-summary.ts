@@ -29,6 +29,7 @@ const UNSTORED_ERROR_KINDS: readonly ImportErrorKind[] = [
   'duplicate-records',
   'balance-mismatch',
   'transaction',
+  'charge-removal-unconfirmed',
 ];
 
 function batchResult({ success, results }: BatchImportResult) {

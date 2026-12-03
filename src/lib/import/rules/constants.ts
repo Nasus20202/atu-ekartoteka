@@ -16,3 +16,12 @@ export const CLOSING_BALANCE_IGNORED_NOTE =
 
 export const IMPORT_CREATE_BATCH_SIZE = 500;
 export const IMPORT_HOA_CONCURRENCY = 2;
+
+// Apartment and period pairs per query when looking for charges the file dropped
+export const IMPORT_PRUNE_PAIR_BATCH_SIZE = 200;
+// An import that removes at least this many charges from one HOA, and more
+// than this share of the charges of the apartments and periods in the file,
+// waits for the admin's confirmation. The count keeps a few removals in a small
+// HOA from asking.
+export const CHARGE_REMOVAL_MIN_COUNT = 10;
+export const CHARGE_REMOVAL_MAX_SHARE = 0.2;

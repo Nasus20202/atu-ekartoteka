@@ -82,3 +82,43 @@ describe('groupWarnings summary', () => {
     expect(group.summary).toBeUndefined();
   });
 });
+
+describe('groupWarnings removed charges', () => {
+  function removed(count: number): ImportWarning[] {
+    return Array.from({ length: count }, (_, index) =>
+      warning('charges-removed', `APT${index % 2}`)
+    );
+  }
+
+  it('shows removed charges between line totals and skipped records', () => {
+    const groups = groupWarnings([
+      warning('skipped-records', 'A1'),
+      warning('charges-removed', 'A2'),
+      warning('line-total', 'A3'),
+    ]);
+
+    expect(groups.map(({ kind }) => kind)).toEqual([
+      'line-total',
+      'charges-removed',
+      'skipped-records',
+    ]);
+  });
+
+  it('titles the group', () => {
+    const [group] = groupWarnings(removed(1));
+
+    expect(group.title).toBe('Usunięte naliczenia');
+  });
+
+  it('summarises the removed charges by total and apartments', () => {
+    const [group] = groupWarnings(removed(3));
+
+    expect(group.summary).toEqual(['Łącznie usunięto 3 naliczenia w 2 lok.']);
+  });
+
+  it('uses the singular for a single removed charge', () => {
+    const [group] = groupWarnings(removed(1));
+
+    expect(group.summary).toEqual(['Łącznie usunięto 1 naliczenie w 1 lok.']);
+  });
+});

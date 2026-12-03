@@ -4,16 +4,17 @@ import { Prisma } from '@/generated/prisma/browser';
 import { importCharges } from '@/lib/import/importers/charges';
 import { NalCzynszEntry } from '@/lib/import/parsers/nal-czynsz-parser';
 import { TransactionClient } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
+import type { ImportWarning } from '@/lib/import/types/import-warning';
 import type { DecimalLike } from '@/lib/shared/utils/decimal';
 
 function createMockTx() {
   return {
     charge: {
-      findMany: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
       createMany: vi.fn(),
       update: vi.fn(),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
   } as unknown as TransactionClient;
 }
@@ -52,21 +53,21 @@ function createChargeEntry(
 describe('importCharges', () => {
   let mockTx: ReturnType<typeof createMockTx>;
   let stats: EntityStats;
-  let errors: ImportErrorItem[];
+  let warnings: ImportWarning[];
   let apartmentMap: Map<string, string>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockTx = createMockTx();
     stats = createStats();
-    errors = [];
+    warnings = [];
     apartmentMap = new Map([['W001#APT001', 'apt-1']]);
   });
 
   it('should skip entries without matching apartment', async () => {
     const entries = [createChargeEntry({ id: 'W999' })];
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.skipped).toBe(1);
     expect(mockTx.charge.findMany).not.toHaveBeenCalled();
@@ -75,7 +76,7 @@ describe('importCharges', () => {
   it('should return early when no valid entries', async () => {
     const entries = [createChargeEntry({ id: 'W999' })];
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.skipped).toBe(1);
     expect(mockTx.charge.createMany).not.toHaveBeenCalled();
@@ -84,12 +85,14 @@ describe('importCharges', () => {
   it('should create new charges', async () => {
     const entries = [createChargeEntry()];
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      []
+    );
     (mockTx.charge.createMany as ReturnType<typeof vi.fn>).mockResolvedValue({
       count: 1,
     });
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.created).toBe(1);
     expect(mockTx.charge.createMany).toHaveBeenCalledWith({
@@ -126,12 +129,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
     expect(mockTx.charge.update).toHaveBeenCalledWith({
@@ -159,11 +162,11 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(0);
     expect(mockTx.charge.update).not.toHaveBeenCalled();
@@ -192,11 +195,11 @@ describe('importCharges', () => {
       totalAmount: 142.1,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(0);
     expect(mockTx.charge.update).not.toHaveBeenCalled();
@@ -207,7 +210,7 @@ describe('importCharges', () => {
       createChargeEntry({ quantity: new Prisma.Decimal('-132.580542') }),
     ];
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       {
         id: 'charge-1',
         apartmentId: 'apt-1',
@@ -223,7 +226,7 @@ describe('importCharges', () => {
       },
     ]);
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(0);
     expect(mockTx.charge.update).not.toHaveBeenCalled();
@@ -234,7 +237,7 @@ describe('importCharges', () => {
       createChargeEntry({ quantity: new Prisma.Decimal('10.123600') }),
     ];
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       {
         id: 'charge-1',
         apartmentId: 'apt-1',
@@ -251,43 +254,27 @@ describe('importCharges', () => {
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
 
-  it('should handle create errors gracefully', async () => {
+  it('rethrows a failed create so the transaction rolls back', async () => {
     const entries = [createChargeEntry()];
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      []
+    );
     (mockTx.charge.createMany as ReturnType<typeof vi.fn>).mockRejectedValue(
       new Error('DB error')
     );
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia naliczeń');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importCharges(mockTx, apartmentMap, entries, stats, warnings)
+    ).rejects.toThrow('DB error');
   });
 
-  it('reports non-Error create failures as unknown errors', async () => {
-    const entries = [createChargeEntry()];
-
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (mockTx.charge.createMany as ReturnType<typeof vi.fn>).mockRejectedValue(
-      'DB error'
-    );
-
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia naliczeń');
-    expect(errors[0].message).toContain('Nieznany błąd');
-    expect(stats.skipped).toBe(1);
-  });
-
-  it('should handle update errors gracefully', async () => {
+  it('rethrows a failed update so the transaction rolls back', async () => {
     const entries = [createChargeEntry({ description: 'Updated' })];
 
     const existingCharge = {
@@ -304,50 +291,16 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockRejectedValue(
       new Error('Update failed')
     );
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji naliczenia');
-    expect(stats.skipped).toBe(1);
-  });
-
-  it('reports non-Error update failures as unknown errors', async () => {
-    const entries = [createChargeEntry({ description: 'Updated' })];
-
-    const existingCharge = {
-      id: 'charge-1',
-      apartmentId: 'apt-1',
-      period: '2024-01',
-      externalLineNo: 1,
-      dateFrom: new Date('2024-01-01'),
-      dateTo: new Date('2024-01-31'),
-      description: 'Old',
-      quantity: 1,
-      unit: 'szt',
-      unitPrice: 100,
-      totalAmount: 100,
-    };
-
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
-      existingCharge,
-    ]);
-    (mockTx.charge.update as ReturnType<typeof vi.fn>).mockRejectedValue(
-      'Update failed'
-    );
-
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji naliczenia');
-    expect(errors[0].message).toContain('Nieznany błąd');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importCharges(mockTx, apartmentMap, entries, stats, warnings)
+    ).rejects.toThrow('Update failed');
   });
 
   it('should detect changes in dateFrom', async () => {
@@ -367,12 +320,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
@@ -394,12 +347,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
@@ -421,12 +374,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
@@ -448,12 +401,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
@@ -475,12 +428,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
@@ -502,12 +455,12 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.updated).toBe(1);
   });
@@ -528,12 +481,14 @@ describe('importCharges', () => {
       }),
     ];
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      []
+    );
     (mockTx.charge.createMany as ReturnType<typeof vi.fn>).mockResolvedValue({
       count: 2,
     });
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.created).toBe(2);
   });
@@ -569,7 +524,7 @@ describe('importCharges', () => {
       totalAmount: 100,
     };
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       existingCharge,
     ]);
     (mockTx.charge.createMany as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -577,7 +532,7 @@ describe('importCharges', () => {
     });
     (mockTx.charge.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.created).toBe(1);
     expect(stats.updated).toBe(1);
@@ -589,12 +544,14 @@ describe('importCharges', () => {
       createChargeEntry({ id: 'W999', apartmentExternalId: 'APT999' }),
     ];
 
-    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (mockTx.charge.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      []
+    );
     (mockTx.charge.createMany as ReturnType<typeof vi.fn>).mockResolvedValue({
       count: 1,
     });
 
-    await importCharges(mockTx, apartmentMap, entries, stats, errors);
+    await importCharges(mockTx, apartmentMap, entries, stats, warnings);
 
     expect(stats.skipped).toBe(1);
     expect(stats.created).toBe(1);

@@ -4,6 +4,7 @@ import { gunzipSync } from 'zlib';
 import { requireAdmin } from '@/lib/framework/auth/require-admin';
 import { getRequestNow } from '@/lib/framework/request-now';
 import { processBatchImport } from '@/lib/import/use-cases/process-batch-import';
+import { parseConfirmedChargeRemovals } from '@/lib/import/validation/confirmed-removals';
 import { createLogger } from '@/lib/platform/logging/logger';
 import { getErrorMessage } from '@/lib/shared/utils/error-message';
 
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
     // Handle both JSON (base64) and FormData (multipart) formats
     let cleanImport = false;
     let skipValidation = false;
+    let confirmedChargeRemovals: Record<string, number> = {};
 
     if (contentType.includes('application/json')) {
       // JSON format with base64 encoded files
@@ -36,6 +38,9 @@ export async function POST(req: NextRequest) {
       }>;
       cleanImport = body.cleanImport === true;
       skipValidation = body.skipValidation === true;
+      confirmedChargeRemovals = parseConfirmedChargeRemovals(
+        body.confirmedChargeRemovals
+      );
 
       if (!fileData || fileData.length === 0) {
         return NextResponse.json(
@@ -78,6 +83,7 @@ export async function POST(req: NextRequest) {
     const result = await processBatchImport(files, {
       cleanImport,
       skipValidation,
+      confirmedChargeRemovals,
       now: await getRequestNow(),
     });
 

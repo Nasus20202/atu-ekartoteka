@@ -7,10 +7,8 @@ import {
   HOAContext,
   TransactionClient,
 } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
 import { decimalEqualsStored } from '@/lib/shared/utils/decimal';
-import { getErrorMessage } from '@/lib/shared/utils/error-message';
 
 type NotificationKey = {
   apartmentId: string;
@@ -48,8 +46,7 @@ export async function importNotifications(
   hoa: HOAContext,
   apartmentMap: Map<string, string>,
   notificationData: ParseResult<ChargeNotificationEntry>,
-  stats: EntityStats,
-  errors: ImportErrorItem[]
+  stats: EntityStats
 ): Promise<void> {
   const { entries, header, footer } = notificationData;
 
@@ -149,56 +146,40 @@ export async function importNotifications(
 
   // Batch create new notifications
   if (toCreate.length > 0) {
-    try {
-      await processInBatches(
-        toCreate,
-        IMPORT_CREATE_BATCH_SIZE,
-        async (batch) => {
-          await tx.chargeNotification.createMany({
-            data: batch.map(({ entry, apartmentId }) => ({
-              apartmentId,
-              lineNo: entry.lineNo,
-              description: entry.description,
-              quantity: entry.quantity,
-              unit: entry.unit,
-              unitPrice: entry.unitPrice,
-              totalAmount: entry.totalAmount,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      );
-      stats.created = toCreate.length;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd tworzenia powiadomień: ${getErrorMessage(error)}`,
-      });
-      stats.skipped += toCreate.length;
-    }
+    await processInBatches(
+      toCreate,
+      IMPORT_CREATE_BATCH_SIZE,
+      async (batch) => {
+        await tx.chargeNotification.createMany({
+          data: batch.map(({ entry, apartmentId }) => ({
+            apartmentId,
+            lineNo: entry.lineNo,
+            description: entry.description,
+            quantity: entry.quantity,
+            unit: entry.unit,
+            unitPrice: entry.unitPrice,
+            totalAmount: entry.totalAmount,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    );
+    stats.created = toCreate.length;
   }
 
   // Update only changed notifications
   for (const { id, entry } of toUpdate) {
-    try {
-      await tx.chargeNotification.update({
-        where: { id },
-        data: {
-          description: entry.description,
-          quantity: entry.quantity,
-          unit: entry.unit,
-          unitPrice: entry.unitPrice,
-          totalAmount: entry.totalAmount,
-        },
-      });
-      stats.updated++;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd aktualizacji powiadomienia ${entry.externalId}: ${getErrorMessage(error)}`,
-      });
-      stats.skipped++;
-    }
+    await tx.chargeNotification.update({
+      where: { id },
+      data: {
+        description: entry.description,
+        quantity: entry.quantity,
+        unit: entry.unit,
+        unitPrice: entry.unitPrice,
+        totalAmount: entry.totalAmount,
+      },
+    });
+    stats.updated++;
   }
 
   // Delete stale notifications
