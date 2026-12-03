@@ -5,15 +5,29 @@ import {
   importPayments,
 } from '@/lib/import/importers';
 import { validateBalanceDrift } from '@/lib/import/pipeline/balance-drift-validation';
+import { ChargeRemovalUnconfirmedError } from '@/lib/import/pipeline/charge-removal-unconfirmed-error';
 import type { ParsedHoaFiles } from '@/lib/import/pipeline/parse-hoa-files';
+import { needsChargeRemovalConfirmation } from '@/lib/import/rules/charge-removal';
 import type { TransactionClient } from '@/lib/import/types/import-context';
 import type { ImportOptions } from '@/lib/import/types/import-options';
-import type { HOAImportResult } from '@/lib/import/types/import-result';
+import type {
+  ChargeRemoval,
+  HOAImportResult,
+} from '@/lib/import/types/import-result';
 import { validateCrossYearBalances } from '@/lib/import/validation/cross-year-validation';
 import { buildSkippedRecordWarnings } from '@/lib/import/validation/skipped-records';
 import { createLogger } from '@/lib/platform/logging/logger';
 
 const logger = createLogger('import:handler');
+
+function logRemovedCharges(hoaId: string, removal: ChargeRemoval) {
+  if (removal.removed === 0) return;
+  const level = needsChargeRemovalConfirmation(removal) ? 'warn' : 'info';
+  logger[level](
+    { hoaId, deletedCharges: removal.removed },
+    'Removed charges missing from the file'
+  );
+}
 
 /** Writes one HOA's parsed data inside the given transaction. */
 export async function importHoaInTransaction(
@@ -81,7 +95,6 @@ export async function importHoaInTransaction(
     hoa,
     apartments,
     result.apartments,
-    result.errors,
     options.now
   );
 
@@ -91,8 +104,21 @@ export async function importHoaInTransaction(
       apartmentMap,
       chargeEntries,
       result.charges,
-      result.errors
+      result.warnings
     );
+    const removal: ChargeRemoval = {
+      removed: result.charges.deleted,
+      kept: result.charges.total - result.charges.skipped,
+    };
+    if (
+      needsChargeRemovalConfirmation(
+        removal,
+        options.confirmedChargeRemovals?.[hoaId]
+      )
+    ) {
+      throw new ChargeRemovalUnconfirmedError(removal);
+    }
+    logRemovedCharges(hoaId, removal);
   }
 
   if (notificationData && result.notifications) {
@@ -101,8 +127,7 @@ export async function importHoaInTransaction(
       hoa,
       apartmentMap,
       notificationData,
-      result.notifications,
-      result.errors
+      result.notifications
     );
   }
 
@@ -127,8 +152,7 @@ export async function importHoaInTransaction(
       tx,
       apartmentMap,
       paymentData.entries,
-      result.payments,
-      result.errors
+      result.payments
     );
   }
 

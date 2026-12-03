@@ -4,7 +4,6 @@ import { buildPaymentData } from '@/lib/import/importers/payment-data';
 import { importPayments } from '@/lib/import/importers/payments';
 import { PaymentEntry } from '@/lib/import/parsers/wplaty-parser';
 import { TransactionClient } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
 import type { DecimalLike } from '@/lib/shared/utils/decimal';
 
@@ -70,14 +69,12 @@ function createPaymentEntry(
 describe('importPayments', () => {
   let mockTx: ReturnType<typeof createMockTx>;
   let stats: EntityStats;
-  let errors: ImportErrorItem[];
   let apartmentMap: Map<string, string>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockTx = createMockTx();
     stats = createStats();
-    errors = [];
     apartmentMap = new Map([['W001#APT001', 'apt-1']]);
   });
 
@@ -112,7 +109,7 @@ describe('importPayments', () => {
   it('should skip entries without matching apartment', async () => {
     const entries = [createPaymentEntry({ externalId: 'W999' })];
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.skipped).toBe(1);
     expect(mockTx.payment.createMany).not.toHaveBeenCalled();
@@ -121,7 +118,7 @@ describe('importPayments', () => {
   it('should return early when no valid entries', async () => {
     const entries = [createPaymentEntry({ externalId: 'W999' })];
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.skipped).toBe(1);
     expect(mockTx.payment.findMany).not.toHaveBeenCalled();
@@ -135,7 +132,7 @@ describe('importPayments', () => {
       count: 1,
     });
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.created).toBe(1);
     expect(mockTx.payment.createMany).toHaveBeenCalledWith({
@@ -219,7 +216,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
     expect(mockTx.payment.update).toHaveBeenCalledWith({
@@ -244,7 +241,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
     expect(mockTx.payment.update).toHaveBeenCalledWith({
@@ -296,7 +293,7 @@ describe('importPayments', () => {
       existingPayment,
     ]);
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(0);
     expect(mockTx.payment.update).not.toHaveBeenCalled();
@@ -320,7 +317,7 @@ describe('importPayments', () => {
       { id: 'payment-1', ...buildPaymentData(stored, 'apt-1') },
     ]);
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(0);
     expect(mockTx.payment.update).not.toHaveBeenCalled();
@@ -335,12 +332,12 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
   });
 
-  it('should handle create errors gracefully', async () => {
+  it('rethrows a failed create so the transaction rolls back', async () => {
     const entries = [createPaymentEntry()];
 
     (mockTx.payment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
@@ -348,30 +345,12 @@ describe('importPayments', () => {
       new Error('DB error')
     );
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia płatności');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importPayments(mockTx, apartmentMap, entries, stats)
+    ).rejects.toThrow('DB error');
   });
 
-  it('reports non-Error create failures as unknown errors', async () => {
-    const entries = [createPaymentEntry()];
-
-    (mockTx.payment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (mockTx.payment.createMany as ReturnType<typeof vi.fn>).mockRejectedValue(
-      'DB error'
-    );
-
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia płatności');
-    expect(errors[0].message).toContain('Nieznany błąd');
-    expect(stats.skipped).toBe(1);
-  });
-
-  it('should handle update errors gracefully', async () => {
+  it('rethrows a failed update so the transaction rolls back', async () => {
     const entries = [createPaymentEntry({ closingBalance: -500 })];
 
     const existingPayment = {
@@ -417,65 +396,9 @@ describe('importPayments', () => {
       new Error('Update failed')
     );
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji płatności');
-    expect(stats.skipped).toBe(1);
-  });
-
-  it('reports non-Error update failures as unknown errors', async () => {
-    const entries = [createPaymentEntry({ closingBalance: -500 })];
-
-    const existingPayment = {
-      id: 'payment-1',
-      apartmentId: 'apt-1',
-      year: 2024,
-      dateFrom: new Date('2024-01-01'),
-      dateTo: new Date('2024-12-31'),
-      openingDebt: 0,
-      openingSurplus: 0,
-      openingBalance: 0,
-      legacyClosingBalance: -100,
-      januaryPayments: 100,
-      februaryPayments: 100,
-      marchPayments: 100,
-      aprilPayments: 100,
-      mayPayments: 100,
-      junePayments: 100,
-      julyPayments: 100,
-      augustPayments: 100,
-      septemberPayments: 100,
-      octoberPayments: 100,
-      novemberPayments: 100,
-      decemberPayments: 100,
-      legacyJanuaryCharges: 200,
-      legacyFebruaryCharges: 200,
-      legacyMarchCharges: 200,
-      legacyAprilCharges: 200,
-      legacyMayCharges: 200,
-      legacyJuneCharges: 200,
-      legacyJulyCharges: 200,
-      legacyAugustCharges: 200,
-      legacySeptemberCharges: 200,
-      legacyOctoberCharges: 200,
-      legacyNovemberCharges: 200,
-      legacyDecemberCharges: 200,
-    };
-
-    (mockTx.payment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
-      existingPayment,
-    ]);
-    (mockTx.payment.update as ReturnType<typeof vi.fn>).mockRejectedValue(
-      'Update failed'
-    );
-
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji płatności');
-    expect(errors[0].message).toContain('Nieznany błąd');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importPayments(mockTx, apartmentMap, entries, stats)
+    ).rejects.toThrow('Update failed');
   });
 
   it('should detect changes in dateFrom', async () => {
@@ -522,7 +445,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -571,7 +494,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -620,7 +543,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -675,7 +598,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -730,7 +653,7 @@ describe('importPayments', () => {
     ]);
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -756,7 +679,7 @@ describe('importPayments', () => {
       count: 2,
     });
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.created).toBe(2);
   });
@@ -822,7 +745,7 @@ describe('importPayments', () => {
     });
     (mockTx.payment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importPayments(mockTx, apartmentMap, entries, stats, errors);
+    await importPayments(mockTx, apartmentMap, entries, stats);
 
     expect(stats.created).toBe(1);
     expect(stats.updated).toBe(1);

@@ -69,6 +69,13 @@ export async function cleanImportSettlements(
   );
   const reports = reviews.map((review) => review.report);
   if (!reviews.every((review) => review.writable)) {
+    logger.warn(
+      {
+        fileCount: reviews.length,
+        rejectedCount: reviews.filter((review) => !review.writable).length,
+      },
+      'Clean settlement import aborted, nothing removed or saved'
+    );
     return rejected(reports, 'aborted', ABORTED);
   }
 
@@ -86,6 +93,19 @@ export async function cleanImportSettlements(
     logger.error({ error }, 'A clean settlement import failed');
     return rejected(reports, 'database', SAVE_FAILED);
   }
+
+  logger.info(
+    {
+      fileCount: checked.length,
+      recordCount: checked.reduce(
+        (sum, { records }) => sum + records.length,
+        0
+      ),
+      removedUtility: removed.utility,
+      removedAnnual: removed.annual,
+    },
+    'Clean settlement import completed'
+  );
 
   const files = checked.map((file, index) => ({
     ...reports[index],

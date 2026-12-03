@@ -15,16 +15,13 @@ import {
   HOAContext,
   TransactionClient,
 } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
-import { getErrorMessage } from '@/lib/shared/utils/error-message';
 
 export async function importApartments(
   tx: TransactionClient,
   hoa: HOAContext,
   apartments: ApartmentEntry[],
   stats: EntityStats,
-  errors: ImportErrorItem[],
   now: Date = new Date()
 ): Promise<ApartmentMap> {
   const ownerApartmentKeys = apartments.map(
@@ -75,72 +72,56 @@ export async function importApartments(
 
   // Batch create new apartments
   if (toCreate.length > 0) {
-    try {
-      await processInBatches(
-        toCreate,
-        IMPORT_CREATE_BATCH_SIZE,
-        async (batch) => {
-          await tx.apartment.createMany({
-            data: batch.map((a) => ({
-              externalOwnerId: a.externalOwnerId,
-              externalApartmentId: a.externalApartmentId,
-              owner: a.owner,
-              email: a.email || null,
-              address: a.address,
-              building: a.building,
-              number: a.number,
-              postalCode: a.postalCode,
-              city: a.city,
-              shareNumerator: a.shareNumerator,
-              shareDenominator: a.shareDenominator,
-              validFrom: a.validFrom,
-              validTo: a.validTo,
-              isActive: !isOwnershipEnded(a.validTo, now),
-              homeownersAssociationId: hoa.id,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      );
-      stats.created = toCreate.length;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd tworzenia mieszkań: ${getErrorMessage(error)}`,
-      });
-      stats.skipped += toCreate.length;
-    }
+    await processInBatches(
+      toCreate,
+      IMPORT_CREATE_BATCH_SIZE,
+      async (batch) => {
+        await tx.apartment.createMany({
+          data: batch.map((a) => ({
+            externalOwnerId: a.externalOwnerId,
+            externalApartmentId: a.externalApartmentId,
+            owner: a.owner,
+            email: a.email || null,
+            address: a.address,
+            building: a.building,
+            number: a.number,
+            postalCode: a.postalCode,
+            city: a.city,
+            shareNumerator: a.shareNumerator,
+            shareDenominator: a.shareDenominator,
+            validFrom: a.validFrom,
+            validTo: a.validTo,
+            isActive: !isOwnershipEnded(a.validTo, now),
+            homeownersAssociationId: hoa.id,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    );
+    stats.created = toCreate.length;
   }
 
   // Update only changed apartments
   for (const { entry, id } of toUpdate) {
-    try {
-      await tx.apartment.update({
-        where: { id },
-        data: {
-          owner: entry.owner,
-          email: entry.email || null,
-          address: entry.address,
-          building: entry.building,
-          number: entry.number,
-          postalCode: entry.postalCode,
-          city: entry.city,
-          shareNumerator: entry.shareNumerator,
-          shareDenominator: entry.shareDenominator,
-          validFrom: entry.validFrom,
-          validTo: entry.validTo,
-          isActive: !isOwnershipEnded(entry.validTo, now),
-          homeownersAssociationId: hoa.id,
-        },
-      });
-      stats.updated++;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd aktualizacji mieszkania ${entry.externalOwnerId}#${entry.externalApartmentId}: ${getErrorMessage(error)}`,
-      });
-      stats.skipped++;
-    }
+    await tx.apartment.update({
+      where: { id },
+      data: {
+        owner: entry.owner,
+        email: entry.email || null,
+        address: entry.address,
+        building: entry.building,
+        number: entry.number,
+        postalCode: entry.postalCode,
+        city: entry.city,
+        shareNumerator: entry.shareNumerator,
+        shareDenominator: entry.shareDenominator,
+        validFrom: entry.validFrom,
+        validTo: entry.validTo,
+        isActive: !isOwnershipEnded(entry.validTo, now),
+        homeownersAssociationId: hoa.id,
+      },
+    });
+    stats.updated++;
   }
 
   // Deactivate apartments not in file (those whose externalOwnerId#externalApartmentId is not in the file)

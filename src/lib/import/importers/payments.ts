@@ -8,16 +8,13 @@ import { PaymentEntry } from '@/lib/import/parsers/wplaty-parser';
 import { IMPORT_CREATE_BATCH_SIZE } from '@/lib/import/rules/constants';
 import { processInBatches } from '@/lib/import/rules/utils';
 import { TransactionClient } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
-import { getErrorMessage } from '@/lib/shared/utils/error-message';
 
 export async function importPayments(
   tx: TransactionClient,
   apartmentMap: Map<string, string>,
   entries: PaymentEntry[],
-  stats: EntityStats,
-  errors: ImportErrorItem[]
+  stats: EntityStats
 ): Promise<void> {
   // Filter entries with valid apartment IDs (using combined key: externalOwnerId#externalApartmentId)
   const validEntries: Array<{ entry: PaymentEntry; apartmentId: string }> = [];
@@ -109,43 +106,27 @@ export async function importPayments(
 
   // Batch create new payments
   if (toCreate.length > 0) {
-    try {
-      await processInBatches(
-        toCreate,
-        IMPORT_CREATE_BATCH_SIZE,
-        async (batch) => {
-          await tx.payment.createMany({
-            data: batch.map(({ entry, apartmentId }) =>
-              buildPaymentData(entry, apartmentId)
-            ),
-            skipDuplicates: true,
-          });
-        }
-      );
-      stats.created = toCreate.length;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd tworzenia płatności: ${getErrorMessage(error)}`,
-      });
-      stats.skipped += toCreate.length;
-    }
+    await processInBatches(
+      toCreate,
+      IMPORT_CREATE_BATCH_SIZE,
+      async (batch) => {
+        await tx.payment.createMany({
+          data: batch.map(({ entry, apartmentId }) =>
+            buildPaymentData(entry, apartmentId)
+          ),
+          skipDuplicates: true,
+        });
+      }
+    );
+    stats.created = toCreate.length;
   }
 
   // Update only changed payments
   for (const { id, entry } of toUpdate) {
-    try {
-      await tx.payment.update({
-        where: { id },
-        data: buildPaymentData(entry),
-      });
-      stats.updated++;
-    } catch (error) {
-      errors.push({
-        kind: 'database',
-        message: `Błąd aktualizacji płatności ${entry.externalId}/${entry.year}: ${getErrorMessage(error)}`,
-      });
-      stats.skipped++;
-    }
+    await tx.payment.update({
+      where: { id },
+      data: buildPaymentData(entry),
+    });
+    stats.updated++;
   }
 }

@@ -3,6 +3,11 @@ import { AlertCircle, Download, XCircle } from 'lucide-react';
 import { groupErrors } from '@/components/import/error-groups';
 import { GroupedIssues } from '@/components/import/grouped-issues';
 import { ImportResultCard } from '@/components/import/import-result-card';
+import {
+  pendingFirst,
+  pendingRemovals,
+} from '@/components/import/pending-removals';
+import { reportableErrors } from '@/components/import/reportable-errors';
 import type { ImportResponse } from '@/components/import/types';
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -14,18 +19,27 @@ import { serialiseErrorsToTxt } from '@/lib/shared/utils/export-errors';
 
 interface ImportResultsProps {
   response: ImportResponse | null;
+  busy?: boolean;
+  onConfirmChargeRemovals?: (confirmations: Record<string, number>) => void;
 }
 
-export function ImportResults({ response }: ImportResultsProps) {
+export function ImportResults({
+  response,
+  busy = false,
+  onConfirmChargeRemovals,
+}: ImportResultsProps) {
   if (!response) {
     return null;
   }
 
   const failedHoas = response.results.filter(
-    (result) => result.errors.length > 0
+    (result) => reportableErrors(result).length > 0
   );
+  const removals = pendingRemovals(response.results);
+  const pendingCount = Object.keys(removals).length;
   const hasAnyErrors = response.results.some(
-    (result) => result.errors.length > 0 || result.warnings.length > 0
+    (result) =>
+      reportableErrors(result).length > 0 || result.warnings.length > 0
   );
 
   return (
@@ -80,10 +94,12 @@ export function ImportResults({ response }: ImportResultsProps) {
             size="sm"
             onClick={() => {
               const entries = response.results
-                .filter((r) => r.errors.length > 0 || r.warnings.length > 0)
+                .filter(
+                  (r) => reportableErrors(r).length > 0 || r.warnings.length > 0
+                )
                 .map((r) => ({
                   hoaId: r.hoaId,
-                  errors: r.errors,
+                  errors: reportableErrors(r),
                   warnings: r.warnings.map((w) => ({
                     apartmentExternalId: w.apartmentExternalId,
                     period: w.period,
@@ -100,8 +116,24 @@ export function ImportResults({ response }: ImportResultsProps) {
         </div>
       )}
 
-      {response.results.map((result) => (
-        <ImportResultCard key={result.hoaId} result={result} />
+      {pendingCount > 1 && onConfirmChargeRemovals && (
+        <Button
+          variant="destructive"
+          disabled={busy}
+          className="h-auto w-full whitespace-normal py-2 text-center"
+          onClick={() => onConfirmChargeRemovals(removals)}
+        >
+          Zaimportuj ponownie ze wszystkimi usunięciami ({pendingCount})
+        </Button>
+      )}
+
+      {pendingFirst(response.results).map((result) => (
+        <ImportResultCard
+          key={result.hoaId}
+          result={result}
+          busy={busy}
+          onConfirmChargeRemovals={onConfirmChargeRemovals}
+        />
       ))}
     </div>
   );

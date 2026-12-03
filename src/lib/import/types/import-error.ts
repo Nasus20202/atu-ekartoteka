@@ -3,6 +3,7 @@ export type ImportErrorKind =
   | 'balance-mismatch'
   | 'database'
   | 'transaction'
+  | 'charge-removal-unconfirmed'
   | 'missing-files'
   | 'file-error';
 

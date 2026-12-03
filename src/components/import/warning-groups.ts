@@ -6,6 +6,7 @@ import type {
   ImportWarning,
   ImportWarningKind,
 } from '@/lib/import/types/import-warning';
+import { CHARGE_FORMS, formatCountPl } from '@/lib/shared/utils/pluralize';
 
 type WarningSummary = (warnings: ImportWarning[]) => string[];
 
@@ -30,6 +31,11 @@ export const WARNING_GROUPS: Record<ImportWarningKind, IssueGroupInfo> = {
     title: 'Kwoty linii naliczeń',
     description:
       'Kwota linii w nal_czynsz.txt nie równa się ilości pomnożonej przez cenę jednostkową.',
+  },
+  'charges-removed': {
+    title: 'Usunięte naliczenia',
+    description:
+      'Tych naliczeń nie ma już w nal_czynsz.txt, więc zostały usunięte z bazy. Dotyczy tylko lokali i okresów, które występują w pliku.',
   },
   'skipped-records': {
     title: 'Pominięte rekordy',
@@ -67,8 +73,16 @@ function summarizeChargesMismatch(warnings: ImportWarning[]): string[] {
     );
 }
 
+function summarizeChargesRemoved(warnings: ImportWarning[]): string[] {
+  const apartments = new Set(warnings.map((w) => w.apartmentExternalId)).size;
+  return [
+    `Łącznie usunięto ${formatCountPl(warnings.length, CHARGE_FORMS)} w ${apartments} lok.`,
+  ];
+}
+
 const WARNING_SUMMARIES: Partial<Record<ImportWarningKind, WarningSummary>> = {
   'charges-mismatch': summarizeChargesMismatch,
+  'charges-removed': summarizeChargesRemoved,
 };
 
 export function groupWarnings(warnings: ImportWarning[]) {

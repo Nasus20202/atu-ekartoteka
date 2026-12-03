@@ -176,6 +176,7 @@ describe('Admin Import API', () => {
       expect(processBatchImport).toHaveBeenCalledWith([file], {
         cleanImport: false,
         skipValidation: false,
+        confirmedChargeRemovals: {},
         now: expect.any(Date),
       });
     });
@@ -226,6 +227,7 @@ describe('Admin Import API', () => {
       expect(processBatchImport).toHaveBeenCalledWith([file1, file2], {
         cleanImport: false,
         skipValidation: false,
+        confirmedChargeRemovals: {},
         now: expect.any(Date),
       });
     });
@@ -435,6 +437,31 @@ describe('Admin Import API', () => {
       expect(data.results).toHaveLength(2);
       expect(data.results[0].success).toBe(true);
       expect(data.results[1].success).toBe(false);
+    });
+
+    it('passes the charge removal confirmations of a JSON request on', async () => {
+      vi.mocked(auth).mockResolvedValueOnce({
+        user: { id: 'admin-id', role: UserRole.ADMIN },
+      } as any);
+      vi.mocked(processBatchImport).mockResolvedValueOnce({
+        results: [],
+        errors: [],
+      } as any);
+
+      const { POST } = await import('../route');
+      await POST(
+        createMockJsonRequest({
+          files: [createGzippedBase64File('x', 'data/KLO11/lok.txt')],
+          confirmedChargeRemovals: { KLO11: 55, BAD: -1, TXT: '5', HALF: 1.5 },
+        })
+      );
+
+      expect(processBatchImport).toHaveBeenCalledWith(expect.any(Array), {
+        cleanImport: false,
+        skipValidation: false,
+        confirmedChargeRemovals: { KLO11: 55 },
+        now: expect.any(Date),
+      });
     });
 
     it('treats a request without content type as form data', async () => {

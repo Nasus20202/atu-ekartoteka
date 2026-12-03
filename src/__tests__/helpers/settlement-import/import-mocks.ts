@@ -16,6 +16,8 @@ const hoisted = vi.hoisted(() => ({
   save: vi.fn(),
   replace: vi.fn(),
   countReplaced: vi.fn(),
+  logInfo: vi.fn(),
+  logWarn: vi.fn(),
   logError: vi.fn(),
 }));
 
@@ -50,7 +52,11 @@ vi.mock('@/lib/settlements/queries/count-replaced-settlements', () => ({
   countReplacedSettlements: hoisted.countReplaced,
 }));
 vi.mock('@/lib/platform/logging/logger', () => ({
-  createLogger: () => ({ info: vi.fn(), error: hoisted.logError }),
+  createLogger: () => ({
+    info: hoisted.logInfo,
+    warn: hoisted.logWarn,
+    error: hoisted.logError,
+  }),
 }));
 
 export const upload = (fileName: string) => ({

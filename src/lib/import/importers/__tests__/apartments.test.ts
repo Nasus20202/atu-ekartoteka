@@ -6,7 +6,6 @@ import {
   HOAContext,
   TransactionClient,
 } from '@/lib/import/types/import-context';
-import { ImportErrorItem } from '@/lib/import/types/import-error';
 import { EntityStats } from '@/lib/import/types/import-result';
 
 function createMockTx() {
@@ -54,14 +53,12 @@ describe('importApartments', () => {
   let mockTx: ReturnType<typeof createMockTx>;
   let hoa: HOAContext;
   let stats: EntityStats;
-  let errors: ImportErrorItem[];
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockTx = createMockTx();
     hoa = createMockHoa();
     stats = createStats();
-    errors = [];
   });
 
   it('should create new apartments', async () => {
@@ -77,13 +74,7 @@ describe('importApartments', () => {
       { count: 1 }
     );
 
-    const result = await importApartments(
-      mockTx,
-      hoa,
-      apartments,
-      stats,
-      errors
-    );
+    const result = await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.created).toBe(1);
     expect(mockTx.apartment.createMany).toHaveBeenCalledWith({
@@ -132,7 +123,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
     expect(mockTx.apartment.update).toHaveBeenCalledWith({
@@ -171,7 +162,7 @@ describe('importApartments', () => {
         { id: 'apt-1', externalOwnerId: 'W001', externalApartmentId: 'APT001' },
       ]);
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(0);
     expect(mockTx.apartment.update).not.toHaveBeenCalled();
@@ -227,7 +218,7 @@ describe('importApartments', () => {
       { count: 1 }
     );
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.deleted).toBe(1);
     expect(mockTx.apartment.updateMany).toHaveBeenCalledWith({
@@ -236,7 +227,7 @@ describe('importApartments', () => {
     });
   });
 
-  it('should handle create errors gracefully', async () => {
+  it('rethrows a failed create so the transaction rolls back', async () => {
     const apartments = [createApartmentEntry()];
 
     (mockTx.apartment.findMany as ReturnType<typeof vi.fn>)
@@ -247,14 +238,12 @@ describe('importApartments', () => {
       new Error('DB error')
     );
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd tworzenia mieszkań');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importApartments(mockTx, hoa, apartments, stats)
+    ).rejects.toThrow('DB error');
   });
 
-  it('should handle update errors gracefully', async () => {
+  it('rethrows a failed update so the transaction rolls back', async () => {
     const apartments = [createApartmentEntry({ owner: 'Updated' })];
 
     const existingApartment = {
@@ -284,11 +273,9 @@ describe('importApartments', () => {
       new Error('Update failed')
     );
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Błąd aktualizacji mieszkania');
-    expect(stats.skipped).toBe(1);
+    await expect(
+      importApartments(mockTx, hoa, apartments, stats)
+    ).rejects.toThrow('Update failed');
   });
 
   it('should detect changes in email', async () => {
@@ -321,7 +308,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -356,7 +343,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -391,7 +378,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -426,7 +413,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -461,7 +448,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -496,7 +483,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -531,7 +518,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -566,7 +553,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -601,7 +588,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -636,7 +623,7 @@ describe('importApartments', () => {
 
     (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.updated).toBe(1);
   });
@@ -664,13 +651,7 @@ describe('importApartments', () => {
       { count: 2 }
     );
 
-    const result = await importApartments(
-      mockTx,
-      hoa,
-      apartments,
-      stats,
-      errors
-    );
+    const result = await importApartments(mockTx, hoa, apartments, stats);
 
     expect(result.map.get('W001#APT001')).toBe('apt-1');
     expect(result.map.get('W002#APT002')).toBe('apt-2');
@@ -706,7 +687,7 @@ describe('importApartments', () => {
         { id: 'apt-1', externalOwnerId: 'W001', externalApartmentId: 'APT001' },
       ]);
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(stats.deleted).toBe(0);
     expect(mockTx.apartment.updateMany).not.toHaveBeenCalled();
@@ -725,7 +706,7 @@ describe('importApartments', () => {
       { count: 1 }
     );
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(mockTx.apartment.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ email: null })],
@@ -768,49 +749,8 @@ describe('importApartments', () => {
       ])
       .mockResolvedValueOnce([]);
 
-    await importApartments(mockTx, hoa, apartments, stats, errors);
+    await importApartments(mockTx, hoa, apartments, stats);
 
     expect(mockTx.apartment.update).not.toHaveBeenCalled();
-  });
-
-  it('reports non-Error failures as unknown errors', async () => {
-    (mockTx.apartment.findMany as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([
-        {
-          id: 'apt-1',
-          externalOwnerId: 'W001',
-          externalApartmentId: 'APT001',
-          owner: 'Old Owner',
-        },
-      ])
-      .mockResolvedValueOnce([]);
-    (mockTx.apartment.createMany as ReturnType<typeof vi.fn>).mockRejectedValue(
-      'create failed'
-    );
-    (mockTx.apartment.update as ReturnType<typeof vi.fn>).mockRejectedValue(
-      'update failed'
-    );
-
-    await importApartments(
-      mockTx,
-      hoa,
-      [
-        createApartmentEntry({ email: '' }),
-        createApartmentEntry({ externalApartmentId: 'APT002', email: '' }),
-      ],
-      stats,
-      errors
-    );
-
-    expect(errors).toEqual([
-      {
-        kind: 'database',
-        message: 'Błąd tworzenia mieszkań: Nieznany błąd',
-      },
-      {
-        kind: 'database',
-        message: 'Błąd aktualizacji mieszkania W001#APT001: Nieznany błąd',
-      },
-    ]);
   });
 });

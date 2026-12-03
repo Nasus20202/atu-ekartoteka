@@ -1,7 +1,12 @@
 import { PrismaClient } from '@/generated/prisma/client';
+import { ChargeRemovalUnconfirmedError } from '@/lib/import/pipeline/charge-removal-unconfirmed-error';
+import { holdBackChargeRemoval } from '@/lib/import/pipeline/hold-back-charge-removal';
 import { importHoaInTransaction } from '@/lib/import/pipeline/import-hoa-transaction';
 import { dataImportSummary } from '@/lib/import/pipeline/import-run-summary';
-import { parseHoaFiles } from '@/lib/import/pipeline/parse-hoa-files';
+import {
+  type ParsedHoaFiles,
+  parseHoaFiles,
+} from '@/lib/import/pipeline/parse-hoa-files';
 import { validateHoaFiles } from '@/lib/import/pipeline/validate-hoa-files';
 import { IMPORT_HOA_CONCURRENCY } from '@/lib/import/rules/constants';
 import {
@@ -25,11 +30,35 @@ import {
   IMPORT_METRIC_TYPE,
   measureImportRun,
 } from '@/lib/platform/opentelemetry/import-metrics';
+import { countByKind } from '@/lib/shared/utils/count-by-kind';
 import { getErrorMessage } from '@/lib/shared/utils/error-message';
 
 const IMPORT_TRANSACTION_TIMEOUT_MS = 60000;
 
 const logger = createLogger('import:handler');
+
+function fileCounts({
+  lokFiles,
+  chargesFiles,
+  notificationsFiles,
+  paymentsFiles,
+}: ImportFileGroup) {
+  return {
+    apartments: lokFiles?.length ?? 0,
+    charges: chargesFiles?.length ?? 0,
+    notifications: notificationsFiles?.length ?? 0,
+    payments: paymentsFiles?.length ?? 0,
+  };
+}
+
+function rowCounts(parsed: ParsedHoaFiles) {
+  return {
+    apartments: parsed.apartments.length,
+    charges: parsed.chargeEntries?.length,
+    notifications: parsed.notificationData?.entries.length,
+    payments: parsed.paymentData?.entries.length,
+  };
+}
 
 async function importSingleHOA(
   hoaId: string,
@@ -46,6 +75,7 @@ async function importSingleHOA(
   const { lokFiles, chargesFiles, notificationsFiles, paymentsFiles } =
     fileGroup;
   if (!lokFiles && !chargesFiles && !notificationsFiles && !paymentsFiles) {
+    logger.warn({ hoaId }, 'No files to import for HOA');
     result.errors.push({
       kind: 'missing-files',
       message: `Brak plików do importu dla wspólnoty ${hoaId}.`,
@@ -53,11 +83,36 @@ async function importSingleHOA(
     return result;
   }
 
+  const startedAt = Date.now();
   try {
-    logger.info({ hoaId }, 'Starting import for HOA');
+    logger.info(
+      {
+        hoaId,
+        files: fileCounts(fileGroup),
+        cleanImport: options.cleanImport === true,
+        skipValidation: options.skipValidation === true,
+      },
+      'Starting import for HOA'
+    );
 
     const parsed = await parseHoaFiles(fileGroup, result);
+    logger.info(
+      {
+        hoaId,
+        rows: rowCounts(parsed),
+        duplicateRecordErrors: parsed.duplicateErrors.length,
+      },
+      'Parsed files for HOA'
+    );
     if (!validateHoaFiles(parsed, result, options)) {
+      logger.warn(
+        {
+          hoaId,
+          errors: countByKind(result.errors),
+          warningCount: result.warnings.length,
+        },
+        'Import blocked by validation for HOA'
+      );
       return result;
     }
 
@@ -75,12 +130,21 @@ async function importSingleHOA(
         notifications: result.notifications,
         payments: result.payments,
         errorCount: result.errors.length,
+        warnings: countByKind(result.warnings),
+        durationMs: Date.now() - startedAt,
       },
       'Import completed for HOA'
     );
   } catch (error) {
+    if (error instanceof ChargeRemovalUnconfirmedError) {
+      holdBackChargeRemoval(hoaId, result, error.removal);
+      return result;
+    }
     const errorMsg = getErrorMessage(error);
-    logger.error({ hoaId, error }, 'Transaction failed for HOA');
+    logger.error(
+      { hoaId, error, durationMs: Date.now() - startedAt },
+      'Import rolled back for HOA, nothing was saved'
+    );
     result.errors.push({
       kind: 'transaction',
       message: `Błąd transakcji: ${errorMsg}`,
@@ -117,15 +181,30 @@ async function runBatchImport(
   );
 
   for (const result of results) {
-    if (result.errors.length > 0 && result.apartments.total === 0) {
+    // A held back removal is reported on its own card, not as a file error
+    const isFileFailure =
+      result.errors.length > 0 &&
+      result.apartments.total === 0 &&
+      !result.pendingChargeRemoval;
+    if (isFileFailure) {
       errors.push(
         ...result.errors.map((error) => ({ ...error, hoaId: result.hoaId }))
       );
     }
   }
 
+  const failed = results.filter((r) => r.errors.length > 0).length;
+  logger.info(
+    {
+      hoaCount: results.length,
+      failedCount: failed,
+      fileErrors: countByKind(errors),
+    },
+    'Batch import finished'
+  );
+
   return {
-    success: errors.length === 0 && results.every((r) => r.errors.length === 0),
+    success: errors.length === 0 && failed === 0,
     results,
     errors,
   };

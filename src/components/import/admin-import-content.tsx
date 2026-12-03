@@ -35,6 +35,7 @@ export function AdminImportContent() {
     skipValidation,
     handleFileChange,
     handleImport,
+    handleConfirmChargeRemovals,
     handleCleanImportChange,
     handleSkipValidationChange,
   } = useImport(fetchStats);
@@ -144,7 +145,13 @@ export function AdminImportContent() {
             </Alert>
           )}
 
-          <ImportResults response={response} />
+          <ImportResults
+            response={response}
+            busy={loading}
+            onConfirmChargeRemovals={(confirmations) => {
+              void handleConfirmChargeRemovals(confirmations);
+            }}
+          />
         </CardContent>
       </Card>
 

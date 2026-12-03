@@ -28,6 +28,11 @@ export const ERROR_GROUPS: Record<ImportErrorKind, IssueGroupInfo> = {
     description:
       'Import wspólnoty został przerwany i jej dane nie zostały zmienione.',
   },
+  'charge-removal-unconfirmed': {
+    title: 'Usunięcie naliczeń wymaga potwierdzenia',
+    description:
+      'Import usunąłby wyjątkowo dużo naliczeń, więc dane wspólnoty nie zostały zmienione.',
+  },
   'missing-files': {
     title: 'Brak plików',
     description: 'Dla wspólnoty nie przesłano żadnego pliku do importu.',

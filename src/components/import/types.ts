@@ -3,6 +3,7 @@ import type {
   ImportError,
   ImportErrorItem,
 } from '@/lib/import/types/import-error';
+import type { ChargeRemoval } from '@/lib/import/types/import-result';
 import type { ImportWarning } from '@/lib/import/types/import-warning';
 import type { YearBalanceRow } from '@/lib/import/types/year-balance';
 
@@ -20,6 +21,7 @@ export interface ImportResult {
   apartments: EntityStats;
   errors: ImportErrorItem[];
   warnings: ImportWarning[];
+  pendingChargeRemoval?: ChargeRemoval;
   charges?: EntityStats;
   notifications?: EntityStats;
   payments?: EntityStats;

@@ -115,6 +115,160 @@ The system SHALL parse charge records from a NAL-CZYNSZ format file and upsert t
 
 ---
 
+### Requirement: Stale Charge Pruning
+
+During a normal (non-clean) import the system SHALL delete the charges of an apartment and billing period that are no longer present in the charge file. Only apartment and period pairs that have at least one valid row in the file SHALL be pruned; charges of other periods and other apartments SHALL be kept. Pruning SHALL run after the file's charges are created and updated, inside the HOA's transaction, and SHALL NOT run when the file has no valid charge rows. The number of deleted charges SHALL be stored in the charge statistics as `deleted`.
+
+#### Scenario: Charge removed from a period still in the file
+
+- **GIVEN** the database holds lines 1, 2 and 3 for an apartment and period `2026-10`
+- **AND** the new `nal_czynsz.txt` has lines 1 and 2 for that apartment and period
+- **WHEN** a normal import runs
+- **THEN** line 3 is deleted and lines 1 and 2 are kept
+- **AND** the charge statistics report `deleted = 1`
+
+#### Scenario: Other periods are untouched
+
+- **GIVEN** the database holds charges for `2025-12` and `2026-10` of an apartment
+- **AND** the file contains only rows for `2026-10`
+- **WHEN** a normal import runs
+- **THEN** the `2025-12` charges are kept
+
+#### Scenario: Other apartments are untouched
+
+- **GIVEN** the database holds charges for apartments A and B in `2026-10`
+- **AND** the file contains rows for apartment A only
+- **WHEN** a normal import runs
+- **THEN** the charges of apartment B are kept
+
+#### Scenario: Unchanged file deletes nothing
+
+- **GIVEN** the database already holds every charge in the file and nothing else for those pairs
+- **WHEN** the same file is imported again
+- **THEN** no charge is deleted and `deleted = 0`
+
+#### Scenario: Empty charge file deletes nothing
+
+- **GIVEN** a charge file without valid rows, or whose rows all belong to skipped apartments
+- **WHEN** a normal import runs
+- **THEN** no charge is deleted
+
+#### Scenario: Failed write rolls back the HOA without pruning
+
+- **GIVEN** creating or updating charges fails with a database error
+- **WHEN** the import runs
+- **THEN** no charge is pruned
+- **AND** nothing is committed for that HOA
+
+#### Scenario: Last line of a pair is not detected
+
+- **GIVEN** the database holds one line for an apartment and period and the file has no row for that pair
+- **WHEN** a normal import runs
+- **THEN** the charge is kept, and only a clean import removes it
+
+### Requirement: Removed Charge Warnings
+
+The system SHALL add a `charges-removed` warning to the per-HOA import result for every charge deleted by pruning. The warning SHALL carry the apartment's external ID, the period and the line number, and its message SHALL name the charge description and amount. The warnings SHALL NOT abort the import.
+
+#### Scenario: Each removed charge is reported
+
+- **GIVEN** an import that prunes two charges of one apartment
+- **WHEN** the import completes
+- **THEN** the result holds two `charges-removed` warnings with the period and line number of each
+- **AND** the import succeeds
+
+#### Scenario: No warning when nothing is removed
+
+- **GIVEN** an import that prunes no charge
+- **WHEN** the import completes
+- **THEN** the result holds no `charges-removed` warning
+
+#### Scenario: Group summary
+
+- **GIVEN** an import that prunes charges of two apartments
+- **WHEN** the admin views the import result card
+- **THEN** the `Usunięte naliczenia` group shows the total and the number of apartments
+
+#### Scenario: Deleted count on the result card
+
+- **GIVEN** an import whose charge statistics report `deleted` above zero
+- **WHEN** the admin views the import result card
+- **THEN** the charge section shows the number as `Usuniętych`
+
+### Requirement: Large Charge Removal Confirmation
+
+When pruning would delete at least 10 charges of one association in one import and more than 20% of the charges stored for the apartments and periods in the file (the deleted charges plus the file's own lines), the system SHALL roll back that association's transaction, save nothing for it and report how many charges would have been removed and how many the file keeps. The association's result SHALL carry an error of kind `charge-removal-unconfirmed` and `pendingChargeRemoval` set to `{ removed, kept }`. The import request MAY carry `confirmedChargeRemovals`, a map of association ID to the number of removals the admin has seen; a removal SHALL go ahead when its count does not exceed the confirmed number for the association. Other associations of the same batch SHALL import as usual. A removal of fewer than 10 charges, or of 20% or less of the charges in scope, SHALL NOT need confirmation. A held back association SHALL NOT be listed among the batch's file errors. The route SHALL ignore a `confirmedChargeRemovals` that is not an object of positive integers.
+
+#### Scenario: Large removal is held back
+
+- **GIVEN** the database holds 60 charges of an apartment and period and the file has 5 of them
+- **WHEN** a normal import runs without a confirmation
+- **THEN** no charge is deleted or changed for that association
+- **AND** its result has `pendingChargeRemoval = { removed: 55, kept: 5 }` and an error of kind `charge-removal-unconfirmed`
+- **AND** the batch is not successful
+
+#### Scenario: Confirmed removal goes ahead
+
+- **GIVEN** the same data and `confirmedChargeRemovals` of `{ "<association>": 55 }`
+- **WHEN** the import runs
+- **THEN** the 55 charges are deleted and reported as warnings
+- **AND** the import succeeds
+
+#### Scenario: Stale confirmation is not enough
+
+- **GIVEN** a confirmation for 55 removals and a file that now removes 70
+- **WHEN** the import runs
+- **THEN** the association is held back again with `removed` 70 in `pendingChargeRemoval`
+
+#### Scenario: Small removal needs no confirmation
+
+- **GIVEN** an import that removes 9 charges, all the charges in scope, or one that removes 100 of 10 000
+- **WHEN** the import runs
+- **THEN** the charges are deleted and reported as warnings
+
+#### Scenario: Removal at the limits
+
+- **GIVEN** an import that removes exactly 10 charges of 50 in scope (20%)
+- **WHEN** the import runs
+- **THEN** the charges are deleted and reported as warnings
+- **AND** removing 11 of 50 (22%) is held back, as is removing 10 of 49
+
+#### Scenario: Other associations are unaffected
+
+- **GIVEN** a batch of two associations, one with a large removal
+- **WHEN** the import runs
+- **THEN** the other association is imported and the held back one is not
+
+#### Scenario: Invalid confirmation is ignored
+
+- **GIVEN** a request whose `confirmedChargeRemovals` is a string, an array or holds a negative or fractional number
+- **WHEN** the route reads it
+- **THEN** no confirmation applies
+
+### Requirement: Charge Removal Alert
+
+When an association's result has `pendingChargeRemoval`, the import result card SHALL show a destructive alert at the top of that association's card stating how many charges would go, out of how many, with the percentage, and that the association was not changed, and a button that imports again with that removal confirmed. The result SHALL NOT repeat this error in the top error boxes or in the card's validation errors, and the card SHALL NOT show import counts. The button SHALL be disabled while an import runs. Held back associations SHALL be listed before the others, and when two or more are held back the result SHALL offer one button that imports again with all their removals confirmed.
+
+#### Scenario: Alert and button
+
+- **GIVEN** an import result with `pendingChargeRemoval = { removed: 55, kept: 4 }` for an association
+- **WHEN** the admin views the result card
+- **THEN** the card shows the alert with `55 z 59 naliczeń (93%)` and the button `Zaimportuj ponownie z usunięciem 55 naliczeń`
+- **AND** no `Wspólnoty z błędami` or `Błędy plików` box is shown for it
+
+#### Scenario: Several held back associations
+
+- **GIVEN** a result in which three associations are held back
+- **WHEN** the admin views the result
+- **THEN** their cards come first and a button `Zaimportuj ponownie ze wszystkimi usunięciami (3)` is shown
+- **AND** pressing it imports again with `confirmedChargeRemovals` for all three
+
+#### Scenario: Confirming repeats the import
+
+- **GIVEN** the alert is shown
+- **WHEN** the admin presses the button
+- **THEN** the import runs again with the same files and options and `confirmedChargeRemovals` for that association
+
 ### Requirement: Payment Import
 
 The system SHALL parse payment records from a WPLATY format file and upsert them per apartment and year.
@@ -153,7 +307,7 @@ The system SHALL parse charge notification entries from a POW-CZYNSZ format file
 
 ### Requirement: Clean Import Mode
 
-The system SHALL support a clean import mode that deletes existing charges, notifications, and payments for a HOA before inserting new data.
+The system SHALL support a clean import mode that deletes existing charges, notifications, and payments for a HOA before inserting new data. A normal import SHALL NOT delete anything before processing, and SHALL delete only the stale charges and notifications described in the pruning requirements.
 
 #### Scenario: Clean import clears existing data
 
@@ -161,23 +315,29 @@ The system SHALL support a clean import mode that deletes existing charges, noti
 - **WHEN** import runs for a HOA
 - **THEN** all existing charges, charge notifications, and payments for apartments in that HOA are deleted before new data is inserted
 
-#### Scenario: Standard (non-clean) import preserves existing data
+#### Scenario: Standard (non-clean) import keeps data outside the file
 
 - **GIVEN** an admin who does not set `cleanImport`
 - **WHEN** import runs
-- **THEN** existing records are upserted and no deletions occur before processing
-
----
+- **THEN** no deletion occurs before processing
+- **AND** existing records are upserted, and only charges and notifications of the pairs in the file that the file no longer contains are removed afterwards
 
 ### Requirement: Transactional Consistency
 
-The system SHALL process all database operations for a single HOA within a single database transaction.
+The system SHALL process all database operations for a single HOA within a single database transaction. A failed write (create, update or delete) SHALL NOT be caught and skipped by the importers; it SHALL abort the transaction so the HOA is imported completely or not at all.
 
 #### Scenario: Rollback on failure
 
 - **GIVEN** an import that encounters a critical error mid-processing for a HOA
 - **WHEN** the transaction fails
 - **THEN** no partial data for that HOA is committed and the error is included in the import result
+
+#### Scenario: Failed write is not skipped
+
+- **GIVEN** creating or updating one apartment, charge, notification or payment fails with a database error
+- **WHEN** the import runs
+- **THEN** the remaining rows of that HOA are not written and the transaction is rolled back
+- **AND** the result holds a `transaction` error for that HOA
 
 #### Scenario: Parallel HOA processing
 
@@ -189,15 +349,13 @@ The system SHALL process all database operations for a single HOA within a singl
 
 ### Requirement: Import Statistics
 
-The system SHALL return statistics for each HOA import showing totals and counts of created, updated, and errored records.
+The system SHALL return statistics for each HOA import showing totals and counts of created, updated, skipped and deleted records.
 
 #### Scenario: Stats per entity type
 
 - **GIVEN** a completed import
 - **WHEN** the response is returned
-- **THEN** it includes per-HOA statistics for apartments, charges, notifications, and payments (total, created, updated, errors)
-
----
+- **THEN** it includes per-HOA statistics for apartments, charges, notifications, and payments (total, created, updated, skipped, deleted)
 
 ### Requirement: WMB Files Per Data Type
 
@@ -940,7 +1098,7 @@ A calculated closing balance SHALL be marked as mismatching when the next stored
 
 ### Requirement: Import Warning Grouping
 
-Each import warning SHALL carry a kind from a fixed set: `line-total`, `charges-mismatch`, `opening-balance-file`, `opening-balance-calculated` or `skipped-records`. The import result card SHALL group the warnings by kind under a heading that shows the kind's title and the number of warnings, with a one-sentence description. Groups SHALL appear in the order charges-mismatch, opening-balance-file, opening-balance-calculated, line-total, skipped-records. Groups without warnings SHALL NOT be shown.
+Each import warning SHALL carry a kind from a fixed set: `line-total`, `charges-mismatch`, `opening-balance-file`, `opening-balance-calculated`, `charges-removed` or `skipped-records`. The import result card SHALL group the warnings by kind under a heading that shows the kind's title and the number of warnings, with a one-sentence description. Groups SHALL appear in the order charges-mismatch, opening-balance-file, opening-balance-calculated, line-total, charges-removed, skipped-records. Groups without warnings SHALL NOT be shown.
 
 #### Scenario: Warnings grouped by kind
 
@@ -959,6 +1117,12 @@ Each import warning SHALL carry a kind from a fixed set: `line-total`, `charges-
 - **GIVEN** two `line-total` warnings for apartments A and B, produced in that order
 - **WHEN** the admin views the import result card
 - **THEN** the two warnings are listed under the line-total heading in the order A, then B
+
+#### Scenario: Removed charges sit between line totals and skipped records
+
+- **GIVEN** an import whose result has a `skipped-records`, a `charges-removed` and a `line-total` warning
+- **WHEN** the admin views the import result card
+- **THEN** the groups appear in the order line-total, charges-removed, skipped-records
 
 ### Requirement: Owner Validity Dates Import
 

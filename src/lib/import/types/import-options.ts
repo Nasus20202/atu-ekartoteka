@@ -1,6 +1,8 @@
 export interface ImportOptions {
   cleanImport?: boolean;
   skipValidation?: boolean;
+  // HOA ID to the number of charge removals the admin has seen and accepts
+  confirmedChargeRemovals?: Record<string, number>;
   // Import time, used to decide which owner periods have ended
   now?: Date;
 }
