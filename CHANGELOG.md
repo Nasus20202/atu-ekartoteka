@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.3] - 2026-12-03
+
+- feat(import): prune stale charges and confirm large removals
+- chore(deps): update dependency recharts to v3.11.3 (#1049)
+- chore(deps): update actions/setup-node digest to 8fccf15 (#1048)
+- chore(deps): update node.js to v26.14.0 (#1047)
+- chore(deps): update dependency lint-staged to v17.6.3 (#1046)
+- fix(layout): pin the header height only while it is stuck
+- chore(deps): update dependency eslint to v10.16.0 (#1043)
+- chore(deps): update dependency lucide-react to v1.83.0 (#1044)
+- chore(deps): update dependency eslint-config-prettier to v10.1.9 (#1040)
+- chore(deps): update dependency recharts to v3.11.2 (#1041)
+- chore(deps): lock file maintenance (#1039)
+- chore(deps): update dependency unpdf to v2.2.3 (#1038)
+- test(e2e): fix flaky tests found by repeated full-suite runs (#1037)
+- chore(deps): update dependency lucide-react to v1.81.0 (#1033)
+- chore(deps): update dependency vite to v8.4.0 (#1034)
+- chore(deps): update dependency react-email to v6.11.17 (#1036)
+- chore(deps): update dependency @react-pdf/renderer to v4.9.2 (#1035)
+- chore(deps): update dependency @types/node to v26.6.11 (#1032)
+- fix(theme): cross-fade theme switch without stray outlines (#1031)
+- chore(deps): update dependency @types/k6 to v2.4.1 (#1030)
+
 ## [0.11.2] - 2026-11-28
 
 - feat(auth): open the requested page after login
