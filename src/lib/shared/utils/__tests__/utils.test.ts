@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { Prisma } from '@/generated/prisma/browser';
-import { formatCurrency } from '@/lib/shared/utils';
+import { cn, formatCurrency } from '@/lib/shared/utils';
+
+describe('cn', () => {
+  it('keeps an earlier leading class after a plain font size', () => {
+    expect(cn('leading-none', 'text-sm')).toBe('leading-none text-sm');
+  });
+
+  it('lets a font size with a line height override leading', () => {
+    expect(cn('leading-none', 'text-sm/6')).toBe('text-sm/6');
+  });
+});
 
 describe('formatCurrency', () => {
   it('formats numbers', () => {
