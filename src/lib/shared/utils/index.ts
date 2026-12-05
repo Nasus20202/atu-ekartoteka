@@ -1,8 +1,14 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 
 import { DecimalLike, toDecimal } from '@/lib/shared/utils/decimal';
 import { APP_LOCALE } from '@/lib/shared/utils/locale';
+
+// Tailwind CSS v4 keeps an earlier `leading-*` class when a later font size has
+// no line-height modifier, so font sizes must not override it.
+const twMerge = extendTailwindMerge({
+  override: { conflictingClassGroups: { 'font-size': [] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

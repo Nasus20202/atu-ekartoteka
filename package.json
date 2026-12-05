@@ -116,7 +116,7 @@
     "react-email": "6.11.18",
     "recharts": "3.11.3",
     "swr": "2.5.1",
-    "tailwind-merge": "3.7.1",
+    "tailwind-merge": "3.7.2",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript": "npm:@typescript/typescript6@6.0.2",
