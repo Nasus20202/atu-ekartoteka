@@ -460,8 +460,8 @@ importers:
         specifier: 10.4.0
         version: 10.4.0
       smtp-server:
-        specifier: 3.21.7
-        version: 3.21.7
+        specifier: 3.21.9
+        version: 3.21.9
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -4471,10 +4471,6 @@ packages:
     resolution: {integrity: sha512-jVe6Z61gPcPjCElPZ6j8llB3wnqGcuQzefim1ERsqIakxnEy5JlzV7XKdO1KmacRG5TKwPc4vJTgSRQ0LfkbFw==}
     engines: {node: '>=8'}
 
-  nodemailer@10.6.1:
-    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
-    engines: {node: '>=20.0.0'}
-
   nodemailer@10.6.3:
     resolution: {integrity: sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g==}
     engines: {node: '>=20.0.0'}
@@ -5079,8 +5075,8 @@ packages:
   sisteransi@1.0.5:
     resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
 
-  smtp-server@3.21.7:
-    resolution: {integrity: sha512-HZtF8LivEuPtcVuoCYHa60GTHohwPpwz90GHUwm88Xg2tI4ZJCHWTzuS08uufMkme4qvReqD7vEQSdyRGbRQ2Q==}
+  smtp-server@3.21.9:
+    resolution: {integrity: sha512-cbSG6HUC8SqRuhh8A9cbp0gsy5LE7CRiz+9iPyhw4pUokYRu/AkcKHPOgy5R/ZI/9dSGkXr0PP40URWOnUnJuQ==}
     engines: {node: '>=20.0.0'}
 
   socket.io-adapter@2.5.9:
@@ -9581,8 +9577,6 @@ snapshots:
       '@types/pegjs': 0.10.6
       big-integer: 1.6.52
 
-  nodemailer@10.6.1: {}
-
   nodemailer@10.6.3: {}
 
   normalize-svg-path@1.1.0:
@@ -10295,9 +10289,9 @@ snapshots:
 
   sisteransi@1.0.5: {}
 
-  smtp-server@3.21.7:
+  smtp-server@3.21.9:
     dependencies:
-      nodemailer: 10.6.1
+      nodemailer: 10.6.3
       punycode.js: 2.3.1
 
   socket.io-adapter@2.5.9:
