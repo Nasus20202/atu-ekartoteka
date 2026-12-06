@@ -8,7 +8,7 @@ jobs:
     name: Run
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/e2e
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:

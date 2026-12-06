@@ -32,7 +32,7 @@ jobs:
       # Functional suite database; the visual suite uses e2e_visual on the same server
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/e2e
       DATABASE_REPLICA_URLS: postgresql://postgres:postgres@localhost:5432/e2e
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # WebKit's system dependencies alone can take 20+ minutes on a slow apt mirror
     timeout-minutes: 45
 

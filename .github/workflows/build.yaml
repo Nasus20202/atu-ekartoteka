@@ -6,7 +6,7 @@ on:
 jobs:
   build:
     name: App
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout code
@@ -40,7 +40,7 @@ jobs:
 
   build-mocks:
     name: Mocks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout code
