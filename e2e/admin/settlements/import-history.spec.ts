@@ -103,17 +103,20 @@ test.describe('Admin settlement import over stored settlements', () => {
     await expect(
       adminPage.getByText('Czysty import usunie zapisane rozliczenia: 1.')
     ).toBeVisible();
-    await adminPage
-      .getByRole('button', {
+    const confirmImport = adminPage.getByRole('button', {
+      name: 'Tak, usuń i importuj',
+    });
+    // A click that lands while the dialog re-renders is dropped: repeat it
+    await clickUntil(
+      adminPage.getByRole('button', {
         name: 'Importuj rozliczenia (z usunięciem danych)',
-      })
-      .click();
-    await adminPage
-      .getByRole('button', { name: 'Tak, usuń i importuj' })
-      .click();
-    await expect(
+      }),
+      confirmImport
+    );
+    await clickUntil(
+      confirmImport,
       adminPage.getByText('Usunięto zapisanych rozliczeń: 1')
-    ).toBeVisible();
+    );
 
     await adminPage.goto(`/admin/apartments/${hoa.hoaId}/${apartment.id}`);
     await clickUntil(
