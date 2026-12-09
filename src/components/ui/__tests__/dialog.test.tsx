@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -99,7 +99,8 @@ describe('Dialog', () => {
       fireEvent.pointerDown(document.body, { button: 0 });
       fireEvent.click(document.body);
 
-      expect(onOpenChange).toHaveBeenCalledWith(false);
+      // Radix handles untrusted (synthetic) clicks asynchronously
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 
     it('closes through a footer DialogClose button', async () => {
