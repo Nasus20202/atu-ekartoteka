@@ -1,6 +1,6 @@
 # Local SMTP, Google OIDC and Turnstile mocks for the E2E stack (see docker-compose.e2e.yaml).
 # Not part of the release image; it uses the same Node base image as docker/Dockerfile.
-FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS base
+FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
 WORKDIR /app
 
 # Node 26 images no longer bundle corepack; install it only where pnpm is needed
