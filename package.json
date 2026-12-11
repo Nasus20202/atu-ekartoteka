@@ -41,7 +41,7 @@
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@eslint/compat": "2.1.1",
-    "@marsidev/react-turnstile": "1.6.4",
+    "@marsidev/react-turnstile": "1.7.0",
     "@napi-rs/canvas": "1.2.1",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/exporter-logs-otlp-http": "0.302.0",
