@@ -38,7 +38,7 @@ function lastFailedChunkHref(): string | null {
 /**
  * The running entry script. A failure without a known chunk URL (an aborted
  * import, or Safari, whose error names no URL) is checked against it: after a
- * release the old entry is gone along with every other old chunk.
+ * release the entry it started from is gone along with its other chunks.
  */
 function entryScriptHref(): string | null {
   const script = document.querySelector<HTMLScriptElement>(
