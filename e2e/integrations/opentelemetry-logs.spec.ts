@@ -41,7 +41,7 @@ test.describe('OpenTelemetry logs', () => {
         (await listLogs(request)).find(
           (candidate) =>
             candidate.body === 'Failed login attempt: incorrect password' &&
-            candidate.attributes.userId === userId
+            candidate.attributes.user_id === userId
         ),
       EXPORT_TIMEOUT_MS
     );
@@ -80,7 +80,7 @@ test.describe('OpenTelemetry logs', () => {
         (await listLogs(request)).find(
           (candidate) =>
             candidate.body === 'User logged in successfully' &&
-            candidate.attributes.userId === userId
+            candidate.attributes.user_id === userId
         ),
       EXPORT_TIMEOUT_MS
     );

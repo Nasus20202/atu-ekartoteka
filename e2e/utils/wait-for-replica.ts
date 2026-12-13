@@ -17,9 +17,10 @@ const REPLICA_POLL_MS = 100;
 export async function waitForReplicaVisible(
   description: string,
   probe: string,
-  params: unknown[]
+  params: unknown[],
+  sourceDatabaseUrl?: string
 ): Promise<void> {
-  const dbUrl = process.env.DATABASE_URL;
+  const dbUrl = sourceDatabaseUrl ?? process.env.DATABASE_URL;
   if (!dbUrl) throw new Error('DATABASE_URL is not set');
   const client = new pg.Client({
     connectionString: getReplicaDatabaseUrl(dbUrl),
