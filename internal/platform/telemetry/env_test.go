@@ -11,11 +11,17 @@ import (
 )
 
 func TestShouldIgnoreRequest(t *testing.T) {
-	for _, path := range []string{"/api/health", "/api/health/readiness", "/api/health/liveness"} {
+	ignored := []string{
+		"/api/health", "/api/health/readiness", "/api/health/liveness",
+		"/assets/index-abc.js", "/favicon.ico", "/robots.txt", "/fonts/Geist-Bold.ttf",
+		"/.env", "/firebase-credentials.json", "/wp-login.php",
+	}
+	for _, path := range ignored {
 		assert.True(t, shouldIgnoreRequest(path), "%s should be ignored", path)
 	}
-	// /api/healthcheck is another path; /_next no longer exists.
-	for _, path := range []string{"/dashboard", "", "/api/healthcheck", "/_next/static/chunk.js", "/login"} {
+	// /api/healthcheck is another path; API paths are traced whatever they end in.
+	traced := []string{"/dashboard", "", "/api/healthcheck", "/login", "/dashboard/charges/2025", "/api/settlements/x/file.pdf", "/v1.2/page"}
+	for _, path := range traced {
 		assert.False(t, shouldIgnoreRequest(path), "%q should be traced", path)
 	}
 }

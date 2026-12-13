@@ -18,8 +18,8 @@ const HTTPScopeName = otelhttp.ScopeName
 // HTTPMiddleware makes one SERVER span per request, named `METHOD /route`
 // after the matched route pattern (the normalised path when no route
 // matched), with the HTTP semantic-convention attributes and W3C
-// trace-context propagation. Health probes are not traced, and neither are
-// the SQL statements they run.
+// trace-context propagation. Health probes and static files are not traced,
+// and neither are the SQL statements they run.
 //
 // Install it as the router's outermost middleware. Gin has already matched
 // the route when it runs, so c.FullPath gives the pattern even when no
@@ -50,9 +50,13 @@ func HTTPMiddleware(opts ...Option) gin.HandlerFunc {
 			r.Pattern = pattern
 		}
 		c.Request = r
-		next := http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
+		next := http.HandlerFunc(func(traced http.ResponseWriter, req *http.Request) {
 			c.Request = req
+			writer := &statusWriter{ResponseWriter: c.Writer, traced: traced}
+			c.Writer = writer
 			c.Next()
+			writer.commit()
+			c.Writer = writer.ResponseWriter
 		})
 		instrument(withRouteAttribute(next)).ServeHTTP(c.Writer, r)
 	}
