@@ -1,0 +1,202 @@
+package telemetry
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
+)
+
+// useTracing installs an in-memory tracer provider as the global one.
+func useTracing(t *testing.T) *tracetest.InMemoryExporter {
+	t.Helper()
+	exporter := tracetest.NewInMemoryExporter()
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSyncer(NewSanitizingExporter(exporter)))
+	previous := otel.GetTracerProvider()
+	previousPropagator := otel.GetTextMapPropagator()
+	otel.SetTracerProvider(provider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+	t.Cleanup(func() {
+		otel.SetTracerProvider(previous)
+		otel.SetTextMapPropagator(previousPropagator)
+	})
+	return exporter
+}
+
+func testEngine(seen *trace.SpanContext, middleware ...gin.HandlerFunc) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	for _, mw := range middleware {
+		engine.Use(mw)
+	}
+	ok := func(c *gin.Context) {
+		if seen != nil {
+			*seen = trace.SpanContextFromContext(c.Request.Context())
+		}
+		c.Writer.WriteHeader(http.StatusOK)
+	}
+	engine.GET("/login", ok)
+	engine.POST("/register", ok)
+	engine.GET("/api/admin/hoa/:hoaId", ok)
+	engine.GET("/api/health/readiness", ok)
+	return engine
+}
+
+func serve(handler http.Handler, method, target string, header http.Header) {
+	request := httptest.NewRequest(method, target, nil)
+	for name, values := range header {
+		request.Header[name] = values
+	}
+	handler.ServeHTTP(httptest.NewRecorder(), request)
+}
+
+func TestMiddlewareNamesServerSpansByRoute(t *testing.T) {
+	exporter := useTracing(t)
+	handler := testEngine(nil, HTTPMiddleware())
+
+	serve(handler, http.MethodGet, "/login?callbackUrl=/dashboard", nil)
+	serve(handler, http.MethodPost, "/register", nil)
+	serve(handler, http.MethodGet, "/api/admin/hoa/cmiqi2top0006x0ko1234abcd", nil)
+	serve(handler, http.MethodGet, "/dashboard/charges/2025", nil)
+
+	var names []string
+	for _, span := range exporter.GetSpans() {
+		names = append(names, span.Name)
+		if span.SpanKind != trace.SpanKindServer {
+			t.Errorf("%s kind %v", span.Name, span.SpanKind)
+		}
+		if span.InstrumentationScope.Name != HTTPScopeName {
+			t.Errorf("%s scope %q", span.Name, span.InstrumentationScope.Name)
+		}
+	}
+	want := "GET /login,POST /register,GET /api/admin/hoa/:hoaId,GET /dashboard/charges/*"
+	if strings.Join(names, ",") != want {
+		t.Errorf("names %v", names)
+	}
+	if route := attributeMapOf(exporter.GetSpans()[0].Attributes)["http.route"]; route != "/login" {
+		t.Errorf("http.route %q", route)
+	}
+}
+
+func TestMiddlewareSkipsHealthProbesAndTheirQueries(t *testing.T) {
+	exporter := useTracing(t)
+	var seen trace.SpanContext
+	handler := testEngine(&seen, HTTPMiddleware())
+
+	serve(handler, http.MethodGet, "/api/health/readiness", nil)
+
+	if spans := exporter.GetSpans(); len(spans) != 0 {
+		t.Errorf("spans %v", spans)
+	}
+	if seen.IsValid() {
+		t.Error("the probe handler got a span")
+	}
+}
+
+// The old rule matched the whole URL, so a query naming the probe hid the request.
+func TestMiddlewareTracesAQueryThatMentionsTheProbe(t *testing.T) {
+	exporter := useTracing(t)
+	handler := testEngine(nil, HTTPMiddleware())
+
+	serve(handler, http.MethodGet, "/login?callbackUrl=/api/health", nil)
+
+	if spans := exporter.GetSpans(); len(spans) != 1 || spans[0].Name != "GET /login" {
+		t.Errorf("spans %v", spans)
+	}
+}
+
+func TestMiddlewareContinuesAnIncomingTrace(t *testing.T) {
+	exporter := useTracing(t)
+	var seen trace.SpanContext
+	handler := testEngine(&seen, HTTPMiddleware())
+
+	serve(handler, http.MethodGet, "/login", http.Header{
+		"Traceparent": {"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"},
+	})
+
+	spans := exporter.GetSpans()
+	if len(spans) != 1 {
+		t.Fatalf("spans %v", spans)
+	}
+	if got := spans[0].SpanContext.TraceID().String(); got != "4bf92f3577b34da6a3ce929d0e0e4736" {
+		t.Errorf("trace %s", got)
+	}
+	if got := spans[0].Parent.SpanID().String(); got != "00f067aa0ba902b7" {
+		t.Errorf("parent %s", got)
+	}
+	if seen.SpanID() != spans[0].SpanContext.SpanID() {
+		t.Error("the handler context does not carry the server span")
+	}
+}
+
+func TestMiddlewareSpanCarriesNoQueryOrClientAddress(t *testing.T) {
+	exporter := useTracing(t)
+	handler := testEngine(nil, HTTPMiddleware())
+
+	serve(handler, http.MethodGet, "/verify-email?token=abc123", http.Header{"X-Forwarded-For": {"203.0.113.7"}})
+
+	spans := exporter.GetSpans()
+	if len(spans) != 1 {
+		t.Fatalf("spans %v", spans)
+	}
+	dumped := dump(spans[0].Attributes)
+	for _, secret := range []string{"abc123", "203.0.113.7", "192.0.2.1"} {
+		if strings.Contains(dumped, secret) {
+			t.Errorf("%s in %s", secret, dumped)
+		}
+	}
+	if spans[0].Name != "GET /verify-email" {
+		t.Errorf("name %s", spans[0].Name)
+	}
+}
+
+type copyKey struct{}
+
+func TestMiddlewareNamesSpansBehindARequestCopy(t *testing.T) {
+	exporter := useTracing(t)
+	copying := func(c *gin.Context) {
+		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), copyKey{}, 1))
+		c.Next()
+	}
+	handler := testEngine(nil, HTTPMiddleware(), copying)
+
+	serve(handler, http.MethodGet, "/login", nil)
+
+	if spans := exporter.GetSpans(); len(spans) != 1 || spans[0].Name != "GET /login" {
+		t.Errorf("spans %v", spans)
+	}
+}
+
+func TestWithRoutePatternNamesSpansBehindARequestCopy(t *testing.T) {
+	exporter := useTracing(t)
+	copying := func(c *gin.Context) {
+		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), copyKey{}, 1))
+		c.Next()
+	}
+	resolve := func(r *http.Request) string {
+		if strings.HasPrefix(r.URL.Path, "/api/admin/hoa/") {
+			return "GET /api/admin/hoa/:hoaId"
+		}
+		return ""
+	}
+	handler := testEngine(nil, HTTPMiddleware(WithRoutePattern(resolve)), copying)
+
+	serve(handler, http.MethodGet, "/api/admin/hoa/cmiqi2top0006x0ko1234abcd", nil)
+
+	spans := exporter.GetSpans()
+	if len(spans) != 1 || spans[0].Name != "GET /api/admin/hoa/:hoaId" {
+		t.Fatalf("spans %v", spans)
+	}
+	if route := attributeMapOf(spans[0].Attributes)["http.route"]; route != "/api/admin/hoa/:hoaId" {
+		t.Errorf("http.route %q", route)
+	}
+}
