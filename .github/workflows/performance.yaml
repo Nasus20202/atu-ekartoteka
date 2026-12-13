@@ -54,6 +54,16 @@ jobs:
         if: always()
         run: cat perf-results/summary.md >> "$GITHUB_STEP_SUMMARY" || true
 
+      - name: Comment the performance summary on the PR
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          { echo "**Performance tests**"; echo; cat perf-results/summary.md; } > perf-comment.md
+          .github/scripts/sticky-comment.sh performance perf-comment.md
+
       - name: Show application logs
         if: failure()
         # The tail keeps the k6 summary above readable
