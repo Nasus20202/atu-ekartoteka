@@ -30,7 +30,7 @@ func flags(rows []dataimport.YearBalanceSummary) []yearFlag {
 func TestBuildYearBalanceRows(t *testing.T) {
 	t.Parallel()
 	rows := BuildYearBalanceRows([]BalancePaymentSource{source("apt-1", 2025, 100), source("apt-2", 2025, 50)}, nil)
-	assert.Equal(t, 1, len(rows), "sums: %+v", rows)
+	assert.Len(t, rows, 1, "sums: %+v", rows)
 	assert.Equal(t, 2025, rows[0].Year, "sums: %+v", rows)
 	assert.Equal(t, "150.00", rows[0].OpeningBalance, "sums: %+v", rows)
 	assert.Equal(t, "150.00", rows[0].CalculatedClosing, "sums: %+v", rows)
@@ -40,7 +40,7 @@ func TestBuildYearBalanceRows(t *testing.T) {
 	assert.Equal(t, "0.00", rows[0].OpeningBalance, "derived: %+v", rows[0])
 	assert.Equal(t, "200.00", rows[0].CalculatedClosing, "derived: %+v", rows[0])
 	rows = BuildYearBalanceRows(nil, nil)
-	assert.Equal(t, 0, len(rows), "empty: %+v", rows)
+	assert.Empty(t, rows, "empty: %+v", rows)
 
 	cases := []struct {
 		name     string
@@ -66,7 +66,7 @@ func TestBuildYearBalanceRecords(t *testing.T) {
 	t.Parallel()
 	rows := BuildYearBalanceRows([]BalancePaymentSource{source("apt-1", 2025, 100), source("apt-1", 2026, 250), source("apt-2", 2025, 50)}, nil)
 	r := rows[0].Records
-	assert.Equal(t, 2, len(r), "records: %+v", r)
+	assert.Len(t, r, 2, "records: %+v", r)
 	assert.Equal(t, "apt-1", r[0].ApartmentLabel, "records: %+v", r)
 	assert.Equal(t, dataimport.RecordMismatch, r[0].Status, "records: %+v", r)
 	assert.Equal(t, "-150.00", deref(r[0].Difference), "records: %+v", r)
@@ -74,7 +74,7 @@ func TestBuildYearBalanceRecords(t *testing.T) {
 	assert.Equal(t, dataimport.RecordEnded, r[1].Status, "records: %+v", r)
 	assert.Nil(t, r[1].NextOpening, "records: %+v", r)
 	r = rows[1].Records
-	assert.Equal(t, 1, len(r), "last: %+v", r)
+	assert.Len(t, r, 1, "last: %+v", r)
 	assert.Equal(t, dataimport.RecordLast, r[0].Status, "last: %+v", r)
 	assert.False(t, r[0].IsNew, "last: %+v", r)
 

@@ -103,7 +103,7 @@ func TestVotingAdminHandlersLifecycle(t *testing.T) {
 	}
 	err := json.Unmarshal(created.Body.Bytes(), &createdBody)
 	require.NoError(t, err, "create body = %s (%v)", created.Body.String(), err)
-	require.NotEqual(t, "", createdBody.ID, "create body = %s (%v)", created.Body.String(), err)
+	require.NotEmpty(t, createdBody.ID, "create body = %s (%v)", created.Body.String(), err)
 	id := createdBody.ID
 
 	steps := []struct {

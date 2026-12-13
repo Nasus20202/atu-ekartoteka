@@ -3,7 +3,6 @@ package httpx_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -49,7 +48,7 @@ func TestAccessLogPageRoutePatternWithoutMethod(t *testing.T) {
 	accessCall(t, engine, http.MethodGet, "/login")
 
 	entries := capture.Find(t, "request")
-	require.Equal(t, 1, len(entries), "entries: %s", capture.String())
+	require.Len(t, entries, 1, "entries: %s", capture.String())
 	require.Equal(t, "/login", entries[0]["route"], "entries: %s", capture.String())
 	require.Equal(t, "GET", entries[0]["method"], "entries: %s", capture.String())
 }
@@ -67,19 +66,19 @@ func TestAccessLogInfoForSuccess(t *testing.T) {
 	accessCall(t, engine, http.MethodGet, "/api/things/123?secret=query")
 
 	entries := capture.Find(t, "request")
-	require.Equal(t, 1, len(entries), "entries: %s", capture.String())
+	require.Len(t, entries, 1, "entries: %s", capture.String())
 	entry := entries[0]
 	assert.Equal(t, "info", entry["level"], "entry: %v", entry)
 	assert.Equal(t, "http", entry["logger"], "entry: %v", entry)
 	assert.Equal(t, "GET", entry["method"], "entry: %v", entry)
 	assert.Equal(t, "/api/things/:id", entry["route"], "entry: %v", entry)
-	assert.Equal(t, float64(200), entry["status"], "entry: %v", entry)
+	assert.InDelta(t, float64(200), entry["status"], 1e-9, "entry: %v", entry)
 	_, ok := entry["duration_ms"]
 	assert.True(t, ok, "no duration_ms: %v", entry)
 	requestID, _ := entry["request_id"].(string)
-	assert.NotEqual(t, "", requestID, "no request_id: %v", entry)
-	assert.False(t, strings.Contains(entry["route"].(string), "123"), "route carries the raw path or query: %v", entry["route"])
-	assert.False(t, strings.Contains(entry["route"].(string), "secret"), "route carries the raw path or query: %v", entry["route"])
+	assert.NotEmpty(t, requestID, "no request_id: %v", entry)
+	assert.NotContains(t, entry["route"].(string), "123", "route carries the raw path or query: %v", entry["route"])
+	assert.NotContains(t, entry["route"].(string), "secret", "route carries the raw path or query: %v", entry["route"])
 }
 
 func TestAccessLogLevels(t *testing.T) {
@@ -92,7 +91,7 @@ func TestAccessLogLevels(t *testing.T) {
 	accessCall(t, engine, http.MethodGet, "/assets/app.js")
 
 	entries := capture.Find(t, "request")
-	require.Equal(t, 4, len(entries), "entries: %s", capture.String())
+	require.Len(t, entries, 4, "entries: %s", capture.String())
 	want := []string{"warn", "error", "debug", "debug"}
 	for i, level := range want {
 		assert.Equal(t, level, entries[i]["level"], "entry %d level = %v, want %s (%v)", i, entries[i]["level"], level, entries[i])

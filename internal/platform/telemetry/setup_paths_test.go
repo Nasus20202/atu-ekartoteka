@@ -7,8 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-
-	"github.com/stretchr/testify/assert"
 )
 
 func TestSetupDisabledIsNoOp(t *testing.T) {
@@ -16,12 +14,12 @@ func TestSetupDisabledIsNoOp(t *testing.T) {
 	shutdown, err := Setup(context.Background(), Config{Settings: Settings{}, Logger: zap.NewNop()})
 	require.NoError(t, err)
 	err = shutdown(context.Background())
-	assert.NoError(t, err, "disabled shutdown = %v", err)
+	require.NoError(t, err, "disabled shutdown = %v", err)
 	// A nil logger is tolerated on the disabled path too.
 	shutdown, err = Setup(context.Background(), Config{})
 	require.NoError(t, err)
 	err = shutdown(context.Background())
-	assert.NoError(t, err, "nil-logger shutdown = %v", err)
+	require.NoError(t, err, "nil-logger shutdown = %v", err)
 }
 
 func TestSetupInvalidEndpointStillInitializes(t *testing.T) {

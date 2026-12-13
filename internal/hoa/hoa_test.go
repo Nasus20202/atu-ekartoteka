@@ -102,5 +102,5 @@ func TestToNoticeDto(t *testing.T) {
 	empty := ToNoticeDto(HomeownersAssociation{})
 	assert.Nil(t, empty.Header, "empty dto = %+v", empty)
 	assert.Nil(t, empty.Footer, "empty dto = %+v", empty)
-	assert.Equal(t, "", empty.Name, "empty dto = %+v", empty)
+	assert.Empty(t, empty.Name, "empty dto = %+v", empty)
 }

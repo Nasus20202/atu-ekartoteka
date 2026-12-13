@@ -45,9 +45,9 @@ func TestGoogleFlowStartAndFinish(t *testing.T) {
 
 	flow, address, err := e.StartGoogleSignIn(ctx, "/dashboard")
 	require.NoError(t, err)
-	assert.NotEqual(t, "", flow.State, "flow = %+v", flow)
-	assert.NotEqual(t, "", flow.Verifier, "flow = %+v", flow)
-	assert.NotEqual(t, "", flow.Nonce, "flow = %+v", flow)
+	assert.NotEmpty(t, flow.State, "flow = %+v", flow)
+	assert.NotEmpty(t, flow.Verifier, "flow = %+v", flow)
+	assert.NotEmpty(t, flow.Nonce, "flow = %+v", flow)
 	assert.Equal(t, "/dashboard", flow.CallbackPath, "flow = %+v", flow)
 	assert.Equal(t, fake.url, address, "address = %q", address)
 
@@ -70,7 +70,7 @@ func TestGoogleFlowErrors(t *testing.T) {
 	e.Google = fake
 
 	_, _, err := e.StartGoogleSignIn(ctx, "/dashboard")
-	require.NotNil(t, err, "start must propagate the client error")
+	require.Error(t, err, "start must propagate the client error")
 
 	fake.urlErr = nil
 	fake.exchangeErr = errors.New("bad code")

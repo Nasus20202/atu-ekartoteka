@@ -103,24 +103,24 @@ func TestInvalidScheduleIsRejected(t *testing.T) {
 	scheduler := newTestScheduler(t, newFakeRunStore(), clockwork.NewFakeClockAt(at(2026, 11, 5, 10, 0, 0)))
 
 	err := scheduler.ScheduleTask("bad-task", "not-a-cron", noop)
-	assert.NotNil(t, err, "invalid expression: %v", err)
+	require.Error(t, err, "invalid expression: %v", err)
 	assert.True(t, strings.HasPrefix(err.Error(), `invalid cron schedule "not-a-cron": `), "invalid expression: %v", err)
 	invalid := capture.Find(t, "Invalid cron schedule")
-	assert.Equal(t, 1, len(invalid), "invalid schedule log: %s", capture.String())
+	assert.Len(t, invalid, 1, "invalid schedule log: %s", capture.String())
 	assert.Equal(t, "bad-task", invalid[0]["task"], "invalid schedule log: %s", capture.String())
 	assert.Equal(t, "not-a-cron", invalid[0]["schedule"], "invalid schedule log: %s", capture.String())
 	assert.Equal(t, "error", invalid[0]["level"], "invalid schedule log: %s", capture.String())
 
 	// A schedule that never fires is rejected too.
 	err = scheduler.ScheduleTask("never", "0 0 31 2 *", noop)
-	assert.NotNil(t, err, "February 31st must not be accepted")
+	require.Error(t, err, "February 31st must not be accepted")
 }
 
 func TestSixFieldScheduleAddsSeconds(t *testing.T) {
 	logtest.Start(t)
 	scheduler := newTestScheduler(t, newFakeRunStore(), clockwork.NewFakeClockAt(at(2026, 11, 5, 10, 0, 0)))
 	err := scheduler.ScheduleTask("every-second", "* * * * * *", noop)
-	assert.NoError(t, err, "six fields with seconds: %v", err)
+	require.NoError(t, err, "six fields with seconds: %v", err)
 }
 
 func TestReschedulingATaskReplacesIt(t *testing.T) {

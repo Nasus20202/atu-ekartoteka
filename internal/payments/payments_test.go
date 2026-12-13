@@ -31,7 +31,7 @@ func TestDtoAmounts(t *testing.T) {
 	for key, value := range want {
 		assert.Equal(t, value, fields[key], "%s = %v, want %v", key, fields[key], value)
 	}
-	assert.Equal(t, 11+2*sharedpayments.MonthsInYear, len(fields), "%d fields", len(fields))
+	assert.Len(t, fields, 11+2*sharedpayments.MonthsInYear, "%d fields", len(fields))
 }
 
 func TestParsePaymentYear(t *testing.T) {

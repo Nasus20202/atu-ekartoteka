@@ -59,11 +59,11 @@ func TestImportAgainstRealStores(t *testing.T) {
 
 	hoaList, err := hoaStore.ListAllHoas(ctx)
 	require.NoError(t, err, "hoas = %+v err = %v", hoaList, err)
-	require.Equal(t, 1, len(hoaList), "hoas = %+v err = %v", hoaList, err)
+	require.Len(t, hoaList, 1, "hoas = %+v err = %v", hoaList, err)
 	hoaID := hoaList[0].ID
 	apartmentList, err := apartmentStore.ListImportApartments(ctx, db.Writer(), hoaID)
 	require.NoError(t, err, "apartments = %+v err = %v", apartmentList, err)
-	require.Equal(t, 1, len(apartmentList), "apartments = %+v err = %v", apartmentList, err)
+	require.Len(t, apartmentList, 1, "apartments = %+v err = %v", apartmentList, err)
 	apartmentID := apartmentList[0].ID
 	countCharges := func() int {
 		t.Helper()

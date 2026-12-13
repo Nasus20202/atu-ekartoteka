@@ -48,7 +48,7 @@ func TestSerializeError(t *testing.T) {
 	assert.Equal(t, (logging.SerializedError{Name: "Error", Message: "boom"}), plain, "plain error: %+v", plain)
 
 	long := logging.SerializeError(errors.New(strings.Repeat("x", 500)))
-	assert.Equal(t, 301, len([]rune(long.Message)), "long message has %d runes", len([]rune(long.Message)))
+	assert.Len(t, []rune(long.Message), 301, "long message has %d runes", len([]rune(long.Message)))
 	assert.True(t, strings.HasSuffix(long.Message, "…"), "long message has %d runes", len([]rune(long.Message)))
 }
 
@@ -61,7 +61,7 @@ func TestLineShape(t *testing.T) {
 	assert.Equal(t, "test message", entry["msg"], "entry: %v", entry)
 	assert.Equal(t, "test-context", entry["logger"], "entry: %v", entry)
 	assert.Equal(t, "cleanup", entry["task"], "entry: %v", entry)
-	assert.Equal(t, float64(12), entry["duration"], "entry: %v", entry)
+	assert.InDelta(t, float64(12), entry["duration"], 1e-9, "entry: %v", entry)
 	_, ok := entry["pid"]
 	assert.False(t, ok, "pid must not be logged: %v", entry)
 	_, ok = entry["hostname"]
@@ -69,10 +69,10 @@ func TestLineShape(t *testing.T) {
 	ts, ok := entry["ts"].(string)
 	require.True(t, ok, "ts is not a string: %v", entry["ts"])
 	_, err := time.Parse(time.RFC3339, ts)
-	assert.NoError(t, err, "ts is not RFC3339: %v", ts)
+	require.NoError(t, err, "ts is not RFC3339: %v", ts)
 	caller, ok := entry["caller"].(string)
 	assert.True(t, ok, "caller: %v", entry["caller"])
-	assert.True(t, strings.Contains(caller, "logging_test.go"), "caller: %v", entry["caller"])
+	assert.Contains(t, caller, "logging_test.go", "caller: %v", entry["caller"])
 }
 
 func TestLevels(t *testing.T) {
@@ -102,7 +102,7 @@ func TestTraceLevel(t *testing.T) {
 	logging.New("levels").Log(logging.LevelTrace, "t")
 
 	entries := capture.Entries(t)
-	assert.Equal(t, 1, len(entries), "trace entry: %v", entries)
+	assert.Len(t, entries, 1, "trace entry: %v", entries)
 	assert.Equal(t, "trace", entries[0]["level"], "trace entry: %v", entries)
 }
 
@@ -116,8 +116,8 @@ func TestCensorsPersonalFields(t *testing.T) {
 	)
 
 	output := capture.String()
-	assert.False(t, strings.Contains(output, "canary"), "personal data leaked: %s", output)
-	assert.True(t, strings.Contains(output, "[redacted]"), "personal data leaked: %s", output)
+	assert.NotContains(t, output, "canary", "personal data leaked: %s", output)
+	assert.Contains(t, output, "[redacted]", "personal data leaked: %s", output)
 	entry := capture.Entries(t)[0]
 	nested := entry["nested"].(map[string]any)
 	assert.Equal(t, "[redacted]", entry["email"], "entry: %v", entry)
@@ -134,8 +134,8 @@ func TestSerializesErrors(t *testing.T) {
 	logger.Error("y", zap.String("error", "canary@example.com"))
 
 	output := capture.String()
-	assert.False(t, strings.Contains(output, "canary@example.com"), "error message was not redacted: %s", output)
-	assert.True(t, strings.Contains(output, "[redacted-email]"), "error message was not redacted: %s", output)
+	assert.NotContains(t, output, "canary@example.com", "error message was not redacted: %s", output)
+	assert.Contains(t, output, "[redacted-email]", "error message was not redacted: %s", output)
 	entries := capture.Entries(t)
 	wantError := map[string]any{"name": "Error", "message": "send to [redacted-email] failed"}
 	assert.Equal(t, wantError, entries[0]["error"], "error: %v", entries[0]["error"])
@@ -152,8 +152,8 @@ func TestCensorsNameButKeepsErrorName(t *testing.T) {
 	)
 
 	output := capture.String()
-	assert.False(t, strings.Contains(output, "Jan Kowalski"), "a name leaked: %s", output)
-	assert.False(t, strings.Contains(output, "Anna Nowak"), "a name leaked: %s", output)
+	assert.NotContains(t, output, "Jan Kowalski", "a name leaked: %s", output)
+	assert.NotContains(t, output, "Anna Nowak", "a name leaked: %s", output)
 	entry := capture.Entries(t)[0]
 	user := entry["user"].(map[string]any)
 	assert.Equal(t, "[redacted]", entry["name"], "name fields must stay redacted: %v", entry)
@@ -198,7 +198,7 @@ func TestAddCoreReceivesSanitizedRecords(t *testing.T) {
 	logging.FromContext(context.Background(), earlier).Info("hello",
 		zap.String("email", "canary@example.com"), zap.Int("count", 2))
 
-	require.Equal(t, 1, len(extra.state.entries), "entries: %+v", extra.state.entries)
+	require.Len(t, extra.state.entries, 1, "entries: %+v", extra.state.entries)
 	require.Equal(t, "hello", extra.state.entries[0].Message, "entries: %+v", extra.state.entries)
 	got := map[string]zapcore.Field{}
 	for _, field := range extra.state.fields {

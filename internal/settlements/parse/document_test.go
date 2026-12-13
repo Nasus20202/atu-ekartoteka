@@ -49,7 +49,7 @@ func TestSettlementPDFFakeReaders(t *testing.T) {
 	t.Parallel()
 	// Garbage through the real reader is unreadable, not an error.
 	doc := parse.SettlementPDF(pdfreader.New(), []byte("not a pdf"))
-	require.Equal(t, 1, len(doc.Problems), "garbage = %+v", doc)
+	require.Len(t, doc.Problems, 1, "garbage = %+v", doc)
 	require.Equal(t, settlements.ProblemUnreadable, doc.Problems[0].Kind, "garbage = %+v", doc)
 	assert.NotNil(t, doc.UtilityRecords, "unknown document must carry empty slices: %+v", doc)
 	assert.NotNil(t, doc.AnnualRecords, "unknown document must carry empty slices: %+v", doc)
@@ -57,19 +57,19 @@ func TestSettlementPDFFakeReaders(t *testing.T) {
 
 	// A plain reader with no pages detects no document type.
 	doc = parse.SettlementPDF(plainReader{}, []byte("x"))
-	require.Equal(t, 1, len(doc.Problems), "empty pages = %+v", doc)
+	require.Len(t, doc.Problems, 1, "empty pages = %+v", doc)
 	require.Equal(t, settlements.ProblemUnknownDocument, doc.Problems[0].Kind, "empty pages = %+v", doc)
 
 	// A contextual reader receives the caller's context.
 	reader := &contextualFakeReader{}
 	doc = parse.SettlementPDFContext(context.Background(), reader, []byte("x"))
 	assert.True(t, reader.sawCtx, "contextual reader must see the context")
-	require.Equal(t, 1, len(doc.Problems), "contextual empty = %+v", doc)
+	require.Len(t, doc.Problems, 1, "contextual empty = %+v", doc)
 	require.Equal(t, settlements.ProblemUnknownDocument, doc.Problems[0].Kind, "contextual empty = %+v", doc)
 
 	reader.failCtx = true
 	doc = parse.SettlementPDFContext(context.Background(), reader, []byte("x"))
-	require.Equal(t, 1, len(doc.Problems), "contextual failure = %+v", doc)
+	require.Len(t, doc.Problems, 1, "contextual failure = %+v", doc)
 	require.Equal(t, settlements.ProblemUnreadable, doc.Problems[0].Kind, "contextual failure = %+v", doc)
 }
 
@@ -80,7 +80,7 @@ func TestSettlementPDFRealFixtures(t *testing.T) {
 	doc := parse.SettlementPDF(pdfreader.New(), utilityBytes)
 	require.NotNil(t, doc.Type, "utility fixture type = %v problems = %+v", doc.Type, doc.Problems)
 	require.Equal(t, settlements.DocumentUtility, *doc.Type, "utility fixture type = %v problems = %+v", doc.Type, doc.Problems)
-	assert.NotEqual(t, 0, len(doc.UtilityRecords), "utility fixture must yield records")
+	assert.NotEmpty(t, doc.UtilityRecords, "utility fixture must yield records")
 
 	annualBytes, err := os.ReadFile("testdata/printouts/annual-annotated.pdf")
 	require.NoError(t, err)

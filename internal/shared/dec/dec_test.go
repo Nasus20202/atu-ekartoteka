@@ -6,6 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestStringForm(t *testing.T) {
@@ -19,7 +20,7 @@ func TestStringForm(t *testing.T) {
 		got := MustParse(in).String()
 		assert.Equal(t, want, got, "String(%s) = %s, want %s", in, got, want)
 		out, err := json.Marshal(MustParse(in))
-		assert.NoError(t, err, "JSON(%s) = %s (%v), want %q", in, out, err, want)
+		require.NoError(t, err, "JSON(%s) = %s (%v), want %q", in, out, err, want)
 		assert.Equal(t, `"`+want+`"`, string(out), "JSON(%s) = %s (%v), want %q", in, out, err, want)
 	}
 }

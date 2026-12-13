@@ -7,12 +7,13 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
 func TestGoogleEnabledAndDefaults(t *testing.T) {
 	t.Parallel()
-	assert.Equal(t, true, NewGoogle(GoogleConfig{ClientID: "id", ClientSecret: "secret"}, nil).Enabled(), "both fields set must be enabled")
+	assert.True(t, NewGoogle(GoogleConfig{ClientID: "id", ClientSecret: "secret"}, nil).Enabled(), "both fields set must be enabled")
 	assert.False(t, NewGoogle(GoogleConfig{ClientID: "id"}, nil).Enabled(), "missing secret must be disabled")
 	assert.False(t, NewGoogle(GoogleConfig{ClientSecret: "secret"}, nil).Enabled(), "missing client id must be disabled")
 	google := NewGoogle(GoogleConfig{}, zap.NewNop())
@@ -58,9 +59,9 @@ func TestGoogleDiscoveryFailure(t *testing.T) {
 	}, zap.NewNop())
 	google.now = time.Now
 	_, _, err := google.oauthConfig(ctx)
-	assert.NotNil(t, err, "unreachable issuer must fail discovery")
+	require.Error(t, err, "unreachable issuer must fail discovery")
 	_, err = google.AuthCodeURL(ctx, "state", "challenge", "nonce")
-	assert.NotNil(t, err, "AuthCodeURL must propagate the discovery failure")
+	require.Error(t, err, "AuthCodeURL must propagate the discovery failure")
 	_, err = google.Exchange(ctx, "code", "verifier", "nonce")
-	assert.NotNil(t, err, "Exchange must propagate the discovery failure")
+	require.Error(t, err, "Exchange must propagate the discovery failure")
 }

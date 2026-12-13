@@ -41,7 +41,7 @@ func TestBindJSONValueAndLimit(t *testing.T) {
 		Name string `json:"name" binding:"required"`
 	}
 	err = BindJSONValueLimit(c2, &dst2, 4)
-	assert.NotNil(t, err, "over-limit body must fail")
+	require.Error(t, err, "over-limit body must fail")
 }
 
 func TestCodeForStatusMapping(t *testing.T) {
@@ -69,13 +69,13 @@ func TestCodeForStatusMapping(t *testing.T) {
 func TestParseQ(t *testing.T) {
 	t.Parallel()
 	got := parseQ("q=0")
-	assert.Equal(t, float64(0), got, "q=0 = %v", got)
+	assert.InDelta(t, float64(0), got, 1e-9, "q=0 = %v", got)
 	got = parseQ("level=1")
-	assert.Equal(t, float64(1), got, "missing q defaults to 1, got %v", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "missing q defaults to 1, got %v", got)
 	got = parseQ("q=abc")
-	assert.Equal(t, float64(0), got, "unparseable q = %v, want 0 (treated as refused)", got)
+	assert.InDelta(t, float64(0), got, 1e-9, "unparseable q = %v, want 0 (treated as refused)", got)
 	got = parseQ(" q = 0.5 ")
-	assert.Equal(t, 0.5, got, "spaced q = %v", got)
+	assert.InDelta(t, 0.5, got, 1e-9, "spaced q = %v", got)
 }
 
 func TestTrackedWriterThroughRecover(t *testing.T) {
@@ -142,9 +142,9 @@ func TestRouterVerbsAndSchemaRegistry(t *testing.T) {
 
 func TestPolicyString(t *testing.T) {
 	t.Parallel()
-	assert.NotEqual(t, "", Public.String(), "policy names must be non-empty")
-	assert.NotEqual(t, "", User.String(), "policy names must be non-empty")
-	assert.NotEqual(t, "", Admin.String(), "policy names must be non-empty")
+	assert.NotEmpty(t, Public.String(), "policy names must be non-empty")
+	assert.NotEmpty(t, User.String(), "policy names must be non-empty")
+	assert.NotEmpty(t, Admin.String(), "policy names must be non-empty")
 	assert.NotEqual(t, User.String(), Public.String(), "policy names must differ")
 	assert.NotEqual(t, Admin.String(), User.String(), "policy names must differ")
 }
@@ -165,7 +165,7 @@ func TestServeListenerShutdown(t *testing.T) {
 	cancel()
 	select {
 	case err := <-done:
-		assert.NoError(t, err, "serve shutdown err = %v", err)
+		require.NoError(t, err, "serve shutdown err = %v", err)
 	case <-time.After(10 * time.Second):
 		require.Fail(t, "server did not shut down")
 	}
@@ -175,7 +175,7 @@ func TestServeBadAddress(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	err := Serve(ctx, "256.256.256.256:99999", http.NewServeMux(), zap.NewNop())
-	assert.NotNil(t, err, "invalid listen address must fail")
+	require.Error(t, err, "invalid listen address must fail")
 }
 
 func TestTrackedWriterHeaderNowAndUnwrap(t *testing.T) {
@@ -212,32 +212,32 @@ func TestPeekBodyFieldBranches(t *testing.T) {
 	// Non-JSON bodies are never peeked at.
 	c := makeContext(io.NopCloser(strings.NewReader(`{"email":"a@b.pl"}`)), "text/plain")
 	got := peekBodyField(c, "email")
-	assert.Equal(t, "", got, "text body = %q", got)
+	assert.Empty(t, got, "text body = %q", got)
 	// A nil body.
 	c = makeContext(nil, "application/json")
 	c.Request.Body = nil
 	got = peekBodyField(c, "email")
-	assert.Equal(t, "", got, "nil body = %q", got)
+	assert.Empty(t, got, "nil body = %q", got)
 	// A failing body yields nothing.
 	c = makeContext(errReader{}, "application/json")
 	got = peekBodyField(c, "email")
-	assert.Equal(t, "", got, "failing body = %q", got)
+	assert.Empty(t, got, "failing body = %q", got)
 	// Malformed JSON and non-string fields yield nothing.
 	c = makeContext(io.NopCloser(strings.NewReader(`{`)), "application/json")
 	got = peekBodyField(c, "email")
-	assert.Equal(t, "", got, "malformed = %q", got)
+	assert.Empty(t, got, "malformed = %q", got)
 	c = makeContext(io.NopCloser(strings.NewReader(`{"email":42}`)), "application/json")
 	got = peekBodyField(c, "email")
-	assert.Equal(t, "", got, "numeric field = %q", got)
+	assert.Empty(t, got, "numeric field = %q", got)
 	c = makeContext(io.NopCloser(strings.NewReader(`{"other":"x@y.pl"}`)), "application/json")
 	got = peekBodyField(c, "email")
-	assert.Equal(t, "", got, "missing field = %q", got)
+	assert.Empty(t, got, "missing field = %q", got)
 	// A good field is trimmed and the body restored for the handler.
 	c = makeContext(io.NopCloser(strings.NewReader(`{"email":"  A@B.pl "}`)), "application/json")
 	got = peekBodyField(c, "email")
 	assert.Equal(t, "A@B.pl", got, "peek = %q", got)
 	restored, _ := io.ReadAll(c.Request.Body)
-	assert.True(t, strings.Contains(string(restored), "A@B.pl"), "body not restored: %q", restored)
+	assert.Contains(t, string(restored), "A@B.pl", "body not restored: %q", restored)
 }
 
 func TestRateLimiterSweepEvictsStaleBuckets(t *testing.T) {
@@ -255,7 +255,7 @@ func TestRateLimiterSweepEvictsStaleBuckets(t *testing.T) {
 	_, stillThere := limiter.buckets["stale"]
 	limiter.mu.Unlock()
 	assert.False(t, stillThere, "stale bucket must be swept after the TTL")
-	assert.Equal(t, 1, len(limiter.buckets), "buckets = %d, want only the fresh one", len(limiter.buckets))
+	assert.Len(t, limiter.buckets, 1, "buckets = %d, want only the fresh one", len(limiter.buckets))
 }
 
 type fixedSessionAuth struct {
@@ -302,7 +302,7 @@ func TestStickyWriterDisabledAndValidation(t *testing.T) {
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/thing", nil))
 	assert.Equal(t, http.StatusOK, rec.Code, "disabled sticky = %d cookie %q", rec.Code, rec.Header().Get("Set-Cookie"))
-	assert.Equal(t, "", rec.Header().Get("Set-Cookie"), "disabled sticky = %d cookie %q", rec.Code, rec.Header().Get("Set-Cookie"))
+	assert.Empty(t, rec.Header().Get("Set-Cookie"), "disabled sticky = %d cookie %q", rec.Code, rec.Header().Get("Set-Cookie"))
 
 	key := []byte("test-key")
 	now := time.Now()
@@ -370,7 +370,7 @@ func TestServeListenerOnClosedListener(t *testing.T) {
 	}()
 	select {
 	case err := <-done:
-		assert.NotNil(t, err, "serving on a closed listener must fail")
+		require.Error(t, err, "serving on a closed listener must fail")
 	case <-time.After(10 * time.Second):
 		require.Fail(t, "ServeListener did not return")
 	}

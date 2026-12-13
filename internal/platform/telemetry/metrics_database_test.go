@@ -62,11 +62,11 @@ func TestDatabaseMetricsObserveEveryTable(t *testing.T) {
 	defer stop()
 
 	got := points(t, reader, "ekartoteka.db.size")
-	require.Equal(t, len(TrackedTables), len(got), "got %v", got)
+	require.Len(t, got, len(TrackedTables), "got %v", got)
 	for index, table := range TrackedTables {
 		v, ok := valueOf(got, attrs{"table": table})
 		assert.True(t, ok, "%s = %v", table, v)
-		assert.Equal(t, float64(index), v, "%s = %v", table, v)
+		assert.InDelta(t, float64(index), v, 1e-9, "%s = %v", table, v)
 	}
 	desc := collect(t, reader)["ekartoteka.db.size"].Description
 	assert.Equal(t, "Number of rows in database tables", desc, "description %q", desc)
@@ -90,7 +90,7 @@ func TestDatabaseMetricsRefreshPeriodically(t *testing.T) {
 	counter.set("user", 42)
 	waitForCalls(t, counter.rounds, 3)
 	v, _ := valueOf(points(t, reader, "ekartoteka.db.size"), attrs{"table": "user"})
-	assert.Equal(t, float64(42), v, "user = %v", v)
+	assert.InDelta(t, float64(42), v, 1e-9, "user = %v", v)
 }
 
 func TestDatabaseMetricsLogFailedCountsAndKeepTheOthers(t *testing.T) {
@@ -102,12 +102,12 @@ func TestDatabaseMetricsLogFailedCountsAndKeepTheOthers(t *testing.T) {
 	stop, _ := registerDatabaseMetrics(context.Background(), provider, counter.count, logger, time.Hour)
 	defer stop()
 
-	assert.True(t, strings.Contains(buf.String(), `"msg":"Failed to update count for table charge"`), "log %s", buf.String())
-	assert.True(t, strings.Contains(buf.String(), `"error":"db down"`), "log %s", buf.String())
+	assert.Contains(t, buf.String(), `"msg":"Failed to update count for table charge"`, "log %s", buf.String())
+	assert.Contains(t, buf.String(), `"error":"db down"`, "log %s", buf.String())
 	got := points(t, reader, "ekartoteka.db.size")
 	_, ok := valueOf(got, attrs{"table": "charge"})
 	assert.False(t, ok, "got %v", got)
-	assert.Equal(t, 11, len(got), "got %v", got)
+	assert.Len(t, got, 11, "got %v", got)
 }
 
 // The old refresh ran its counts as traced work: 13 parentless spans every
@@ -157,5 +157,5 @@ func TestGaugeRefreshesRunUntraced(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	assert.Equal(t, 0, len(traced), "traced counts: %v", traced)
+	assert.Empty(t, traced, "traced counts: %v", traced)
 }

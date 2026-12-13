@@ -84,7 +84,7 @@ func loadFiles(t *testing.T) []goFile {
 		})
 		require.NoError(t, err)
 	}
-	require.NotEqual(t, 0, len(files), "no Go files found")
+	require.NotEmpty(t, files, "no Go files found")
 	return files
 }
 

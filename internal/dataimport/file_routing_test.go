@@ -73,8 +73,8 @@ func TestGroupFilesByHOARouting(t *testing.T) {
 	}
 	for _, c := range cases {
 		groups, errors := groupOf(t, c.files...)
-		assert.Equal(t, 0, len(errors), "%s: %+v %+v", c.name, groups, errors)
-		assert.Equal(t, 1, len(groups), "%s: %+v %+v", c.name, groups, errors)
+		assert.Empty(t, errors, "%s: %+v %+v", c.name, groups, errors)
+		assert.Len(t, groups, 1, "%s: %+v %+v", c.name, groups, errors)
 		assert.Equal(t, "HOA001", groups[0].HoaID, "%s: %+v %+v", c.name, groups, errors)
 		assert.Equal(t, c.want, *groups[0].Group, "%s: %+v %+v", c.name, groups, errors)
 	}
@@ -83,17 +83,17 @@ func TestGroupFilesByHOARouting(t *testing.T) {
 func TestGroupFilesByHOASeparatesHOAs(t *testing.T) {
 	t.Parallel()
 	groups, _ := groupOf(t, "HOA002/lokal_ost_wys.wmb", "HOA001/lokal_ost_wys.wmb", "HOA002/lok.txt")
-	assert.Equal(t, 2, len(groups), "groups: %+v", groups)
+	assert.Len(t, groups, 2, "groups: %+v", groups)
 	assert.Equal(t, "HOA002", groups[0].HoaID, "groups: %+v", groups)
 	assert.Equal(t, "HOA001", groups[1].HoaID, "groups: %+v", groups)
-	assert.Equal(t, 1, len(groups[0].Group.LokFiles), "groups: %+v", groups)
+	assert.Len(t, groups[0].Group.LokFiles, 1, "groups: %+v", groups)
 }
 
 func TestGroupFilesByHOAErrors(t *testing.T) {
 	t.Parallel()
 	groups, errors := groupOf(t, "lokal_ost_wys.wmb", "HOA001/notatki.txt")
-	require.Equal(t, 0, len(groups), "groups %+v errors %+v", groups, errors)
-	require.Equal(t, 2, len(errors), "groups %+v errors %+v", groups, errors)
+	require.Empty(t, groups, "groups %+v errors %+v", groups, errors)
+	require.Len(t, errors, 2, "groups %+v errors %+v", groups, errors)
 	assert.Equal(t, "lokal_ost_wys.wmb", *errors[0].File, "structure error: %+v", errors[0])
 	assert.Equal(t, "Nieprawidłowa struktura pliku: lokal_ost_wys.wmb. Oczekiwano {ID_WSPÓLNOTY}/lok.txt", errors[0].Message, "structure error: %+v", errors[0])
 	assert.Equal(t, ErrorFileError, errors[1].Kind, "unknown file: %+v", errors[1])

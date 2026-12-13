@@ -45,7 +45,7 @@ func TestImportApartmentQueries(t *testing.T) {
 	require.NoError(t, err)
 	list, err := s.ListImportApartments(ctx, db.Writer(), "import-hoa-apt-id")
 	require.NoError(t, err, "list = %+v err = %v, want one apartment", list, err)
-	require.Equal(t, 1, len(list), "list = %+v err = %v, want one apartment", list, err)
+	require.Len(t, list, 1, "list = %+v err = %v, want one apartment", list, err)
 
 	// The user assignment survives an import update.
 	exec(`UPDATE "Apartment" SET "userId" = 'import-user' WHERE id = $1`, list[0].ID)
@@ -55,7 +55,7 @@ func TestImportApartmentQueries(t *testing.T) {
 	require.NoError(t, err)
 	list, err = s.ListImportApartments(ctx, db.Writer(), "import-hoa-apt-id")
 	require.NoError(t, err, "list after update = %+v err = %v", list, err)
-	require.Equal(t, 1, len(list), "list after update = %+v err = %v", list, err)
+	require.Len(t, list, 1, "list after update = %+v err = %v", list, err)
 	assert.NotNil(t, list[0].Owner, "owner = %v, want Jan Kowalski", list[0].Owner)
 	assert.Equal(t, "Jan Kowalski", *list[0].Owner, "owner = %v, want Jan Kowalski", list[0].Owner)
 	assert.NotNil(t, list[0].UserID, "userId = %v, want preserved import-user", list[0].UserID)
@@ -65,6 +65,6 @@ func TestImportApartmentQueries(t *testing.T) {
 	require.NoError(t, err, "deactivate = %d err = %v, want 1", count, err)
 	require.Equal(t, int64(1), count, "deactivate = %d err = %v, want 1", count, err)
 	count, err = s.DeactivateImportApartments(ctx, db.Writer(), []string{list[0].ID})
-	assert.NoError(t, err, "second deactivate = %d err = %v, want 0", count, err)
+	require.NoError(t, err, "second deactivate = %d err = %v, want 0", count, err)
 	assert.Equal(t, int64(0), count, "second deactivate = %d err = %v, want 0", count, err)
 }

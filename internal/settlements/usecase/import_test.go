@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -138,10 +137,10 @@ func TestPreviewUtility(t *testing.T) {
 	assert.Equal(t, "media.pdf", file.FileName, "file = %+v", file)
 	assert.NotNil(t, file.DocumentType, "file = %+v", file)
 	assert.Equal(t, settlements.DocumentUtility, *file.DocumentType, "file = %+v", file)
-	require.Equal(t, 0, len(file.Errors), "file = %+v", file)
-	require.Equal(t, 1, len(file.Records), "file = %+v", file)
+	require.Empty(t, file.Errors, "file = %+v", file)
+	require.Len(t, file.Records, 1, "file = %+v", file)
 	record := file.Records[0]
-	assert.NotEqual(t, "", record.Key, "record = %+v", record)
+	assert.NotEmpty(t, record.Key, "record = %+v", record)
 	assert.Equal(t, settlements.StatusNew, record.Status, "record = %+v", record)
 	assert.Equal(t, "Kowalska Anna", record.PrintedOwner, "record = %+v", record)
 	assert.NotNil(t, record.ApartmentExternalID, "record = %+v", record)
@@ -162,8 +161,8 @@ func TestPreviewNoMatch(t *testing.T) {
 	file := result.Data.Files[0]
 	issue := findIssue(file.Errors, settlements.IssueMatch)
 	require.NotNil(t, issue, "errors = %v, want a match finding", file.Errors)
-	require.True(t, strings.Contains(issue.Message, "nie ma takiego lokalu."), "errors = %v, want a match finding", file.Errors)
-	assert.Equal(t, 1, len(file.Records), "record = %+v, want blocked and unmatched", file.Records)
+	require.Contains(t, issue.Message, "nie ma takiego lokalu.", "errors = %v, want a match finding", file.Errors)
+	assert.Len(t, file.Records, 1, "record = %+v, want blocked and unmatched", file.Records)
 	assert.Equal(t, settlements.StatusBlocked, file.Records[0].Status, "record = %+v, want blocked and unmatched", file.Records)
 	assert.Nil(t, file.Records[0].ApartmentExternalID, "record = %+v, want blocked and unmatched", file.Records)
 }
@@ -174,7 +173,7 @@ func TestPreviewDuplicateAcrossFiles(t *testing.T) {
 	uploads := []settlements.Upload{anaUpload("a.pdf"), anaUpload("b.pdf")}
 	result := s.PreviewSettlements(context.Background(), uploads, settlements.StandardImport)
 	require.True(t, result.OK, "result = %+v", result)
-	require.Equal(t, 2, len(result.Data.Files), "result = %+v", result)
+	require.Len(t, result.Data.Files, 2, "result = %+v", result)
 	for i, file := range result.Data.Files {
 		issue := findIssue(file.Errors, settlements.IssueDuplicate)
 		assert.NotNil(t, issue, "file %d errors = %v, want a duplicate finding", i, file.Errors)
@@ -195,14 +194,14 @@ func TestImportChangedNeedsConfirmation(t *testing.T) {
 	require.True(t, preview.OK, "preview = %+v", preview)
 	record := preview.Data.Files[0].Records[0]
 	require.Equal(t, settlements.StatusChanged, record.Status, "record = %+v, want changed with a replace confirmation", record)
-	require.Equal(t, 1, len(record.Confirmations), "record = %+v, want changed with a replace confirmation", record)
+	require.Len(t, record.Confirmations, 1, "record = %+v, want changed with a replace confirmation", record)
 	require.Equal(t, settlements.ConfirmReplace, record.Confirmations[0], "record = %+v, want changed with a replace confirmation", record)
 
 	result := s.ImportSettlements(context.Background(), uploads, nil, settlements.StandardImport, now)
 	require.True(t, result.OK, "result = %+v, want not successful without confirmation", result)
 	require.False(t, result.Data.Success, "result = %+v, want not successful without confirmation", result)
 	assert.NotNil(t, findIssue(result.Data.Files[0].Errors, settlements.IssueConfirmation), "errors = %v, want a confirmation finding", result.Data.Files[0].Errors)
-	assert.Equal(t, 0, len(imp.saved), "saved = %+v, want nothing written", imp.saved)
+	assert.Empty(t, imp.saved, "saved = %+v, want nothing written", imp.saved)
 
 	given := []settlements.Confirmation{{Key: record.Key, Reason: settlements.ConfirmReplace}}
 	result = s.ImportSettlements(context.Background(), uploads, given, settlements.StandardImport, now)
@@ -210,8 +209,8 @@ func TestImportChangedNeedsConfirmation(t *testing.T) {
 	require.True(t, result.Data.Success, "result = %+v, want imported after confirmation", result)
 	require.True(t, result.Data.Files[0].Imported, "result = %+v, want imported after confirmation", result)
 	assert.Equal(t, (settlements.ImportStats{Updated: 1}), result.Data.Files[0].Stats, "stats = %+v, want one updated", result.Data.Files[0].Stats)
-	assert.Equal(t, 1, len(imp.saved), "saved = %+v, want the changed record written", imp.saved)
-	assert.Equal(t, 1, len(imp.saved[0].Records), "saved = %+v, want the changed record written", imp.saved)
+	assert.Len(t, imp.saved, 1, "saved = %+v, want the changed record written", imp.saved)
+	assert.Len(t, imp.saved[0].Records, 1, "saved = %+v, want the changed record written", imp.saved)
 }
 
 func TestImportUnchanged(t *testing.T) {
@@ -224,8 +223,8 @@ func TestImportUnchanged(t *testing.T) {
 	require.True(t, result.OK, "result = %+v, want one unchanged", result)
 	require.True(t, result.Data.Success, "result = %+v, want one unchanged", result)
 	require.Equal(t, (settlements.ImportStats{Unchanged: 1}), result.Data.Files[0].Stats, "result = %+v, want one unchanged", result)
-	assert.Equal(t, 1, len(imp.saved), "saved = %+v, want a save with no records", imp.saved)
-	assert.Equal(t, 0, len(imp.saved[0].Records), "saved = %+v, want a save with no records", imp.saved)
+	assert.Len(t, imp.saved, 1, "saved = %+v, want a save with no records", imp.saved)
+	assert.Empty(t, imp.saved[0].Records, "saved = %+v, want a save with no records", imp.saved)
 }
 
 func TestImportSaveFailure(t *testing.T) {
@@ -271,9 +270,9 @@ func TestPreviewAnnualNotVerified(t *testing.T) {
 	file := result.Data.Files[0]
 	require.NotNil(t, file.DocumentType, "file = %+v", file)
 	require.Equal(t, settlements.DocumentAnnual, *file.DocumentType, "file = %+v", file)
-	require.Equal(t, 0, len(file.Errors), "file = %+v", file)
+	require.Empty(t, file.Errors, "file = %+v", file)
 	assert.NotNil(t, findIssue(file.Warnings, settlements.IssueNotVerified), "warnings = %v, want a not-verified warning", file.Warnings)
-	assert.Equal(t, 1, len(file.Records), "records = %+v", file.Records)
+	assert.Len(t, file.Records, 1, "records = %+v", file.Records)
 	assert.Equal(t, settlements.StatusNew, file.Records[0].Status, "records = %+v", file.Records)
 	assert.Equal(t, "Lipowa 5 / 1", file.Records[0].ApartmentLabel, "records = %+v", file.Records)
 }
@@ -295,9 +294,9 @@ func TestCleanImportPreviewAndImport(t *testing.T) {
 	require.True(t, result.Data.Success, "result = %+v, want success with 2 removed", result)
 	require.Equal(t, 2, result.Data.Removed, "result = %+v, want success with 2 removed", result)
 	assert.Equal(t, (settlements.ImportStats{Created: 1}), result.Data.Files[0].Stats, "stats = %+v, want one created", result.Data.Files[0].Stats)
-	assert.Equal(t, 1, len(imp.replacedFor), "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
-	assert.Equal(t, 1, len(imp.replacedAt), "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
-	assert.Equal(t, 0, len(imp.saved), "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
+	assert.Len(t, imp.replacedFor, 1, "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
+	assert.Len(t, imp.replacedAt, 1, "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
+	assert.Empty(t, imp.saved, "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
 }
 
 func TestCleanImportAborted(t *testing.T) {
@@ -311,7 +310,7 @@ func TestCleanImportAborted(t *testing.T) {
 	require.False(t, result.Data.Success, "result = %+v, want a rejected clean import", result)
 	require.Equal(t, 0, result.Data.Removed, "result = %+v, want a rejected clean import", result)
 	assert.NotNil(t, findIssue(result.Data.Files[0].Errors, settlements.IssueMatch), "errors = %v, want the match finding kept", result.Data.Files[0].Errors)
-	assert.Equal(t, 0, len(imp.replacedAt), "replaced = %+v, want nothing written", imp.replacedAt)
+	assert.Empty(t, imp.replacedAt, "replaced = %+v, want nothing written", imp.replacedAt)
 }
 
 func TestImportStoreFailureIsFailedResult(t *testing.T) {

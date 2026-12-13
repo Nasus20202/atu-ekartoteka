@@ -65,14 +65,14 @@ func TestPreviewAnnualStoreFailures(t *testing.T) {
 	svc := annualService(imp)
 	rec := st.ParsedAnnualRecord(st.AnnualPageOptions{})
 	require.NotNil(t, rec, "annual fixture must carry items")
-	require.NotEqual(t, 0, len(rec.Items), "annual fixture must carry items")
+	require.NotEmpty(t, rec.Items, "annual fixture must carry items")
 	rec.Items[0].PeriodTo = "abcd-01-01"
 	matched := &settlements.MatchedRecord{
 		SettlementRecord: settlements.SettlementRecord{Type: settlements.DocumentAnnual, Annual: rec},
 		Apartment:        &apt,
 	}
 	_, err := svc.checkRecord(ctx, matched, "roczne.pdf", settlements.StandardImport, nil)
-	assert.NotNil(t, err, "malformed item period must fail the check")
+	require.Error(t, err, "malformed item period must fail the check")
 }
 
 func TestCleanImportCountFailure(t *testing.T) {
@@ -125,22 +125,22 @@ func TestCheckFileNilIssuesAndEntriesOf(t *testing.T) {
 	checked, err := svc.checkFile(ctx, settlements.PreparedFile{FileName: "leer.pdf"}, settlements.StandardImport, nil)
 	require.NoError(t, err)
 	assert.NotNil(t, checked.Issues, "checked = %+v, want empty non-nil issues", checked)
-	assert.Equal(t, 0, len(checked.Records), "checked = %+v, want empty non-nil issues", checked)
+	assert.Empty(t, checked.Records, "checked = %+v, want empty non-nil issues", checked)
 	checked, err = svc.checkFile(ctx, settlements.PreparedFile{FileName: "leer.pdf"}, settlements.ImportOptions{SkipValidation: true}, nil)
-	assert.NoError(t, err, "skip-validation checked = %+v %v", checked, err)
+	require.NoError(t, err, "skip-validation checked = %+v %v", checked, err)
 	assert.NotNil(t, checked.Issues, "skip-validation checked = %+v %v", checked, err)
 
 	got := entriesOf(settlements.ParsedDocument{})
-	assert.Equal(t, 0, len(got), "entriesOf empty = %+v", got)
+	assert.Empty(t, got, "entriesOf empty = %+v", got)
 	utility := settlements.DocumentUtility
 	doc := settlements.ParsedDocument{Type: &utility, UtilityRecords: []settlements.ParsedUtilityRecord{{ApartmentExternalID: "a1"}}}
 	got = entriesOf(doc)
-	assert.Equal(t, 1, len(got), "entriesOf utility = %+v", got)
+	assert.Len(t, got, 1, "entriesOf utility = %+v", got)
 	assert.NotNil(t, got[0].Utility, "entriesOf utility = %+v", got)
 	annual := settlements.DocumentAnnual
 	doc = settlements.ParsedDocument{Type: &annual, AnnualRecords: []settlements.ParsedAnnualRecord{{ApartmentLabel: "a1"}}}
 	got = entriesOf(doc)
-	assert.Equal(t, 1, len(got), "entriesOf annual = %+v", got)
+	assert.Len(t, got, 1, "entriesOf annual = %+v", got)
 	assert.NotNil(t, got[0].Annual, "entriesOf annual = %+v", got)
 }
 
@@ -155,8 +155,8 @@ func TestCleanImportReplaceFailure(t *testing.T) {
 	r := s.ImportSettlements(ctx, []settlements.Upload{anaUpload("media.pdf")}, nil, options, time.Now())
 	require.True(t, r.OK, "clean import result = %+v, want a rejected-run response", r)
 	require.False(t, r.Data.Success, "success = %+v, want failure", r.Data)
-	require.Equal(t, 1, len(r.Data.Files), "files = %+v, want the clean-import failure issue", r.Data.Files)
-	require.NotEqual(t, 0, len(r.Data.Files[0].Errors), "files = %+v, want the clean-import failure issue", r.Data.Files)
+	require.Len(t, r.Data.Files, 1, "files = %+v, want the clean-import failure issue", r.Data.Files)
+	require.NotEmpty(t, r.Data.Files[0].Errors, "files = %+v, want the clean-import failure issue", r.Data.Files)
 	got := r.Data.Files[0].Errors[0].Message
 	assert.Equal(t, cleanSaveFailed, got, "issue = %q, want %q", got, cleanSaveFailed)
 }

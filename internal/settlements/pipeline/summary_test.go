@@ -52,7 +52,7 @@ func TestImportSummary(t *testing.T) {
 	assert.Equal(t, []Finding{{settlements.SeverityError, settlements.IssueConfirmation}}, got.Findings, "partial: %+v", got)
 	got = ImportSummary(ImportRun{Response: settlements.ImportResponse{Files: []settlements.ImportFileDTO{importedFile(false, issue(settlements.IssueDatabase, settlements.SeverityError))}}})
 	assert.Equal(t, RunFailure, got.Result, "failure: %+v", got)
-	assert.Equal(t, 0, len(got.Records), "failure: %+v", got)
+	assert.Empty(t, got.Records, "failure: %+v", got)
 	assert.NotNil(t, got.Records, "failure: %+v", got)
 	assert.Equal(t, []Finding{{settlements.SeverityError, settlements.IssueDatabase}}, got.Findings, "failure: %+v", got)
 	got = ImportSummary(ImportRun{Response: settlements.ImportResponse{Success: true}, Removed: &Removed{Utility: 3, Annual: 1}})

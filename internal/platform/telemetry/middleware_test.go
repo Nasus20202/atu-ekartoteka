@@ -90,7 +90,7 @@ func TestMiddlewareSkipsHealthProbesAndTheirQueries(t *testing.T) {
 	serve(handler, http.MethodGet, "/api/health/readiness", nil)
 
 	spans := exporter.GetSpans()
-	assert.Equal(t, 0, len(spans), "spans %v", spans)
+	assert.Empty(t, spans, "spans %v", spans)
 	assert.False(t, seen.IsValid(), "the probe handler got a span")
 }
 
@@ -102,7 +102,7 @@ func TestMiddlewareTracesAQueryThatMentionsTheProbe(t *testing.T) {
 	serve(handler, http.MethodGet, "/login?callbackUrl=/api/health", nil)
 
 	spans := exporter.GetSpans()
-	assert.Equal(t, 1, len(spans), "spans %v", spans)
+	assert.Len(t, spans, 1, "spans %v", spans)
 	assert.Equal(t, "GET /login", spans[0].Name, "spans %v", spans)
 }
 
@@ -116,7 +116,7 @@ func TestMiddlewareContinuesAnIncomingTrace(t *testing.T) {
 	})
 
 	spans := exporter.GetSpans()
-	require.Equal(t, 1, len(spans), "spans %v", spans)
+	require.Len(t, spans, 1, "spans %v", spans)
 	got := spans[0].SpanContext.TraceID().String()
 	assert.Equal(t, "4bf92f3577b34da6a3ce929d0e0e4736", got, "trace %s", got)
 	got = spans[0].Parent.SpanID().String()
@@ -131,10 +131,10 @@ func TestMiddlewareSpanCarriesNoQueryOrClientAddress(t *testing.T) {
 	serve(handler, http.MethodGet, "/verify-email?token=abc123", http.Header{"X-Forwarded-For": {"203.0.113.7"}})
 
 	spans := exporter.GetSpans()
-	require.Equal(t, 1, len(spans), "spans %v", spans)
+	require.Len(t, spans, 1, "spans %v", spans)
 	dumped := dump(spans[0].Attributes)
 	for _, secret := range []string{"abc123", "203.0.113.7", "192.0.2.1"} {
-		assert.False(t, strings.Contains(dumped, secret), "%s in %s", secret, dumped)
+		assert.NotContains(t, dumped, secret, "%s in %s", secret, dumped)
 	}
 	assert.Equal(t, "GET /verify-email", spans[0].Name, "name %s", spans[0].Name)
 }
@@ -152,7 +152,7 @@ func TestMiddlewareNamesSpansBehindARequestCopy(t *testing.T) {
 	serve(handler, http.MethodGet, "/login", nil)
 
 	spans := exporter.GetSpans()
-	assert.Equal(t, 1, len(spans), "spans %v", spans)
+	assert.Len(t, spans, 1, "spans %v", spans)
 	assert.Equal(t, "GET /login", spans[0].Name, "spans %v", spans)
 }
 
@@ -173,7 +173,7 @@ func TestWithRoutePatternNamesSpansBehindARequestCopy(t *testing.T) {
 	serve(handler, http.MethodGet, "/api/admin/hoa/cmiqi2top0006x0ko1234abcd", nil)
 
 	spans := exporter.GetSpans()
-	require.Equal(t, 1, len(spans), "spans %v", spans)
+	require.Len(t, spans, 1, "spans %v", spans)
 	require.Equal(t, "GET /api/admin/hoa/:hoaId", spans[0].Name, "spans %v", spans)
 	route := attributeMapOf(spans[0].Attributes)["http.route"]
 	assert.Equal(t, "/api/admin/hoa/:hoaId", route, "http.route %q", route)

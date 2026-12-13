@@ -67,7 +67,7 @@ func TestToRowsFiltersItems(t *testing.T) {
 	small := Item{Text: "legend", X: 0, Y: 10, Width: 10, Height: 7}
 	rows := ToRows([]Page{{Number: 1, Items: []Item{small, item("a", 20, 10)}}}, func(i Item) bool { return i.Height > 7.5 })
 
-	assert.Equal(t, 1, len(rows), "got %+v", rows)
+	assert.Len(t, rows, 1, "got %+v", rows)
 	assert.Equal(t, "a", rows[0].Text, "got %+v", rows)
-	assert.Equal(t, float64(20), rows[0].X, "got %+v", rows)
+	assert.InDelta(t, float64(20), rows[0].X, 1e-9, "got %+v", rows)
 }

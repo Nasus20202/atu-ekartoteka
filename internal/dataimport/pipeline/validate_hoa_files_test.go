@@ -17,8 +17,8 @@ func TestRunValidatorsPaths(t *testing.T) {
 	t.Parallel()
 	result := &dataimport.HOAImportResult{}
 	require.True(t, RunValidators(nil, nil, result), "both nil must pass untouched: %+v", result)
-	require.Equal(t, 0, len(result.Warnings), "both nil must pass untouched: %+v", result)
-	require.Equal(t, 0, len(result.Errors), "both nil must pass untouched: %+v", result)
+	require.Empty(t, result.Warnings, "both nil must pass untouched: %+v", result)
+	require.Empty(t, result.Errors, "both nil must pass untouched: %+v", result)
 
 	// A charge whose total disagrees with quantity x unit price warns.
 	badCharge := parse.ChargeEntry{
@@ -27,7 +27,7 @@ func TestRunValidatorsPaths(t *testing.T) {
 	}
 	result = &dataimport.HOAImportResult{}
 	require.True(t, RunValidators([]parse.ChargeEntry{badCharge}, nil, result), "warning-only charges must pass: %+v", result)
-	assert.NotEqual(t, 0, len(result.Warnings), "mismatched line total must warn")
+	assert.NotEmpty(t, result.Warnings, "mismatched line total must warn")
 
 	// A payment whose closing balance does not add up blocks the import.
 	badPayment := parse.PaymentEntry{
@@ -36,7 +36,7 @@ func TestRunValidatorsPaths(t *testing.T) {
 	}
 	result = &dataimport.HOAImportResult{}
 	assert.False(t, RunValidators(nil, []parse.PaymentEntry{badPayment}, result), "mismatched payment must block")
-	assert.NotEqual(t, 0, len(result.Errors), "blocking payment must add an error")
+	assert.NotEmpty(t, result.Errors, "blocking payment must add an error")
 
 	// Both kinds present and consistent: passes, cross-file checks run.
 	okPayment := parse.PaymentEntry{
@@ -52,17 +52,17 @@ func TestValidateHOAFilesGates(t *testing.T) {
 	duplicate := ParsedHOAFiles{DuplicateErrors: []dataimport.ImportErrorItem{{Message: "duplikat"}}}
 	result := &dataimport.HOAImportResult{}
 	assert.False(t, ValidateHOAFiles(duplicate, result, dataimport.ImportOptions{}), "duplicates must stop validation")
-	assert.Equal(t, 1, len(result.Errors), "errors = %+v", result.Errors)
+	assert.Len(t, result.Errors, 1, "errors = %+v", result.Errors)
 	assert.Equal(t, "duplikat", result.Errors[0].Message, "errors = %+v", result.Errors)
 
 	skipped := ParsedHOAFiles{ChargeEntries: []parse.ChargeEntry{{ID: "W001", TotalAmount: decimal.NewFromInt(99), Quantity: decimal.NewFromInt(2), UnitPrice: decimal.NewFromInt(10)}}}
 	result = &dataimport.HOAImportResult{}
 	require.True(t, ValidateHOAFiles(skipped, result, dataimport.ImportOptions{SkipValidation: true}), "skip-validation must pass")
-	assert.Equal(t, 0, len(result.Warnings), "skip-validation must not warn: %+v", result.Warnings)
+	assert.Empty(t, result.Warnings, "skip-validation must not warn: %+v", result.Warnings)
 
 	result = &dataimport.HOAImportResult{}
 	require.True(t, ValidateHOAFiles(skipped, result, dataimport.ImportOptions{}), "validating must pass with warnings only")
-	assert.NotEqual(t, 0, len(result.Warnings), "validation without skip must warn about the line total")
+	assert.NotEmpty(t, result.Warnings, "validation without skip must warn about the line total")
 }
 
 func TestSkippedSourcesAndYearEntries(t *testing.T) {
@@ -80,24 +80,24 @@ func TestSkippedSourcesAndYearEntries(t *testing.T) {
 		},
 	}
 	sources := SkippedSources(parsed)
-	assert.Equal(t, 2, len(sources.Charges), "charges = %+v", sources.Charges)
+	assert.Len(t, sources.Charges, 2, "charges = %+v", sources.Charges)
 	assert.Equal(t, "W002", sources.Charges[1].OwnerID, "charges = %+v", sources.Charges)
 	assert.Equal(t, "APT002", sources.Charges[1].ApartmentID, "charges = %+v", sources.Charges)
-	assert.Equal(t, 1, len(sources.Notifications), "notifications = %+v", sources.Notifications)
+	assert.Len(t, sources.Notifications, 1, "notifications = %+v", sources.Notifications)
 	assert.Equal(t, "W001", sources.Notifications[0].OwnerID, "notifications = %+v", sources.Notifications)
-	assert.Equal(t, 1, len(sources.Payments), "payments = %+v", sources.Payments)
+	assert.Len(t, sources.Payments, 1, "payments = %+v", sources.Payments)
 	assert.Equal(t, "APT003", sources.Payments[0].ApartmentID, "payments = %+v", sources.Payments)
 
 	withoutNotifications := SkippedSources(ParsedHOAFiles{})
-	assert.Equal(t, 0, len(withoutNotifications.Charges), "empty = %+v", withoutNotifications)
-	assert.Equal(t, 0, len(withoutNotifications.Notifications), "empty = %+v", withoutNotifications)
-	assert.Equal(t, 0, len(withoutNotifications.Payments), "empty = %+v", withoutNotifications)
+	assert.Empty(t, withoutNotifications.Charges, "empty = %+v", withoutNotifications)
+	assert.Empty(t, withoutNotifications.Notifications, "empty = %+v", withoutNotifications)
+	assert.Empty(t, withoutNotifications.Payments, "empty = %+v", withoutNotifications)
 
 	years := YearEntries(parsed.Payments)
-	assert.Equal(t, 1, len(years), "years = %+v", years)
+	assert.Len(t, years, 1, "years = %+v", years)
 	assert.Equal(t, "W003", years[0].ExternalID, "years = %+v", years)
 	assert.Equal(t, 2024, years[0].Year, "years = %+v", years)
 	assert.Equal(t, "5", years[0].OpeningBalance.String(), "years = %+v", years)
 	got := YearEntries(nil)
-	assert.Equal(t, 0, len(got), "empty years = %+v", got)
+	assert.Empty(t, got, "empty years = %+v", got)
 }

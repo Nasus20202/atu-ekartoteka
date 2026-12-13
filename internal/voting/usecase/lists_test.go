@@ -35,7 +35,7 @@ func TestTenantVotingsList(t *testing.T) {
 
 	result := svc.TenantVotings(ctx, "u1", []voting.Status{voting.StatusActive, voting.StatusClosed}, now)
 	assert.True(t, result.OK, "approved list = %+v", result)
-	assert.Equal(t, 2, len(result.Data), "approved list = %+v", result)
+	assert.Len(t, result.Data, 2, "approved list = %+v", result)
 	assert.Equal(t, "v1", result.Data[0].ID, "approved list = %+v", result)
 
 	pending, _ := service(store, false)
@@ -56,8 +56,8 @@ func TestDashboardVotingsAsksForActiveOnly(t *testing.T) {
 
 	result := svc.DashboardVotings(context.Background(), "u1", now)
 	require.True(t, result.OK, "dashboard votings = %+v", result)
-	require.Equal(t, 1, len(result.Data), "dashboard votings = %+v", result)
-	assert.Equal(t, 1, len(store.lastStatuses), "statuses asked = %v", store.lastStatuses)
+	require.Len(t, result.Data, 1, "dashboard votings = %+v", result)
+	assert.Len(t, store.lastStatuses, 1, "statuses asked = %v", store.lastStatuses)
 	assert.Equal(t, voting.StatusActive, store.lastStatuses[0], "statuses asked = %v", store.lastStatuses)
 }
 
@@ -81,8 +81,8 @@ func TestTenantDetail(t *testing.T) {
 	detail := svc.TenantDetail(ctx, "u1", "v1", now)
 	require.True(t, detail.OK, "detail = %+v", detail.Data)
 	assert.Equal(t, 2, detail.Data.OwnedApartmentCount, "detail = %+v", detail.Data)
-	assert.Equal(t, 1, len(detail.Data.WaitingApartments), "detail = %+v", detail.Data)
-	assert.Equal(t, 1, len(detail.Data.OwnBallots), "detail = %+v", detail.Data)
+	assert.Len(t, detail.Data.WaitingApartments, 1, "detail = %+v", detail.Data)
+	assert.Len(t, detail.Data.OwnBallots, 1, "detail = %+v", detail.Data)
 	assert.True(t, detail.Data.Open, "active voting without deadline must be open")
 
 	pending, _ := service(store, false)
@@ -103,13 +103,13 @@ func TestCountAwaiting(t *testing.T) {
 	svc, _ := service(store, true)
 
 	count, approved, err := svc.CountAwaiting(ctx, "u1", now)
-	assert.NoError(t, err, "approved count = %d %v %v", count, approved, err)
+	require.NoError(t, err, "approved count = %d %v %v", count, approved, err)
 	assert.True(t, approved, "approved count = %d %v %v", count, approved, err)
 	assert.Equal(t, 3, count, "approved count = %d %v %v", count, approved, err)
 
 	pending, _ := service(store, false)
 	count, approved, err = pending.CountAwaiting(ctx, "u1", now)
-	assert.NoError(t, err, "pending count = %d %v %v", count, approved, err)
+	require.NoError(t, err, "pending count = %d %v %v", count, approved, err)
 	assert.False(t, approved, "pending count = %d %v %v", count, approved, err)
 	assert.Equal(t, 0, count, "pending count = %d %v %v", count, approved, err)
 }
@@ -147,18 +147,18 @@ func TestAdminListAndDetail(t *testing.T) {
 
 	list := svc.AdminList(ctx, voting.AllVotings)
 	assert.True(t, list.OK, "admin list = %+v", list)
-	assert.Equal(t, 1, len(list.Data.Votings), "admin list = %+v", list)
+	assert.Len(t, list.Data.Votings, 1, "admin list = %+v", list)
 	assert.Equal(t, 1, list.Data.CountsByStatus.Active, "admin list = %+v", list)
 
 	detail := svc.AdminDetail(ctx, "v1")
 	assert.True(t, detail.OK, "admin detail = %+v", detail.Data)
 	assert.Equal(t, 1, detail.Data.BallotCount, "admin detail = %+v", detail.Data)
-	assert.Equal(t, 1, len(detail.Data.Results), "admin detail = %+v", detail.Data)
-	assert.Equal(t, 1, len(detail.Data.MeetingApartments), "admin detail = %+v", detail.Data)
+	assert.Len(t, detail.Data.Results, 1, "admin detail = %+v", detail.Data)
+	assert.Len(t, detail.Data.MeetingApartments, 1, "admin detail = %+v", detail.Data)
 
 	meeting := svc.ListMeetingApartments(ctx, "v1", "")
 	assert.True(t, meeting.OK, "meeting apartments = %+v", meeting)
-	assert.Equal(t, 1, len(meeting.Data), "meeting apartments = %+v", meeting)
+	assert.Len(t, meeting.Data, 1, "meeting apartments = %+v", meeting)
 
 	empty := &fakeStore{}
 	svcEmpty, _ := service(empty, true)

@@ -19,7 +19,7 @@ func TestOpenRejectsBadReplicaURL(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	_, err := Open(context.Background(), Config{URL: url, ReplicaURLs: []string{"://bad url"}})
-	assert.NotNil(t, err, "a bad replica URL must fail Open")
+	require.Error(t, err, "a bad replica URL must fail Open")
 }
 
 func TestReaderFailedToleratesMissingLoggerAndCounter(_ *testing.T) {
@@ -41,7 +41,7 @@ func TestPoolsAndLaggingReaderSelection(t *testing.T) {
 	require.NoError(t, err)
 	defer db.Close()
 	pools := db.Pools()
-	require.Equal(t, 2, len(pools), "pools = %d, want writer + replica", len(pools))
+	require.Len(t, pools, 2, "pools = %d, want writer + replica", len(pools))
 
 	// Force the replica's cached lag past the maximum: reads go to the writer.
 	reader := db.readers[0]

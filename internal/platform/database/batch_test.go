@@ -41,11 +41,11 @@ func TestExecBatchedReportsTheFailedStatement(t *testing.T) {
 	}()
 	argSets := [][]any{{"batch-dupe"}, {"batch-other"}}
 	err = database.ExecBatched(ctx, db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, argSets)
-	assert.NotNil(t, err, "a duplicate key in the batch must be reported")
+	require.Error(t, err, "a duplicate key in the batch must be reported")
 }
 
 func TestExecBatchedWithNoRowsIsANoOp(t *testing.T) {
 	db := dbtest.Shared(t).DB
 	err := database.ExecBatched(context.Background(), db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, nil)
-	assert.NoError(t, err, "empty batch: %v", err)
+	require.NoError(t, err, "empty batch: %v", err)
 }

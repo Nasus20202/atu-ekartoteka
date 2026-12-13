@@ -362,7 +362,7 @@ func TestDeleteAndUpdateGuards(t *testing.T) {
 	svc, _ = service(store, true)
 	result = svc.UpdateVoting(ctx, "v1", raw, now)
 	assert.False(t, result.OK, "locked update = %+v, want invalid with a message", result)
-	assert.NotEqual(t, "", result.Message, "locked update = %+v, want invalid with a message", result)
+	assert.NotEmpty(t, result.Message, "locked update = %+v, want invalid with a message", result)
 	// An unknown HOA is refused before anything is created.
 	store = &fakeStore{hoaMissing: true}
 	svc, _ = service(store, true)
@@ -415,7 +415,7 @@ func TestRequestConfirmation(t *testing.T) {
 	result = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
 	assert.False(t, result.OK, "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
 	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
-	assert.Equal(t, 1, len(store.deleted), "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
+	assert.Len(t, store.deleted, 1, "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
 }
 
 func TestConfirmVoteSingleUse(t *testing.T) {
@@ -459,7 +459,7 @@ func TestConfirmVoteSingleUse(t *testing.T) {
 	svc, _ = service(store, true)
 	result = svc.ConfirmVote(ctx, "u", token, true, now)
 	assert.False(t, result.OK, "expired = %+v deleted=%v, want refused and dropped", result, store.deleted)
-	assert.NotEqual(t, 0, len(store.deleted), "expired = %+v deleted=%v, want refused and dropped", result, store.deleted)
+	assert.NotEmpty(t, store.deleted, "expired = %+v deleted=%v, want refused and dropped", result, store.deleted)
 	// A malformed token never reaches the store.
 	store = &fakeStore{pending: pending("u"), castCount: 1}
 	svc, _ = service(store, true)

@@ -46,5 +46,5 @@ func TestUpdateStatusFailureStages(t *testing.T) {
 	mail.approvedFail = true
 	r = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
 	assert.True(t, r.OK, "approval with failing mail = %+v, want ok", r)
-	assert.Equal(t, 1, len(mail.approvedTo), "mail attempts = %v", mail.approvedTo)
+	assert.Len(t, mail.approvedTo, 1, "mail attempts = %v", mail.approvedTo)
 }

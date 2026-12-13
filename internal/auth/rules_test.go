@@ -79,10 +79,10 @@ func TestVerificationTokens(t *testing.T) {
 		token, err := auth.GenerateSecureToken()
 		require.NoError(t, err, "bad token %q: %v", token, err)
 		require.Greater(t, len(token), 20, "bad token %q: %v", token, err)
-		require.Equal(t, "", strings.Trim(token, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"), "bad token %q: %v", token, err)
+		require.Empty(t, strings.Trim(token, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"), "bad token %q: %v", token, err)
 		seen[token] = true
 	}
-	assert.Equal(t, 100, len(seen), "%d unique tokens of 100", len(seen))
+	assert.Len(t, seen, 100, "%d unique tokens of 100", len(seen))
 	got := auth.HashToken("abc")
 	assert.Equal(t, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", got, "HashToken = %s", got)
 	now := time.Now()
@@ -131,7 +131,7 @@ func TestPasswordHashing(t *testing.T) {
 		assert.False(t, auth.ComparePassword(bad, "x"), "malformed hash %q matched", bad)
 	}
 	long, err := auth.HashPassword(strings.Repeat("a", 80))
-	assert.NoError(t, err, "only the first 72 bytes count, as in Node bcrypt: %v", err)
+	require.NoError(t, err, "only the first 72 bytes count, as in Node bcrypt: %v", err)
 	assert.True(t, auth.ComparePassword(long, strings.Repeat("a", 72)), "only the first 72 bytes count, as in Node bcrypt: %v", err)
 }
 

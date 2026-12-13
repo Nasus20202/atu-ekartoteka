@@ -29,23 +29,23 @@ func TestObjectEntriesShapes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		got := objectEntries(json.RawMessage(tc.raw))
-		assert.Equal(t, tc.want, len(got), "%q: %d entries, want %d (%+v)", tc.raw, len(got), tc.want, got)
+		assert.Len(t, got, tc.want, "%q: %d entries, want %d (%+v)", tc.raw, len(got), tc.want, got)
 	}
 
 	// Duplicate keys keep the first position with the last value; array
 	// indices sort numerically before string keys.
 	entries := objectEntries(json.RawMessage(`{"b":1,"2":"two","a":2,"b":3,"10":"ten"}`))
-	require.Equal(t, 4, len(entries), "entries = %+v", entries)
+	require.Len(t, entries, 4, "entries = %+v", entries)
 	byKey := map[string]any{}
 	for _, e := range entries {
 		byKey[e.key] = e.value
 	}
-	assert.Equal(t, float64(3), byKey["b"], "duplicate b = %v, want last value 3", byKey["b"])
+	assert.InDelta(t, float64(3), byKey["b"], 1e-9, "duplicate b = %v, want last value 3", byKey["b"])
 	assert.Equal(t, "2", entries[0].key, "numeric keys first: %+v", entries)
 	assert.Equal(t, "10", entries[1].key, "numeric keys first: %+v", entries)
 
 	array := objectEntries(json.RawMessage(`["zero","one"]`))
-	assert.Equal(t, 2, len(array), "array = %+v", array)
+	assert.Len(t, array, 2, "array = %+v", array)
 	assert.Equal(t, "0", array[0].key, "array = %+v", array)
 	assert.Equal(t, "one", array[1].value, "array = %+v", array)
 }

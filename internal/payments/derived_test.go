@@ -29,9 +29,9 @@ func TestDerivePaymentAndPayments(t *testing.T) {
 
 	all := DerivePayments([]Payment{payment, {ID: "p2", ApartmentID: "a2", Year: 2025, DateFrom: when, DateTo: when}},
 		MonthlyChargeSums{"a1": sums}, "202512")
-	assert.Equal(t, 2, len(all), "derived = %+v", all)
+	assert.Len(t, all, 2, "derived = %+v", all)
 	assert.Equal(t, "50", all[0].CalculatedCharges[0].String(), "derived = %+v", all)
 	assert.Equal(t, "0", all[1].CalculatedCharges[0].String(), "derived = %+v", all)
 	got := DerivePayments(nil, nil, "202512")
-	assert.Equal(t, 0, len(got), "empty = %+v", got)
+	assert.Empty(t, got, "empty = %+v", got)
 }

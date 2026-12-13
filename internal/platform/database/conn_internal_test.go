@@ -23,24 +23,24 @@ func TestConnectAndOpenSQL(t *testing.T) {
 	require.NoError(t, err)
 	var one int
 	err = conn.QueryRow(ctx, "SELECT 1").Scan(&one)
-	assert.NoError(t, err, "connected query = %d %v", one, err)
+	require.NoError(t, err, "connected query = %d %v", one, err)
 	assert.Equal(t, 1, one, "connected query = %d %v", one, err)
 	_ = conn.Close(ctx)
 
 	_, err = Connect(ctx, "")
-	assert.NotNil(t, err, "empty URL must fail")
+	require.Error(t, err, "empty URL must fail")
 	_, err = Connect(ctx, "://bad url")
-	assert.NotNil(t, err, "unparseable URL must fail")
+	require.Error(t, err, "unparseable URL must fail")
 	_, err = Connect(ctx, "postgresql://127.0.0.1:1/nope")
-	assert.NotNil(t, err, "unreachable database must fail")
+	require.Error(t, err, "unreachable database must fail")
 
 	handle, err := OpenSQL(url)
 	require.NoError(t, err)
 	defer func() { _ = handle.Close() }()
 	_, err = OpenSQL("")
-	assert.NotNil(t, err, "empty URL must fail OpenSQL")
+	require.Error(t, err, "empty URL must fail OpenSQL")
 	_, err = OpenSQL("://bad url")
-	assert.NotNil(t, err, "unparseable URL must fail OpenSQL")
+	require.Error(t, err, "unparseable URL must fail OpenSQL")
 
 	// A failed QueryRow surfaces its error through Scan.
 	db, _ := openTestDB(t)
@@ -48,7 +48,7 @@ func TestConnectAndOpenSQL(t *testing.T) {
 	cancel()
 	var value int
 	err = db.Writer().QueryRow(cancelled, "SELECT 1").Scan(&value)
-	assert.NotNil(t, err, "cancelled QueryRow must fail on Scan")
+	require.Error(t, err, "cancelled QueryRow must fail on Scan")
 }
 
 func TestRegisterLagGaugeCallback(t *testing.T) {

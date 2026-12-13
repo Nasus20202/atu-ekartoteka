@@ -30,15 +30,15 @@ func TestConfirmationLifecycle(t *testing.T) {
 
 	id, err := s.SaveConfirmation(ctx, "v1", "u", "hash-1", answers, now.Add(time.Hour))
 	require.NoError(t, err, "save = %q %v", id, err)
-	require.NotEqual(t, "", id, "save = %q %v", id, err)
+	require.NotEmpty(t, id, "save = %q %v", id, err)
 	recent, err := s.FindRecentConfirmation(ctx, "u", now.Add(-time.Minute))
 	require.NoError(t, err, "recent = %v %v", recent, err)
 	require.NotNil(t, recent, "recent = %v %v", recent, err)
 	none, err := s.FindRecentConfirmation(ctx, "u", now.Add(time.Hour))
-	assert.NoError(t, err, "stale window = %v %v, want nil", none, err)
+	require.NoError(t, err, "stale window = %v %v, want nil", none, err)
 	assert.Nil(t, none, "stale window = %v %v, want nil", none, err)
 	none, err = s.FindRecentConfirmation(ctx, "nobody", now.Add(-time.Hour))
-	assert.NoError(t, err, "unknown user = %v %v", none, err)
+	require.NoError(t, err, "unknown user = %v %v", none, err)
 	assert.Nil(t, none, "unknown user = %v %v", none, err)
 
 	found, err := s.FindConfirmationByTokenHash(ctx, "hash-1")
@@ -51,7 +51,7 @@ func TestConfirmationLifecycle(t *testing.T) {
 	// Saving again replaces the previous pending ballot of the voting.
 	id2, err := s.SaveConfirmation(ctx, "v1", "u", "hash-2", answers, now.Add(time.Hour))
 	require.NoError(t, err, "replace save = %q %v", id2, err)
-	require.NotEqual(t, "", id2, "replace save = %q %v", id2, err)
+	require.NotEmpty(t, id2, "replace save = %q %v", id2, err)
 	require.NotEqual(t, id, id2, "replace save = %q %v", id2, err)
 	old, _ := s.FindConfirmationByTokenHash(ctx, "hash-1")
 	assert.Nil(t, old, "replaced confirmation still found: %+v", old)
@@ -61,5 +61,5 @@ func TestConfirmationLifecycle(t *testing.T) {
 	gone, _ := s.FindConfirmationByTokenHash(ctx, "hash-2")
 	assert.Nil(t, gone, "deleted confirmation still found: %+v", gone)
 	err = s.DeleteConfirmation(ctx, id2)
-	assert.NoError(t, err, "second delete = %v", err)
+	require.NoError(t, err, "second delete = %v", err)
 }

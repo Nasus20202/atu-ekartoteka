@@ -56,7 +56,7 @@ func TestSessionRefreshAndAdminAccess(t *testing.T) {
 
 	identity, ok, err := e.RefreshSession(ctx, tenant)
 	assert.True(t, ok, "refresh = %+v %v %v", identity, ok, err)
-	assert.NoError(t, err, "refresh = %+v %v %v", identity, ok, err)
+	require.NoError(t, err, "refresh = %+v %v %v", identity, ok, err)
 	assert.True(t, identity.MustChangePassword, "refresh = %+v %v %v", identity, ok, err)
 	_, ok, _ = e.RefreshSession(ctx, "deleted")
 	assert.False(t, ok, "a deleted account kept its session")
@@ -69,7 +69,7 @@ func TestSessionRefreshAndAdminAccess(t *testing.T) {
 	assert.False(t, yes, "a pending admin was let in")
 	yes, err = e.HasAdminAccess(ctx, "deleted")
 	assert.False(t, yes, "deleted account: %v %v", yes, err)
-	assert.NoError(t, err, "deleted account: %v %v", yes, err)
+	require.NoError(t, err, "deleted account: %v %v", yes, err)
 
 	me, _ := e.FindMe(ctx, tenant)
 	assert.NotNil(t, me, "me = %+v", me)
@@ -82,7 +82,7 @@ func TestSessionRefreshAndAdminAccess(t *testing.T) {
 	assert.Equal(t, users.AuthCredentials, me.AuthMethod, "an account without a method signs in with credentials: %+v", me)
 	gone, err := e.FindMe(ctx, "deleted")
 	assert.Nil(t, gone, "deleted me = %+v %v", gone, err)
-	assert.NoError(t, err, "deleted me = %+v %v", gone, err)
+	require.NoError(t, err, "deleted me = %+v %v", gone, err)
 }
 
 func TestGoogleSignIn(t *testing.T) {
@@ -100,11 +100,11 @@ func TestGoogleSignIn(t *testing.T) {
 	assert.Equal(t, existing, identity.UserID, "existing = %+v %v", identity, ok)
 	created, ok := e.SignInWithGoogle(ctx, auth.GoogleIdentity{Email: "new@example.com"})
 	require.True(t, ok, "new = %+v %v", created, ok)
-	require.NotEqual(t, "", created.UserID, "new = %+v %v", created, ok)
+	require.NotEmpty(t, created.UserID, "new = %+v %v", created, ok)
 	row := e.column(t, `SELECT role || ' ' || status || ' ' || "emailVerified" || ' ' || "authMethod" || ' ' || (password IS NULL) FROM "User" WHERE id = $1`, created.UserID)
 	assert.Equal(t, "TENANT PENDING true GOOGLE true", row, "stored = %v", row)
 	notices := e.mail.of("admin")
-	assert.Equal(t, 1, len(notices), "notices = %+v", notices)
+	assert.Len(t, notices, 1, "notices = %+v", notices)
 	assert.Equal(t, "Nie podano imienia", notices[0].name, "notices = %+v", notices)
 	want := "login google failure google_email_unverified; login google success ; registration google success; login google success "
 	got := e.metrics.String()

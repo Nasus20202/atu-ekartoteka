@@ -54,7 +54,7 @@ func TestFromEnvDefaults(t *testing.T) {
 	assert.False(t, cfg.TurnstileEnabled(), "flags must default to off: %+v", cfg)
 	assert.False(t, cfg.GoogleEnabled(), "flags must default to off: %+v", cfg)
 	assert.False(t, cfg.IsDevelopment(), "flags must default to off: %+v", cfg)
-	assert.Equal(t, 0, len(cfg.DatabaseReplicaURLs), "replicas: %v", cfg.DatabaseReplicaURLs)
+	assert.Empty(t, cfg.DatabaseReplicaURLs, "replicas: %v", cfg.DatabaseReplicaURLs)
 }
 
 func TestFromEnvValues(t *testing.T) {
@@ -79,8 +79,8 @@ func TestFromEnvValues(t *testing.T) {
 
 	// The older NEXTAUTH_* names are not read.
 	legacy := FromEnv(env(map[string]string{"NEXTAUTH_SECRET": "legacy", "NEXTAUTH_URL": "http://legacy", "APP_ENV": "production"}))
-	assert.Equal(t, "", legacy.AuthSecret, "legacy names: %+v", legacy)
-	assert.Equal(t, "", legacy.AuthURL, "legacy names: %+v", legacy)
+	assert.Empty(t, legacy.AuthSecret, "legacy names: %+v", legacy)
+	assert.Empty(t, legacy.AuthURL, "legacy names: %+v", legacy)
 	assert.True(t, legacy.IsProduction(), "legacy names: %+v", legacy)
 	assert.False(t, legacy.IsDevelopment(), "legacy names: %+v", legacy)
 }
@@ -92,7 +92,7 @@ func TestLoadReadsProcessEnvironment(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
 	cfg := Load()
 	assert.Equal(t, "postgresql://localhost:5432/app", cfg.DatabaseURL, "url = %q", cfg.DatabaseURL)
-	assert.Equal(t, 2, len(cfg.DatabaseReplicaURLs), "replicas = %v", cfg.DatabaseReplicaURLs)
+	assert.Len(t, cfg.DatabaseReplicaURLs, 2, "replicas = %v", cfg.DatabaseReplicaURLs)
 	assert.Equal(t, defaultStickyWindow, cfg.ReaderStickyWindow, "sticky fallback = %v", cfg.ReaderStickyWindow)
 	assert.True(t, cfg.IsProduction(), "APP_ENV=production must be production")
 }

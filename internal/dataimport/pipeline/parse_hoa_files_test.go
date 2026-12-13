@@ -42,12 +42,12 @@ func TestParseHOAFilesMergesAllKinds(t *testing.T) {
 	result := &dataimport.HOAImportResult{}
 	parsed, err := pipeline.ParseHOAFiles(group, result, zap.NewNop())
 	require.NoError(t, err)
-	assert.Equal(t, 3, len(parsed.Apartments), "apartments = %d, want 3 rows kept with the duplicate reported", len(parsed.Apartments))
-	assert.NotEqual(t, 0, len(parsed.DuplicateErrors), "duplicate lok row across files must be reported")
-	assert.Equal(t, 1, len(parsed.ChargeEntries), "parsed = %+v", parsed)
+	assert.Len(t, parsed.Apartments, 3, "apartments = %d, want 3 rows kept with the duplicate reported", len(parsed.Apartments))
+	assert.NotEmpty(t, parsed.DuplicateErrors, "duplicate lok row across files must be reported")
+	assert.Len(t, parsed.ChargeEntries, 1, "parsed = %+v", parsed)
 	assert.NotNil(t, parsed.Notifications, "parsed = %+v", parsed)
-	assert.Equal(t, 1, len(parsed.Notifications.Entries), "parsed = %+v", parsed)
-	assert.Equal(t, 1, len(parsed.Payments), "parsed = %+v", parsed)
+	assert.Len(t, parsed.Notifications.Entries, 1, "parsed = %+v", parsed)
+	assert.Len(t, parsed.Payments, 1, "parsed = %+v", parsed)
 	assert.Equal(t, 3, result.Apartments.Total, "result totals = %+v", result)
 	assert.NotNil(t, result.Charges, "result totals = %+v", result)
 	assert.Equal(t, 1, result.Charges.Total, "result totals = %+v", result)
@@ -77,7 +77,7 @@ func TestParseHOAFilesRejectsUnreadableAmount(t *testing.T) {
 			"W1#Jan##EXT001#ul. Testowa#1#1#00-001#Warszawa#jan@example.com###notanumber#250\n")}},
 	}
 	_, err := pipeline.ParseHOAFiles(group, &dataimport.HOAImportResult{}, zap.NewNop())
-	require.NotNil(t, err, "an unreadable share must fail the HOA")
+	require.Error(t, err, "an unreadable share must fail the HOA")
 }
 
 func TestParseHOAFilesRejectsBadCharges(t *testing.T) {
@@ -88,5 +88,5 @@ func TestParseHOAFilesRejectsBadCharges(t *testing.T) {
 		PaymentsFiles: []dataimport.File{{Name: "wpl.txt", Content: encodeISO8859_2(t, wplatyRow)}},
 	}
 	_, err := pipeline.ParseHOAFiles(group, &dataimport.HOAImportResult{}, zap.NewNop())
-	require.NotNil(t, err, "a malformed charges row must fail")
+	require.Error(t, err, "a malformed charges row must fail")
 }

@@ -53,7 +53,7 @@ func TestMergedValuesWithSeparatorsSurviveParsing(t *testing.T) {
 	})
 	got, err := parseResourceAttributes(merged)
 	want := []keyValue{{"env", "prod"}, {"service.version", "1.0.0"}, {"k8s.pod.name", "pod,a=b c"}}
-	assert.NoError(t, err, "%q parsed to %v %v", merged, got, err)
+	require.NoError(t, err, "%q parsed to %v %v", merged, got, err)
 	assert.Equal(t, want, got, "%q parsed to %v %v", merged, got, err)
 }
 
@@ -83,11 +83,11 @@ func TestServiceNameAndEndpoint(t *testing.T) {
 
 func TestParseResourceAttributes(t *testing.T) {
 	got, err := parseResourceAttributes(" env = prod ,, team=a%2Cb")
-	assert.NoError(t, err, "parse: %v %v", got, err)
+	require.NoError(t, err, "parse: %v %v", got, err)
 	assert.Equal(t, []keyValue{{"env", "prod"}, {"team", "a,b"}}, got, "parse: %v %v", got, err)
 	for _, bad := range []string{"novalue", "a=b=c", "=x", "a=%zz"} {
 		_, err := parseResourceAttributes(bad)
-		assert.NotNil(t, err, "%q should be rejected", bad)
+		require.Error(t, err, "%q should be rejected", bad)
 	}
 }
 

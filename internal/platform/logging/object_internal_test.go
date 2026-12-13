@@ -51,19 +51,19 @@ func TestRecordingEncoderAddsEveryKind(t *testing.T) {
 	enc.AddUint8("u8", 5)
 	enc.AddUintptr("up", 6)
 	err := enc.AddReflected("r", map[string]int{"a": 1})
-	assert.NoError(t, err, "AddReflected: %v", err)
+	require.NoError(t, err, "AddReflected: %v", err)
 	err = enc.AddArray("arr", fakeArrayMarshaler{})
-	assert.NoError(t, err, "AddArray: %v", err)
+	require.NoError(t, err, "AddArray: %v", err)
 	err = enc.AddArray("arr-nil", nil)
-	assert.NoError(t, err, "AddArray nil: %v", err)
+	require.NoError(t, err, "AddArray nil: %v", err)
 	err = enc.AddObject("obj", fakeObjectMarshaler{})
-	assert.NoError(t, err, "AddObject: %v", err)
+	require.NoError(t, err, "AddObject: %v", err)
 	err = enc.AddObject("obj-nil", nil)
-	assert.NoError(t, err, "AddObject nil: %v", err)
+	require.NoError(t, err, "AddObject nil: %v", err)
 	enc.OpenNamespace("ns")
 	enc.AddString("inner", "x")
 
-	assert.NotEqual(t, 0, len(enc.fields), "no fields recorded")
+	assert.NotEmpty(t, enc.fields, "no fields recorded")
 }
 
 func TestRecordingEncoderPropagatesMarshalerErrors(t *testing.T) {
@@ -71,16 +71,16 @@ func TestRecordingEncoderPropagatesMarshalerErrors(t *testing.T) {
 	enc := &recordingEncoder{}
 	boom := errors.New("boom")
 	err := enc.AddArray("arr", fakeArrayMarshaler{err: boom})
-	assert.True(t, errors.Is(err, boom), "AddArray err = %v", err)
+	require.ErrorIs(t, err, boom, "AddArray err = %v", err)
 	err = enc.AddObject("obj", fakeObjectMarshaler{err: boom})
-	assert.True(t, errors.Is(err, boom), "AddObject err = %v", err)
+	require.ErrorIs(t, err, boom, "AddObject err = %v", err)
 }
 
 func TestContextFieldsCarryRequestAndUser(t *testing.T) {
 	t.Parallel()
 	ctx := WithUserID(WithRequestID(context.Background(), "req-1"), "user-1")
 	fields := contextFields(ctx)
-	require.Equal(t, 2, len(fields), "fields = %v", fields)
+	require.Len(t, fields, 2, "fields = %v", fields)
 	var nilContext context.Context
 	got := contextFields(nilContext)
 	assert.Nil(t, got, "nil ctx fields = %v", got)
@@ -98,7 +98,7 @@ func TestEncodeDurationMillis(t *testing.T) {
 	enc := &fakePrimitiveEncoder{}
 	encodeDurationMillis(1500*time.Microsecond, enc)
 	encodeDurationMillis(0, enc)
-	assert.Equal(t, 2, len(enc.ints), "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
+	assert.Len(t, enc.ints, 2, "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
 	assert.Equal(t, int64(1), enc.ints[0], "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
 	assert.Equal(t, int64(0), enc.ints[1], "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
 }

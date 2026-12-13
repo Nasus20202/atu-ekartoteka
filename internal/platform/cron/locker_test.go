@@ -46,7 +46,7 @@ func TestLatestSlot(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := latestSlot(mustCron(t, c.schedule), c.now)
-			assert.NoError(t, err, "latestSlot(%q, %v) = %v, %v; want %v", c.schedule, c.now, got, err, c.want)
+			require.NoError(t, err, "latestSlot(%q, %v) = %v, %v; want %v", c.schedule, c.now, got, err, c.want)
 			assert.True(t, got.Equal(c.want), "latestSlot(%q, %v) = %v, %v; want %v", c.schedule, c.now, got, err, c.want)
 		})
 	}
@@ -63,13 +63,13 @@ func TestLockClaimsEachRunOnce(t *testing.T) {
 	_, err := locker.Lock(ctx, "job")
 	require.NoError(t, err, "first claim of the run: %v", err)
 	_, err = replica.Lock(ctx, "job")
-	assert.True(t, errors.Is(err, errClaimedElsewhere), "another replica claimed the same run: %v", err)
+	require.ErrorIs(t, err, errClaimedElsewhere, "another replica claimed the same run: %v", err)
 	_, err = locker.Lock(ctx, "other-job")
-	assert.NoError(t, err, "another job has its own run: %v", err)
+	require.NoError(t, err, "another job has its own run: %v", err)
 
 	clock.Advance(time.Hour)
 	_, err = replica.Lock(ctx, "job")
-	assert.NoError(t, err, "the next tick is a new run: %v", err)
+	require.NoError(t, err, "the next tick is a new run: %v", err)
 	got := store.countPrefix("job:")
 	assert.Equal(t, 2, got, "claims for job = %d, want one per tick", got)
 }
@@ -81,8 +81,8 @@ func TestLockFailsClosedWhenTheClaimFails(t *testing.T) {
 	locker := newRunLocker(store, mustCron(t, hourly), clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0)), zap.NewNop())
 
 	lock, err := locker.Lock(context.Background(), "job")
-	assert.NotNil(t, err, "a failed claim must be an error that is not a skip: %v", err)
-	assert.False(t, errors.Is(err, errClaimedElsewhere), "a failed claim must be an error that is not a skip: %v", err)
+	require.Error(t, err, "a failed claim must be an error that is not a skip: %v", err)
+	require.NotErrorIs(t, err, errClaimedElsewhere, "a failed claim must be an error that is not a skip: %v", err)
 	assert.Nil(t, lock, "a failed claim must be an error that is not a skip: %v", err)
 }
 
@@ -112,10 +112,10 @@ func (neverCron) IsValid(string, *time.Location, time.Time) error { return nil }
 func TestLatestSlotFailsWhenScheduleNeverFires(t *testing.T) {
 	t.Parallel()
 	_, err := latestSlot(neverCron{}, at(2026, 11, 5, 11, 0, 0))
-	assert.True(t, errors.Is(err, errNoSlot), "latestSlot = %v, want errNoSlot", err)
+	require.ErrorIs(t, err, errNoSlot, "latestSlot = %v, want errNoSlot", err)
 	locker := newRunLocker(newFakeRunStore(), neverCron{}, clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0)), zap.NewNop())
 	_, err = locker.Lock(context.Background(), "job")
-	assert.True(t, errors.Is(err, errNoSlot), "Lock = %v, want errNoSlot", err)
+	require.ErrorIs(t, err, errNoSlot, "Lock = %v, want errNoSlot", err)
 }
 
 func TestLockSucceedsWhenPruneFails(t *testing.T) {

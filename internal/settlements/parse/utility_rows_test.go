@@ -1,7 +1,6 @@
 package parse_test
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,7 +26,7 @@ func messages(problems []settlements.ParseProblem) []string {
 func TestUtilityRowsStoresWhatIsPrinted(t *testing.T) {
 	t.Parallel()
 	doc := parseUtility(st.UtilityPage(st.UtilityPageOptions{}))
-	require.Equal(t, 0, len(doc.Problems), "problems: %v", doc.Problems)
+	require.Empty(t, doc.Problems, "problems: %v", doc.Problems)
 	r := doc.Records[0]
 	assert.Equal(t, "2022-10-03", r.IssuedOn, "header: %+v", r)
 	assert.Equal(t, "-150.4", settlements.FormatDecimal(r.TotalAmount), "header: %+v", r)
@@ -72,12 +71,12 @@ func TestUtilityRows(t *testing.T) {
 		{"accepts several price periods of one service", []st.FixturePage{st.UtilityPage(st.UtilityPageOptions{Services: []st.Service{
 			{Name: "Zaliczka CW", Column: "Zaliczka", Lines: []string{"01/05/2022 30/06/2022 6,000000 30,00 180,00", "01/07/2022 30/09/2022 9,000000 32,00 288,00"}}}})},
 			func(t *testing.T, doc parse.UtilityDocument) {
-				assert.Equal(t, 0, len(doc.Problems))
-				assert.Equal(t, 2, len(doc.Records[0].Lines))
+				assert.Empty(t, doc.Problems)
+				assert.Len(t, doc.Records[0].Lines, 2)
 			}},
 		{"ignores the text above the owner and after the total", []st.FixturePage{append(full, st.R("Konto: 00 0000 0000 — wpłaty do 10 dnia miesiąca"))},
 			func(t *testing.T, doc parse.UtilityDocument) {
-				assert.Equal(t, 0, len(doc.Problems))
+				assert.Empty(t, doc.Problems)
 			}},
 		{"rejects an unknown row inside a record, naming page and row", []st.FixturePage{full, withUnknown},
 			func(t *testing.T, doc parse.UtilityDocument) {
@@ -88,34 +87,34 @@ func TestUtilityRows(t *testing.T) {
 			{Name: "Zaliczka CW", Column: "Rabat", Lines: st.FixtureServices[0].Lines}}})},
 			func(t *testing.T, doc parse.UtilityDocument) {
 				got := messages(doc.Problems)
-				assert.Equal(t, 2, len(got))
+				assert.Len(t, got, 2)
 				assert.Equal(t, "Nierozpoznany wiersz: „Okres od Okres do Ilość Cena Rabat”", got[0])
-				assert.True(t, strings.Contains(got[1], "15,000000"))
+				assert.Contains(t, got[1], "15,000000")
 			}},
 		{"rejects a line with a date that does not exist", []st.FixturePage{st.UtilityPage(st.UtilityPageOptions{Services: []st.Service{
 			{Name: "Zaliczka CW", Column: "Zaliczka", Lines: []string{"31/02/2022 30/09/2022 1,000000 1,00 1,00"}}}})},
 			func(t *testing.T, doc parse.UtilityDocument) {
-				assert.Equal(t, 1, len(doc.Problems))
+				assert.Len(t, doc.Problems, 1)
 			}},
 		{"rejects a record without a total", []st.FixturePage{full[:len(full)-2]},
 			func(t *testing.T, doc parse.UtilityDocument) {
 				got := messages(doc.Problems)
-				assert.True(t, strings.Contains(got[len(got)-1], "Brak sumy rozliczenia"))
+				assert.Contains(t, got[len(got)-1], "Brak sumy rozliczenia")
 			}},
 		{"rejects lines that stand outside any record", []st.FixturePage{full, {st.R("Usługa:Zaliczka CO"), st.R("01/05/2022 30/09/2022 1,000000 1,00 1,00")}},
 			func(t *testing.T, doc parse.UtilityDocument) {
 				got := messages(doc.Problems)
-				assert.Equal(t, 2, len(got))
-				assert.True(t, strings.Contains(got[0], "Pozycja poza rozliczeniem"))
+				assert.Len(t, got, 2)
+				assert.Contains(t, got[0], "Pozycja poza rozliczeniem")
 			}},
 		{"rejects a record without an issue date", []st.FixturePage{full[1:]},
 			func(t *testing.T, doc parse.UtilityDocument) {
-				assert.True(t, strings.Contains(doc.Problems[0].Message, "daty wystawienia"))
+				assert.Contains(t, doc.Problems[0].Message, "daty wystawienia")
 			}},
 		{"rejects a total of a record without a summary", []st.FixturePage{st.UtilityPage(st.UtilityPageOptions{Summaries: []string{}})},
 			func(t *testing.T, doc parse.UtilityDocument) {
-				assert.Equal(t, 0, len(doc.Records))
-				assert.True(t, strings.Contains(doc.Problems[0].Message, "Niepełne rozliczenie"))
+				assert.Empty(t, doc.Records)
+				assert.Contains(t, doc.Problems[0].Message, "Niepełne rozliczenie")
 			}},
 	}
 	for _, tt := range tests {
@@ -126,11 +125,11 @@ func TestUtilityRows(t *testing.T) {
 func TestUtilityRowsOverpaidNegativePrintedTotal(t *testing.T) {
 	t.Parallel()
 	doc := parseUtility(st.UtilityPage(st.UtilityPageOptions{Total: "Nadpłata [lokal]: -150,40"}))
-	require.Equal(t, 0, len(doc.Problems), "problems: %v", doc.Problems)
+	require.Empty(t, doc.Problems, "problems: %v", doc.Problems)
 	got := settlements.FormatDecimal(doc.Records[0].TotalAmount)
 	assert.Equal(t, "-150.4", got, "total = %s, want -150.4 (an overpayment, not an amount due)", got)
 	totals := doc.Records[0].PageTotals
-	assert.Equal(t, 1, len(totals), "pageTotals = %+v, want total -150.4", totals)
+	assert.Len(t, totals, 1, "pageTotals = %+v, want total -150.4", totals)
 	assert.Equal(t, "-150.4", settlements.FormatDecimal(totals[0].Total), "pageTotals = %+v, want total -150.4", totals)
 }
 
@@ -139,6 +138,6 @@ func TestUtilityRowsMeterRowWithoutUnitIsAProblem(t *testing.T) {
 	doc := parseUtility(st.UtilityPage(st.UtilityPageOptions{
 		Meters: []string{"CW 01 7000001 (CW 1) 30/04/2022 105,500 30/09/2022 115,800 10,300"},
 	}))
-	require.NotEqual(t, 0, len(doc.Problems), "problems: none, readings: %+v", doc.Records[0].Readings)
-	assert.Equal(t, 0, len(doc.Records[0].Readings), "readings without a unit were accepted: %+v", doc.Records[0].Readings)
+	require.NotEmpty(t, doc.Problems, "problems: none, readings: %+v", doc.Records[0].Readings)
+	assert.Empty(t, doc.Records[0].Readings, "readings without a unit were accepted: %+v", doc.Records[0].Readings)
 }

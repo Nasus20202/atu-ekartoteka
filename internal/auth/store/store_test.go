@@ -66,14 +66,14 @@ func TestVerificationLifecycle(t *testing.T) {
 	// The same code once more is a concurrent consumption.
 	again, err := s.VerifyEmail(ctx, "u1", second.ID, now)
 	assert.False(t, again, "second consumption: %v %v", again, err)
-	assert.NoError(t, err, "second consumption: %v %v", again, err)
+	require.NoError(t, err, "second consumption: %v %v", again, err)
 
 	// Used and expired codes are cleaned up, valid ones stay.
 	_, _ = s.CreateVerification(ctx, "u1", "expired", now.Add(-time.Second), now)
 	_, _ = s.CreateVerification(ctx, "u1", "valid", now.Add(time.Hour), now)
 	count, err := s.DeleteExpiredVerifications(ctx, now)
 	assert.Equal(t, int64(2), count, "cleanup removed %d: %v", count, err)
-	assert.NoError(t, err, "cleanup removed %d: %v", count, err)
+	require.NoError(t, err, "cleanup removed %d: %v", count, err)
 	kept, _ := s.FindVerificationByCode(ctx, "valid")
 	assert.NotNil(t, kept, "a valid code was removed")
 }
@@ -127,11 +127,11 @@ func TestDeleteVerificationRemovesOneCode(t *testing.T) {
 	err = s.DeleteVerification(ctx, created.ID)
 	require.NoError(t, err)
 	found, err := s.FindVerificationByCode(ctx, "hash-del")
-	assert.NoError(t, err, "after delete = %+v %v", found, err)
+	require.NoError(t, err, "after delete = %+v %v", found, err)
 	assert.Nil(t, found, "after delete = %+v %v", found, err)
 	// Deleting again (or a missing id) is not an error.
 	err = s.DeleteVerification(ctx, created.ID)
-	assert.NoError(t, err, "second delete = %v", err)
+	require.NoError(t, err, "second delete = %v", err)
 }
 
 func TestTokenStoreCancelledPaths(t *testing.T) {
@@ -140,9 +140,9 @@ func TestTokenStoreCancelledPaths(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	err := s.ReplacePasswordReset(ctx, "u1", "hash", now.Add(time.Hour), now)
-	assert.NotNil(t, err, "cancelled replace must fail")
+	require.Error(t, err, "cancelled replace must fail")
 	_, err = s.FindPasswordReset(ctx, "hash")
-	assert.NotNil(t, err, "cancelled find must fail")
+	require.Error(t, err, "cancelled find must fail")
 	_, err = s.FindVerificationByCode(ctx, "hash")
-	assert.NotNil(t, err, "cancelled find verification must fail")
+	require.Error(t, err, "cancelled find verification must fail")
 }

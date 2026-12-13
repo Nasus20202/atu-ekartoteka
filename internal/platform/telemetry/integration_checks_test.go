@@ -98,13 +98,13 @@ func checkMetrics(t *testing.T, endpoint, runID string) {
 		}
 		assert.True(t, found, "voting.count has no %s", status)
 	}
-	assert.NotEqual(t, 0, len(metrics["http.server.request.duration"]), "no http.server.request.duration")
+	assert.NotEmpty(t, metrics["http.server.request.duration"], "no http.server.request.duration")
 	assert.True(t, hasRuntimeMetric(metrics), "no Go runtime metric")
 	for _, name := range []string{
 		"go.memory.used", "go.goroutine.count", "go.memory.gc.goal", "go.schedule.duration",
 		"go.memory.gc.cycles", "go.memory.gc.pause.duration",
 	} {
-		assert.NotEqual(t, 0, len(metrics[name]), "runtime metric %s missing (dashboard)", name)
+		assert.NotEmpty(t, metrics[name], "runtime metric %s missing (dashboard)", name)
 	}
 	routed := false
 	for _, p := range metrics["http.server.request.duration"] {

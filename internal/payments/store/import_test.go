@@ -52,7 +52,7 @@ func TestImportPaymentQueries(t *testing.T) {
 	require.NoError(t, err)
 	list, err := s.ListImportPayments(ctx, db.Writer(), []string{"import-apt-pay"}, []int32{2025})
 	require.NoError(t, err, "list = %+v err = %v, want one payment (duplicate skipped)", list, err)
-	require.Equal(t, 1, len(list), "list = %+v err = %v, want one payment (duplicate skipped)", list, err)
+	require.Len(t, list, 1, "list = %+v err = %v, want one payment (duplicate skipped)", list, err)
 	assert.True(t, list[0].LegacyMonthlyCharges[0].Equal(decimal.NewFromInt(100)), "legacy january charges = %v, want 100", list[0].LegacyMonthlyCharges[0])
 
 	list[0].LegacyClosingBalance = decimal.NewFromInt(7)
@@ -63,16 +63,16 @@ func TestImportPaymentQueries(t *testing.T) {
 		{ApartmentID: "import-apt-pay", Year: 2024, DateToFrom: time.Date(2024, 12, 30, 0, 0, 0, 0, time.Local)},
 	})
 	require.NoError(t, err, "previous = %+v err = %v, want the 2025 row", previous, err)
-	require.Equal(t, 1, len(previous), "previous = %+v err = %v, want the 2025 row", previous, err)
+	require.Len(t, previous, 1, "previous = %+v err = %v, want the 2025 row", previous, err)
 	assert.True(t, previous[0].ClosingBalance.Equal(decimal.NewFromInt(7)), "closing = %v, want updated 7", previous[0].ClosingBalance)
 
 	stored, err := s.ListStoredPaymentsByHoa(ctx, "import-hoa-pay-id")
-	assert.NoError(t, err, "stored = %+v err = %v, want legacy keys", stored, err)
-	assert.Equal(t, 1, len(stored), "stored = %+v err = %v, want legacy keys", stored, err)
+	require.NoError(t, err, "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Len(t, stored, 1, "stored = %+v err = %v, want legacy keys", stored, err)
 	assert.Equal(t, "W1", stored[0].ExternalOwnerID, "stored = %+v err = %v, want legacy keys", stored, err)
 	assert.Equal(t, "import-pay-1", stored[0].ExternalApartmentID, "stored = %+v err = %v, want legacy keys", stored, err)
 
 	count, err := s.DeleteHoaPayments(ctx, db.Writer(), "import-hoa-pay-id")
-	assert.NoError(t, err, "delete hoa payments = %d err = %v, want 1", count, err)
+	require.NoError(t, err, "delete hoa payments = %d err = %v, want 1", count, err)
 	assert.Equal(t, int64(1), count, "delete hoa payments = %d err = %v, want 1", count, err)
 }

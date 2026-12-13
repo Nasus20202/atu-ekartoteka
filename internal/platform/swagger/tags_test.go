@@ -37,18 +37,18 @@ func TestAreaTagsListsOnlyUsedAreasInDocumentOrder(t *testing.T) {
 	t.Parallel()
 	used := map[string]bool{tagSystem: true, tagHealth: true}
 	tags := areaTags(used)
-	require.Equal(t, 2, len(tags), "areaTags returned %d tags, want 2", len(tags))
+	require.Len(t, tags, 2, "areaTags returned %d tags, want 2", len(tags))
 	assert.Equal(t, tagHealth, tags[0].Name, "areaTags order = %s, %s; want Health, System", tags[0].Name, tags[1].Name)
 	assert.Equal(t, tagSystem, tags[1].Name, "areaTags order = %s, %s; want Health, System", tags[0].Name, tags[1].Name)
 	for _, tag := range tags {
 		assert.NotNil(t, tag.Description, "tag %s has no description", tag.Name)
-		assert.NotEqual(t, "", *tag.Description, "tag %s has no description", tag.Name)
+		assert.NotEmpty(t, *tag.Description, "tag %s has no description", tag.Name)
 	}
 }
 
 func TestEveryAreaTagHasADescription(t *testing.T) {
 	t.Parallel()
 	for _, name := range tagOrder {
-		assert.NotEqual(t, "", tagDescriptions[name], "tag %s has no description", name)
+		assert.NotEmpty(t, tagDescriptions[name], "tag %s has no description", name)
 	}
 }

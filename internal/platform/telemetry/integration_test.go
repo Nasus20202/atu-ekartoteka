@@ -21,8 +21,6 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtrace"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
-
-	"github.com/stretchr/testify/assert"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -89,7 +87,7 @@ func TestExportToTheMockCollector(t *testing.T) {
 		r := c.Request
 		var one int
 		err := conn.QueryRow(r.Context(), "select 1").Scan(&one)
-		assert.NoError(t, err)
+		require.NoError(t, err)
 		logging.FromContext(r.Context(), appLogger).Warn("Failed login attempt: incorrect password", zap.String("user_id", userID))
 		auth.RecordLogin(r.Context(), ProviderCredentials, AuthFailure, ReasonInvalidCredentials)
 	})

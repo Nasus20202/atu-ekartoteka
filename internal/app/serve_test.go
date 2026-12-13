@@ -10,7 +10,6 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
@@ -29,15 +28,15 @@ func freePort(t *testing.T) string {
 func TestServeRefusesWeakProductionSecret(t *testing.T) {
 	cfg := config.Config{AppEnv: config.EnvProduction, AuthSecret: "short"}
 	err := Serve(context.Background(), cfg)
-	assert.NotNil(t, err, "production with a weak secret must be refused")
+	require.Error(t, err, "production with a weak secret must be refused")
 	cfg.AuthSecret = "a-long-enough-secret-for-production-0123456789"
 	err = Serve(context.Background(), cfg)
-	assert.NotNil(t, err, "production without a public URL must be refused")
+	require.Error(t, err, "production without a public URL must be refused")
 }
 
 func TestServeFailsWithoutDatabaseURL(t *testing.T) {
 	err := Serve(context.Background(), config.Config{Port: freePort(t)})
-	assert.NotNil(t, err, "a missing database URL must fail startup")
+	require.Error(t, err, "a missing database URL must fail startup")
 }
 
 func TestServeRunsUntilCancelled(t *testing.T) {
@@ -66,7 +65,7 @@ func TestServeRunsUntilCancelled(t *testing.T) {
 		}
 		select {
 		case err := <-done:
-			require.Fail(t, "server exited early: %v", err)
+			require.Fail(t, "server exited early: "+err.Error())
 		default:
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -74,7 +73,7 @@ func TestServeRunsUntilCancelled(t *testing.T) {
 	if !ready {
 		select {
 		case err := <-done:
-			require.Fail(t, "server exited before readiness: %v", err)
+			require.Fail(t, "server exited before readiness: "+err.Error())
 		default:
 		}
 		cancel()
@@ -84,7 +83,7 @@ func TestServeRunsUntilCancelled(t *testing.T) {
 	cancel()
 	select {
 	case err := <-done:
-		assert.NoError(t, err, "graceful shutdown = %v", err)
+		require.NoError(t, err, "graceful shutdown = %v", err)
 	case <-time.After(15 * time.Second):
 		require.Fail(t, "server did not shut down after cancellation")
 	}
@@ -113,7 +112,7 @@ func TestServeFailsOnStartupMigrationAndBadPublicURL(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	err := Serve(ctx, cfg)
-	assert.NotNil(t, err, "startup migrations with a bad URL must fail")
+	require.Error(t, err, "startup migrations with a bad URL must fail")
 
 	// A production config whose public URL cannot be parsed fails while
 	// the parts are built, after the database opens lazily.
@@ -123,5 +122,5 @@ func TestServeFailsOnStartupMigrationAndBadPublicURL(t *testing.T) {
 		DatabaseURL: dbtest.New(t).URL,
 	}
 	err = Serve(context.Background(), cfg)
-	assert.NotNil(t, err, "a bad public URL must fail Serve")
+	require.Error(t, err, "a bad public URL must fail Serve")
 }

@@ -29,7 +29,7 @@ func TestOpenAPISpecIsComplete(t *testing.T) {
 	err = json.Unmarshal(buf.Bytes(), &spec)
 	require.NoError(t, err)
 	paths, _ := spec["paths"].(map[string]any)
-	require.NotEqual(t, 0, len(paths), "no paths in spec")
+	require.NotEmpty(t, paths, "no paths in spec")
 	bodyless := map[string]bool{
 		"POST /api/auth/session":         true,
 		"POST /api/auth/logout":          true,
@@ -77,7 +77,7 @@ func checkOperation(t *testing.T, where, method, path string, op map[string]any,
 	assert.NotEmpty(t, summary, "%s: missing summary", where)
 	assert.NotEqual(t, derivedSummary(method, path), summary, "%s: summary is derived from the path (%q)", where, summary)
 	id, _ := op["operationId"].(string)
-	assert.NotEqual(t, "", id, "%s: missing operationId", where)
+	assert.NotEmpty(t, id, "%s: missing operationId", where)
 	description, _ := op["description"].(string)
 	assert.NotEmpty(t, description, "%s: missing description", where)
 	if description != "" {
@@ -116,10 +116,10 @@ func checkOperation(t *testing.T, where, method, path string, op map[string]any,
 		for _, raw := range params {
 			param, _ := raw.(map[string]any)
 			assert.NotNil(t, param["description"], "%s: parameter %v without a description", where, param["name"])
-			assert.NotEqual(t, "", param["description"], "%s: parameter %v without a description", where, param["name"])
+			assert.NotEmpty(t, param["description"], "%s: parameter %v without a description", where, param["name"])
 			schema, _ := param["schema"].(map[string]any)
 			if schema == nil {
-				assert.Fail(t, "%s: parameter %v without a typed schema", where, param["name"])
+				assert.Fail(t, fmt.Sprintf("%s: parameter %v without a typed schema", where, param["name"]))
 			} else {
 				assert.False(t, schema["type"] == nil && schema["anyOf"] == nil && schema["allOf"] == nil && schema["$ref"] == nil, "%s: parameter %v without a typed schema", where, param["name"])
 			}
@@ -255,7 +255,7 @@ func checkErrorConsistency(t *testing.T, where string, op map[string]any) {
 func checkSchemaNames(t *testing.T, schemas map[string]any) {
 	t.Helper()
 	for name := range schemas {
-		assert.NotEqual(t, "", name, "component %q is not a public PascalCase name", name)
+		assert.NotEmpty(t, name, "component %q is not a public PascalCase name", name)
 		assert.GreaterOrEqual(t, name[0], byte('A'), "component %q is not a public PascalCase name", name)
 		assert.LessOrEqual(t, name[0], byte('Z'), "component %q is not a public PascalCase name", name)
 		assert.False(t, strings.HasSuffix(name, "Dto"), "component %q keeps the internal Dto suffix", name)
@@ -290,12 +290,10 @@ func checkExamplesValidate(t *testing.T, specBytes []byte, schemas map[string]an
 			}
 			where := "spec.json#/components/schemas/" + name + "/properties/" + field
 			compiled, err := compiler.Compile(where)
-			if !assert.NoError(t, err, "%s does not compile as a schema: %v", where, err) {
-				continue
-			}
+			require.NoError(t, err, "%s does not compile as a schema: %v", where, err)
 			for _, example := range examples {
 				err := compiled.Validate(example)
-				assert.NoError(t, err, "%s example %v does not validate against its schema: %v", where, example, err)
+				require.NoError(t, err, "%s example %v does not validate against its schema: %v", where, example, err)
 			}
 		}
 		checkAmountExamples(t, name, schema)
@@ -342,7 +340,7 @@ func checkExamples(t *testing.T, schemas map[string]any) {
 				if _, isArray := property["items"]; isArray {
 					continue
 				}
-				assert.Fail(t, "component %s property %q has no example", name, field)
+				assert.Fail(t, fmt.Sprintf("component %s property %q has no example", name, field))
 				continue
 			}
 			for _, example := range examples {

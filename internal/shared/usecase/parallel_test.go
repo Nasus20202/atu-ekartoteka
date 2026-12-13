@@ -19,10 +19,10 @@ func TestRunAllRunsEverything(t *testing.T) {
 		func(context.Context) error { ran.Add(1); return nil },
 		func(context.Context) error { ran.Add(1); return nil },
 	)
-	assert.NoError(t, err, "ran %d, err %v; want 2, nil", ran.Load(), err)
+	require.NoError(t, err, "ran %d, err %v; want 2, nil", ran.Load(), err)
 	assert.Equal(t, int32(2), ran.Load(), "ran %d, err %v; want 2, nil", ran.Load(), err)
 	err = RunAll(context.Background())
-	assert.NoError(t, err, "no functions: %v", err)
+	require.NoError(t, err, "no functions: %v", err)
 }
 
 func TestRunAllReturnsFirstErrorAndCancelsTheRest(t *testing.T) {
@@ -37,7 +37,7 @@ func TestRunAllReturnsFirstErrorAndCancelsTheRest(t *testing.T) {
 		},
 		func(context.Context) error { return boom },
 	)
-	require.True(t, errors.Is(err, boom), "err = %v, want boom", err)
+	require.ErrorIs(t, err, boom, "err = %v, want boom", err)
 	select {
 	case <-cancelled:
 	case <-time.After(5 * time.Second):

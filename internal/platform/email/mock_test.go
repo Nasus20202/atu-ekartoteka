@@ -80,7 +80,7 @@ func TestMockInbox(t *testing.T) {
 		got := svc.Send(context.Background(), Message{Type: TypeOther, To: to, Content: content})
 		require.True(t, got.OK, "case %d: %+v", i, got)
 		mails := fetchMock(t, httpPort, to)
-		require.Equal(t, 1, len(mails), "case %d: %d mails", i, len(mails))
+		require.Len(t, mails, 1, "case %d: %d mails", i, len(mails))
 		m := mails[0]
 		require.Equal(t, content.Subject, m.Subject, "case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)
 		require.Equal(t, crlfToLF(content.HTML), crlfToLF(m.HTML), "case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)

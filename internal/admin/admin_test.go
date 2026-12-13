@@ -47,7 +47,7 @@ func TestParseApartmentsQuery(t *testing.T) {
 	got = parse("page=0x10")
 	assert.Equal(t, int64(1), got.Page, "a hexadecimal page is not a strict decimal and falls back: %+v", got)
 	got = parse("sort=bogus&order=up&activeOnly=1")
-	assert.EqualValues(t, "", got.Sort, "unknown values: %+v", got)
+	assert.Empty(t, got.Sort, "unknown values: %+v", got)
 	assert.Equal(t, sorting.Asc, got.Order, "unknown values: %+v", got)
 	assert.False(t, got.ActiveOnly, "unknown values: %+v", got)
 }

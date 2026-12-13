@@ -43,10 +43,10 @@ func TestRecordingArrayNestedValues(t *testing.T) {
 	array := &recordingArray{}
 	err := array.AppendArray(nestedArrayMarshaler{})
 	require.NoError(t, err)
-	require.Equal(t, 1, len(array.values), "values = %+v", array.values)
+	require.Len(t, array.values, 1, "values = %+v", array.values)
 	nested, ok := array.values[0].([]any)
 	require.True(t, ok, "nested = %+v", array.values[0])
-	require.Equal(t, 9, len(nested), "nested = %+v", array.values[0])
+	require.Len(t, nested, 9, "nested = %+v", array.values[0])
 	object, ok := nested[2].(map[string]any)
 	assert.True(t, ok, "object = %+v", nested[2])
 	assert.Equal(t, "v", object["k"], "object = %+v", nested[2])
@@ -55,9 +55,9 @@ func TestRecordingArrayNestedValues(t *testing.T) {
 
 	boom := errors.New("boom")
 	err = (&recordingArray{}).AppendArray(nestedArrayMarshaler{err: boom})
-	assert.True(t, errors.Is(err, boom), "AppendArray err = %v", err)
+	require.ErrorIs(t, err, boom, "AppendArray err = %v", err)
 	err = (&recordingArray{}).AppendObject(fakeObjectMarshaler{err: boom})
-	assert.True(t, errors.Is(err, boom), "AppendObject err = %v", err)
+	require.ErrorIs(t, err, boom, "AppendObject err = %v", err)
 }
 
 type richObjectMarshaler struct{}
@@ -98,7 +98,7 @@ func TestRawFieldValueBranches(t *testing.T) {
 	}
 	f32, ok := group["f32"].(float32)
 	assert.True(t, ok, "f32 = %v", group["f32"])
-	assert.Equal(t, float32(2.5), f32, "f32 = %v", group["f32"])
+	assert.InDelta(t, float32(2.5), f32, 1e-9, "f32 = %v", group["f32"])
 	inner, ok := group["inner"].(map[string]any)
 	assert.True(t, ok, "inner = %+v", group["inner"])
 	assert.Equal(t, "v", inner["k"], "inner = %+v", group["inner"])
@@ -116,7 +116,7 @@ func TestRawFieldValueBranches(t *testing.T) {
 	floatField := zap.Float64("f", math.Pi)
 	got, ok = rawFieldValue(floatField).(float64)
 	assert.True(t, ok, "float field = %v", rawFieldValue(floatField))
-	assert.Equal(t, math.Pi, got, "float field = %v", rawFieldValue(floatField))
+	assert.InDelta(t, math.Pi, got, 1e-9, "float field = %v", rawFieldValue(floatField))
 }
 
 func TestRootCoreEnabledCheckAndSync(t *testing.T) {
@@ -141,7 +141,7 @@ func TestRootCoreEnabledCheckAndSync(t *testing.T) {
 		t.Logf("sync over the test sink: %v (only panics matter here)", err)
 	}
 	err := quiet.Sync()
-	assert.NoError(t, err, "quiet sync = %v", err)
+	require.NoError(t, err, "quiet sync = %v", err)
 }
 
 func TestLevelFromEnvBranches(t *testing.T) {
@@ -181,11 +181,11 @@ func TestRootCoreExtraBranchesAndDynamicWriterSync(t *testing.T) {
 	synced := false
 	writer := &dynamicWriter{w: syncWriter{synced: &synced}}
 	err := writer.Sync()
-	assert.NoError(t, err, "sync = %v synced=%v", err, synced)
+	require.NoError(t, err, "sync = %v synced=%v", err, synced)
 	assert.True(t, synced, "sync = %v synced=%v", err, synced)
 	plain := &dynamicWriter{w: discardWriter{}}
 	err = plain.Sync()
-	assert.NoError(t, err, "plain sync = %v", err)
+	require.NoError(t, err, "plain sync = %v", err)
 
 	// Only the extra core enables the level.
 	sh := newShared(func(string) string { return "" })
@@ -208,9 +208,9 @@ func TestRootCoreExtraBranchesAndDynamicWriterSync(t *testing.T) {
 	enabled := &rootCore{shared: sh}
 	enabled.shared.extras = append(enabled.shared.extras, failingCore{err: errors.New("extra down")})
 	err = enabled.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil)
-	assert.NotNil(t, err, "failing extra core must surface its error")
+	require.Error(t, err, "failing extra core must surface its error")
 	err = quiet.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil)
-	assert.NoError(t, err, "disabled extra must be skipped: %v", err)
+	require.NoError(t, err, "disabled extra must be skipped: %v", err)
 }
 
 type discardWriter struct{}

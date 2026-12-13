@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParsePrintedDate(t *testing.T) {
@@ -56,12 +57,12 @@ func gz(data []byte) string {
 func TestDecodeUpload(t *testing.T) {
 	t.Parallel()
 	got, err := DecodeUpload("a.pdf", gz([]byte("%PDF")))
-	assert.NoError(t, err, "%+v %v", got, err)
+	require.NoError(t, err, "%+v %v", got, err)
 	assert.Equal(t, "a.pdf", got.FileName, "%+v %v", got, err)
 	assert.Equal(t, "%PDF", string(got.Data), "%+v %v", got, err)
 	got, err = DecodeUpload("a.pdf", gz(make([]byte, MaxFileBytes)))
-	assert.NoError(t, err, "a file of the limit")
-	assert.Equal(t, MaxFileBytes, len(got.Data), "a file of the limit")
+	require.NoError(t, err, "a file of the limit")
+	assert.Len(t, got.Data, MaxFileBytes, "a file of the limit")
 	for name, content := range map[string]string{
 		"too large":    gz(make([]byte, MaxFileBytes+1)),
 		"not gzip":     base64.StdEncoding.EncodeToString([]byte("plain")),
@@ -79,6 +80,6 @@ func TestDecodeUpload(t *testing.T) {
 		}(),
 	} {
 		_, err := DecodeUpload("a.pdf", content)
-		assert.NotNil(t, err, "%s: accepted", name)
+		require.Error(t, err, "%s: accepted", name)
 	}
 }

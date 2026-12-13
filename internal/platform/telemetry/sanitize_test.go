@@ -43,7 +43,7 @@ func TestSanitizeRemovesQueryAndAddresses(t *testing.T) {
 	t.Parallel()
 	got := sanitizeSpanAttributes(serverSpanAttributes())
 	for _, secret := range []string{"abc123", "203.0.113.7", "10.0.0.5"} {
-		assert.False(t, strings.Contains(dump(got), secret), "%s leaked: %v", secret, got)
+		assert.NotContains(t, dump(got), secret, "%s leaked: %v", secret, got)
 	}
 	value := attributeMap(attribute.NewSet(got...))["url.full"]
 	assert.Equal(t, "http://app.example/verify-email", value, "url.full = %q", value)
@@ -85,9 +85,9 @@ func exportThrough(t *testing.T, name string, attributes []attribute.KeyValue) t
 func TestSanitizingExporterDoesNotTouchTheName(t *testing.T) {
 	t.Parallel()
 	spans := exportThrough(t, "GET /verify-email", serverSpanAttributes())
-	require.Equal(t, 1, len(spans), "spans %v", spans)
+	require.Len(t, spans, 1, "spans %v", spans)
 	require.Equal(t, "GET /verify-email", spans[0].Name, "spans %v", spans)
-	assert.False(t, strings.Contains(dump(spans[0].Attributes), "abc123"), "exported %v", spans[0].Attributes)
+	assert.NotContains(t, dump(spans[0].Attributes), "abc123", "exported %v", spans[0].Attributes)
 }
 
 type shutdownRecorder struct {
@@ -104,6 +104,6 @@ func TestSanitizingExporterDelegatesShutdown(t *testing.T) {
 	t.Parallel()
 	inner := &shutdownRecorder{}
 	err := NewSanitizingExporter(inner).Shutdown(context.Background())
-	assert.NoError(t, err, "shutdown not delegated: %v", err)
+	require.NoError(t, err, "shutdown not delegated: %v", err)
 	assert.True(t, inner.shutdown, "shutdown not delegated: %v", err)
 }

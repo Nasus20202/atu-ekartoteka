@@ -41,7 +41,7 @@ func TestRecoverLogsTheFailedRequest(t *testing.T) {
 
 	assert.Equal(t, http.StatusInternalServerError, recorder.Code, "status %d", recorder.Code)
 	entries := capture.Find(t, "Request failed")
-	require.Equal(t, 1, len(entries), "log: %s", capture.String())
+	require.Len(t, entries, 1, "log: %s", capture.String())
 	entry := entries[0]
 	assert.Equal(t, "error", entry["level"], "entry: %v", entry)
 	assert.Equal(t, "http.recover", entry["logger"], "entry: %v", entry)
@@ -79,7 +79,7 @@ func TestRecoverAbortsSilentlyWhenTheClientGoesAway(t *testing.T) {
 	assert.Equal(t, http.StatusOK, recorder.Code, "status %d, body %q; want nothing written", recorder.Code, recorder.Body.String())
 	assert.Equal(t, 0, recorder.Body.Len(), "status %d, body %q; want nothing written", recorder.Code, recorder.Body.String())
 	entries := capture.Find(t, "Request failed")
-	assert.Equal(t, 0, len(entries), "a client disconnect must not log a failure: %v", entries)
+	assert.Empty(t, entries, "a client disconnect must not log a failure: %v", entries)
 }
 
 func TestServeShutsDownGracefully(t *testing.T) {
@@ -115,5 +115,5 @@ func TestServeShutsDownGracefully(t *testing.T) {
 	got := <-body
 	assert.Equal(t, "done", got, "the request in flight must finish: %q", got)
 	err = <-served
-	assert.NoError(t, err, "Serve: %v", err)
+	require.NoError(t, err, "Serve: %v", err)
 }

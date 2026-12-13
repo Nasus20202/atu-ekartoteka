@@ -37,11 +37,11 @@ func TestCommands(t *testing.T) {
 			wins++
 		}
 	}
-	assert.Equal(t, 5, len(claimed), "claimed = %v", claimed)
+	assert.Len(t, claimed, 5, "claimed = %v", claimed)
 	assert.Equal(t, 1, wins, "claimed = %v", claimed)
 	assert.Equal(t, false, run(t, "should-run", "k")["allowed"], "should-run")
 	assert.Equal(t, true, run(t, "should-run", "fresh")["allowed"], "should-run")
-	assert.Equal(t, float64(7*24*60*60*1000), run(t, "retention")["retentionMs"], "retention")
+	assert.InDelta(t, float64(7*24*60*60*1000), run(t, "retention")["retentionMs"], 1e-9, "retention")
 
 	executions := run(t, "schedule", "job", "2", "1500")["executions"].(float64)
 	var stored int
@@ -52,7 +52,7 @@ func TestCommands(t *testing.T) {
 
 	for _, args := range [][]string{{}, {"claim", "k"}, {"claim", "k", "x"}, {"schedule", "j", "1", "0"}, {"nope"}} {
 		err := Run(args, &bytes.Buffer{})
-		assert.NotNil(t, err, "%v was accepted", args)
+		require.Error(t, err, "%v was accepted", args)
 	}
 }
 
@@ -74,6 +74,6 @@ func TestUsageErrors(t *testing.T) {
 	} {
 		out.Reset()
 		err := Run(args, &out)
-		assert.NotNil(t, err, "Run(%v) succeeded, want usage error", args)
+		require.Error(t, err, "Run(%v) succeeded, want usage error", args)
 	}
 }

@@ -10,6 +10,7 @@ linters:
     - copyloopvar
     - durationcheck
     - errname
+    - forbidigo
     - errorlint
     - gocritic
     - gosec
@@ -20,11 +21,24 @@ linters:
     - revive
     - rowserrcheck
     - sqlclosecheck
+    - testifylint
     - unconvert
     - unparam
     - usestdlibvars
     - wastedassign
   settings:
+    forbidigo:
+      forbid:
+        - pattern: '^t\.(Error|Errorf|Fatal|Fatalf)$'
+          msg: 'use testify assert/require'
+        - pattern: '^b\.(Error|Errorf|Fatal|Fatalf)$'
+          msg: 'use testify assert/require'
+        - pattern: '^tb\.(Error|Errorf|Fatal|Fatalf)$'
+          msg: 'use testify assert/require'
+        - pattern: '^[\w]+\.t\.(Error|Errorf|Fatal|Fatalf)$'
+          msg: 'use testify assert/require'
+    testifylint:
+      enable-all: true
     errcheck:
       exclude-functions:
         - (net/http.ResponseWriter).Write

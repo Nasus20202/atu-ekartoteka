@@ -46,12 +46,12 @@ func TestCreateAndFind(t *testing.T) {
 	assert.Equal(t, "a@example.com", byID.Email, "lookups: %+v %+v", byEmail, byID)
 	missing, err := s.FindByID(ctx, "nope")
 	assert.Nil(t, missing, "missing: %+v %v", missing, err)
-	assert.NoError(t, err, "missing: %+v %v", missing, err)
+	require.NoError(t, err, "missing: %+v %v", missing, err)
 
 	// The same address again is a lost race, not an error.
 	again, err := s.Create(ctx, tenant("a@example.com"))
 	assert.Nil(t, again, "duplicate: %+v %v", again, err)
-	assert.NoError(t, err, "duplicate: %+v %v", again, err)
+	require.NoError(t, err, "duplicate: %+v %v", again, err)
 }
 
 func TestCreateFirstAdminOnlyOnce(t *testing.T) {
@@ -97,7 +97,7 @@ func TestSessionFieldsAndProfile(t *testing.T) {
 	require.Equal(t, users.RoleTenant, fields.Role, "fields = %+v %v", fields, err)
 	gone, err := s.FindSessionFields(ctx, "nope")
 	assert.Nil(t, gone, "deleted account: %+v %v", gone, err)
-	assert.NoError(t, err, "deleted account: %+v %v", gone, err)
+	require.NoError(t, err, "deleted account: %+v %v", gone, err)
 
 	name := "Anna"
 	later := now.Add(time.Hour)
@@ -143,7 +143,7 @@ func TestDefaultApartmentAndAdmins(t *testing.T) {
 	assert.Equal(t, "a2", id, "default = %q %v (numeric collation puts 2 before 10)", id, found)
 
 	admins, err := s.FindAdminEmails(ctx)
-	assert.NoError(t, err, "admins = %+v %v", admins, err)
-	assert.Equal(t, 1, len(admins), "admins = %+v %v", admins, err)
+	require.NoError(t, err, "admins = %+v %v", admins, err)
+	assert.Len(t, admins, 1, "admins = %+v %v", admins, err)
 	assert.Equal(t, "admin@example.com", admins[0].Email, "admins = %+v %v", admins, err)
 }

@@ -121,7 +121,7 @@ func TestVerify(t *testing.T) {
 		if !c.want && len(recs) == 1 {
 			assert.Equal(t, c.codes, recs[0].Codes, "%s: codes = %v", c.name, recs[0].Codes)
 		}
-		assert.False(t, strings.Contains(buf.String(), "token value"), "%s: token logged", c.name)
+		assert.NotContains(t, buf.String(), "token value", "%s: token logged", c.name)
 	}
 }
 
@@ -129,7 +129,7 @@ func TestVerifyDisabledSkips(t *testing.T) {
 	g, buf := newGateway(gateway.Config{SiteKey: "site"})
 	assert.True(t, g.Verify(context.Background(), "token"), "a disabled gateway must accept")
 	r := records(t, buf)
-	assert.Equal(t, 1, len(r), "logs = %+v", r)
+	assert.Len(t, r, 1, "logs = %+v", r)
 	assert.Equal(t, "Turnstile is not configured; skipping verification", r[0].Msg, "logs = %+v", r)
 	assert.Equal(t, "INFO", r[0].Level, "logs = %+v", r)
 }
@@ -138,7 +138,7 @@ func TestVerifyMissingToken(t *testing.T) {
 	g, buf := newGateway(gateway.Config{SiteKey: "site", SecretKey: "secret", VerifyURL: "http://127.0.0.1:1"})
 	assert.False(t, g.Verify(context.Background(), ""), "missing token must fail")
 	r := records(t, buf)
-	assert.Equal(t, 1, len(r), "logs = %+v", r)
+	assert.Len(t, r, 1, "logs = %+v", r)
 	assert.Equal(t, "No turnstile token provided", r[0].Msg, "logs = %+v", r)
 	assert.Equal(t, "WARN", r[0].Level, "logs = %+v", r)
 }
@@ -163,7 +163,7 @@ func TestVerifyFailsClosed(t *testing.T) {
 		g, buf := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", VerifyURL: c.url, Client: &http.Client{Timeout: 100 * time.Millisecond}})
 		assert.False(t, g.Verify(context.Background(), "token"), "%s: must fail closed", c.name)
 		r := records(t, buf)
-		assert.Equal(t, 1, len(r), "%s: logs = %+v", c.name, r)
+		assert.Len(t, r, 1, "%s: logs = %+v", c.name, r)
 		assert.Equal(t, "Error while verifying turnstile token", r[0].Msg, "%s: logs = %+v", c.name, r)
 		assert.Equal(t, "ERROR", r[0].Level, "%s: logs = %+v", c.name, r)
 		assert.NotNil(t, r[0].Err, "%s: logs = %+v", c.name, r)
@@ -179,7 +179,7 @@ func TestVerifyNon2xxFailsClosed(t *testing.T) {
 		g, buf := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", VerifyURL: srv.URL, Client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}})
 		assert.False(t, g.Verify(context.Background(), "token"), "status %d with success:true must fail closed", status)
 		r := records(t, buf)
-		assert.Equal(t, 1, len(r), "status %d: logs = %+v", status, r)
+		assert.Len(t, r, 1, "status %d: logs = %+v", status, r)
 		assert.Equal(t, "ERROR", r[0].Level, "status %d: logs = %+v", status, r)
 		srv.Close()
 	}

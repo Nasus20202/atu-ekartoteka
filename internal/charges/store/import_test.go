@@ -50,19 +50,19 @@ func TestImportChargeQueries(t *testing.T) {
 	require.NoError(t, err)
 	list, err := s.ListImportCharges(ctx, db.Writer(), []string{"import-apt-chg"}, []string{"202501"}, []int32{1, 2})
 	require.NoError(t, err, "list = %+v err = %v, want two charges (duplicate skipped)", list, err)
-	require.Equal(t, 2, len(list), "list = %+v err = %v, want two charges (duplicate skipped)", list, err)
+	require.Len(t, list, 2, "list = %+v err = %v, want two charges (duplicate skipped)", list, err)
 
 	list[0].Description = "Czynsz poprawiony"
 	err = s.UpdateImportCharge(ctx, db.Writer(), list[0])
 	require.NoError(t, err)
 	pairs, err := s.ListChargesForPairs(ctx, db.Writer(), []string{"import-apt-chg"}, []string{"202501"})
 	require.NoError(t, err, "pairs = %+v err = %v, want two charges", pairs, err)
-	require.Equal(t, 2, len(pairs), "pairs = %+v err = %v, want two charges", pairs, err)
+	require.Len(t, pairs, 2, "pairs = %+v err = %v, want two charges", pairs, err)
 	assert.False(t, pairs[0].Description != "Czynsz poprawiony" && pairs[1].Description != "Czynsz poprawiony", "update not stored: %+v", pairs)
 
 	stored, err := s.ListStoredChargesByHoa(ctx, "import-hoa-chg-id")
-	assert.NoError(t, err, "stored = %+v err = %v, want legacy keys", stored, err)
-	assert.Equal(t, 2, len(stored), "stored = %+v err = %v, want legacy keys", stored, err)
+	require.NoError(t, err, "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Len(t, stored, 2, "stored = %+v err = %v, want legacy keys", stored, err)
 	assert.Equal(t, "W1", stored[0].ExternalOwnerID, "stored = %+v err = %v, want legacy keys", stored, err)
 	assert.Equal(t, "import-chg-1", stored[0].ExternalApartmentID, "stored = %+v err = %v, want legacy keys", stored, err)
 
@@ -72,10 +72,10 @@ func TestImportChargeQueries(t *testing.T) {
 	require.NoError(t, err)
 	notifications, err := s.ListImportNotifications(ctx, db.Writer(), "import-hoa-chg-id")
 	require.NoError(t, err, "notifications = %+v err = %v", notifications, err)
-	require.Equal(t, 1, len(notifications), "notifications = %+v err = %v", notifications, err)
+	require.Len(t, notifications, 1, "notifications = %+v err = %v", notifications, err)
 	_, err = s.DeleteNotificationsByIDs(ctx, db.Writer(), []string{notifications[0].ID})
 	require.NoError(t, err)
 	count, err := s.DeleteHoaCharges(ctx, db.Writer(), "import-hoa-chg-id")
-	assert.NoError(t, err, "delete hoa charges = %d err = %v, want 2", count, err)
+	require.NoError(t, err, "delete hoa charges = %d err = %v, want 2", count, err)
 	assert.Equal(t, int64(2), count, "delete hoa charges = %d err = %v, want 2", count, err)
 }

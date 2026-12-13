@@ -29,7 +29,7 @@ func TestDtoOmitsApartmentsUnlessLoaded(t *testing.T) {
 	assert.False(t, present, "apartments are omitted when not loaded")
 	got, present := encode(DtoSource{Apartments: []apartments.Apartment{}})["apartments"]
 	assert.True(t, present, "an empty list is kept as []: %v", got)
-	assert.Equal(t, 0, len(got.([]any)), "an empty list is kept as []: %v", got)
+	assert.Empty(t, got.([]any), "an empty list is kept as []: %v", got)
 }
 
 func TestIsAccountStatus(t *testing.T) {

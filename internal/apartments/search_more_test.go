@@ -11,16 +11,16 @@ func TestBuildSearchSlashAndPlainVariants(t *testing.T) {
 	// Building/number only: no address part to read.
 	s := BuildSearch("17/12")
 	assert.Equal(t, "12", s.NumberContains, "17/12 = %+v", s)
-	assert.Equal(t, 1, len(s.BuildingAnyOf), "17/12 = %+v", s)
+	assert.Len(t, s.BuildingAnyOf, 1, "17/12 = %+v", s)
 	assert.Equal(t, FieldBuilding, s.BuildingAnyOf[0][0].Field, "17/12 = %+v", s)
 	// Leading slash: number only.
 	s = BuildSearch("/12")
 	assert.Equal(t, "12", s.NumberContains, "/12 = %+v", s)
-	assert.Equal(t, 0, len(s.BuildingAnyOf), "/12 = %+v", s)
+	assert.Empty(t, s.BuildingAnyOf, "/12 = %+v", s)
 	// Trailing slash: building only, empty number.
 	s = BuildSearch("17/")
-	assert.Equal(t, "", s.NumberContains, "17/ = %+v", s)
-	assert.NotEqual(t, 0, len(s.BuildingAnyOf), "17/ = %+v", s)
+	assert.Empty(t, s.NumberContains, "17/ = %+v", s)
+	assert.NotEmpty(t, s.BuildingAnyOf, "17/ = %+v", s)
 	// Plain two-word text also reads as address + building.
 	s = BuildSearch("Lipowa 5")
 	foundPair := false
@@ -33,7 +33,7 @@ func TestBuildSearchSlashAndPlainVariants(t *testing.T) {
 	// A single word has no space to split on.
 	s = BuildSearch("Lipowa")
 	for _, match := range s.Any {
-		assert.Equal(t, 1, len(match), "Lipowa = %+v, want only single-field matches", s.Any)
+		assert.Len(t, match, 1, "Lipowa = %+v, want only single-field matches", s.Any)
 	}
 	assert.False(t, s.IsEmpty(), "non-empty search reported empty")
 }

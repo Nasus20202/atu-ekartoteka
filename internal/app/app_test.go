@@ -126,11 +126,11 @@ func TestInvalidPoolSettingsAreReportedOnce(t *testing.T) {
 	warnIgnoredSettings(cfg, logging.New("config"))
 
 	entries := capture.Entries(t)
-	assert.Equal(t, 1, len(entries), "warnings: %s", capture.String())
+	assert.Len(t, entries, 1, "warnings: %s", capture.String())
 	assert.Equal(t, "warn", entries[0]["level"], "warnings: %s", capture.String())
 	assert.Equal(t, "DATABASE_POOL_MAX", entries[0]["variable"], "warnings: %s", capture.String())
-	assert.Equal(t, float64(0), entries[0]["default"], "warnings: %s", capture.String())
-	assert.False(t, strings.Contains(capture.String(), "1e1"), "the rejected value is not logged")
+	assert.InDelta(t, float64(0), entries[0]["default"], 1e-9, "warnings: %s", capture.String())
+	assert.NotContains(t, capture.String(), "1e1", "the rejected value is not logged")
 }
 
 func TestMainUsage(t *testing.T) {
@@ -138,7 +138,7 @@ func TestMainUsage(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		code := Main(context.Background(), args, &stdout, &stderr)
 		assert.Equal(t, exitUsage, code, "%v: code %d, stderr %q", args, code, stderr.String())
-		assert.True(t, strings.Contains(stderr.String(), "Usage: ekartoteka"), "%v: code %d, stderr %q", args, code, stderr.String())
+		assert.Contains(t, stderr.String(), "Usage: ekartoteka", "%v: code %d, stderr %q", args, code, stderr.String())
 	}
 }
 
@@ -157,18 +157,18 @@ func TestMigrateCommand(t *testing.T) {
 	var first bytes.Buffer
 	err = Migrate(context.Background(), cfg, &first)
 	require.NoError(t, err)
-	assert.True(t, strings.Contains(first.String(), "Applied migration 20261213000000_baseline"), "first run: %s", first.String())
-	assert.True(t, strings.Contains(first.String(), "All migrations have been successfully applied."), "first run: %s", first.String())
+	assert.Contains(t, first.String(), "Applied migration 20261213000000_baseline", "first run: %s", first.String())
+	assert.Contains(t, first.String(), "All migrations have been successfully applied.", "first run: %s", first.String())
 
 	var second bytes.Buffer
 	err = Migrate(context.Background(), cfg, &second)
-	assert.NoError(t, err, "second run: %v %s", err, second.String())
-	assert.True(t, strings.Contains(second.String(), "No pending migrations to apply."), "second run: %v %s", err, second.String())
+	require.NoError(t, err, "second run: %v %s", err, second.String())
+	assert.Contains(t, second.String(), "No pending migrations to apply.", "second run: %v %s", err, second.String())
 
 	var applied bytes.Buffer
 	err = MigrationStatus(context.Background(), cfg, &applied)
 	require.NoError(t, err, "status after: %v %s", err, applied.String())
-	assert.False(t, strings.Contains(applied.String(), "pending"), "status after: %v %s", err, applied.String())
+	assert.NotContains(t, applied.String(), "pending", "status after: %v %s", err, applied.String())
 	assert.Regexp(t, `(?m)^20261213000000_baseline\s+\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$`, applied.String(), "status after: %v %s", err, applied.String())
 }
 
@@ -209,8 +209,8 @@ func TestServerWithStandIns(t *testing.T) {
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, c.path, nil))
 		assert.Equal(t, c.status, recorder.Code, "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
 		assert.Equal(t, c.location, recorder.Header().Get("Location"), "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
-		assert.True(t, strings.Contains(recorder.Body.String(), c.contains), "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
+		assert.Contains(t, recorder.Body.String(), c.contains, "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
 		assert.Equal(t, "DENY", recorder.Header().Get("X-Frame-Options"), "%s: security headers missing", c.path)
-		assert.NotEqual(t, "", recorder.Header().Get("Content-Security-Policy"), "%s: security headers missing", c.path)
+		assert.NotEmpty(t, recorder.Header().Get("Content-Security-Policy"), "%s: security headers missing", c.path)
 	}
 }

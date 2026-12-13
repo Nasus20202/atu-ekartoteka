@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseDecimalAcceptsPlainAmounts(t *testing.T) {
@@ -16,7 +17,7 @@ func TestParseDecimalAcceptsPlainAmounts(t *testing.T) {
 			continue
 		}
 		got, err := ParseDecimal(in)
-		assert.NoError(t, err, "ParseDecimal(%q) = %v, %v; want %s", in, got, err, want)
+		require.NoError(t, err, "ParseDecimal(%q) = %v, %v; want %s", in, got, err, want)
 		assert.Equal(t, want, got.String(), "ParseDecimal(%q) = %v, %v; want %s", in, got, err, want)
 	}
 }
@@ -25,7 +26,7 @@ func TestParseDecimalRejectsNonPlainAmounts(t *testing.T) {
 	t.Parallel()
 	for _, in := range []string{"", "NaN", "Infinity", "-Infinity", "0x10", "1_000", "1e2", "1 000", "12,34,5", "abc", "+5", ".5", "1.", " 1", "1 "} {
 		_, err := ParseDecimal(in)
-		assert.NotNil(t, err, "ParseDecimal(%q) accepted", in)
+		require.Error(t, err, "ParseDecimal(%q) accepted", in)
 	}
 }
 

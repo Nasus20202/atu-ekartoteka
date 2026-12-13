@@ -77,7 +77,7 @@ func TestSettingsAndPrivacyEndpoints(t *testing.T) {
 	// Placeholders are refused with the root message, through the code body.
 	rec = call(router, "PATCH", "/api/admin/settings", "admin-1", `{"privacyPolicy":"[[x]]"}`)
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "placeholders: %d %s", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), settings.UnresolvedPlaceholdersMessage), "placeholders: %d %s", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), settings.UnresolvedPlaceholdersMessage, "placeholders: %d %s", rec.Code, rec.Body.String())
 
 	// Clearing the text unpublishes, and the answer keeps the null.
 	rec = call(router, "PATCH", "/api/admin/settings", "admin-1", `{"privacyPolicy":" "}`)

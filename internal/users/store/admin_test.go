@@ -61,37 +61,37 @@ func TestListAdminUsers(t *testing.T) {
 	got := idsOf(list)
 	assert.Equal(t, []string{"carol", "zed", "bob", "anna"}, got, "default order = %v, want createdAt desc", got)
 	anna := list[3]
-	assert.Equal(t, 2, len(anna.Apartments), "anna apartments = %+v", anna.Apartments)
+	assert.Len(t, anna.Apartments, 2, "anna apartments = %+v", anna.Apartments)
 	assert.Equal(t, "a1", anna.Apartments[0].ID, "anna apartments = %+v", anna.Apartments)
 	assert.NotNil(t, anna.Apartments[0].Address, "anna apartments = %+v", anna.Apartments)
 	assert.Equal(t, "Lipowa", *anna.Apartments[0].Address, "anna apartments = %+v", anna.Apartments)
 	assert.NotNil(t, list[0].Apartments, "carol apartments = %v, want an empty list", list[0].Apartments)
-	assert.Equal(t, 0, len(list[0].Apartments), "carol apartments = %v, want an empty list", list[0].Apartments)
+	assert.Empty(t, list[0].Apartments, "carol apartments = %v, want an empty list", list[0].Apartments)
 
 	pending := users.StatusPending
 	query := base
 	query.Status = &pending
 	list, total, err = s.ListAdminUsers(ctx, query)
-	assert.NoError(t, err, "pending: %v total=%d err=%v", idsOf(list), total, err)
+	require.NoError(t, err, "pending: %v total=%d err=%v", idsOf(list), total, err)
 	assert.Equal(t, int64(1), total, "pending: %v total=%d err=%v", idsOf(list), total, err)
-	assert.Equal(t, 1, len(list), "pending: %v total=%d err=%v", idsOf(list), total, err)
+	assert.Len(t, list, 1, "pending: %v total=%d err=%v", idsOf(list), total, err)
 	assert.Equal(t, "bob", list[0].ID, "pending: %v total=%d err=%v", idsOf(list), total, err)
 
 	query = base
 	query.Role = users.RoleAdmin
 	list, total, err = s.ListAdminUsers(ctx, query)
-	assert.NoError(t, err, "admins: %v total=%d err=%v", idsOf(list), total, err)
+	require.NoError(t, err, "admins: %v total=%d err=%v", idsOf(list), total, err)
 	assert.Equal(t, int64(1), total, "admins: %v total=%d err=%v", idsOf(list), total, err)
-	assert.Equal(t, 1, len(list), "admins: %v total=%d err=%v", idsOf(list), total, err)
+	assert.Len(t, list, 1, "admins: %v total=%d err=%v", idsOf(list), total, err)
 	assert.Equal(t, "admin", list[0].ID, "admins: %v total=%d err=%v", idsOf(list), total, err)
 
 	search := "lipowa"
 	query = base
 	query.Search = &search
 	list, total, err = s.ListAdminUsers(ctx, query)
-	assert.NoError(t, err, "apartment search: %v total=%d err=%v, want anna by address", idsOf(list), total, err)
+	require.NoError(t, err, "apartment search: %v total=%d err=%v, want anna by address", idsOf(list), total, err)
 	assert.Equal(t, int64(1), total, "apartment search: %v total=%d err=%v, want anna by address", idsOf(list), total, err)
-	assert.Equal(t, 1, len(list), "apartment search: %v total=%d err=%v, want anna by address", idsOf(list), total, err)
+	assert.Len(t, list, 1, "apartment search: %v total=%d err=%v, want anna by address", idsOf(list), total, err)
 	assert.Equal(t, "anna", list[0].ID, "apartment search: %v total=%d err=%v, want anna by address", idsOf(list), total, err)
 
 	sortKey := admin.UserSortApartments
@@ -99,21 +99,21 @@ func TestListAdminUsers(t *testing.T) {
 	query.Sort = &sortKey
 	query.Order = sorting.Desc
 	list, _, err = s.ListAdminUsers(ctx, query)
-	assert.NoError(t, err, "apartments sort desc: %v err=%v, want anna (2) first", idsOf(list), err)
-	assert.NotEqual(t, 0, len(list), "apartments sort desc: %v err=%v, want anna (2) first", idsOf(list), err)
+	require.NoError(t, err, "apartments sort desc: %v err=%v, want anna (2) first", idsOf(list), err)
+	assert.NotEmpty(t, list, "apartments sort desc: %v err=%v, want anna (2) first", idsOf(list), err)
 	assert.Equal(t, "anna", list[0].ID, "apartments sort desc: %v err=%v, want anna (2) first", idsOf(list), err)
 
 	nameKey := admin.UserSortName
 	query = base
 	query.Sort = &nameKey
 	list, _, err = s.ListAdminUsers(ctx, query)
-	assert.NoError(t, err, "name sort asc: %v err=%v, want names ascending, null last", idsOf(list), err)
+	require.NoError(t, err, "name sort asc: %v err=%v, want names ascending, null last", idsOf(list), err)
 	assert.Equal(t, []string{"anna", "bob", "zed", "carol"}, idsOf(list), "name sort asc: %v err=%v, want names ascending, null last", idsOf(list), err)
 
 	query = base
 	query.Page, query.Limit = 2, 2
 	list, total, err = s.ListAdminUsers(ctx, query)
-	assert.NoError(t, err, "page 2: %v total=%d err=%v", idsOf(list), total, err)
+	require.NoError(t, err, "page 2: %v total=%d err=%v", idsOf(list), total, err)
 	assert.Equal(t, int64(4), total, "page 2: %v total=%d err=%v", idsOf(list), total, err)
 	assert.Equal(t, []string{"bob", "anna"}, idsOf(list), "page 2: %v total=%d err=%v", idsOf(list), total, err)
 }
@@ -128,24 +128,24 @@ func TestUpdateStatusAssignments(t *testing.T) {
 	require.NoError(t, err, "set: updated=%+v err=%v", updated, err)
 	require.NotNil(t, updated, "set: updated=%+v err=%v", updated, err)
 	require.Equal(t, users.StatusApproved, updated.Status, "set: updated=%+v err=%v", updated, err)
-	require.Equal(t, 1, len(owned), "owned = %+v, want only a4 after the set", owned)
+	require.Len(t, owned, 1, "owned = %+v, want only a4 after the set", owned)
 	require.Equal(t, "a4", owned[0].ID, "owned = %+v, want only a4 after the set", owned)
 
 	// Without apartment ids the assignments stay, even when rejecting.
 	_, owned, err = s.UpdateStatus(ctx, "anna", users.StatusRejected, nil, later)
 	require.NoError(t, err, "keep: owned=%+v err=%v", owned, err)
-	require.Equal(t, 1, len(owned), "keep: owned=%+v err=%v", owned, err)
+	require.Len(t, owned, 1, "keep: owned=%+v err=%v", owned, err)
 	require.Equal(t, "a4", owned[0].ID, "keep: owned=%+v err=%v", owned, err)
 
 	// An explicit empty list clears.
 	empty := []string{}
 	_, owned, err = s.UpdateStatus(ctx, "anna", users.StatusRejected, &empty, later)
 	require.NoError(t, err, "clear: owned=%+v err=%v", owned, err)
-	require.Equal(t, 0, len(owned), "clear: owned=%+v err=%v", owned, err)
+	require.Empty(t, owned, "clear: owned=%+v err=%v", owned, err)
 
 	gone, _, err := s.UpdateStatus(ctx, "ghost", users.StatusApproved, nil, later)
 	assert.Nil(t, gone, "ghost: %v %v, want nil user", gone, err)
-	assert.NoError(t, err, "ghost: %v %v, want nil user", gone, err)
+	require.NoError(t, err, "ghost: %v %v, want nil user", gone, err)
 }
 
 func TestCreateWithApartments(t *testing.T) {
@@ -162,7 +162,7 @@ func TestCreateWithApartments(t *testing.T) {
 
 	again, err := s.CreateWithApartments(ctx, tenant("new@example.com"), []string{"a1"})
 	assert.Nil(t, again, "duplicate: %v %v, want nil user", again, err)
-	assert.NoError(t, err, "duplicate: %v %v, want nil user", again, err)
+	require.NoError(t, err, "duplicate: %v %v, want nil user", again, err)
 }
 
 func TestListAllUserEmailsAndGhostUpdate(t *testing.T) {
@@ -170,7 +170,7 @@ func TestListAllUserEmailsAndGhostUpdate(t *testing.T) {
 	ctx := context.Background()
 	emails, err := s.ListAllUserEmails(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 5, len(emails), "emails = %v, want all five seeded accounts", emails)
+	require.Len(t, emails, 5, "emails = %v, want all five seeded accounts", emails)
 	for _, want := range []string{"admin@example.com", "anna@example.com", "zed@example.com"} {
 		found := false
 		for _, email := range emails {
@@ -181,7 +181,7 @@ func TestListAllUserEmailsAndGhostUpdate(t *testing.T) {
 
 	// Updating a missing account reads as nil, not an error.
 	updated, owned, err := s.UpdateStatus(ctx, "ghost", users.StatusApproved, nil, time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC))
-	assert.NoError(t, err, "ghost update = %+v %+v %v, want nil result", updated, owned, err)
+	require.NoError(t, err, "ghost update = %+v %+v %v, want nil result", updated, owned, err)
 	assert.Nil(t, updated, "ghost update = %+v %+v %v, want nil result", updated, owned, err)
 	assert.Nil(t, owned, "ghost update = %+v %+v %v, want nil result", updated, owned, err)
 }

@@ -78,10 +78,10 @@ func TestBuildSpecDocumentsAPIRoutes(t *testing.T) {
 	assert.Equal(t, "saveRecord", save["operationId"], "operation metadata = %v / %v", save["operationId"], save["summary"])
 	assert.Equal(t, "Save a record", save["summary"], "operation metadata = %v / %v", save["operationId"], save["summary"])
 	tags, _ := save["tags"].([]any)
-	assert.Equal(t, 1, len(tags), "tags = %v, want the System area tag", save["tags"])
+	assert.Len(t, tags, 1, "tags = %v, want the System area tag", save["tags"])
 	assert.Equal(t, tagSystem, tags[0], "tags = %v, want the System area tag", save["tags"])
 	security, _ := save["security"].([]any)
-	assert.Equal(t, 1, len(security), "security = %v, want the session cookie scheme", save["security"])
+	assert.Len(t, security, 1, "security = %v, want the session cookie scheme", save["security"])
 	_, ok := doc.Components.SecuritySchemes[sessionScheme]
 	assert.True(t, ok, "the session cookie security scheme is missing")
 	assert.Equal(t, "cookie", doc.Components.SecuritySchemes[sessionScheme]["in"], "session scheme = %v, want a cookie", doc.Components.SecuritySchemes[sessionScheme])
@@ -165,7 +165,7 @@ func TestRegisterMountsDocumentationBehindAdmin(t *testing.T) {
 			found = append(found, route)
 		}
 	}
-	require.Equal(t, 2, len(found), "Register mounted %d documentation routes, want 2", len(found))
+	require.Len(t, found, 2, "Register mounted %d documentation routes, want 2", len(found))
 	for _, route := range found {
 		assert.Equal(t, "Admin", route.Policy, "%s policy = %s, want Admin", route.Path, route.Policy)
 	}

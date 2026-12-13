@@ -31,16 +31,16 @@ func TestWithQueryTracerAndPoolAccessors(t *testing.T) {
 		names = append(names, name)
 		return nil
 	}))
-	require.NotEqual(t, 0, len(names), "tracer pool names = %v", names)
+	require.NotEmpty(t, names, "tracer pool names = %v", names)
 	require.Equal(t, writerPoolName, names[0], "tracer pool names = %v", names)
 	assert.NotNil(t, db.WriterPool(), "WriterPool must expose the primary pool")
 	pools := db.Pools()
-	assert.Equal(t, 1, len(pools), "pools = %v", pools)
+	assert.Len(t, pools, 1, "pools = %v", pools)
 	assert.Equal(t, db.WriterPool(), pools[0], "pools = %v", pools)
 	// The writer answers through the traced pool.
 	var one int
 	err := db.Writer().QueryRow(context.Background(), "SELECT 1").Scan(&one)
-	assert.NoError(t, err, "row = %d %v", one, err)
+	require.NoError(t, err, "row = %d %v", one, err)
 	assert.Equal(t, 1, one, "row = %d %v", one, err)
 }
 
@@ -65,11 +65,11 @@ func TestInTxSerializableWithTimeout(t *testing.T) {
 	require.True(t, committed, "serializable tx = %v committed=%v", err, committed)
 	boom := errors.New("boom")
 	err = db.InTx(context.Background(), func(context.Context, Querier) error { return boom })
-	assert.True(t, errors.Is(err, boom), "rollback err = %v", err)
+	require.ErrorIs(t, err, boom, "rollback err = %v", err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	err = db.InTx(ctx, func(context.Context, Querier) error { return nil })
-	assert.NotNil(t, err, "cancelled transaction must fail")
+	require.Error(t, err, "cancelled transaction must fail")
 }
 
 func TestPoolCopyFromAndBatch(t *testing.T) {
@@ -98,17 +98,17 @@ func TestPoolCopyFromAndBatch(t *testing.T) {
 	require.NoError(t, err, "batch row = %d %v", total, err)
 	require.Equal(t, 2, total, "batch row = %d %v", total, err)
 	err = results.Close()
-	assert.NoError(t, err, "batch close = %v", err)
+	require.NoError(t, err, "batch close = %v", err)
 	err = results.Close()
-	assert.NoError(t, err, "second batch close = %v", err)
+	require.NoError(t, err, "second batch close = %v", err)
 
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	_, err = db.Writer().CopyFrom(cancelled, pgx.Identifier{"copy_probe"}, []string{"n"}, pgx.CopyFromRows([][]any{{3}}))
-	assert.NotNil(t, err, "cancelled copy must fail")
+	require.Error(t, err, "cancelled copy must fail")
 	failed := db.Writer().SendBatch(cancelled, &pgx.Batch{})
 	err = failed.Close()
-	assert.NotNil(t, err, "cancelled batch must report its failure on close")
+	require.Error(t, err, "cancelled batch must report its failure on close")
 }
 
 func TestHealthValues(t *testing.T) {
@@ -117,14 +117,14 @@ func TestHealthValues(t *testing.T) {
 	healthy := Health{{Pool: "writer"}, {Pool: "reader-0"}}
 	assert.True(t, healthy.OK(), "healthy = %+v", healthy)
 	assert.False(t, healthy.Degraded(), "healthy = %+v", healthy)
-	assert.Equal(t, 0, len(healthy.Failed()), "healthy = %+v", healthy)
+	assert.Empty(t, healthy.Failed(), "healthy = %+v", healthy)
 	degraded := Health{{Pool: "writer"}, {Pool: "reader-0", Err: boom}}
 	assert.True(t, degraded.OK(), "degraded = %+v failed=%+v", degraded, degraded.Failed())
 	assert.True(t, degraded.Degraded(), "degraded = %+v failed=%+v", degraded, degraded.Failed())
-	assert.Equal(t, 1, len(degraded.Failed()), "degraded = %+v failed=%+v", degraded, degraded.Failed())
+	assert.Len(t, degraded.Failed(), 1, "degraded = %+v failed=%+v", degraded, degraded.Failed())
 	dead := Health{{Pool: "writer", Err: boom}, {Pool: "reader-0", Err: boom}}
 	assert.False(t, dead.OK(), "dead = %+v", dead)
-	assert.Equal(t, 2, len(dead.Failed()), "dead = %+v", dead)
+	assert.Len(t, dead.Failed(), 2, "dead = %+v", dead)
 	var empty Health
 	assert.True(t, empty.OK(), "empty = %+v", empty)
 }

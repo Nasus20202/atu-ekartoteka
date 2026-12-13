@@ -28,7 +28,7 @@ func TestConfirmationToken(t *testing.T) {
 	t.Parallel()
 	token, err := GenerateConfirmationToken()
 	require.NoError(t, err)
-	assert.Equal(t, 43, len(token), "generated %q", token)
+	assert.Len(t, token, 43, "generated %q", token)
 	assert.True(t, IsConfirmationTokenFormat(token), "generated %q", token)
 
 	seen := map[string]bool{}
@@ -36,7 +36,7 @@ func TestConfirmationToken(t *testing.T) {
 		next, _ := GenerateConfirmationToken()
 		seen[next] = true
 	}
-	assert.Equal(t, 100, len(seen), "tokens repeat: %d distinct", len(seen))
+	assert.Len(t, seen, 100, "tokens repeat: %d distinct", len(seen))
 
 	for value, want := range map[string]bool{
 		strings.Repeat("a", 43):        true,
@@ -107,7 +107,7 @@ func TestPercents(t *testing.T) {
 	}
 	for _, c := range []struct{ share, total, want float64 }{{1, 3, 33.33}, {0.0123, 1, 1.23}, {0.2, 0, 0}, {0.2, -1, 0}, {0.005, 1, 0.5}, {2, 3, 66.67}} {
 		got := SharePercent(c.share, c.total)
-		assert.Equal(t, c.want, got, "SharePercent(%v, %v) = %v, want %v", c.share, c.total, got, c.want)
+		assert.InDelta(t, c.want, got, 1e-9, "SharePercent(%v, %v) = %v, want %v", c.share, c.total, got, c.want)
 	}
 }
 
@@ -185,9 +185,9 @@ func TestStatus(t *testing.T) {
 		assert.Equal(t, label, StatusLabels[status], "label of %s", status)
 	}
 	next := NextStatuses(StatusDraft)
-	assert.Equal(t, 1, len(next), "next of draft = %v", next)
+	assert.Len(t, next, 1, "next of draft = %v", next)
 	assert.Equal(t, StatusActive, next[0], "next of draft = %v", next)
-	assert.Equal(t, 0, len(NextStatuses(StatusArchived)), "an archived voting has no next status")
+	assert.Empty(t, NextStatuses(StatusArchived), "an archived voting has no next status")
 	for _, c := range []struct {
 		from, to Status
 		want     bool
@@ -312,9 +312,9 @@ func TestFormatNumberAndRoundHalfUpEdges(t *testing.T) {
 	got22 := roundHalfUp(math.Inf(1))
 	assert.True(t, math.IsInf(got22, 1), "round +Inf = %v", got22)
 	got222 := roundHalfUp(2.5)
-	assert.Equal(t, float64(3), got222, "2.5 rounds to %v", got222)
+	assert.InDelta(t, float64(3), got222, 1e-9, "2.5 rounds to %v", got222)
 	got2222 := roundHalfUp(2.49)
-	assert.Equal(t, float64(2), got2222, "2.49 rounds to %v", got2222)
+	assert.InDelta(t, float64(2), got2222, 1e-9, "2.49 rounds to %v", got2222)
 	got22222 := roundHalfUp(-1.5)
-	assert.Equal(t, float64(-1), got22222, "-1.5 rounds to %v (halves towards +infinity)", got22222)
+	assert.InDelta(t, float64(-1), got22222, 1e-9, "-1.5 rounds to %v (halves towards +infinity)", got22222)
 }

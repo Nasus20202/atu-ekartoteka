@@ -40,20 +40,20 @@ func TestDataImportSummary(t *testing.T) {
 	t.Parallel()
 	summary := DataImportSummary(batch([]*dataimport.HOAImportResult{hoa("HOA1")}))
 	assert.Equal(t, "success", summary.Result, "success: %+v", summary)
-	assert.Equal(t, 0, len(summary.Findings), "success: %+v", summary)
-	assert.Equal(t, 16, len(summary.Records), "success: %+v", summary)
+	assert.Empty(t, summary.Findings, "success: %+v", summary)
+	assert.Len(t, summary.Records, 16, "success: %+v", summary)
 	for _, want := range []RecordCount{{"apartment", "created", 2}, {"apartment", "updated", 1}, {"notification", "skipped", 1}} {
 		assert.True(t, slices.Contains(summary.Records, want), "missing %+v", want)
 	}
 
 	for _, kind := range []dataimport.ImportErrorKind{"transaction", "missing-files", "duplicate-records", "balance-mismatch", "charge-removal-unconfirmed"} {
 		summary = DataImportSummary(batch([]*dataimport.HOAImportResult{hoa("HOA1", errorItem(kind))}))
-		assert.Equal(t, 0, len(summary.Records), "%s: %+v", kind, summary)
+		assert.Empty(t, summary.Records, "%s: %+v", kind, summary)
 		assert.Equal(t, []Finding{{"error", string(kind)}}, summary.Findings, "%s: %+v", kind, summary)
 	}
 
 	summary = DataImportSummary(batch([]*dataimport.HOAImportResult{hoa("HOA1", errorItem("database"))}))
-	assert.NotEqual(t, 0, len(summary.Records), "database: %+v", summary)
+	assert.NotEmpty(t, summary.Records, "database: %+v", summary)
 	assert.Equal(t, "failure", summary.Result, "database: %+v", summary)
 
 	withCopy := hoa("HOA1", errorItem("database"))
@@ -81,7 +81,7 @@ func TestDatabaseValidationSummary(t *testing.T) {
 	h.Warnings = []dataimport.ImportWarning{{Kind: "opening-balance-file", ApartmentExternalID: "A1", Year: &year, Message: "differs"}}
 	summary := DatabaseValidationSummary(batch([]*dataimport.HOAImportResult{h}))
 	assert.Equal(t, "success", summary.Result, "findings only: %+v", summary)
-	assert.Equal(t, 0, len(summary.Records), "findings only: %+v", summary)
+	assert.Empty(t, summary.Records, "findings only: %+v", summary)
 	assert.Equal(t, []Finding{{"warning", "opening-balance-file"}}, summary.Findings, "findings only: %+v", summary)
 	failing := hoa("HOA1", dataimport.ImportErrorItem{Kind: "balance-mismatch", Message: "x", Year: &year})
 	summary = DatabaseValidationSummary(batch([]*dataimport.HOAImportResult{failing, hoa("HOA2")}))

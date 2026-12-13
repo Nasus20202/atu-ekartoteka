@@ -57,7 +57,7 @@ func TestNotices(t *testing.T) {
 	}}}
 	result := s.Notices(context.Background())
 	assert.True(t, result.OK, "notices = %+v", result)
-	assert.Equal(t, 1, len(result.Data), "notices = %+v", result)
+	assert.Len(t, result.Data, 1, "notices = %+v", result)
 	assert.NotNil(t, result.Data[0].Header, "notices = %+v", result)
 	assert.Equal(t, "Head", *result.Data[0].Header, "notices = %+v", result)
 	assert.Nil(t, result.Data[0].Footer, "notices = %+v", result)
@@ -84,18 +84,18 @@ func TestList(t *testing.T) {
 	}}}
 	list, err := s.List(context.Background(), "wsp")
 	require.NoError(t, err, "list = %+v %v", list, err)
-	require.Equal(t, 1, len(list), "list = %+v %v", list, err)
+	require.Len(t, list, 1, "list = %+v %v", list, err)
 	require.Equal(t, "h1", list[0].ID, "list = %+v %v", list, err)
 	require.Equal(t, 3, list[0].ApartmentCount, "list = %+v %v", list, err)
 	require.Equal(t, "Wspólnota", list[0].Name, "list = %+v %v", list, err)
 
 	broken := &Service{Hoas: listHoas{err: errors.New("store down")}}
 	list, err = broken.List(context.Background(), "")
-	assert.NotNil(t, err, "broken list = %+v %v", list, err)
+	require.Error(t, err, "broken list = %+v %v", list, err)
 	assert.Nil(t, list, "broken list = %+v %v", list, err)
 
 	empty := &Service{Hoas: listHoas{}}
 	list, err = empty.List(context.Background(), "")
-	assert.NoError(t, err, "empty list = %+v %v", list, err)
-	assert.Equal(t, 0, len(list), "empty list = %+v %v", list, err)
+	require.NoError(t, err, "empty list = %+v %v", list, err)
+	assert.Empty(t, list, "empty list = %+v %v", list, err)
 }

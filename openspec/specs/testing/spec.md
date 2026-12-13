@@ -6,15 +6,39 @@ Defines the testing strategy, tooling, and conventions for the application. All 
 
 ## Stack
 
-- **Server unit and integration tests**: `go test` with `_test.go` files next to the code; store tests run against PostgreSQL
+- **Server unit and integration tests**: `go test` with `_test.go` files next to the code, asserting with testify (`require` for preconditions, `assert` for checks); store tests run against PostgreSQL
 - **SPA unit and component tests**: Vitest + React Testing Library (`web/vitest.config.ts`)
 - **E2E tests**: Playwright (`playwright.config.ts`)
 - **Performance tests**: k6 (`perf/`), see `openspec/specs/performance-testing/spec.md`
-- **Coverage thresholds**: the SPA must reach 95% lines, branches, functions, and statements (Vitest); the server must reach 75% statement coverage (`make cover`)
+- **Coverage thresholds**: the SPA must reach 95% lines, branches, functions, and statements (Vitest); the server must reach 95% statement coverage on the gate set (`make cover`)
 
 ---
 
 ## Requirements
+
+### Requirement: Testify assertions in Go tests
+
+The system SHALL use `github.com/stretchr/testify` for assertions in Go tests: `require` for preconditions and fatal checks (setup errors and values later lines depend on), `assert` for the checks themselves, `assert.JSONEq` for JSON bodies. Go test files SHALL NOT call `t.Error`, `t.Errorf`, `t.Fatal` or `t.Fatalf` (or the `b.`/`tb.` variants); testifylint and forbidigo enforce this in `make lint`.
+
+#### Scenario: A failing precondition stops the test
+
+- **GIVEN** a Go test whose setup returns an error
+- **WHEN** the error is asserted with `require.NoError`
+- **THEN** the test stops immediately instead of continuing with an invalid value
+
+#### Scenario: Lint rejects hand-written test failures
+
+- **GIVEN** a `_test.go` file calling `t.Errorf`
+- **WHEN** `make lint` runs
+- **THEN** forbidigo reports the call with the message "use testify assert/require"
+
+#### Scenario: Error assertions use require when the error is used later
+
+- **GIVEN** a Go test that asserts on an error and then uses the accompanying value
+- **WHEN** the test is linted
+- **THEN** testifylint requires the `require` form (`require.Error`, `require.NoError`, `require.ErrorIs`)
+
+---
 
 ### Requirement: Unit Test Placement
 

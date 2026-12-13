@@ -18,7 +18,7 @@ func TestParseYearsBack(t *testing.T) {
 	for _, value := range []any{-1.0, MaxTenantHistoryYearsBack + 1.0, 1.5, "2", nil, 2} {
 		got := ParseYearsBack(value)
 		assert.False(t, got.OK, "rejects %v: %+v", value, got)
-		assert.Equal(t, "", got.Message, "rejects %v: %+v", value, got)
+		assert.Empty(t, got.Message, "rejects %v: %+v", value, got)
 	}
 }
 
@@ -50,7 +50,7 @@ func TestParsePrivacyPolicy(t *testing.T) {
 	for _, value := range []any{5.0, nil, map[string]any{}, []any{}} {
 		got := ParsePrivacyPolicy(value)
 		assert.False(t, got.OK, "rejects %v: %+v", value, got)
-		assert.Equal(t, "", got.Message, "rejects %v: %+v", value, got)
+		assert.Empty(t, got.Message, "rejects %v: %+v", value, got)
 	}
 }
 
@@ -58,7 +58,7 @@ func TestParseUpdate(t *testing.T) {
 	t.Parallel()
 	got := ParseUpdate(json.RawMessage(`{"tenantHistoryYearsBack":1e400}`))
 	assert.False(t, got.OK, "Infinity is not a whole number: %+v", got)
-	assert.Equal(t, "", got.Message, "Infinity is not a whole number: %+v", got)
+	assert.Empty(t, got.Message, "Infinity is not a whole number: %+v", got)
 	got = ParseUpdate(json.RawMessage(`{"tenantHistoryYearsBack":1}`))
 	assert.True(t, got.OK, "years: %+v", got)
 	assert.Equal(t, 1, *got.Values.TenantHistoryYearsBack, "years: %+v", got)
@@ -80,9 +80,9 @@ func TestParseUpdate(t *testing.T) {
 	for _, body := range []string{`{}`, `{"unknown":1}`, `{"toString":1}`, `{"tenantHistoryYearsBack":21}`, `{"privacyPolicy":5}`, `null`, `[]`, `"x"`, ``, `{`, `{} {}`} {
 		got := ParseUpdate(json.RawMessage(body))
 		assert.False(t, got.OK, "rejects %s: %+v", body, got)
-		assert.Equal(t, "", got.Message, "rejects %s: %+v", body, got)
+		assert.Empty(t, got.Message, "rejects %s: %+v", body, got)
 	}
 	got = ParseUpdate(json.RawMessage(`{"privacyPolicy":"Nazwa: [[firma]]"}`))
 	assert.False(t, got.OK, "message of the failing setting: %+v", got)
-	assert.True(t, strings.Contains(got.Message, "[[…]]"), "message of the failing setting: %+v", got)
+	assert.Contains(t, got.Message, "[[…]]", "message of the failing setting: %+v", got)
 }

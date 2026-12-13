@@ -79,7 +79,7 @@ func TestImportCreatesAndReimportSkips(t *testing.T) {
 	assert.Equal(t, 1, hoaResult.Notifications.Created, "stats = %+v, want 1 apartment, 2 charges, 1 notification, 1 payment created", hoaResult)
 	assert.NotNil(t, hoaResult.Payments, "stats = %+v, want 1 apartment, 2 charges, 1 notification, 1 payment created", hoaResult)
 	assert.Equal(t, 1, hoaResult.Payments.Created, "stats = %+v, want 1 apartment, 2 charges, 1 notification, 1 payment created", hoaResult)
-	assert.Equal(t, 1, len(db.hoas), "hoa = %+v, want header and footer from pow_czynsz.txt", db.hoas)
+	assert.Len(t, db.hoas, 1, "hoa = %+v, want header and footer from pow_czynsz.txt", db.hoas)
 	assert.NotNil(t, db.hoas[0].Header, "hoa = %+v, want header and footer from pow_czynsz.txt", db.hoas)
 	assert.Equal(t, "Naglowek wspolnoty", *db.hoas[0].Header, "hoa = %+v, want header and footer from pow_czynsz.txt", db.hoas)
 	assert.NotNil(t, db.hoas[0].Footer, "hoa = %+v, want header and footer from pow_czynsz.txt", db.hoas)
@@ -96,8 +96,8 @@ func TestImportCreatesAndReimportSkips(t *testing.T) {
 	assert.Equal(t, 0, hoaResult.Notifications.Updated, "reimport stats = %+v, want no creates or updates", hoaResult)
 	assert.Equal(t, 0, hoaResult.Payments.Created, "reimport stats = %+v, want no creates or updates", hoaResult)
 	assert.Equal(t, 0, hoaResult.Payments.Updated, "reimport stats = %+v, want no creates or updates", hoaResult)
-	assert.Equal(t, 2, len(db.chargesList), "stored charges/payments = %d/%d, want 2/1", len(db.chargesList), len(db.paymentsList))
-	assert.Equal(t, 1, len(db.paymentsList), "stored charges/payments = %d/%d, want 2/1", len(db.chargesList), len(db.paymentsList))
+	assert.Len(t, db.chargesList, 2, "stored charges/payments = %d/%d, want 2/1", len(db.chargesList), len(db.paymentsList))
+	assert.Len(t, db.paymentsList, 1, "stored charges/payments = %d/%d, want 2/1", len(db.chargesList), len(db.paymentsList))
 }
 
 func TestImportBalanceMismatchBlocksBeforeWriting(t *testing.T) {
@@ -111,14 +111,14 @@ func TestImportBalanceMismatchBlocksBeforeWriting(t *testing.T) {
 	result := service.Import(context.Background(), files, options(false))
 	require.False(t, result.Data.Success, "import = %+v, want failure", result.Data)
 	hoaResult := result.Data.Results[0]
-	assert.Equal(t, 1, len(hoaResult.Errors), "errors = %+v, want one balance-mismatch", hoaResult.Errors)
+	assert.Len(t, hoaResult.Errors, 1, "errors = %+v, want one balance-mismatch", hoaResult.Errors)
 	assert.Equal(t, dataimport.ErrorBalanceMismatch, hoaResult.Errors[0].Kind, "errors = %+v, want one balance-mismatch", hoaResult.Errors)
 	// With apartments parsed, the error stays on the HOA card and is not
 	// copied into the batch file errors.
-	assert.Equal(t, 0, len(result.Data.Errors), "batch errors = %+v, want none", result.Data.Errors)
-	assert.Equal(t, 0, len(db.hoas), "nothing may be written, hoas=%d apartments=%d payments=%d", len(db.hoas), len(db.apartments), len(db.paymentsList))
-	assert.Equal(t, 0, len(db.apartments), "nothing may be written, hoas=%d apartments=%d payments=%d", len(db.hoas), len(db.apartments), len(db.paymentsList))
-	assert.Equal(t, 0, len(db.paymentsList), "nothing may be written, hoas=%d apartments=%d payments=%d", len(db.hoas), len(db.apartments), len(db.paymentsList))
+	assert.Empty(t, result.Data.Errors, "batch errors = %+v, want none", result.Data.Errors)
+	assert.Empty(t, db.hoas, "nothing may be written, hoas=%d apartments=%d payments=%d", len(db.hoas), len(db.apartments), len(db.paymentsList))
+	assert.Empty(t, db.apartments, "nothing may be written, hoas=%d apartments=%d payments=%d", len(db.hoas), len(db.apartments), len(db.paymentsList))
+	assert.Empty(t, db.paymentsList, "nothing may be written, hoas=%d apartments=%d payments=%d", len(db.hoas), len(db.apartments), len(db.paymentsList))
 }
 
 func TestImportDuplicateRecordAcrossFilesStops(t *testing.T) {
@@ -133,10 +133,10 @@ func TestImportDuplicateRecordAcrossFilesStops(t *testing.T) {
 	}
 	result := service.Import(context.Background(), files, options(false))
 	hoaResult := result.Data.Results[0]
-	require.Equal(t, 1, len(hoaResult.Errors), "errors = %+v, want duplicate-records", hoaResult.Errors)
+	require.Len(t, hoaResult.Errors, 1, "errors = %+v, want duplicate-records", hoaResult.Errors)
 	require.Equal(t, dataimport.ErrorDuplicateRecords, hoaResult.Errors[0].Kind, "errors = %+v, want duplicate-records", hoaResult.Errors)
-	assert.True(t, strings.Contains(hoaResult.Errors[0].Message, "Zduplikowane rekordy w plikach wplaty1.txt i wplaty2.txt (1): W1#A1|2025"), "message = %q", hoaResult.Errors[0].Message)
-	assert.Equal(t, 0, len(db.paymentsList), "payments written = %d, want 0", len(db.paymentsList))
+	assert.Contains(t, hoaResult.Errors[0].Message, "Zduplikowane rekordy w plikach wplaty1.txt i wplaty2.txt (1): W1#A1|2025", "message = %q", hoaResult.Errors[0].Message)
+	assert.Empty(t, db.paymentsList, "payments written = %d, want 0", len(db.paymentsList))
 }
 
 func TestImportMissingFilesGroup(t *testing.T) {
@@ -145,7 +145,7 @@ func TestImportMissingFilesGroup(t *testing.T) {
 	service := newService(db)
 	result := service.Import(context.Background(), []dataimport.File{file("HOA1/wplaty.wmb", "20260101")}, options(false))
 	hoaResult := result.Data.Results[0]
-	assert.Equal(t, 1, len(hoaResult.Errors), "errors = %+v, want missing-files", hoaResult.Errors)
+	assert.Len(t, hoaResult.Errors, 1, "errors = %+v, want missing-files", hoaResult.Errors)
 	assert.Equal(t, dataimport.ErrorMissingFiles, hoaResult.Errors[0].Kind, "errors = %+v, want missing-files", hoaResult.Errors)
 }
 
@@ -189,10 +189,10 @@ func TestChargeRemovalHeldBackThenConfirmed(t *testing.T) {
 	hoaResult := result.Data.Results[0]
 	require.NotNil(t, hoaResult.PendingChargeRemoval, "pending = %+v, want {55 5}", hoaResult.PendingChargeRemoval)
 	require.Equal(t, (dataimport.ChargeRemoval{Removed: 55, Kept: 5}), *hoaResult.PendingChargeRemoval, "pending = %+v, want {55 5}", hoaResult.PendingChargeRemoval)
-	assert.Equal(t, 1, len(hoaResult.Errors), "errors = %+v, want charge-removal-unconfirmed", hoaResult.Errors)
+	assert.Len(t, hoaResult.Errors, 1, "errors = %+v, want charge-removal-unconfirmed", hoaResult.Errors)
 	assert.Equal(t, dataimport.ErrorChargeRemovalUnconfirmed, hoaResult.Errors[0].Kind, "errors = %+v, want charge-removal-unconfirmed", hoaResult.Errors)
-	assert.Equal(t, 0, len(result.Data.Errors), "batch errors = %+v, held back HOA must not be a file error", result.Data.Errors)
-	assert.Equal(t, 60, len(db.chargesList), "stored charges = %d, want 60 (rolled back)", len(db.chargesList))
+	assert.Empty(t, result.Data.Errors, "batch errors = %+v, held back HOA must not be a file error", result.Data.Errors)
+	assert.Len(t, db.chargesList, 60, "stored charges = %d, want 60 (rolled back)", len(db.chargesList))
 
 	confirmed := options(false)
 	confirmed.ConfirmedChargeRemovals = map[string]int{"HOA1": 55}
@@ -201,7 +201,7 @@ func TestChargeRemovalHeldBackThenConfirmed(t *testing.T) {
 	require.True(t, result.Data.Success, "confirmed import = %+v, want success", result.Data)
 	assert.NotNil(t, hoaResult.Charges, "deleted = %+v stored = %d, want 55 deleted and 5 left", hoaResult.Charges, len(db.chargesList))
 	assert.Equal(t, 55, hoaResult.Charges.Deleted, "deleted = %+v stored = %d, want 55 deleted and 5 left", hoaResult.Charges, len(db.chargesList))
-	assert.Equal(t, 5, len(db.chargesList), "deleted = %+v stored = %d, want 55 deleted and 5 left", hoaResult.Charges, len(db.chargesList))
+	assert.Len(t, db.chargesList, 5, "deleted = %+v stored = %d, want 55 deleted and 5 left", hoaResult.Charges, len(db.chargesList))
 	removed := 0
 	for _, warning := range hoaResult.Warnings {
 		if warning.Kind == dataimport.WarningChargesRemoved {
@@ -225,9 +225,9 @@ func TestCleanImportDeletesExisting(t *testing.T) {
 	for _, charge := range db.chargesList {
 		assert.NotEqual(t, "chg-1", charge.ID, "old charge survived the clean import")
 	}
-	assert.Equal(t, 1, len(db.paymentsList), "payments = %+v, want only the 2025 row", db.paymentsList)
+	assert.Len(t, db.paymentsList, 1, "payments = %+v, want only the 2025 row", db.paymentsList)
 	assert.Equal(t, 2025, db.paymentsList[0].Year, "payments = %+v, want only the 2025 row", db.paymentsList)
-	assert.Equal(t, 1, len(db.notifications), "notifications = %+v, want only the imported line", db.notifications)
+	assert.Len(t, db.notifications, 1, "notifications = %+v, want only the imported line", db.notifications)
 	assert.Equal(t, 1, db.notifications[0].LineNo, "notifications = %+v, want only the imported line", db.notifications)
 }
 
@@ -238,11 +238,11 @@ func TestTransactionFailureRollsBackHoa(t *testing.T) {
 	result := service.Import(context.Background(), happyFiles(), options(false))
 	hoaResult := result.Data.Results[0]
 	require.False(t, result.Data.Success, "result = %+v, want one transaction error", hoaResult)
-	require.Equal(t, 1, len(hoaResult.Errors), "result = %+v, want one transaction error", hoaResult)
+	require.Len(t, hoaResult.Errors, 1, "result = %+v, want one transaction error", hoaResult)
 	require.Equal(t, dataimport.ErrorTransaction, hoaResult.Errors[0].Kind, "result = %+v, want one transaction error", hoaResult)
-	assert.Equal(t, 0, len(db.hoas), "rollback left hoas=%d apartments=%d charges=%d, want 0", len(db.hoas), len(db.apartments), len(db.chargesList))
-	assert.Equal(t, 0, len(db.apartments), "rollback left hoas=%d apartments=%d charges=%d, want 0", len(db.hoas), len(db.apartments), len(db.chargesList))
-	assert.Equal(t, 0, len(db.chargesList), "rollback left hoas=%d apartments=%d charges=%d, want 0", len(db.hoas), len(db.apartments), len(db.chargesList))
+	assert.Empty(t, db.hoas, "rollback left hoas=%d apartments=%d charges=%d, want 0", len(db.hoas), len(db.apartments), len(db.chargesList))
+	assert.Empty(t, db.apartments, "rollback left hoas=%d apartments=%d charges=%d, want 0", len(db.hoas), len(db.apartments), len(db.chargesList))
+	assert.Empty(t, db.chargesList, "rollback left hoas=%d apartments=%d charges=%d, want 0", len(db.hoas), len(db.apartments), len(db.chargesList))
 }
 
 func TestValidateFilesWritesNothing(t *testing.T) {
@@ -256,8 +256,8 @@ func TestValidateFilesWritesNothing(t *testing.T) {
 	}
 	result := service.ValidateFiles(context.Background(), files, options(false))
 	require.False(t, result.Data.Success, "validation = %+v, want failure", result.Data)
-	assert.Equal(t, 1, len(result.Data.Results[0].Errors), "errors = %+v, want the balance mismatch", result.Data.Results[0].Errors)
-	assert.Equal(t, 0, len(db.hoas), "validation wrote an HOA")
+	assert.Len(t, result.Data.Results[0].Errors, 1, "errors = %+v, want the balance mismatch", result.Data.Results[0].Errors)
+	assert.Empty(t, db.hoas, "validation wrote an HOA")
 }
 
 func seedStoredPayment() payments.ImportedPayment {
@@ -288,21 +288,21 @@ func TestValidateDatabase(t *testing.T) {
 	require.True(t, full.Data.Result.Success, "full validation = %+v, want ok success", full)
 	require.False(t, full.Data.FullValidationSkipped, "full validation = %+v, want ok success", full)
 	hoaResult := full.Data.Result.Results[0]
-	assert.Equal(t, 1, len(hoaResult.YearBalances), "year balances = %+v, want one ok year", hoaResult.YearBalances)
+	assert.Len(t, hoaResult.YearBalances, 1, "year balances = %+v, want one ok year", hoaResult.YearBalances)
 	assert.Equal(t, dataimport.YearOK, hoaResult.YearBalances[0].Status, "year balances = %+v, want one ok year", hoaResult.YearBalances)
 
 	skipped := service.ValidateDatabase(context.Background(), true)
 	assert.True(t, skipped.Data.FullValidationSkipped, "skipped validation = %+v, want skipped success", skipped.Data)
 	assert.True(t, skipped.Data.Result.Success, "skipped validation = %+v, want skipped success", skipped.Data)
-	assert.Equal(t, 0, len(skipped.Data.Result.Results[0].Errors), "skipped result = %+v, want no findings", skipped.Data.Result.Results[0])
-	assert.Equal(t, 0, len(skipped.Data.Result.Results[0].Warnings), "skipped result = %+v, want no findings", skipped.Data.Result.Results[0])
+	assert.Empty(t, skipped.Data.Result.Results[0].Errors, "skipped result = %+v, want no findings", skipped.Data.Result.Results[0])
+	assert.Empty(t, skipped.Data.Result.Results[0].Warnings, "skipped result = %+v, want no findings", skipped.Data.Result.Results[0])
 
 	broken := seedStoredPayment()
 	broken.LegacyClosingBalance = decOf("50")
 	db.paymentsList = []payments.ImportedPayment{broken}
 	failed := service.ValidateDatabase(context.Background(), false)
 	assert.False(t, failed.Data.Result.Success, "validation of a broken closing balance = %+v, want failure", failed.Data)
-	assert.Equal(t, 1, len(failed.Data.Result.Results[0].Errors), "errors = %+v, want balance-mismatch", failed.Data.Result.Results[0].Errors)
+	assert.Len(t, failed.Data.Result.Results[0].Errors, 1, "errors = %+v, want balance-mismatch", failed.Data.Result.Results[0].Errors)
 	assert.Equal(t, dataimport.ErrorBalanceMismatch, failed.Data.Result.Results[0].Errors[0].Kind, "errors = %+v, want balance-mismatch", failed.Data.Result.Results[0].Errors)
 }
 

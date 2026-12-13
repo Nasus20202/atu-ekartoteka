@@ -68,7 +68,7 @@ func TestImportPaymentsPaths(t *testing.T) {
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{validPaymentEntry()}, r)
 	require.NoError(t, err)
 	require.Equal(t, 1, r.Payments.Created, "created = %+v stored=%d", r.Payments, len(db.paymentsList))
-	require.Equal(t, 1, len(db.paymentsList), "created = %+v stored=%d", r.Payments, len(db.paymentsList))
+	require.Len(t, db.paymentsList, 1, "created = %+v stored=%d", r.Payments, len(db.paymentsList))
 	r = result()
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{validPaymentEntry()}, r)
 	require.NoError(t, err)
@@ -89,27 +89,27 @@ func TestImportPaymentsPaths(t *testing.T) {
 	bad.DateFrom = nil
 	r = result()
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{bad}, r)
-	assert.NotNil(t, err, "nil dateFrom must fail")
+	require.Error(t, err, "nil dateFrom must fail")
 	bad = validPaymentEntry()
 	bad.Year = math.MaxInt32 + 1
 	r = result()
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{bad}, r)
-	assert.NotNil(t, err, "year overflow must fail")
+	require.Error(t, err, "year overflow must fail")
 	bad = validPaymentEntry()
 	bad.MonthlyPayments = decimalMonths(6)
 	r = result()
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{bad}, r)
-	assert.NotNil(t, err, "short months must fail")
+	require.Error(t, err, "short months must fail")
 
 	// Store failures at each step.
 	db = &fakeDB{paymentListErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{validPaymentEntry()}, result())
-	assert.NotNil(t, err, "list failure must propagate")
+	require.Error(t, err, "list failure must propagate")
 	db = &fakeDB{failPaymentCreate: true}
 	svc = newService(db)
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{validPaymentEntry()}, result())
-	assert.NotNil(t, err, "create failure must propagate")
+	require.Error(t, err, "create failure must propagate")
 	seeded := stored2024("150", "2024-12-31")
 	db = &fakeDB{
 		paymentsList:     []payments.ImportedPayment{seeded},
@@ -121,7 +121,7 @@ func TestImportPaymentsPaths(t *testing.T) {
 	entry2024.OpeningBalance = dataimport.MustDecimal("777")
 	svc = newService(db)
 	err = svc.importPayments(ctx, nil, apartmentMap, []parse.PaymentEntry{entry2024}, result())
-	assert.NotNil(t, err, "update failure must propagate")
+	require.Error(t, err, "update failure must propagate")
 }
 
 func TestImportNotificationsPaths(t *testing.T) {
@@ -142,7 +142,7 @@ func TestImportNotificationsPaths(t *testing.T) {
 	// Header failure stops everything.
 	svc := newService(&fakeDB{headerErr: errImportBoom})
 	err := svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(entry), result())
-	assert.NotNil(t, err, "header failure must propagate")
+	require.Error(t, err, "header failure must propagate")
 
 	apartment := apartments.Apartment{ID: "apt-1", HomeownersAssociationID: "hoa-1"}
 
@@ -153,7 +153,7 @@ func TestImportNotificationsPaths(t *testing.T) {
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(entry), r)
 	require.NoError(t, err)
 	require.Equal(t, 1, r.Notifications.Created, "created = %+v stored=%d", r.Notifications, len(db.notifications))
-	require.Equal(t, 1, len(db.notifications), "created = %+v stored=%d", r.Notifications, len(db.notifications))
+	require.Len(t, db.notifications, 1, "created = %+v stored=%d", r.Notifications, len(db.notifications))
 	r = result()
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(entry), r)
 	require.NoError(t, err)
@@ -172,25 +172,25 @@ func TestImportNotificationsPaths(t *testing.T) {
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(), r)
 	require.NoError(t, err)
 	assert.Equal(t, 1, r.Notifications.Deleted, "deleted = %+v stored=%d", r.Notifications, len(db.notifications))
-	assert.Equal(t, 0, len(db.notifications), "deleted = %+v stored=%d", r.Notifications, len(db.notifications))
+	assert.Empty(t, db.notifications, "deleted = %+v stored=%d", r.Notifications, len(db.notifications))
 
 	// A line number that does not fit fails.
 	overflow := entry
 	overflow.LineNo = math.MaxInt32 + 1
 	svc = newService(db)
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(overflow), result())
-	assert.NotNil(t, err, "line number overflow must fail")
+	require.Error(t, err, "line number overflow must fail")
 
 	// Store failures at each remaining step.
 	existing := charges.Notification{ID: "n1", ApartmentID: "apt-1", LineNo: 1, Description: "Stara"}
 	db = &fakeDB{apartments: []apartments.Apartment{apartment}, notifListErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(entry), result())
-	assert.NotNil(t, err, "list failure must propagate")
+	require.Error(t, err, "list failure must propagate")
 	db = &fakeDB{apartments: []apartments.Apartment{apartment}, notifCreateErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(entry), result())
-	assert.NotNil(t, err, "create failure must propagate")
+	require.Error(t, err, "create failure must propagate")
 	db = &fakeDB{
 		apartments:     []apartments.Apartment{apartment},
 		notifications:  []charges.Notification{existing},
@@ -198,7 +198,7 @@ func TestImportNotificationsPaths(t *testing.T) {
 	}
 	svc = newService(db)
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(entry), result())
-	assert.NotNil(t, err, "update failure must propagate")
+	require.Error(t, err, "update failure must propagate")
 	db = &fakeDB{
 		apartments:     []apartments.Apartment{apartment},
 		notifications:  []charges.Notification{existing},
@@ -206,5 +206,5 @@ func TestImportNotificationsPaths(t *testing.T) {
 	}
 	svc = newService(db)
 	err = svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data(), result())
-	assert.NotNil(t, err, "delete failure must propagate")
+	require.Error(t, err, "delete failure must propagate")
 }

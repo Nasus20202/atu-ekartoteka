@@ -3,7 +3,6 @@ package telemetry
 import (
 	"context"
 	"errors"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -19,7 +18,7 @@ func TestVotingStatusChanges(t *testing.T) {
 		NewVotingMetrics(provider, nil).RecordStatusChange(context.Background(), status.enum)
 		v, ok := valueOf(points(t, reader, "ekartoteka.voting.status_change"), attrs{"status": status.label})
 		assert.True(t, ok, "%s as %s", status.enum, status.label)
-		assert.Equal(t, float64(1), v, "%s as %s", status.enum, status.label)
+		assert.InDelta(t, float64(1), v, 1e-9, "%s as %s", status.enum, status.label)
 	}
 }
 
@@ -52,7 +51,7 @@ func TestVotingConfirmationsDeletionMeetingBallotsBallots(t *testing.T) {
 	for _, check := range checks {
 		v, ok := valueOf(points(t, reader, check.name), check.attrs)
 		assert.True(t, ok, "%s %v = %v", check.name, check.attrs, v)
-		assert.Equal(t, check.want, v, "%s %v = %v", check.name, check.attrs, v)
+		assert.InDelta(t, check.want, v, 1e-9, "%s %v = %v", check.name, check.attrs, v)
 	}
 }
 
@@ -106,11 +105,11 @@ func TestVotingCountObservesEveryStatusZeroIncluded(t *testing.T) {
 
 	got := points(t, reader, "ekartoteka.voting.count")
 	want := map[string]float64{"draft": 1, "active": 2, "closed": 0, "archived": 4}
-	require.Equal(t, len(want), len(got), "got %v", got)
+	require.Len(t, got, len(want), "got %v", got)
 	for status, value := range want {
 		v, ok := valueOf(got, attrs{"status": status})
 		assert.True(t, ok, "%s = %v", status, v)
-		assert.Equal(t, value, v, "%s = %v", status, v)
+		assert.InDelta(t, value, v, 1e-9, "%s = %v", status, v)
 	}
 	desc := collect(t, reader)["ekartoteka.voting.count"].Description
 	assert.Equal(t, "Number of votings per status", desc, "description %q", desc)
@@ -127,7 +126,7 @@ func TestVotingCountRefreshes(t *testing.T) {
 	counter.set(map[string]int64{"DRAFT": 1, "ACTIVE": 7}, nil)
 	waitForCalls(t, counter.callCount, 3)
 	v, _ := valueOf(points(t, reader, "ekartoteka.voting.count"), attrs{"status": "active"})
-	assert.Equal(t, float64(7), v, "active = %v", v)
+	assert.InDelta(t, float64(7), v, 1e-9, "active = %v", v)
 }
 
 func TestVotingCountReportsNothingUntilACountSucceeds(t *testing.T) {
@@ -139,9 +138,9 @@ func TestVotingCountReportsNothingUntilACountSucceeds(t *testing.T) {
 	defer stop()
 
 	got := points(t, reader, "ekartoteka.voting.count")
-	assert.Equal(t, 0, len(got), "got %v", got)
-	assert.True(t, strings.Contains(buf.String(), `"msg":"Failed to update voting counts"`), "log %s", buf.String())
-	assert.True(t, strings.Contains(buf.String(), `"error":"db down"`), "log %s", buf.String())
+	assert.Empty(t, got, "got %v", got)
+	assert.Contains(t, buf.String(), `"msg":"Failed to update voting counts"`, "log %s", buf.String())
+	assert.Contains(t, buf.String(), `"error":"db down"`, "log %s", buf.String())
 }
 
 func TestVotingCountKeepsTheLastGoodCount(t *testing.T) {
@@ -155,6 +154,6 @@ func TestVotingCountKeepsTheLastGoodCount(t *testing.T) {
 	waitForCalls(t, counter.callCount, 2)
 	defer stop()
 	v, _ := valueOf(points(t, reader, "ekartoteka.voting.count"), attrs{"status": "active"})
-	assert.Equal(t, float64(2), v, "active = %v", v)
-	assert.True(t, strings.Contains(buf.String(), "Failed to update voting counts"), "failure logged")
+	assert.InDelta(t, float64(2), v, 1e-9, "active = %v", v)
+	assert.Contains(t, buf.String(), "Failed to update voting counts", "failure logged")
 }
