@@ -39,14 +39,14 @@ export const RAMP_DOWN = __ENV.PERF_RAMP_DOWN || '20s';
 // the peak stays well below its saturation point: near it, runner-to-runner
 // CPU differences tripled the measured latency and the run measured the
 // runner instead of the app.
-export const USER_VUS = Number(__ENV.PERF_USER_VUS || 50);
-export const ADMIN_VUS = Number(__ENV.PERF_ADMIN_VUS || 5);
-export const PUBLIC_RATE = Number(__ENV.PERF_PUBLIC_RATE || 20);
+export const USER_VUS = Number(__ENV.PERF_USER_VUS || 150);
+export const ADMIN_VUS = Number(__ENV.PERF_ADMIN_VUS || 15);
+export const PUBLIC_RATE = Number(__ENV.PERF_PUBLIC_RATE || 60);
 // Each preview parses six PDFs; the native reader does that in tens of
 // milliseconds and the goja fallback in a few hundred, so a low rate keeps
 // the scenario about latency, not saturation.
-export const IMPORT_PREVIEW_RATE = Number(__ENV.PERF_IMPORT_RATE || 2);
+export const IMPORT_PREVIEW_RATE = Number(__ENV.PERF_IMPORT_RATE || 4);
 // Each login runs bcrypt (cost 10), the most CPU-heavy request
-export const LOGIN_RATE = Number(__ENV.PERF_LOGIN_RATE || 5);
+export const LOGIN_RATE = Number(__ENV.PERF_LOGIN_RATE || 10);
 
 export const THINK_TIME_SECONDS = 1;
