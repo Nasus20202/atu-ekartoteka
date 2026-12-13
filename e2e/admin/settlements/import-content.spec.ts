@@ -5,9 +5,8 @@
 
 import { readFile } from 'node:fs/promises';
 
-import { row } from '@/__tests__/helpers/settlement-pdf/fixture-page';
-
 import { expect, test } from '../../fixtures';
+import { row } from '../../support/settlement-pdf/fixture-page';
 import {
   addImportApartment,
   createImportHoa,

@@ -10,6 +10,7 @@ import { deleteSettlements } from './delete-settlements';
 import { loadSql } from './load-sql';
 import { seedSettlements } from './seed-settlements';
 import { E2E_PASSWORD } from './test-credentials';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 const BCRYPT_ROUNDS = 10;
 // Far enough back to stay outside any history window an admin might set
@@ -73,6 +74,11 @@ export function createSettlementTenant() {
       annual: [],
     });
 
+    await waitForReplicaVisible(
+      'the seeded settlements',
+      `SELECT count(*) AS count FROM "UtilitySettlement" WHERE "apartmentId" = $1`,
+      [ownId]
+    );
     return {
       email,
       year,

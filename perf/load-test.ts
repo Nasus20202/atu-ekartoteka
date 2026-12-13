@@ -7,6 +7,7 @@ import type {
 
 import {
   ADMIN_VUS,
+  IMPORT_PREVIEW_RATE,
   LOAD_STEPS,
   LOGIN_RATE,
   PEAK_HOLD,
@@ -20,6 +21,7 @@ import { buildSummary, type SummaryData } from './lib/summary.ts';
 import { THRESHOLDS } from './lib/thresholds.ts';
 
 export { adminScenario } from './scenarios/admin.ts';
+export { importPreviewScenario } from './scenarios/import.ts';
 export { loginScenario } from './scenarios/login.ts';
 export { publicScenario } from './scenarios/public.ts';
 export { userScenario } from './scenarios/user.ts';
@@ -69,6 +71,11 @@ export const options: Options = {
     login: arrivalRate('loginScenario', LOGIN_RATE, 2),
     user_journey: rampingVus('userScenario', USER_VUS),
     admin_journey: rampingVus('adminScenario', ADMIN_VUS),
+    import_preview: arrivalRate(
+      'importPreviewScenario',
+      IMPORT_PREVIEW_RATE,
+      1
+    ),
   },
 };
 

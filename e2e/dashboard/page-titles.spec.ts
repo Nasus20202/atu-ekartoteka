@@ -36,6 +36,11 @@ test.describe('Tenant page titles', () => {
   test('profile page has its own title', async ({ userPage }) => {
     await userPage.goto('/dashboard/profile');
 
+    // The lazy route chunk may still be loading on a slow browser; the
+    // heading is the visible state that proves the page arrived.
+    await expect(
+      userPage.getByRole('heading', { name: 'Profil' })
+    ).toBeVisible();
     await expect(userPage).toHaveTitle('Profil | ATU Ekartoteka');
   });
 

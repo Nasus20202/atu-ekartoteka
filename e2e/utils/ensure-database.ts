@@ -6,6 +6,7 @@
 import { execFileSync } from 'child_process';
 import * as pg from 'pg';
 
+import { APP_BINARY } from '../config/app-binary';
 import { MAINTENANCE_DATABASE_NAME, withDatabaseName } from './database-urls';
 import { loadSql } from './load-sql';
 
@@ -46,7 +47,7 @@ async function createDatabaseIfMissing(connectionString: string) {
 }
 
 function applyMigrations(connectionString: string) {
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+  execFileSync(APP_BINARY, ['migrate'], {
     env: { ...process.env, DATABASE_URL: connectionString },
     stdio: 'inherit',
   });

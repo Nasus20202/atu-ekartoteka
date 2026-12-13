@@ -9,6 +9,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 const UNASSIGNED_EXTERNAL_OWNER_ID = 'W00002';
 const UNASSIGNED_EXTERNAL_APARTMENT_ID = 'TEST01-TEST01-00000-00002M';
@@ -76,7 +77,13 @@ export async function createUnassignedApartment(): Promise<string> {
       ]
     );
 
-    return result.rows[0].id as string;
+    const id = result.rows[0].id as string;
+    await waitForReplicaVisible(
+      'the seeded unassigned apartment',
+      `SELECT count(*) AS count FROM "Apartment" WHERE id = $1`,
+      [id]
+    );
+    return id;
   } finally {
     await client.end();
   }

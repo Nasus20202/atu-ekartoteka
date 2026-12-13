@@ -7,6 +7,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   type BrowserContext,
@@ -17,13 +18,11 @@ import {
 } from '@playwright/test';
 
 const VIEWER_ORIGIN = 'http://pdf-viewer.test';
-const VIEWER_HTML_PATH = path.join(
-  process.cwd(),
-  'e2e/visual/utils/pdf-viewer.html'
+const VIEWER_HTML_PATH = fileURLToPath(
+  new URL('./pdf-viewer.html', import.meta.url)
 );
-const PDFJS_BUILD_DIR = path.join(
-  process.cwd(),
-  'node_modules/pdfjs-dist/build'
+const PDFJS_BUILD_DIR = fileURLToPath(
+  new URL('../../node_modules/pdfjs-dist/build', import.meta.url)
 );
 const PDFJS_PATH_PREFIX = '/pdfjs/';
 const HTML_CONTENT_TYPE = 'text/html';

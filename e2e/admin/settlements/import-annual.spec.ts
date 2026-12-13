@@ -2,16 +2,15 @@
 
 import type { Page } from '@playwright/test';
 
+import { expect, test } from '../../fixtures';
 import {
   annualHeader,
   annualItem,
-} from '@/__tests__/helpers/settlement-pdf/annual-page';
+} from '../../support/settlement-pdf/annual-page';
 import {
   type FixturePage,
   row,
-} from '@/__tests__/helpers/settlement-pdf/fixture-page';
-
-import { expect, test } from '../../fixtures';
+} from '../../support/settlement-pdf/fixture-page';
 import {
   addCharges,
   addImportApartment,

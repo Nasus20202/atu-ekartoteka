@@ -4,11 +4,15 @@
  * apartments of the multi-apartment tenant has voted, and a closed one.
  */
 
+import { createHash } from 'crypto';
 import type * as pg from 'pg';
 
-import { hashConfirmationToken } from '../../src/lib/voting/rules/confirmation-token';
 import { loadSql } from './load-sql';
 import { VISUAL_EMAIL } from './test-credentials';
+
+/** The server stores only the SHA-256 of a confirmation link token. */
+const sha256Hex = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
 
 export const VISUAL_VOTING_ACTIVE = 'visual-voting-active';
 export const VISUAL_VOTING_RESULTS = 'visual-voting-results';
@@ -135,7 +139,7 @@ async function seedConfirmation(
     `${VISUAL_VOTING_ACTIVE}-confirmation`,
     VISUAL_VOTING_ACTIVE,
     userId,
-    hashConfirmationToken(VISUAL_CONFIRM_TOKEN),
+    sha256Hex(VISUAL_CONFIRM_TOKEN),
     JSON.stringify(answers),
     CONFIRMATION_EXPIRES_AT,
     VOTINGS[0].createdAt,

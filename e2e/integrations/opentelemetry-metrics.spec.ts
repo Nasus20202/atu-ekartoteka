@@ -4,10 +4,9 @@
  * are pushed every few seconds and counters only grow, so one export is enough.
  */
 
-import { row } from '@/__tests__/helpers/settlement-pdf/fixture-page';
-import { renderFixturePdf } from '@/__tests__/helpers/settlement-pdf/render-fixture-pdf';
-
 import { expect, test } from '../fixtures';
+import { row } from '../support/settlement-pdf/fixture-page';
+import { renderFixturePdf } from '../support/settlement-pdf/render-fixture-pdf';
 import {
   expectLoginRejected,
   submitLoginForm,

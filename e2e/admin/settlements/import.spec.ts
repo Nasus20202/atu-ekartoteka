@@ -5,14 +5,13 @@
 
 import type { Page } from '@playwright/test';
 
-import { row } from '@/__tests__/helpers/settlement-pdf/fixture-page';
-import { renderFixturePdf } from '@/__tests__/helpers/settlement-pdf/render-fixture-pdf';
+import { expect, test } from '../../fixtures';
+import { row } from '../../support/settlement-pdf/fixture-page';
+import { renderFixturePdf } from '../../support/settlement-pdf/render-fixture-pdf';
 import {
   type FixtureUtilityPage,
   utilityPage,
-} from '@/__tests__/helpers/settlement-pdf/utility-page';
-
-import { expect, test } from '../../fixtures';
+} from '../../support/settlement-pdf/utility-page';
 import { SETTLEMENT_INPUT_SELECTOR } from '../../utils/file-input';
 import {
   createSettlementTestHoa,

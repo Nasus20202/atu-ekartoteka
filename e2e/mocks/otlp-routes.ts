@@ -1,13 +1,15 @@
+import type { IncomingMessage } from 'http';
+
 import { OTLP_SIGNALS, type OtlpSignal } from './constants';
 import {
   HTTP_BAD_REQUEST,
   HTTP_OK,
   notFound,
-  readBody,
   type RouteContext,
   sendJson,
 } from './http';
 import { createMockLogger } from './logger';
+import { decodeOtlpProtobuf } from './otlp-decode';
 import { addExport, listExports } from './otlp-store';
 
 const log = createMockLogger('mock:otlp');
@@ -39,6 +41,32 @@ function countRecords(signal: OtlpSignal, body: Json): number {
 const INGEST_PREFIX = '/v1/';
 const CAPTURED_PREFIX = '/captured/';
 
+// The Go exporters send protobuf; JSON is still accepted
+const PROTOBUF_CONTENT_TYPE = 'application/x-protobuf';
+
+async function readRawBody(req: IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
+function isProtobuf(req: IncomingMessage): boolean {
+  const contentType = req.headers['content-type'] ?? '';
+  return (
+    contentType.split(';')[0].trim().toLowerCase() === PROTOBUF_CONTENT_TYPE
+  );
+}
+
+async function parseExport(
+  signal: OtlpSignal,
+  req: IncomingMessage
+): Promise<Json> {
+  const body = await readRawBody(req);
+  return isProtobuf(req)
+    ? decodeOtlpProtobuf(signal, body)
+    : (JSON.parse(body.toString('utf-8')) as Json);
+}
+
 function toSignal(value: string): OtlpSignal | undefined {
   return (OTLP_SIGNALS as readonly string[]).includes(value)
     ? (value as OtlpSignal)
@@ -55,10 +83,10 @@ export async function handleOtlp({
     if (!signal) return notFound(res);
     let body: Json;
     try {
-      body = JSON.parse(await readBody(req)) as Json;
+      body = await parseExport(signal, req);
     } catch {
       return sendJson(res, HTTP_BAD_REQUEST, {
-        error: 'expected OTLP/HTTP JSON',
+        error: 'expected OTLP/HTTP protobuf or JSON',
       });
     }
     addExport(signal, body);

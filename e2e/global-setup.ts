@@ -6,8 +6,12 @@
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 
+import { assertAppBinaryBuilt } from './config/app-binary';
 import { cleanTestData } from './utils/clean-test-data';
-import { getVisualDatabaseUrl } from './utils/database-urls';
+import {
+  getFunctionalDatabaseUrl,
+  getVisualDatabaseUrl,
+} from './utils/database-urls';
 import { ensureDatabase } from './utils/ensure-database';
 import { seedTestData } from './utils/seed-test-data';
 import { seedVisualTestData } from './utils/seed-visual-test-data';
@@ -16,12 +20,13 @@ import { seedVisualTestData } from './utils/seed-visual-test-data';
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
 async function globalSetup() {
-  const databaseUrl = process.env.DATABASE_URL;
-
-  if (!databaseUrl) {
+  if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL not set, cannot run E2E tests');
   }
+  // Migrations run through the binary, also when the servers run elsewhere
+  assertAppBinaryBuilt();
 
+  const databaseUrl = getFunctionalDatabaseUrl(process.env.DATABASE_URL);
   const visualDatabaseUrl = getVisualDatabaseUrl(databaseUrl);
 
   console.log('🛠️ Preparing databases...');

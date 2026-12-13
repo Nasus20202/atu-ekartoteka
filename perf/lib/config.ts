@@ -23,7 +23,10 @@ export const HOA_COUNT = Number(__ENV.PERF_HOAS || 100);
 export const ADMIN_PAGE_SIZE = 20;
 export const UNASSIGNED_HOAS_PER_PAGE = 10;
 
-export const SESSION_COOKIE = 'authjs.session-token';
+// `__Host-ekartoteka_session` when PERF_BASE_URL is an https address
+export const SESSION_COOKIE = BASE_URL.startsWith('https:')
+  ? '__Host-ekartoteka_session'
+  : 'ekartoteka_session';
 
 // Load rises in steps to the peak, holds there, then drains
 export const LOAD_STEPS = [0.25, 0.5, 0.75, 1];
@@ -39,6 +42,10 @@ export const RAMP_DOWN = __ENV.PERF_RAMP_DOWN || '20s';
 export const USER_VUS = Number(__ENV.PERF_USER_VUS || 50);
 export const ADMIN_VUS = Number(__ENV.PERF_ADMIN_VUS || 5);
 export const PUBLIC_RATE = Number(__ENV.PERF_PUBLIC_RATE || 20);
+// Each preview parses six PDFs; the native reader does that in tens of
+// milliseconds and the goja fallback in a few hundred, so a low rate keeps
+// the scenario about latency, not saturation.
+export const IMPORT_PREVIEW_RATE = Number(__ENV.PERF_IMPORT_RATE || 2);
 // Each login runs bcrypt (cost 10), the most CPU-heavy request
 export const LOGIN_RATE = Number(__ENV.PERF_LOGIN_RATE || 5);
 

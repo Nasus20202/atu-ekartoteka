@@ -21,7 +21,7 @@ async function importTest04(adminPage: Page): Promise<void> {
     .map((name) => ({
       name: `TEST04/${name}`,
       mimeType: 'text/plain',
-      buffer: fs.readFileSync(path.join(importDir, name)),
+      buffer: fs.readFileSync(path.join(importDir, name)), // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repo-local test fixture path
     }));
 
   await adminPage.goto('/admin/import');

@@ -23,7 +23,7 @@ test.describe('Admin Import Error Download', () => {
       .readdirSync(path.join(importDir, 'TEST03'))
       .filter((name) => name.endsWith('.txt'))
       .map((name) => {
-        const filePath = path.join(importDir, 'TEST03', name);
+        const filePath = path.join(importDir, 'TEST03', name); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repo-local test fixture path
         return {
           name,
           mimeType: 'text/plain',
