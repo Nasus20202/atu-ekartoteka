@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useDebouncedValue } from '@tanstack/react-pacer';
+import { useCallback, useState } from 'react';
 
 import type { UserFilter } from '@/components/users/user-filters';
 import { buildUsersQuery } from '@/components/users/utils';
@@ -28,8 +29,10 @@ interface UsersPageResponse {
 export function useAdminUsers(initialPage?: InfinitePage<UserDto>) {
   const [filter, setFilter] = useState<UserFilter>(AccountStatus.PENDING);
   const [userSearch, setUserSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sort, setSort] = useState<SortState<UserSortKey> | null>(null);
+  const [debouncedSearch] = useDebouncedValue(userSearch, {
+    wait: SEARCH_DEBOUNCE_MS,
+  });
 
   const fetchPage = useCallback<PageFetcher<UserDto>>(
     async (page) => {
@@ -53,15 +56,6 @@ export function useAdminUsers(initialPage?: InfinitePage<UserDto>) {
     getId: getUserId,
     initialPage,
   });
-
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setDebouncedSearch(userSearch),
-      SEARCH_DEBOUNCE_MS
-    );
-
-    return () => clearTimeout(timer);
-  }, [userSearch]);
 
   return {
     ...list,

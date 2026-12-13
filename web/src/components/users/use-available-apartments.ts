@@ -1,5 +1,5 @@
+import { useDebouncedValue } from '@tanstack/react-pacer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 
 import type { ApartmentSummaryDto } from '@/lib/apartments/dto/apartment-dto';
 import type { UserDto } from '@/lib/users/dto/user-dto';
@@ -39,17 +39,6 @@ async function fetchAvailableApartments([
   return data.apartments;
 }
 
-function useDebounced(value: string): string {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [value]);
-
-  return debounced;
-}
-
 /**
  * Apartments the selected user can be assigned, filtered by the database.
  * `loading` is true only until the first list arrives; a new search keeps the
@@ -60,7 +49,9 @@ export function useAvailableApartments(
   search: string
 ): AvailableApartments {
   const userId = selectedUser?.id;
-  const debouncedSearch = useDebounced(search.trim());
+  const [debouncedSearch] = useDebouncedValue(search.trim(), {
+    wait: SEARCH_DEBOUNCE_MS,
+  });
 
   // Not suspense: it hands React a new promise on every render
   const { data, error } = useQuery<
