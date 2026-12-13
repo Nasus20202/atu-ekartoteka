@@ -50,21 +50,6 @@
     },
     {
       "customType": "regex",
-      "description": "The Debian release in the distroless image name (static-debian13 -> static-debian14); the digest of the old image cannot carry over, so it is dropped here and pinned again by the digest update",
-      "managerFilePatterns": [
-        "/(^|/)Dockerfile[^/]*$/"
-      ],
-      "matchStrings": [
-        "gcr\\.io/distroless/static-debian(?<currentValue>\\d+):nonroot(@sha256:[a-f0-9]+)?"
-      ],
-      "datasourceTemplate": "docker",
-      "depNameTemplate": "debian",
-      "packageNameTemplate": "debian",
-      "versioningTemplate": "regex:^(?<major>\\d+)$",
-      "autoReplaceStringTemplate": "gcr.io/distroless/static-debian{{{newValue}}}:nonroot"
-    },
-    {
-      "customType": "regex",
       "description": "GitHub-hosted Ubuntu runner labels anywhere in a workflow, including the -arm labels inside matrix expressions",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/"

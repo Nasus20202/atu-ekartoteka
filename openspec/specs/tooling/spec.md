@@ -640,9 +640,9 @@ Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path
 
 #### Scenario: Docker base images follow Debian
 
-- **GIVEN** the `golang` builder (tag without a Debian suffix) and the `gcr.io/distroless/static-debianNN:nonroot` runner, both pinned by digest
-- **WHEN** a new Debian release has an image
-- **THEN** the builder follows it with the `golang` tag, and a regex manager proposes the new number in the distroless image name, without the old digest, which the digest update pins again
+- **GIVEN** the `golang` builder and the `gcr.io/distroless/static:nonroot` runner, both on unversioned tags that follow the current Debian and pinned by digest
+- **WHEN** a new Debian release becomes the default of those tags
+- **THEN** Renovate's digest update moves the image to it, with no custom manager
 
 #### Scenario: Runner labels move together
 
