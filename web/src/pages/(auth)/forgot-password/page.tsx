@@ -1,52 +1,25 @@
 import { Mail } from 'lucide-react';
-import { useState } from 'react';
 
 import { TurnstileField } from '@/components/auth/turnstile-field';
+import { useForgotPasswordForm } from '@/components/auth/use-forgot-password-form';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { AnimatedAlert } from '@/components/ui/animated-alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useTurnstile } from '@/hooks/use-turnstile';
 import { AUTH_PLACEHOLDERS } from '@/lib/auth/rules/form-placeholders';
-import {
-  GENERIC_ERROR_MESSAGE,
-  getErrorMessage,
-} from '@/lib/shared/utils/error-message';
-import { forgotPassword } from '@/mutations/auth/forgot-password';
-import { unwrapResult } from '@/mutations/mutation-result';
 import { Link } from '@/platform/router/link';
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState('');
-  const turnstile = useTurnstile();
-
-  // Fetch turnstile configuration on mount
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    try {
-      unwrapResult(
-        await forgotPassword({ email, turnstileToken: turnstile.token })
-      );
-
-      setSuccess(true);
-    } catch (err) {
-      setError(getErrorMessage(err, GENERIC_ERROR_MESSAGE));
-    } finally {
-      setLoading(false);
-      // Reset Turnstile token after any request attempt (success or failure)
-      turnstile.reset();
-    }
-  };
-
-  const isFormDisabled = loading || turnstile.isPending;
+  const {
+    form,
+    loading,
+    success,
+    error,
+    turnstile,
+    isFormDisabled,
+    handleSubmit,
+  } = useForgotPasswordForm();
 
   if (success) {
     return (
@@ -74,15 +47,20 @@ export default function ForgotPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder={AUTH_PLACEHOLDERS.email}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            disabled={loading}
-          />
+          <form.Field name="email">
+            {(field) => (
+              <Input
+                id="email"
+                type="email"
+                placeholder={AUTH_PLACEHOLDERS.email}
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                onBlur={field.handleBlur}
+                required
+                disabled={loading}
+              />
+            )}
+          </form.Field>
         </div>
 
         <AnimatedAlert show={Boolean(error)} variant="destructive">

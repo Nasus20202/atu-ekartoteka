@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { useForm, useStore } from '@tanstack/react-form';
 
 import type { SaveStatus } from '@/components/settings/use-app-settings';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -10,11 +10,14 @@ import {
   MAX_TENANT_HISTORY_YEARS_BACK,
   MIN_TENANT_HISTORY_YEARS_BACK,
 } from '@/lib/settings/rules/constants';
-import { parseYearsBack } from '@/lib/settings/rules/parse-years-back';
+import {
+  readYearsBack,
+  YEARS_BACK_INVALID_MESSAGE,
+  yearsBackSchema,
+} from '@/lib/settings/validation/years-back-schema';
 import { getHistoryStartYear } from '@/lib/shared/utils/history-window';
 
 const INPUT_ID = 'tenant-history-years-back';
-const INVALID_MESSAGE = `Podaj liczbę całkowitą od ${MIN_TENANT_HISTORY_YEARS_BACK} do ${MAX_TENANT_HISTORY_YEARS_BACK}`;
 
 interface HistoryWindowFormProps {
   savedYearsBack: number;
@@ -43,42 +46,47 @@ export function HistoryWindowForm({
   onInvalid,
   onSave,
 }: HistoryWindowFormProps) {
-  const [value, setValue] = useState(String(savedYearsBack));
-  const result = value.trim() === '' ? null : parseYearsBack(Number(value));
-  const parsed = result?.ok ? result.value : null;
-  const isUnchanged = parsed === savedYearsBack;
-
-  function handleValueChange(next: string) {
-    setValue(next);
-    onEdit();
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (parsed === null) {
-      onInvalid(INVALID_MESSAGE);
-      return;
-    }
-
-    onSave(parsed);
-  }
+  const form = useForm({
+    defaultValues: { yearsBack: String(savedYearsBack) },
+    validators: { onSubmit: yearsBackSchema },
+    onSubmitInvalid: () => onInvalid(YEARS_BACK_INVALID_MESSAGE),
+    onSubmit: ({ value }) => {
+      const parsed = readYearsBack(value.yearsBack);
+      if (parsed !== null) onSave(parsed);
+    },
+  });
+  const text = useStore(form.store, (state) => state.values.yearsBack);
+  const parsed = readYearsBack(text);
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+      noValidate
+      className="space-y-4"
+    >
       <div className="space-y-2">
         <Label htmlFor={INPUT_ID}>
           Liczba poprzednich lat widocznych dla mieszkańców
         </Label>
-        <NumberStepper
-          id={INPUT_ID}
-          value={value}
-          min={MIN_TENANT_HISTORY_YEARS_BACK}
-          max={MAX_TENANT_HISTORY_YEARS_BACK}
-          onValueChange={handleValueChange}
-          decrementLabel="Mniej lat"
-          incrementLabel="Więcej lat"
-        />
+        <form.Field name="yearsBack">
+          {(field) => (
+            <NumberStepper
+              id={INPUT_ID}
+              value={field.state.value}
+              min={MIN_TENANT_HISTORY_YEARS_BACK}
+              max={MAX_TENANT_HISTORY_YEARS_BACK}
+              onValueChange={(next) => {
+                field.handleChange(next);
+                onEdit();
+              }}
+              decrementLabel="Mniej lat"
+              incrementLabel="Więcej lat"
+            />
+          )}
+        </form.Field>
         {parsed !== null && (
           <p className="text-sm text-muted-foreground">
             {describeVisibleYears(parsed)}
@@ -95,7 +103,7 @@ export function HistoryWindowForm({
         </Alert>
       )}
 
-      <Button type="submit" disabled={saving || isUnchanged}>
+      <Button type="submit" disabled={saving || parsed === savedYearsBack}>
         {saving ? 'Zapisywanie...' : 'Zapisz'}
       </Button>
     </form>

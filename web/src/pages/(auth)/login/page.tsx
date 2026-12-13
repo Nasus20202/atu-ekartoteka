@@ -1,11 +1,11 @@
 import { Loader2 } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 
 import { AuthLoading } from '@/components/auth/auth-loading';
 import { GoogleSignInSlot } from '@/components/auth/google-sign-in';
 import { TurnstileField } from '@/components/auth/turnstile-field';
 import { useLoginTarget } from '@/components/auth/use-login-target';
-import { startAuthExit } from '@/components/layout/auth-exit';
+import { useSignInForm } from '@/components/auth/use-sign-in-form';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AnimatedAlert } from '@/components/ui/animated-alert';
@@ -13,15 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
-import { useTurnstile } from '@/hooks/use-turnstile';
 import { AUTH_PLACEHOLDERS } from '@/lib/auth/rules/form-placeholders';
 import { CHANGE_PASSWORD_PATH } from '@/lib/auth/rules/password-change-paths';
-import { clearApiData } from '@/platform/api/api-keys';
 import { AppBusy } from '@/platform/app/app-busy';
 import { useHomePath } from '@/platform/guards/use-account';
 import { useRouter, useSearchParams } from '@/platform/router';
 import { Link } from '@/platform/router/link';
-import { signIn, signInWithGoogle, useSession } from '@/platform/session';
+import { signInWithGoogle, useSession } from '@/platform/session';
 
 /** The Google callback sends the browser here with this error after a refused or failed sign-in. */
 const GOOGLE_FAILED_ERROR = 'AccessDenied';
@@ -29,11 +27,8 @@ const GOOGLE_FAILED_MESSAGE =
   'Logowanie przez Google nie powiodło się. Spróbuj ponownie.';
 
 function LoginForm() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const turnstile = useTurnstile();
+  const { form, loading, error, turnstile, isFormDisabled, handleSubmit } =
+    useSignInForm();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { status, data: session } = useSession();
@@ -66,34 +61,6 @@ function LoginForm() {
     signInWithGoogle(target);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    try {
-      // Nothing read for an earlier user of this tab may decide where to go
-      await clearApiData();
-      const result = await signIn({
-        email,
-        password,
-        turnstileToken: turnstile.token,
-      });
-
-      if (result.ok) {
-        startAuthExit();
-      } else {
-        setError(result.error);
-      }
-    } finally {
-      setLoading(false);
-      // Reset Turnstile token after any login attempt (success or failure)
-      turnstile.reset();
-    }
-  };
-
-  const isFormDisabled = loading || turnstile.isPending;
-
   return (
     <>
       {/* Until the session is read it is not known whether the form stays */}
@@ -106,15 +73,20 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder={AUTH_PLACEHOLDERS.email}
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+            <form.Field name="email">
+              {(field) => (
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder={AUTH_PLACEHOLDERS.email}
+                  autoComplete="email"
+                  required
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                />
+              )}
+            </form.Field>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -126,14 +98,19 @@ function LoginForm() {
                 Przywracanie hasła
               </Link>
             </div>
-            <PasswordInput
-              id="password"
-              placeholder={AUTH_PLACEHOLDERS.password}
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={setPassword}
-            />
+            <form.Field name="password">
+              {(field) => (
+                <PasswordInput
+                  id="password"
+                  placeholder={AUTH_PLACEHOLDERS.password}
+                  autoComplete="current-password"
+                  required
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                />
+              )}
+            </form.Field>
           </div>
 
           {resetSuccess && (
