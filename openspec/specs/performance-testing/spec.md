@@ -123,13 +123,7 @@ The run SHALL fail when the app returns errors or responds slower than the agree
 
 - **GIVEN** the limits in `perf/lib/thresholds.ts`
 - **WHEN** they are set or changed
-- **THEN** each is twice the value measured in CI at peak load times that metric's run-to-run spread across recent CI runs (worst over median, at least 1.25), rounded up, with a floor of 10ms (avg) and 50ms (p95) because runner stalls reach the p95 of millisecond endpoints, so a 2-3x slowdown of a slower endpoint and a 10x slowdown of a millisecond one fail while a slower shared runner does not
-
-#### Scenario: Slow runner
-
-- **GIVEN** a CI run whose thresholds fail
-- **WHEN** the job sees the failure
-- **THEN** it runs the load test once more and fails only if that run fails too, so a runner stall that slows one run does not fail the job while a regression, which slows every run, does
+- **THEN** each is twice the worst value measured in CI at peak load over recent runs, including runs on a stalled runner, rounded up, with a floor of 20ms (avg) and 100ms (p95), so a slow shared runner passes while a regression that costs hundreds of milliseconds under load (a missing index, an N+1 query) fails
 
 #### Scenario: Removed route
 

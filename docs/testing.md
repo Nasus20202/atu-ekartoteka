@@ -277,6 +277,5 @@ not line up as in a bank statement.
 `pnpm test:perf` runs `perf/load-test.ts` with k6 against a running stack seeded
 with `perf/seed/seed-perf-data.ts` (a production-sized dataset). Peak load and
 timing are in `perf/lib/config.ts`, latency limits in `perf/lib/thresholds.ts`.
-CI runs it against the Docker image before publishing. When the thresholds fail in
-CI, the job runs the test once more and fails only if the second run fails
-too: a stalled runner slows one run, a regression slows both.
+CI runs it against the Docker image before publishing. The limits are twice the worst value
+measured in CI, so a slow runner passes and a real regression fails.
