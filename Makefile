@@ -81,7 +81,7 @@ deadcode:
 # References to the retired Next.js/Prisma stack and to wording from it, in
 # non-test code. A hit is allowed only when scripts/oldrefs-allow.txt lists it
 # as `path:matched text`, one per line.
-OLDREFS_PATTERN := old (server|code|app|route|reader|parser|helper|scheduler|proxy|checks?|actions?)|as before|Next\.js|Prisma|next-auth|Auth\.js|node-cron|\bpino\b|iconv|decimal\.js|React Email|JavaScript|Node errors
+OLDREFS_PATTERN := \bthe old\b|\bold (api|app|server|code|shared)\b|\bas in the old\b|\blike the old\b|old (server|code|app|route|reader|parser|helper|scheduler|proxy|checks?|actions?)|as before|Next\.js|Prisma|next-auth|Auth\.js|node-cron|\bpino\b|iconv|decimal\.js|React Email|JavaScript|Node errors
 OLDREFS_PATHS := internal cmd web/src ':!*_test.go' ':!*.sql.go' ':!*/__tests__/*' ':!*.test.ts' ':!*.test.tsx' ':!web/src/platform/api/schema.d.ts' ':!web/openapi.json'
 
 oldrefs:

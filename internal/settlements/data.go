@@ -6,10 +6,9 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/isotime"
 )
 
-// The rows a parsed record is stored as (mutations/settlement-data.ts). Field
-// order and JSON names follow the old objects, so the E2E seed receives the
-// same JSON. Decimals serialise as their string; the values that fit the
-// columns never need the exponential form.
+// The rows a parsed record is stored as. Field order and JSON names are the
+// wire shape the E2E seed and the SPA read. Decimals serialise as their
+// string; the values that fit the columns never need the exponential form.
 
 // SettlementHeader is the row of the settlement itself.
 type SettlementHeader struct {

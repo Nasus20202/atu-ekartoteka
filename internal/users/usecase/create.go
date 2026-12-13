@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"net/url"
 
 	"go.uber.org/zap"
@@ -70,16 +69,15 @@ type CreatedUser struct {
 	CreatedAt isotime.Time `json:"createdAt" description:"Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null." example:"2025-01-15T10:30:00.000Z" required:"true"`
 }
 
-// CreateInput is what the browser sent. Email and password arrive as strings
-// or not at all; name, role and status are checked here by type, because the
-// order of the checks decides which message the admin sees.
+// CreateInput is what the browser sent; the order of the checks decides
+// which message the admin sees.
 type CreateInput struct {
 	AdminID  string
 	Email    string
 	Password string
-	Name     json.RawMessage
-	Role     json.RawMessage
-	Status   json.RawMessage
+	Name     *string
+	Role     string
+	Status   string
 }
 
 // Create creates an account with an admin-chosen temporary password, which
@@ -101,10 +99,6 @@ func (s *Service) Create(ctx context.Context, in CreateInput) sharedusecase.Resu
 	if message != "" {
 		return sharedusecase.Invalid[CreatedUser](message)
 	}
-	if !users.IsNameInputValid(in.Name) {
-		return sharedusecase.Invalid[CreatedUser](users.InvalidNameMessage)
-	}
-
 	existing, err := s.Users.FindByEmail(ctx, email)
 	if err != nil {
 		logging.FromContext(ctx, logger).Error("Failed to create user", zap.Error(err))
@@ -127,8 +121,8 @@ func (s *Service) Create(ctx context.Context, in CreateInput) sharedusecase.Resu
 		AuthMethod:         users.AuthCredentials,
 		Now:                s.now(),
 	}
-	if name, ok := rawString(in.Name); ok && name != "" {
-		account.Name = &name
+	if in.Name != nil && *in.Name != "" {
+		account.Name = in.Name
 	}
 	user, err := s.Users.Create(ctx, account)
 	if err != nil {
@@ -146,15 +140,11 @@ func (s *Service) Create(ctx context.Context, in CreateInput) sharedusecase.Resu
 	})
 }
 
-// enumField reads an optional enum field: absent, null and empty mean "not
-// sent"; any other value must be one of the choices.
-func enumField(raw json.RawMessage, invalidMessage string, choices ...string) (string, string) {
-	if rawAbsent(raw) {
+// enumField reads an optional enum field: empty means "not sent"; any other
+// value must be one of the choices.
+func enumField(value, invalidMessage string, choices ...string) (string, string) {
+	if value == "" {
 		return "", ""
-	}
-	value, ok := rawString(raw)
-	if !ok {
-		return "", invalidMessage
 	}
 	for _, choice := range choices {
 		if value == choice {

@@ -2,8 +2,6 @@
 package httpapi
 
 import (
-	"encoding/json"
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -72,46 +70,6 @@ func writeResult[T any](c *gin.Context, result sharedusecase.Result[T]) {
 		return
 	}
 	httpx.WriteResult(c, result)
-}
-
-// fields reads a JSON object body. A body that is not an object reads as no
-// fields from the JSON body; an oversized one is refused.
-func fields(c *gin.Context) (map[string]json.RawMessage, bool) {
-	var body map[string]json.RawMessage
-	if err := httpx.BindJSONValue(c, &body); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			httpx.WriteError(c, http.StatusRequestEntityTooLarge, bodyTooLarge)
-			return nil, false
-		}
-		return map[string]json.RawMessage{}, true
-	}
-	if body == nil {
-		body = map[string]json.RawMessage{}
-	}
-	return body, true
-}
-
-// anyValue decodes a raw JSON value the way callers send it.
-func anyValue(raw json.RawMessage) any {
-	if len(raw) == 0 {
-		return nil
-	}
-	var value any
-	if json.Unmarshal(raw, &value) != nil {
-		return nil
-	}
-	return value
-}
-
-// rawBody returns the whole request body as a decoded JSON value.
-func rawBody(c *gin.Context) (any, bool) {
-	body, ok := fields(c)
-	if !ok {
-		return nil, false
-	}
-	raw, _ := json.Marshal(body)
-	return anyValue(raw), true
 }
 
 func userID(r *http.Request) string {

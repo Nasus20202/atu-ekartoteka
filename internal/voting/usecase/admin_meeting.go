@@ -12,7 +12,7 @@ import (
 
 // AddMeetingBallot stores the vote an apartment cast at a meeting, entered
 // into a draft.
-func (s *Service) AddMeetingBallot(ctx context.Context, votingID, apartmentID string, rawAnswers any, now time.Time) sharedusecase.Result[voting.IDResult] {
+func (s *Service) AddMeetingBallot(ctx context.Context, votingID, apartmentID string, rawAnswers voting.Answers, now time.Time) sharedusecase.Result[voting.IDResult] {
 	if apartmentID == "" {
 		return invalid[voting.IDResult](msgUnknownApartment)
 	}
@@ -26,7 +26,7 @@ func (s *Service) AddMeetingBallot(ctx context.Context, votingID, apartmentID st
 	if !voting.IsEditable(found.Source.Status) {
 		return invalid[voting.IDResult](msgNotDraft)
 	}
-	parsed := voting.ParseAnswers(rawAnswers, questionIDs(&found.Source), voting.AcceptedChoices(found.Source.AllowAbstain))
+	parsed := voting.ValidateAnswers(rawAnswers, questionIDs(&found.Source), voting.AcceptedChoices(found.Source.AllowAbstain))
 	if parsed.Failed {
 		return invalid[voting.IDResult](parsed.Message)
 	}

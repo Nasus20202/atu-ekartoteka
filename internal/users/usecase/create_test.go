@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,8 +12,6 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/users"
 )
 
-func rawJSON(value string) json.RawMessage { return json.RawMessage(value) }
-
 func TestCreateDefaultsAndName(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -23,7 +20,7 @@ func TestCreateDefaultsAndName(t *testing.T) {
 
 	result := svc.Create(ctx, CreateInput{
 		AdminID: "admin", Email: " Anna@Example.com ", Password: "password123",
-		Name: rawJSON(`""`),
+		Name: strPtr(""),
 	})
 	require.True(t, result.OK, "create: %+v", result)
 	got := result.Data
@@ -42,7 +39,7 @@ func TestCreateDefaultsAndName(t *testing.T) {
 	name := "Jan Kowalski"
 	result = svc.Create(ctx, CreateInput{
 		AdminID: "admin", Email: "jan@example.com", Password: "password123",
-		Name: rawJSON(`"Jan Kowalski"`), Role: rawJSON(`"ADMIN"`), Status: rawJSON(`"APPROVED"`),
+		Name: strPtr("Jan Kowalski"), Role: "ADMIN", Status: "APPROVED",
 	})
 	require.True(t, result.OK, "create admin: %+v", result)
 	require.NotNil(t, result.Data.Name, "create admin: %+v", result)
@@ -63,13 +60,11 @@ func TestCreateValidationOrder(t *testing.T) {
 		in   CreateInput
 		want string
 	}{
-		{"credentials first", CreateInput{Role: rawJSON(`"BOSS"`)}, auth.CredentialsRequiredMessage},
+		{"credentials first", CreateInput{Role: "BOSS"}, auth.CredentialsRequiredMessage},
 		{"short password", CreateInput{Email: "a@example.com", Password: "short"}, auth.PasswordTooShortMessage},
 		{"bad email", CreateInput{Email: "nope", Password: "password123"}, auth.InvalidEmailMessage},
-		{"bad role", CreateInput{Email: "a@example.com", Password: "password123", Role: rawJSON(`"BOSS"`)}, InvalidRoleMessage},
-		{"role not a string", CreateInput{Email: "a@example.com", Password: "password123", Role: rawJSON(`3`)}, InvalidRoleMessage},
-		{"bad status", CreateInput{Email: "a@example.com", Password: "password123", Status: rawJSON(`"MAYBE"`)}, InvalidAccountStatus},
-		{"bad name", CreateInput{Email: "a@example.com", Password: "password123", Name: rawJSON(`7`)}, users.InvalidNameMessage},
+		{"bad role", CreateInput{Email: "a@example.com", Password: "password123", Role: "BOSS"}, InvalidRoleMessage},
+		{"bad status", CreateInput{Email: "a@example.com", Password: "password123", Status: "MAYBE"}, InvalidAccountStatus},
 		{"taken", CreateInput{Email: "Taken@Example.com", Password: "password123"}, auth.EmailTakenMessage},
 	}
 	for _, tc := range cases {

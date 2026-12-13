@@ -27,8 +27,8 @@ func (s *Service) AdminList(ctx context.Context, query voting.ListQuery) sharedu
 }
 
 // CreateVoting validates an admin's voting input and creates a draft.
-func (s *Service) CreateVoting(ctx context.Context, raw any, now time.Time) sharedusecase.Result[voting.IDResult] {
-	parsed := voting.ParseInput(raw)
+func (s *Service) CreateVoting(ctx context.Context, request voting.InputRequest, now time.Time) sharedusecase.Result[voting.IDResult] {
+	parsed := voting.ValidateInput(request)
 	if parsed.Failed {
 		return invalid[voting.IDResult](parsed.Message)
 	}

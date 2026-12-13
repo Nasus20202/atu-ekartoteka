@@ -2,7 +2,6 @@ package usecase_test
 
 import (
 	"context"
-	"encoding/json"
 	"sort"
 	"strings"
 	"testing"
@@ -73,7 +72,7 @@ func TestVotingMetricsRecorded(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	reader, metrics := metricRecorder(t)
-	answers := json.RawMessage(`{"a1":{"q1":"FOR"}}`)
+	answers := voting.BallotAnswers{"a1": {"q1": voting.ChoiceFor}}
 	token, err := voting.GenerateConfirmationToken()
 	require.NoError(t, err)
 	pending := func(owner string, expires time.Time) *votingstore.Confirmation {
@@ -95,10 +94,7 @@ func TestVotingMetricsRecorded(t *testing.T) {
 	}
 
 	// Lifecycle: draft created, published, deleted draft, meeting ballots.
-	raw := map[string]any{
-		"hoaId": "h1", "title": "Tytuł",
-		"questions": []any{map[string]any{"text": "Pytanie"}},
-	}
+	raw := voting.InputRequest{HoaID: "h1", Title: "Tytuł", Questions: []voting.QuestionInput{{Text: "Pytanie"}}}
 	svc, _ := withMetrics(&fakeStore{voting: adminVoting(voting.StatusDraft, nil), changeOK: true, deleteOK: true}, true)
 	result := svc.CreateVoting(ctx, raw, now)
 	require.True(t, result.OK, "create = %+v", result)
@@ -109,7 +105,7 @@ func TestVotingMetricsRecorded(t *testing.T) {
 	result = svc.DeleteVoting(ctx, "v1")
 	require.True(t, result.OK, "delete = %+v", result)
 	check("ekartoteka.voting.status_change", map[string]string{"status": "deleted"}, 1)
-	result = svc.AddMeetingBallot(ctx, "v1", "a1", map[string]any{"q1": "FOR"}, now)
+	result = svc.AddMeetingBallot(ctx, "v1", "a1", voting.Answers{"q1": voting.ChoiceFor}, now)
 	require.True(t, result.OK, "meeting ballot = %+v", result)
 	check("ekartoteka.voting.meeting_ballot", map[string]string{"action": "added"}, 1)
 	result = svc.RemoveMeetingBallot(ctx, "v1", "b1")

@@ -15,7 +15,7 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/parse/pdfreader"
 )
 
-// Copied from parse-settlement-pdf.ts: the annual parser reads only these items
+// The annual settlement parser reads only items within these height bands:
 const (
 	annualLegendHeight  = 7.5
 	annualBracketHeight = 30
@@ -25,7 +25,7 @@ func isAnnualContent(i parse.Item) bool {
 	return i.Height > annualLegendHeight && i.Height < annualBracketHeight
 }
 
-// output has the shape that print-old.mts prints.
+// output is the JSON document Run prints.
 type output struct {
 	Error      bool         `json:"error"`
 	Pages      []parse.Page `json:"pages"`

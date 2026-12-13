@@ -54,8 +54,7 @@ func (s *Service) List(ctx context.Context, query admin.ApartmentsQuery) sharedu
 }
 
 // Detail returns one apartment of any association with everything the admin
-// detail shows. The association id is part of the address but, as in the old
-// page, the record is read by the apartment id alone. Every charge and
+// detail shows. The record is read by the apartment id alone. Every charge and
 // payment is listed newest first; the payments carry figures derived from
 // the charges up to the current period.
 func (s *Service) Detail(ctx context.Context, apartmentID string, selection settlements.Selection, now time.Time) sharedusecase.Result[DetailResponse] {

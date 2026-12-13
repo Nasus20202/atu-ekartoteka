@@ -8,9 +8,9 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
 )
 
-// measured runs an import run counted by the import metrics, like the old
-// measureImportRun: a finished run is summarised, a failed one counted as a
-// failure. Without a recorder the run is simply executed.
+// measured runs an import run counted by the import metrics: a finished run
+// is summarised, a failed one counted as a failure. Without a recorder the
+// run is simply executed.
 func measured[T any](ctx context.Context, s *Service, importType telemetry.ImportMetricType,
 	run func(context.Context) (T, error), summarise func(T) telemetry.ImportRunSummary) (T, error) {
 	if s.Metrics == nil {

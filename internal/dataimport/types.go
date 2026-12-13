@@ -1,6 +1,6 @@
 // Package dataimport holds the models, constants and pure rules of the
 // import of the legacy HOA exports (lok, nal_czynsz, pow_czynsz, wplaty, WMB).
-// JSON tags follow the objects the old API sent, which the browser reads.
+// JSON tags are the wire shape the SPA sends and reads.
 package dataimport
 
 import "github.com/nasus20202/atu-ekartoteka/internal/shared/isotime"

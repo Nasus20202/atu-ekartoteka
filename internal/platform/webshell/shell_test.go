@@ -199,7 +199,7 @@ func TestPageRequests(t *testing.T) {
 		response := request(server, http.MethodGet, c.target, c.user)
 		assert.Equal(t, c.status, response.Code, "%q GET %s: %d %q, want %d %q", c.user, c.target, response.Code, response.Header().Get("Location"), c.status, c.location)
 		assert.Equal(t, c.location, response.Header().Get("Location"), "%q GET %s: %d %q, want %d %q", c.user, c.target, response.Code, response.Header().Get("Location"), c.status, c.location)
-		assert.False(t, c.location != "" && response.Body.String() != c.location, "%q GET %s: redirect body %q", c.user, c.target, response.Body.String())
+		assert.True(t, c.location == "" || strings.Contains(response.Body.String(), `href="`+c.location+`"`), "%q GET %s: redirect body %q", c.user, c.target, response.Body.String())
 	}
 }
 

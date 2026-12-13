@@ -2,7 +2,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -59,13 +58,12 @@ func resultStatus[T any](result sharedusecase.Result[T]) int {
 	}
 }
 
-// createRequest carries the fields as sent; the use case checks their types.
 type createRequest struct {
-	Email    json.RawMessage `json:"email"`
-	Password json.RawMessage `json:"password"`
-	Name     json.RawMessage `json:"name"`
-	Role     json.RawMessage `json:"role"`
-	Status   json.RawMessage `json:"status"`
+	Email    string  `json:"email" description:"The account e-mail; normalised to lower case." example:"anna@example.com" required:"true"`
+	Password string  `json:"password" description:"The temporary password; its rules are checked by the server." example:"SekretneHaslo1!" required:"true"`
+	Name     *string `json:"name,omitempty" description:"The display name of the new account." example:"Anna Kowalska"`
+	Role     string  `json:"role,omitempty" description:"ADMIN or TENANT; defaults to TENANT." example:"TENANT"`
+	Status   string  `json:"status,omitempty" description:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED"`
 }
 
 func (h *handlers) create(c *gin.Context) {
@@ -73,19 +71,16 @@ func (h *handlers) create(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	email := rawString(body.Email)
-	password := rawString(body.Password)
 	httpx.WriteResult(c, h.Service.Create(c.Request.Context(), usecase.CreateInput{
-		AdminID: adminID(c.Request), Email: email, Password: password,
+		AdminID: adminID(c.Request), Email: body.Email, Password: body.Password,
 		Name: body.Name, Role: body.Role, Status: body.Status,
 	}))
 }
 
-// statusRequest carries the fields as sent; the use case checks their types.
 type statusRequest struct {
-	UserID       json.RawMessage `json:"userId"`
-	Status       json.RawMessage `json:"status"`
-	ApartmentIDs json.RawMessage `json:"apartmentIds"`
+	UserID       string    `json:"userId" binding:"required" description:"The account to update." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Status       string    `json:"status" binding:"required" description:"PENDING, APPROVED or REJECTED." example:"APPROVED" required:"true"`
+	ApartmentIDs *[]string `json:"apartmentIds,omitempty" description:"When sent, the account's apartment assignments are replaced with this list." example:"[\"cmiqi2top0006x0ko1234abcd\"]"`
 }
 
 func (h *handlers) updateStatus(c *gin.Context) {
@@ -98,23 +93,17 @@ func (h *handlers) updateStatus(c *gin.Context) {
 	}))
 }
 
-// bulkRequest carries the apartment ids as sent.
 type bulkRequest struct {
-	ApartmentIDs json.RawMessage `json:"apartmentIds"`
+	ApartmentIDs []string `json:"apartmentIds" description:"The apartments the bulk action applies to." example:"[\"cmiqi2top0006x0ko1234abcd\"]" required:"true"`
 }
 
 func decodeBulkIDs(c *gin.Context) ([]string, bool) {
 	var body bulkRequest
-	if err := httpx.BindJSONValue(c, &body); err != nil {
+	if err := httpx.BindJSONValue(c, &body); err != nil || len(body.ApartmentIDs) == 0 {
 		httpx.WriteResult(c, sharedusecase.Invalid[struct{}](usecase.NoApartmentsMessage))
 		return nil, false
 	}
-	var ids []string
-	if err := json.Unmarshal(body.ApartmentIDs, &ids); err != nil || len(ids) == 0 {
-		httpx.WriteResult(c, sharedusecase.Invalid[struct{}](usecase.NoApartmentsMessage))
-		return nil, false
-	}
-	return ids, true
+	return body.ApartmentIDs, true
 }
 
 func (h *handlers) bulkCreate(c *gin.Context) {
@@ -131,12 +120,4 @@ func (h *handlers) bulkAssign(c *gin.Context) {
 		return
 	}
 	httpx.WriteResult(c, h.Service.BulkAssign(c.Request.Context(), ids))
-}
-
-func rawString(raw json.RawMessage) string {
-	var value string
-	if err := json.Unmarshal(raw, &value); err != nil {
-		return ""
-	}
-	return value
 }

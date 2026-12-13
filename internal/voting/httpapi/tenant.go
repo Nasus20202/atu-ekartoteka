@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -28,17 +27,17 @@ func (h *handlers) tenantDetail(c *gin.Context) {
 // voteAction serves POST /api/votings/{id}/confirmation (request a link)
 // and POST /api/votings/confirm/:token (confirm a ballot); see Register.
 func (h *handlers) voteAction(c *gin.Context) {
-	body, ok := fields(c)
-	if !ok {
+	var body voteActionRequestBody
+	if !httpx.BindJSON(c, &body) {
 		return
 	}
 	switch {
 	case c.Param(votingIDParam) == confirmSegment:
 		writeResult(c, h.Service.ConfirmVote(c.Request.Context(), userID(c.Request),
-			c.Param(actionParam), declared(body["declared"]), clock.Now(c.Request.Context())))
+			c.Param(actionParam), body.Declared != nil && *body.Declared, clock.Now(c.Request.Context())))
 	case c.Param(actionParam) == confirmationAction:
 		writeResult(c, h.Service.RequestConfirmation(c.Request.Context(), userID(c.Request),
-			c.Param(votingIDParam), body["answers"], clock.Now(c.Request.Context())))
+			c.Param(votingIDParam), body.Answers, clock.Now(c.Request.Context())))
 	default:
 		httpx.WriteError(c, http.StatusNotFound, "Not found")
 	}
@@ -47,9 +46,4 @@ func (h *handlers) voteAction(c *gin.Context) {
 func (h *handlers) voteLink(c *gin.Context) {
 	writeResult(c, h.Service.ResolveLink(c.Request.Context(), userID(c.Request),
 		c.Param(tokenParam), clock.Now(c.Request.Context())))
-}
-
-func declared(raw json.RawMessage) bool {
-	var value bool
-	return json.Unmarshal(raw, &value) == nil && value
 }
