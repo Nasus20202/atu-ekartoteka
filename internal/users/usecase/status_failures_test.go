@@ -14,11 +14,11 @@ import (
 func TestUpdateStatusFailureStages(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	approve := StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`), ApartmentIDs: rawJSON(`["a1"]`)}
+	approve := StatusInput{UserID: "u1", Status: "APPROVED", ApartmentIDs: &[]string{"a1"}}
 
 	svc, _, _ := statusService(tenantUser("u1", users.StatusPending), &fakeApartments{})
 	svc.Users.(*fakeUsers).err = errors.New("boom")
-	r := svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
+	r := svc.UpdateStatus(ctx, StatusInput{UserID: "u1", Status: "APPROVED"})
 	assert.False(t, r.OK, "find failure = %+v", r)
 	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "find failure = %+v", r)
 
@@ -31,20 +31,20 @@ func TestUpdateStatusFailureStages(t *testing.T) {
 	// The status update itself fails.
 	svc, _, _ = statusService(tenantUser("u1", users.StatusPending), &fakeApartments{})
 	svc.Users.(*fakeUsers).updateErr = errors.New("boom")
-	r = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
+	r = svc.UpdateStatus(ctx, StatusInput{UserID: "u1", Status: "APPROVED"})
 	assert.False(t, r.OK, "update store = %+v", r)
 	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "update store = %+v", r)
 
 	// The account vanished between the read and the update.
 	svc, _, _ = statusService(tenantUser("u1", users.StatusPending), &fakeApartments{})
 	svc.Users.(*fakeUsers).updateNil = true
-	r = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
+	r = svc.UpdateStatus(ctx, StatusInput{UserID: "u1", Status: "APPROVED"})
 	assert.Equal(t, sharedusecase.CodeNotFound, r.Code, "vanished = %+v, want not-found", r)
 
 	// A failed approval email is logged but the approval stands.
 	svc, mail, _ := statusService(tenantUser("u1", users.StatusPending), &fakeApartments{})
 	mail.approvedFail = true
-	r = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
+	r = svc.UpdateStatus(ctx, StatusInput{UserID: "u1", Status: "APPROVED"})
 	assert.True(t, r.OK, "approval with failing mail = %+v, want ok", r)
 	assert.Len(t, mail.approvedTo, 1, "mail attempts = %v", mail.approvedTo)
 }

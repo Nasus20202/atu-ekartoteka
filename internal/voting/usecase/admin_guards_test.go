@@ -11,10 +11,10 @@ import (
 	votingstore "github.com/nasus20202/atu-ekartoteka/internal/voting/store"
 )
 
-func draftRaw() map[string]any {
-	return map[string]any{
-		"hoaId": "h1", "title": "Tytuł",
-		"questions": []any{map[string]any{"text": "Pytanie"}},
+func draftInput() voting.InputRequest {
+	return voting.InputRequest{
+		HoaID: "h1", Title: "Tytuł",
+		Questions: []voting.QuestionInput{{Text: "Pytanie"}},
 	}
 }
 
@@ -24,48 +24,48 @@ func TestUpdateVotingFailurePaths(t *testing.T) {
 
 	store := &fakeStore{findErr: errStoreBoom}
 	svc, _ := service(store, true)
-	r := svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r := svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.False(t, r.OK, "find error = %+v", r)
 	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "find error = %+v", r)
 
 	store = &fakeStore{}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.Equal(t, sharedusecase.CodeNotFound, r.Code, "missing = %+v, want not-found", r)
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), hoaErr: errStoreBoom}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.False(t, r.OK, "hoa lookup error = %+v", r)
 	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "hoa lookup error = %+v", r)
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), hoaMissing: true}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.False(t, r.OK, "unknown hoa = %+v", r)
 	assert.Equal(t, "HOA not found", r.Message, "unknown hoa = %+v", r)
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), updateErr: errStoreBoom}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.False(t, r.OK, "update error = %+v", r)
 	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "update error = %+v", r)
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), updateOut: votingstore.UpdateLocked}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.False(t, r.OK, "locked = %+v", r)
 	assert.Equal(t, "This voting has meeting ballots. Remove them to change the HOA, questions or abstain blocking", r.Message, "locked = %+v", r)
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), updateOut: votingstore.UpdateNotDraft}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.False(t, r.OK, "conflict = %+v", r)
 	assert.Equal(t, "The voting was changed in the meantime", r.Message, "conflict = %+v", r)
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil)}
 	svc, _ = service(store, true)
-	r = svc.UpdateVoting(ctx, "v1", draftRaw(), now)
+	r = svc.UpdateVoting(ctx, "v1", draftInput(), now)
 	assert.True(t, r.OK, "updated = %+v", r)
 	assert.Equal(t, "v1", r.Data.ID, "updated = %+v", r)
 }
@@ -111,7 +111,7 @@ func TestDeleteAndChangeStatusFailurePaths(t *testing.T) {
 func TestMeetingBallotPaths(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	answers := map[string]any{"q1": "FOR"}
+	answers := voting.Answers{"q1": voting.ChoiceFor}
 
 	store := &fakeStore{voting: adminVoting(voting.StatusDraft, nil)}
 	svc, _ := service(store, true)
@@ -140,7 +140,7 @@ func TestMeetingBallotPaths(t *testing.T) {
 
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil)}
 	svc, _ = service(store, true)
-	r = svc.AddMeetingBallot(ctx, "v1", "a1", map[string]any{"qX": "FOR"}, now)
+	r = svc.AddMeetingBallot(ctx, "v1", "a1", voting.Answers{"qX": voting.ChoiceFor}, now)
 	assert.False(t, r.OK, "unknown question = %+v", r)
 
 	for outcome, message := range map[votingstore.AddMeetingBallotResult]string{

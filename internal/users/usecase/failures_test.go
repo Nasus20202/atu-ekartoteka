@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/url"
 	"testing"
@@ -98,7 +97,7 @@ func TestListAndCreateFailurePaths(t *testing.T) {
 
 	valid := CreateInput{
 		Email: "new@example.com", Password: "Secret123!",
-		Name: json.RawMessage(`"Nowy"`), Role: json.RawMessage(`"TENANT"`), Status: json.RawMessage(`"PENDING"`),
+		Name: strPtr("Nowy"), Role: "TENANT", Status: "PENDING",
 	}
 	svc = newService(&fakeUsers{err: errUsersBoom}, &fakeApartments{}, &fakeMailer{}, &fakeMetrics{})
 	r2 := svc.Create(ctx, valid)
@@ -118,7 +117,7 @@ func TestCreateVanishedAndDefaults(t *testing.T) {
 	svc := newService(&fakeUsers{createNil: true}, &fakeApartments{}, &fakeMailer{}, &fakeMetrics{})
 	r := svc.Create(ctx, CreateInput{
 		Email: "new@example.com", Password: "Secret123!",
-		Name: json.RawMessage(`"Nowy"`),
+		Name: strPtr("Nowy"),
 	})
 	assert.False(t, r.OK, "vanished create = %+v, want invalid (email taken)", r)
 	assert.Equal(t, sharedusecase.CodeInvalid, r.Code, "vanished create = %+v, want invalid (email taken)", r)

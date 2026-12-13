@@ -8,8 +8,8 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/pipeline"
 )
 
-// measured runs a settlement import run counted by the import metrics, like
-// the old measureImportRun. Without a recorder the run is simply executed.
+// measured runs a settlement import run counted by the import metrics.
+// Without a recorder the run is simply executed.
 func (s *Service) measured[T any](ctx context.Context, importType telemetry.ImportMetricType,
 	run func(context.Context) (T, error), summarise func(T) telemetry.ImportRunSummary) (T, error) {
 	if s.Metrics == nil {

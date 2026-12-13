@@ -1442,7 +1442,7 @@ export interface components {
       totalAmount: string;
     };
     Answers: {
-      [key: string]: 'Za' | 'Przeciw' | 'Wstrzymał(a) się';
+      [key: string]: 'FOR' | 'AGAINST' | 'ABSTAIN';
     };
     /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     Apartment: {
@@ -1798,6 +1798,9 @@ export interface components {
        * @example 3
        */
       count: number;
+    };
+    BallotAnswers: {
+      [key: string]: components['schemas']['Answers'];
     };
     /** @description Results of importing several associations in one request, one entry per association. */
     BatchImportResult: {
@@ -3005,18 +3008,12 @@ export interface components {
     };
     MeetingBallotRequest: {
       /**
-       * @description Answers by apartment id, then question id, each one Za, Przeciw or Wstrzymał(a) się.
+       * @description The apartment's answer per question id: FOR, AGAINST or ABSTAIN.
        * @example {
-       *       "apt_1": {
-       *         "q_1": "Za"
-       *       }
+       *       "q_1": "FOR"
        *     }
        */
-      answers: {
-        [key: string]: {
-          [key: string]: string;
-        };
-      };
+      answers: components['schemas']['Answers'];
       /**
        * @description The apartment whose ballot is entered at the meeting.
        * @example cmiqi2top0006x0ko1234abcd
@@ -3731,7 +3728,7 @@ export interface components {
     };
     QuestionRequest: {
       /**
-       * @description The text of the question voters answer (Za / Przeciw / Wstrzymal sie).
+       * @description The text of the question voters answer.
        * @example Czy przyjmujecie budżet?
        */
       text: string;
@@ -4551,15 +4548,11 @@ export interface components {
        * @description Answers by apartment id, then question id (confirmation branch).
        * @example {
        *       "apt_1": {
-       *         "q_1": "Za"
+       *         "q_1": "FOR"
        *       }
        *     }
        */
-      answers?: {
-        [key: string]: {
-          [key: string]: string;
-        };
-      };
+      answers?: components['schemas']['BallotAnswers'];
       /**
        * @description Must be true to cast the ballot (confirm branch).
        * @example true

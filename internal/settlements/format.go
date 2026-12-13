@@ -8,7 +8,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// monthNames are MONTH_NAMES_PL of the old shared utilities.
+// monthNames are the Polish month names used in period labels.
 var monthNames = [...]string{
 	"Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
 	"Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień",

@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 
 	"go.uber.org/zap"
 
@@ -18,41 +17,36 @@ type StatusResult struct {
 	User users.Dto `json:"user" description:"The account this section describes; see the user schema for its fields." required:"true"`
 }
 
-// StatusInput is what the browser sent; the fields are checked here by type,
-// because the order of the checks decides which message the admin sees.
+// StatusInput is what the browser sent; the order of the checks decides
+// which message the admin sees.
 type StatusInput struct {
 	AdminID      string
-	UserID       json.RawMessage
-	Status       json.RawMessage
-	ApartmentIDs json.RawMessage
+	UserID       string
+	Status       string
+	ApartmentIDs *[]string
 }
 
 // UpdateStatus approves, rejects or reinstates an account and, when
 // apartmentIds was sent, replaces its apartment assignments.
 func (s *Service) UpdateStatus(ctx context.Context, in StatusInput) sharedusecase.Result[StatusResult] {
 	logger := s.logger(moduleUsers)
-	userID, userIsString := rawString(in.UserID)
-	statusValue, statusIsString := rawString(in.Status)
-	logging.FromContext(ctx, logger).Info("Admin attempting to update user status", zap.Any("adminId", in.AdminID), zap.Any("user_id", userID), zap.Any("status", statusValue))
+	logging.FromContext(ctx, logger).Info("Admin attempting to update user status", zap.Any("adminId", in.AdminID), zap.Any("user_id", in.UserID), zap.Any("status", in.Status))
 
-	if !userIsString || userID == "" || rawAbsent(in.Status) {
+	if in.UserID == "" || in.Status == "" {
 		return sharedusecase.Invalid[StatusResult](MissingFieldsMessage)
 	}
 	var apartmentIDs *[]string
-	if len(in.ApartmentIDs) > 0 {
-		ids, ok := rawArrayOfStrings(in.ApartmentIDs)
-		if !ok {
-			return sharedusecase.Invalid[StatusResult](InvalidApartmentList)
-		}
+	if in.ApartmentIDs != nil {
 		// A repeated ID would make the count of existing apartments differ
 		// from the list length.
-		deduped := dedupeStrings(ids)
+		deduped := dedupeStrings(*in.ApartmentIDs)
 		apartmentIDs = &deduped
 	}
-	if !statusIsString || !users.IsAccountStatus(statusValue) {
+	if !users.IsAccountStatus(in.Status) {
 		return sharedusecase.Invalid[StatusResult](InvalidStatusMessage)
 	}
-	status := users.Status(statusValue)
+	status := users.Status(in.Status)
+	userID := in.UserID
 
 	user, err := s.Users.FindByID(ctx, userID)
 	if err != nil {

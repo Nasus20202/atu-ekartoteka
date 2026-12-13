@@ -94,8 +94,8 @@ type HOAFiles struct {
 }
 
 // GroupFilesByHOA sorts uploaded files into the folders of their HOAs, in the
-// order the folders first appear (the order of the old Map). Files that cannot
-// be placed become file errors.
+// order the folders first appear. Files that cannot be placed become file
+// errors.
 func GroupFilesByHOA(files []File, errors *[]ImportError) []HOAFiles {
 	groups := []HOAFiles{}
 	index := map[string]int{}

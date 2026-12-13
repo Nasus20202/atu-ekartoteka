@@ -5641,7 +5641,7 @@
       },
       "Answers": {
         "additionalProperties": {
-          "enum": ["Za", "Przeciw", "Wstrzymał(a) się"],
+          "enum": ["FOR", "AGAINST", "ABSTAIN"],
           "type": "string"
         },
         "type": "object"
@@ -6146,6 +6146,12 @@
           }
         },
         "required": ["count"],
+        "type": "object"
+      },
+      "BallotAnswers": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/Answers"
+        },
         "type": "object"
       },
       "BatchImportResult": {
@@ -7782,21 +7788,13 @@
       "MeetingBallotRequest": {
         "properties": {
           "answers": {
-            "additionalProperties": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            },
-            "description": "Answers by apartment id, then question id, each one Za, Przeciw or Wstrzymał(a) się.",
+            "$ref": "#/components/schemas/Answers",
+            "description": "The apartment's answer per question id: FOR, AGAINST or ABSTAIN.",
             "examples": [
               {
-                "apt_1": {
-                  "q_1": "Za"
-                }
+                "q_1": "FOR"
               }
-            ],
-            "type": "object"
+            ]
           },
           "apartmentId": {
             "description": "The apartment whose ballot is entered at the meeting.",
@@ -8813,7 +8811,7 @@
       "QuestionRequest": {
         "properties": {
           "text": {
-            "description": "The text of the question voters answer (Za / Przeciw / Wstrzymal sie).",
+            "description": "The text of the question voters answer.",
             "examples": ["Czy przyjmujecie budżet?"],
             "type": "string"
           }
@@ -10023,21 +10021,15 @@
       "VoteActionRequestBody": {
         "properties": {
           "answers": {
-            "additionalProperties": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            },
+            "$ref": "#/components/schemas/BallotAnswers",
             "description": "Answers by apartment id, then question id (confirmation branch).",
             "examples": [
               {
                 "apt_1": {
-                  "q_1": "Za"
+                  "q_1": "FOR"
                 }
               }
-            ],
-            "type": "object"
+            ]
           },
           "declared": {
             "description": "Must be true to cast the ballot (confirm branch).",

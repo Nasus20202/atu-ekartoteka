@@ -2,7 +2,6 @@ package usecase_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,7 +41,7 @@ func TestAdminDetailFailureStages(t *testing.T) {
 func TestRequestConfirmationFailureStages(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	answers := json.RawMessage(`{"a1":{"q1":"FOR"}}`)
+	answers := voting.BallotAnswers{"a1": {"q1": voting.ChoiceFor}}
 	newSvc := func(store *fakeStore) *usecase.Service {
 		svc, _ := service(store, true)
 		return svc
@@ -136,9 +135,9 @@ func TestTenantDetailFailureStages(t *testing.T) {
 func TestCreateVotingStageFailures(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	raw := map[string]any{
-		"hoaId": "h1", "title": "Budżet",
-		"questions": []any{map[string]any{"text": "Czy budżet?"}},
+	raw := voting.InputRequest{
+		HoaID: "h1", Title: "Budżet",
+		Questions: []voting.QuestionInput{{Text: "Czy budżet?"}},
 	}
 
 	store := &fakeStore{hoaErr: errStoreBoom}
@@ -164,6 +163,6 @@ func TestCreateVotingStageFailures(t *testing.T) {
 	r = svc.CreateVoting(ctx, raw, now)
 	assert.True(t, r.OK, "created = %+v", r)
 	assert.Equal(t, "v1", r.Data.ID, "created = %+v", r)
-	r = svc.CreateVoting(ctx, map[string]any{}, now)
+	r = svc.CreateVoting(ctx, voting.InputRequest{}, now)
 	assert.False(t, r.OK, "empty input = %+v, want invalid", r)
 }

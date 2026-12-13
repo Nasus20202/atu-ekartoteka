@@ -1,12 +1,12 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/clock"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 )
 
@@ -15,11 +15,27 @@ func (h *handlers) adminList(c *gin.Context) {
 }
 
 func (h *handlers) createVoting(c *gin.Context) {
-	raw, ok := rawBody(c)
-	if !ok {
+	var body votingInputRequest
+	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	writeResult(c, h.Service.CreateVoting(c.Request.Context(), raw, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.CreateVoting(c.Request.Context(), inputRequest(body), clock.Now(c.Request.Context())))
+}
+
+// inputRequest converts the bound wire shape into the domain input.
+func inputRequest(body votingInputRequest) voting.InputRequest {
+	questions := make([]voting.QuestionInput, len(body.Questions))
+	for i, question := range body.Questions {
+		questions[i] = voting.QuestionInput{Text: question.Text}
+	}
+	return voting.InputRequest{
+		HoaID:        body.HoaID,
+		Title:        body.Title,
+		Description:  body.Description,
+		EndsAt:       body.EndsAt,
+		AllowAbstain: body.AllowAbstain,
+		Questions:    questions,
+	}
 }
 
 func (h *handlers) adminDetail(c *gin.Context) {
@@ -27,21 +43,19 @@ func (h *handlers) adminDetail(c *gin.Context) {
 }
 
 func (h *handlers) updateVoting(c *gin.Context) {
-	raw, ok := rawBody(c)
-	if !ok {
+	var body votingInputRequest
+	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	writeResult(c, h.Service.UpdateVoting(c.Request.Context(), c.Param(votingIDParam), raw, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.UpdateVoting(c.Request.Context(), c.Param(votingIDParam), inputRequest(body), clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) changeStatus(c *gin.Context) {
-	body, ok := fields(c)
-	if !ok {
+	var body statusRequest
+	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	var status string
-	_ = json.Unmarshal(body["status"], &status)
-	writeResult(c, h.Service.ChangeStatus(c.Request.Context(), c.Param(votingIDParam), status, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.ChangeStatus(c.Request.Context(), c.Param(votingIDParam), body.Status, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) deleteVoting(c *gin.Context) {
@@ -49,26 +63,20 @@ func (h *handlers) deleteVoting(c *gin.Context) {
 }
 
 func (h *handlers) notifyVoters(c *gin.Context) {
-	body, ok := fields(c)
-	if !ok {
+	var body notifyRequest
+	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	var userIDs []string
-	if err := json.Unmarshal(body["userIds"], &userIDs); err != nil {
-		userIDs = nil
-	}
-	writeResult(c, h.Service.NotifyVoters(c.Request.Context(), c.Param(votingIDParam), userIDs, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.NotifyVoters(c.Request.Context(), c.Param(votingIDParam), body.UserIDs, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) addMeetingBallot(c *gin.Context) {
-	body, ok := fields(c)
-	if !ok {
+	var body meetingBallotRequest
+	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	var apartmentID string
-	_ = json.Unmarshal(body["apartmentId"], &apartmentID)
 	writeResult(c, h.Service.AddMeetingBallot(c.Request.Context(), c.Param(votingIDParam),
-		apartmentID, anyValue(body["answers"]), clock.Now(c.Request.Context())))
+		body.ApartmentID, body.Answers, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) removeMeetingBallot(c *gin.Context) {

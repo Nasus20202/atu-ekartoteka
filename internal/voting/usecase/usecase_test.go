@@ -2,7 +2,6 @@ package usecase_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 	"time"
 
@@ -351,10 +350,7 @@ func TestDeleteAndUpdateGuards(t *testing.T) {
 	svc, _ := service(store, true)
 	result := svc.DeleteVoting(ctx, "v1")
 	assert.False(t, result.OK, "deleting an active voting must be refused")
-	raw := map[string]any{
-		"hoaId": "h1", "title": "Tytuł",
-		"questions": []any{map[string]any{"text": "Pytanie"}},
-	}
+	raw := voting.InputRequest{HoaID: "h1", Title: "Tytuł", Questions: []voting.QuestionInput{{Text: "Pytanie"}}}
 	result = svc.UpdateVoting(ctx, "v1", raw, now)
 	assert.False(t, result.OK, "editing an active voting must be refused")
 	// A draft with meeting ballots is locked against question changes.
@@ -374,7 +370,7 @@ func TestDeleteAndUpdateGuards(t *testing.T) {
 func TestRequestConfirmation(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	answers := json.RawMessage(`{"a1":{"q1":"FOR"}}`)
+	answers := voting.BallotAnswers{"a1": {"q1": voting.ChoiceFor}}
 
 	// A pending account has no access.
 	store := &fakeStore{tenant: openVoting(true), votable: votable()}
@@ -389,7 +385,7 @@ func TestRequestConfirmation(t *testing.T) {
 	// An abstention on a voting that blocks it is refused before any link.
 	store = &fakeStore{tenant: openVoting(false), votable: votable()}
 	svc, mailer := service(store, true)
-	abstain := json.RawMessage(`{"a1":{"q1":"ABSTAIN"}}`)
+	abstain := voting.BallotAnswers{"a1": {"q1": voting.ChoiceAbstain}}
 	result = svc.RequestConfirmation(ctx, "u", "v1", abstain, now)
 	assert.False(t, result.OK, "blocked abstention = %+v sent=%d", result, mailer.sent)
 	assert.Equal(t, 0, mailer.sent, "blocked abstention = %+v sent=%d", result, mailer.sent)

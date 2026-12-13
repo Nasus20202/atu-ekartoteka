@@ -98,12 +98,7 @@ func rawSearch(r *http.Request) string {
 	return "?" + r.URL.RawQuery
 }
 
-// redirect answers with a relative Location and the target as the body.
+// redirect answers with a relative Location to the target.
 func redirect(w http.ResponseWriter, r *http.Request, status int, target string) {
-	w.Header().Set("Location", target)
-	w.Header()["Content-Type"] = nil // no Content-Type is sent; this also stops net/http from sniffing one
-	w.WriteHeader(status)
-	if r.Method != http.MethodHead {
-		_, _ = w.Write([]byte(target)) // nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- body is the server-generated redirect target path
-	}
+	http.Redirect(w, r, target, status)
 }

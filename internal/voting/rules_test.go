@@ -265,14 +265,6 @@ func TestParseListQuery(t *testing.T) {
 	}
 }
 
-func decode(t *testing.T, text string) any {
-	t.Helper()
-	var value any
-	err := json.Unmarshal([]byte(text), &value)
-	require.NoError(t, err)
-	return value
-}
-
 func TestEmailBallots(t *testing.T) {
 	t.Parallel()
 	apartments := []BallotApartment{

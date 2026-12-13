@@ -210,8 +210,8 @@ func TestAdminUserMalformedBodies(t *testing.T) {
 		{http.MethodPost, "/api/admin/users/bulk-create", `{`, http.StatusBadRequest},
 		{http.MethodPost, "/api/admin/users/bulk-assign", `{"apartmentIds":42}`, http.StatusBadRequest},
 		{http.MethodPost, "/api/admin/users/bulk-create", `{"apartmentIds":"apt-1"}`, http.StatusBadRequest},
-		{http.MethodPost, "/api/admin/users", `{"email":42,"password":"password123"}`, http.StatusBadRequest},
-		{http.MethodPost, "/api/admin/users", `{"email":"x@example.com","password":42}`, http.StatusBadRequest},
+		{http.MethodPost, "/api/admin/users", `{"email":42,"password":"password123"}`, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/api/admin/users", `{"email":"x@example.com","password":42}`, http.StatusUnprocessableEntity},
 	}
 	for _, tc := range cases {
 		rec := e.call(t, tc.method, tc.path, "admin-1", tc.body)

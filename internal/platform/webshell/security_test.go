@@ -72,6 +72,6 @@ func TestSecurityHeaders(t *testing.T) {
 
 	got := request(server, http.MethodGet, "/login/", "").Header().Get("Refresh")
 	assert.Equal(t, "0;url=/login", got, "trailing slash Refresh header: %q", got)
-	got2, has2 := request(server, http.MethodGet, "/dashboard", "").Header()["Content-Type"]
-	assert.False(t, has2 && len(got2) > 0, "a redirect has2 no content type: %v", got2)
+	got2 := request(server, http.MethodGet, "/dashboard", "").Header().Get("Content-Type")
+	assert.Equal(t, "text/html; charset=utf-8", got2, "a redirect carries the standard HTML content type: %v", got2)
 }

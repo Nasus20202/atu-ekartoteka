@@ -10,8 +10,8 @@ import (
 )
 
 // UpdateVoting replaces a draft voting and its questions.
-func (s *Service) UpdateVoting(ctx context.Context, votingID string, raw any, now time.Time) sharedusecase.Result[voting.IDResult] {
-	parsed := voting.ParseInput(raw)
+func (s *Service) UpdateVoting(ctx context.Context, votingID string, request voting.InputRequest, now time.Time) sharedusecase.Result[voting.IDResult] {
+	parsed := voting.ValidateInput(request)
 	if parsed.Failed {
 		return invalid[voting.IDResult](parsed.Message)
 	}

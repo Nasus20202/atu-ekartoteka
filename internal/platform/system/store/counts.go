@@ -8,7 +8,7 @@ import (
 )
 
 // rowCounts maps each table label of the ekartoteka.db.size metric to its
-// count query, as TABLE_COUNTS in database-metrics.ts did.
+// count query.
 var rowCounts = map[string]func(*Queries, context.Context) (int64, error){
 	"homeownersAssociation": (*Queries).CountHomeownersAssociationRows,
 	"apartment":             (*Queries).CountApartmentRows,

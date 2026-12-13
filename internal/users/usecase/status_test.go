@@ -37,15 +37,10 @@ func TestUpdateStatusValidation(t *testing.T) {
 		in   StatusInput
 		want string
 	}{
-		{"no user", StatusInput{Status: rawJSON(`"APPROVED"`)}, MissingFieldsMessage},
-		{"user not a string", StatusInput{UserID: rawJSON(`3`), Status: rawJSON(`"APPROVED"`)}, MissingFieldsMessage},
-		{"no status", StatusInput{UserID: rawJSON(`"u1"`)}, MissingFieldsMessage},
-		{"empty status", StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`""`)}, MissingFieldsMessage},
-		{"ids not a list", StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`), ApartmentIDs: rawJSON(`"a1"`)}, InvalidApartmentList},
-		{"ids with a number", StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`), ApartmentIDs: rawJSON(`["a1",2]`)}, InvalidApartmentList},
-		{"ids null", StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`), ApartmentIDs: rawJSON(`null`)}, InvalidApartmentList},
-		{"bad status", StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"MAYBE"`)}, InvalidStatusMessage},
-		{"status not a string", StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`3`)}, InvalidStatusMessage},
+		{"no user", StatusInput{Status: "APPROVED"}, MissingFieldsMessage},
+		{"no status", StatusInput{UserID: "u1"}, MissingFieldsMessage},
+		{"empty status", StatusInput{UserID: "u1", Status: ""}, MissingFieldsMessage},
+		{"bad status", StatusInput{UserID: "u1", Status: "MAYBE"}, InvalidStatusMessage},
 	}
 	for _, tc := range cases {
 		result := svc.UpdateStatus(ctx, tc.in)
@@ -53,7 +48,7 @@ func TestUpdateStatusValidation(t *testing.T) {
 		assert.Equal(t, tc.want, result.Message, "%s: got %+v, want %q", tc.name, result, tc.want)
 	}
 
-	result := svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"ghost"`), Status: rawJSON(`"APPROVED"`)})
+	result := svc.UpdateStatus(ctx, StatusInput{UserID: "ghost", Status: "APPROVED"})
 	assert.False(t, result.OK, "ghost: got %+v, want not-found %q", result, UserNotFoundMessage)
 	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "ghost: got %+v, want not-found %q", result, UserNotFoundMessage)
 	assert.Equal(t, UserNotFoundMessage, result.Message, "ghost: got %+v, want not-found %q", result, UserNotFoundMessage)
@@ -62,7 +57,7 @@ func TestUpdateStatusValidation(t *testing.T) {
 func TestUpdateStatusAvailabilityAndNotify(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	approve := StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`), ApartmentIDs: rawJSON(`["a1","a1","a2"]`)}
+	approve := StatusInput{UserID: "u1", Status: "APPROVED", ApartmentIDs: &[]string{"a1", "a1", "a2"}}
 
 	apts := &fakeApartments{availability: apartments.Availability{Found: 2, OccupiedByOthers: 1}}
 	svc, mail, _ := statusService(tenantUser("u1", users.StatusPending), apts)
@@ -93,7 +88,7 @@ func TestUpdateStatusNotifyRules(t *testing.T) {
 
 	// Re-approving an approved account sends no email.
 	svc, mail, metrics := statusService(tenantUser("u1", users.StatusApproved), &fakeApartments{})
-	result := svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
+	result := svc.UpdateStatus(ctx, StatusInput{UserID: "u1", Status: "APPROVED"})
 	require.True(t, result.OK, "re-approve: %+v mail=%v", result, mail.approvedTo)
 	require.Empty(t, mail.approvedTo, "re-approve: %+v mail=%v", result, mail.approvedTo)
 	assert.Len(t, metrics.statuses, 1, "metrics = %v, want the status change recorded", metrics.statuses)
@@ -104,13 +99,13 @@ func TestUpdateStatusNotifyRules(t *testing.T) {
 	adminUser.Role = users.RoleAdmin
 	adminUser.Email = "root@example.com"
 	svc, mail, _ = statusService(adminUser, &fakeApartments{})
-	result = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"root"`), Status: rawJSON(`"APPROVED"`)})
+	result = svc.UpdateStatus(ctx, StatusInput{UserID: "root", Status: "APPROVED"})
 	require.True(t, result.OK, "approve admin: %+v mail=%v", result, mail.approvedTo)
 	require.Empty(t, mail.approvedTo, "approve admin: %+v mail=%v", result, mail.approvedTo)
 
 	// Rejecting sends no email.
 	svc, mail, _ = statusService(tenantUser("u1", users.StatusPending), &fakeApartments{})
-	result = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"REJECTED"`)})
+	result = svc.UpdateStatus(ctx, StatusInput{UserID: "u1", Status: "REJECTED"})
 	require.True(t, result.OK, "reject: %+v mail=%v", result, mail.approvedTo)
 	require.Empty(t, mail.approvedTo, "reject: %+v mail=%v", result, mail.approvedTo)
 }

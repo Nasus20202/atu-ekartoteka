@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
@@ -61,8 +60,8 @@ func questionIDs(source *voting.Source) []string {
 }
 
 // RequestConfirmation stores the answers and emails the one-time link that
-// confirms them. The raw answers are the JSON of the ballot answers object.
-func (s *Service) RequestConfirmation(ctx context.Context, userID, votingID string, rawAnswers json.RawMessage, now time.Time) sharedusecase.Result[voting.ConfirmationRequested] {
+// confirms them.
+func (s *Service) RequestConfirmation(ctx context.Context, userID, votingID string, answers voting.BallotAnswers, now time.Time) sharedusecase.Result[voting.ConfirmationRequested] {
 	source, failure := s.resolveOpenVoting(ctx, userID, votingID, now)
 	if failure.Code != "" {
 		return sharedusecase.Failure[voting.ConfirmationRequested](failure)
@@ -80,7 +79,7 @@ func (s *Service) RequestConfirmation(ctx context.Context, userID, votingID stri
 		votableIDs[i] = apartment.ID
 		ballotApartments[i] = voting.BallotApartment{ID: apartment.ID, Apartment: apartment.Apartment}
 	}
-	parsed := voting.ParseBallotAnswers(rawAnswers, votableIDs, questionIDs(source), voting.AcceptedChoices(source.AllowAbstain))
+	parsed := voting.ValidateBallotAnswers(answers, votableIDs, questionIDs(source), voting.AcceptedChoices(source.AllowAbstain))
 	if parsed.Failed {
 		return invalid[voting.ConfirmationRequested](parsed.Message)
 	}

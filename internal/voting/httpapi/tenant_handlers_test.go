@@ -124,11 +124,16 @@ func TestVoteActionDeclarationShapes(t *testing.T) {
 	server := setupTenantVotingHandlers(t)
 	token := strings.Repeat("c", 43)
 
-	for _, body := range []string{`{"declared":"yes"}`, `{"declared":1}`, `{}`} {
+	for _, body := range []string{`{"declared":"yes"}`, `{"declared":1}`} {
 		req := httptest.NewRequest(http.MethodPost, "/api/votings/confirm/"+token, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusBadRequest, rec.Code, "confirm %s: %d %s, want 400 declaration refusal", body, rec.Code, rec.Body.String())
+		assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, "confirm %s: %d %s, want 422 validation", body, rec.Code, rec.Body.String())
 	}
+	req := httptest.NewRequest(http.MethodPost, "/api/votings/confirm/"+token, strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	server.ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "confirm {}: %d %s, want 400 declaration refusal", rec.Code, rec.Body.String())
 }

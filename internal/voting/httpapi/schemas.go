@@ -12,20 +12,20 @@ import (
 // and validates them further).
 
 type votingInputRequest struct {
-	HoaID        string            `json:"hoaId" validate:"required" description:"The association the voting belongs to." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
-	Title        string            `json:"title" validate:"required" description:"The title of the voting shown to voters, for example the budget year it concerns." example:"Budżet na rok 2027" required:"true"`
+	HoaID        string            `json:"hoaId" validate:"required" binding:"required" description:"The association the voting belongs to." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Title        string            `json:"title" validate:"required" binding:"required" description:"The title of the voting shown to voters, for example the budget year it concerns." example:"Budżet na rok 2027" required:"true"`
 	Description  *string           `json:"description,omitempty" description:"An optional longer description shown above the questions." example:"Zaliczka na media"`
 	EndsAt       *string           `json:"endsAt,omitempty" description:"The deadline as an ISO date-time; null means the voting never closes on its own." example:"2027-01-31T23:59:00Z"`
 	AllowAbstain *bool             `json:"allowAbstain,omitempty" description:"Whether the abstain answer is offered; defaults to true." example:"true"`
-	Questions    []questionRequest `json:"questions" validate:"required" description:"The questions, at most 20, each with a text." required:"true"`
+	Questions    []questionRequest `json:"questions" validate:"required" binding:"required,min=1" description:"The questions, at most 20, each with a text." required:"true"`
 }
 
 type questionRequest struct {
-	Text string `json:"text" validate:"required" description:"The text of the question voters answer (Za / Przeciw / Wstrzymal sie)." example:"Czy przyjmujecie budżet?" required:"true"`
+	Text string `json:"text" validate:"required" binding:"required" description:"The text of the question voters answer." example:"Czy przyjmujecie budżet?" required:"true"`
 }
 
 type statusRequest struct {
-	Status string `json:"status" validate:"required" description:"The new status: DRAFT, ACTIVE, CLOSED or ARCHIVED." example:"ACTIVE" required:"true"`
+	Status string `json:"status" validate:"required" binding:"required" description:"The new status: DRAFT, ACTIVE, CLOSED or ARCHIVED." example:"ACTIVE" required:"true"`
 }
 
 type notifyRequest struct {
@@ -33,8 +33,8 @@ type notifyRequest struct {
 }
 
 type meetingBallotRequest struct {
-	ApartmentID string                       `json:"apartmentId" validate:"required" description:"The apartment whose ballot is entered at the meeting." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
-	Answers     map[string]map[string]string `json:"answers" validate:"required" description:"Answers by apartment id, then question id, each one Za, Przeciw or Wstrzymał(a) się." example:"{\"apt_1\":{\"q_1\":\"Za\"}}" required:"true"`
+	ApartmentID string         `json:"apartmentId" validate:"required" binding:"required" description:"The apartment whose ballot is entered at the meeting." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Answers     voting.Answers `json:"answers" validate:"required" binding:"required" description:"The apartment's answer per question id: FOR, AGAINST or ABSTAIN." example:"{\"q_1\":\"FOR\"}" required:"true"`
 }
 
 // voteActionResponse covers both branches of POST /api/votings/:votingId/:action.
@@ -78,7 +78,7 @@ type votingTokenPath struct {
 func registerSchemas(r *httpx.Router) {
 	httpx.EnumTypes[reflect.TypeOf(voting.Status(""))] = []string{"DRAFT", "ACTIVE", "CLOSED", "ARCHIVED"}
 	httpx.EnumTypes[reflect.TypeOf(voting.SortKey(""))] = []string{"title", "hoa", "status", "questions", "ballots", "endsAt", "createdAt"}
-	httpx.EnumTypes[reflect.TypeOf(voting.Choice(""))] = []string{"Za", "Przeciw", "Wstrzymał(a) się"}
+	httpx.EnumTypes[reflect.TypeOf(voting.Choice(""))] = []string{"FOR", "AGAINST", "ABSTAIN"}
 
 	r.RegisterSchema(http.MethodGet, "/api/votings/awaiting", httpx.RouteSchema{
 		OperationID: "countAwaitingVotings", Summary: "Count votings awaiting the caller's ballot",
@@ -192,6 +192,6 @@ func registerSchemas(r *httpx.Router) {
 
 // voteActionRequestBody is the union of the two voteAction branches.
 type voteActionRequestBody struct {
-	Answers  map[string]map[string]string `json:"answers,omitempty" description:"Answers by apartment id, then question id (confirmation branch)." example:"{\"apt_1\":{\"q_1\":\"Za\"}}"`
-	Declared *bool                        `json:"declared,omitempty" description:"Must be true to cast the ballot (confirm branch)." example:"true"`
+	Answers  voting.BallotAnswers `json:"answers,omitempty" description:"Answers by apartment id, then question id (confirmation branch)." example:"{\"apt_1\":{\"q_1\":\"FOR\"}}"`
+	Declared *bool                `json:"declared,omitempty" description:"Must be true to cast the ballot (confirm branch)." example:"true"`
 }

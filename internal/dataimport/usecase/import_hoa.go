@@ -11,8 +11,7 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 )
 
-// importHOA writes one HOA's parsed data inside the transaction q, in the
-// order of the old importHoaInTransaction.
+// importHOA writes one HOA's parsed data inside the transaction q.
 func (s *Service) importHOA(ctx context.Context, q database.Querier, hoaID string, parsed pipeline.ParsedHOAFiles, result *dataimport.HOAImportResult, options dataimport.ImportOptions) error {
 	hoaRow, err := s.Hoas.UpsertImportHoa(ctx, q, hoaID,
 		timePtr(result.ApartmentsDataDate), timePtr(result.ChargesDataDate), timePtr(result.NotificationsDataDate))

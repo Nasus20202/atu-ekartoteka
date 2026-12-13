@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
@@ -91,15 +90,11 @@ func (s *Service) readableAnswers(ctx context.Context, userID string, source *vo
 			kept = append(kept, apartment)
 		}
 	}
-	raw, err := json.Marshal(filtered)
-	if err != nil {
-		return nil, nil, false
-	}
 	ownedIDs := make([]string, len(kept))
 	for i, apartment := range kept {
 		ownedIDs[i] = apartment.ID
 	}
-	parsed := voting.ParseBallotAnswers(raw, ownedIDs, questionIDs(source), voting.AcceptedChoices(source.AllowAbstain))
+	parsed := voting.ValidateBallotAnswers(filtered, ownedIDs, questionIDs(source), voting.AcceptedChoices(source.AllowAbstain))
 	if parsed.Failed {
 		return nil, nil, false
 	}
