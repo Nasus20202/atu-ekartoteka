@@ -118,19 +118,63 @@ describe('reloadOnceOnChunkError', () => {
     expect(probed).toEqual([CHUNK_URL]);
   });
 
-  it('reloads when no failed entry exists at all', async () => {
-    const target = new EventTarget();
-    const reload = vi.fn();
-    reloadOnceOnChunkError(target as never, reload, async () => true);
-    Object.defineProperty(performance, 'getEntriesByType', {
-      configurable: true,
-      value: () =>
-        [
-          { initiatorType: 'fetch', transferSize: 55, name: 'http://x/a.js' },
-        ] as never,
+  describe('without a failed entry', () => {
+    const ENTRY_URL = 'http://localhost/assets/index-abc.js';
+
+    beforeEach(() => {
+      Object.defineProperty(performance, 'getEntriesByType', {
+        configurable: true,
+        value: () =>
+          [
+            { initiatorType: 'fetch', transferSize: 55, name: 'http://x/a.js' },
+          ] as never,
+      });
+      document.head.innerHTML = '';
     });
-    target.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+
+    function fireWithEntry(isGone: ChunkProbe) {
+      const probed: string[] = [];
+      const target = new EventTarget();
+      const reload = vi.fn();
+      reloadOnceOnChunkError(target as never, reload, async (href) => {
+        probed.push(href);
+        return isGone(href);
+      });
+      target.dispatchEvent(
+        new Event('vite:preloadError', { cancelable: true })
+      );
+      return { probed, reload };
+    }
+
+    function addEntryScript() {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = ENTRY_URL;
+      document.head.append(script);
+    }
+
+    it('reloads when the running entry script is gone (a new release)', async () => {
+      addEntryScript();
+      const { probed, reload } = fireWithEntry(async () => true);
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+      expect(probed).toEqual([ENTRY_URL]);
+    });
+
+    it('keeps the page when the entry script still exists (an aborted import)', async () => {
+      addEntryScript();
+      const { probed, reload } = fireWithEntry(async () => false);
+      await vi.waitFor(() => expect(probed).toEqual([ENTRY_URL]));
+      await Promise.resolve();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('keeps the page when nothing can be probed', async () => {
+      const { probed, reload } = fireWithEntry(async () => true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(probed).toEqual([]);
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 
   it('does not reload if the page starts unloading during the probe', async () => {
