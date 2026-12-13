@@ -62,7 +62,8 @@ func (s *Shell) Middleware(c *gin.Context) {
 	}
 
 	identity, signedIn := httpx.Session(r.Context())
-	switch decision, target := passwordChangeDecision(identity, signedIn, r.Method, pathname); decision {
+	mustChange := signedIn && s.mustChangePassword(r, identity.UserID)
+	switch decision, target := passwordChangeDecision(mustChange, signedIn, r.Method, pathname); decision {
 	case redirectTo:
 		redirect(w, r, http.StatusTemporaryRedirect, target)
 		c.Abort()
@@ -79,6 +80,14 @@ func (s *Shell) Middleware(c *gin.Context) {
 		return
 	}
 	c.Next()
+}
+
+// mustChangePassword reads the forced password change from the database, so
+// an admin setting it takes effect on the next request of every session.
+func (s *Shell) mustChangePassword(r *http.Request, userID string) bool {
+	account, found, err := s.access.FindAccount(r.Context(), userID)
+	must(err)
+	return found && account.MustChangePassword
 }
 
 // canonicalPath removes repeated slashes and the trailing slash, which the

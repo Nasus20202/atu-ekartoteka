@@ -36,7 +36,7 @@ func (a sessionAuthenticator) Authenticate(r *http.Request) (httpx.Identity, boo
 	if !ok {
 		return httpx.Identity{}, false
 	}
-	return httpx.Identity{UserID: s.UserID, MustChangePassword: s.MustChangePassword}, true
+	return httpx.Identity{UserID: s.UserID}, true
 }
 
 type noopMetrics struct{}

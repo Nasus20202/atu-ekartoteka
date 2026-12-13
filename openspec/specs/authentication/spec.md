@@ -197,21 +197,23 @@ The system SHALL allow users to reset a forgotten password via email. A reset to
 
 ### Requirement: Session Management
 
-The system SHALL use JWT-based sessions where the JWT stores only the standard
-`sub` claim plus `mustChangePassword`, and those values are exposed on
-`session.user`. The JWT SHALL NOT carry a role or any other permission claim;
-authorization is always resolved from the database.
+The system SHALL use JWT-based sessions where the JWT stores only the account
+ID (the standard `sub` claim) and its lifetime (`iat`, `exp`). The JWT SHALL
+NOT carry a role, a status, the forced password change or any other claim
+about the account; everything about the account is read from the database on
+each request. Tokens that still carry an older `mustChangePassword` claim stay
+valid, and the claim is ignored.
 
-#### Scenario: Session token refresh
+#### Scenario: Session read
 
 - **GIVEN** an active session
-- **WHEN** the session `update` trigger fires
-- **THEN** the JWT is refreshed with the latest `mustChangePassword` value from the database
+- **WHEN** the SPA reads the session (`GET` or `POST /api/auth/session`)
+- **THEN** the answer carries the account ID from the token and `mustChangePassword` read from the database, and the cookie is re-issued once it is a day old
 
 #### Scenario: Account removed during an active session
 
 - **GIVEN** an active session whose user row was deleted
-- **WHEN** the session `update` trigger fires
+- **WHEN** the session is read
 - **THEN** the session is cleared and the user is signed out
 
 #### Scenario: Orphaned session on a protected page
@@ -224,13 +226,13 @@ authorization is always resolved from the database.
 
 - **GIVEN** a signed-in user
 - **WHEN** the session is read on the server
-- **THEN** `session.user.id` equals the JWT `sub` claim, `session.user.mustChangePassword` is present, and no role claim is exposed
+- **THEN** `session.user.id` equals the JWT `sub` claim, `session.user.mustChangePassword` is the value in the database, and no role claim is exposed
 
 #### Scenario: No permission claim in the token
 
 - **GIVEN** a signed-in admin
 - **WHEN** the JWT is decoded
-- **THEN** it contains no `role` claim and admin rights are resolved from the database on each check
+- **THEN** it contains only `sub`, `iat` and `exp`, and admin rights are resolved from the database on each check
 
 #### Scenario: Unauthenticated access
 
@@ -252,7 +254,7 @@ authorization is always resolved from the database.
 
 ### Requirement: Forced Password Change Redirect
 
-The system SHALL redirect users who must change their password away from all routes except the change-password page and the privacy policy page. The `mustChangePassword` value in the token SHALL be only a redirect hint: any decision that grants something because the flag is set SHALL read it from the database.
+The system SHALL redirect users who must change their password away from all routes except the change-password page and the privacy policy page. The router SHALL read `mustChangePassword` from the database on every signed-in request outside the static files, so the flag takes effect on the next request of every session of the account.
 
 #### Scenario: Redirect to change-password
 
@@ -272,17 +274,23 @@ The system SHALL redirect users who must change their password away from all rou
 - **WHEN** they navigate to `/privacy-anything`
 - **THEN** they are redirected to `/change-password`
 
-#### Scenario: Stale token does not relax the password check
+#### Scenario: Change forced during an active session
 
-- **GIVEN** a user whose token says `mustChangePassword: true` but whose database row says `false`
-- **WHEN** they submit a new password without the current one
-- **THEN** the request is rejected because the current password is required
+- **GIVEN** a signed-in user whose `mustChangePassword` an admin sets to `true`
+- **WHEN** they make their next request
+- **THEN** a page read is redirected to `/change-password` and an API call outside the allowlist is refused with `password-change-required`, without signing in again
+
+#### Scenario: Password changed in the session
+
+- **GIVEN** a user who must change their password
+- **WHEN** they save a new password
+- **THEN** their next request in the same session passes, because the router reads the cleared flag from the database
 
 #### Scenario: Leaving the change-password page
 
 - **GIVEN** a user on `/change-password` who has just saved a new password
 - **WHEN** the request succeeds
-- **THEN** the session is refreshed from the database through the auth session endpoint and the user is taken to `/dashboard` by client-side navigation, without a server round-trip to an action endpoint
+- **THEN** the session is read again through the auth session endpoint and the user is taken to `/dashboard` by client-side navigation, without a server round-trip to an action endpoint
 
 ### Requirement: Return To The Requested Page After Login
 

@@ -33,14 +33,16 @@ const (
 
 // Account is what the page guards need to know about the caller.
 type Account struct {
-	Role   string
-	Status string
+	Role               string
+	Status             string
+	MustChangePassword bool
 }
 
 // PageAccess reads the data the page guards need. Domain stores implement it.
 type PageAccess interface {
-	// FindAccount returns the role and status of the user as the database
-	// has them; found is false when the account no longer exists.
+	// FindAccount returns the role, status and forced password change of the
+	// user as the database has them; found is false when the account no longer
+	// exists.
 	FindAccount(ctx context.Context, userID string) (account Account, found bool, err error)
 	// DefaultApartmentID returns the first of the user's own apartments
 	// (ordered by address, number, id); found is false when they have none.

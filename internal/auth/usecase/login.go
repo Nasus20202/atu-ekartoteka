@@ -10,8 +10,8 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
 )
 
-// Identity is what a session carries: the account and the forced password
-// change flag, never a role.
+// Identity is the signed-in account: its ID, which the session token carries,
+// and the forced password change as the database has it, for the answer.
 type Identity struct {
 	UserID             string
 	MustChangePassword bool
@@ -73,9 +73,8 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Identity, bool, err
 	return Identity{UserID: user.ID, MustChangePassword: user.MustChangePassword}, true, nil
 }
 
-// RefreshSession re-reads the forced password change flag after the user
-// changed something. It returns false when the account no longer exists,
-// and the session must end.
+// RefreshSession reads the forced password change of a session's account. It
+// returns false when the account no longer exists, and the session must end.
 func (s *Service) RefreshSession(ctx context.Context, userID string) (Identity, bool, error) {
 	fields, err := s.Users.FindSessionFields(ctx, userID)
 	if err != nil {

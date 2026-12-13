@@ -79,8 +79,8 @@ review. The same rules, phrased for coding agents, are in
 These are the rules that protect residents' data. Do not work around them.
 
 - **Role and status come from the database**, on every check. The session token
-  holds only the user ID and `mustChangePassword`; never add a role or
-  permission to it.
+  holds only the user ID; never add a role, status, flag or permission to
+  it.
 - **Use the access helpers** in `internal/auth` (`IsApprovedAdmin`,
   `IsApprovedAccount` and similar). A new status is denied by default; extend
   the allowlist on purpose.

@@ -18,7 +18,7 @@
   right after a write stays on the writer.
 - **Sessions** are the app's own: an HS256 JWT (lestrrat-go/jwx) in the
   `ekartoteka_session` cookie (`__Host-` prefixed on HTTPS), carrying only
-  the account ID (`sub`) and `mustChangePassword`. Roles and status are
+  the account ID (`sub`). Roles, status and `mustChangePassword` are
   read from the database on every check; short-lived confidential values
   (the Google sign-in flow) are JWE-sealed instead.
 - **Email** is sent over SMTP; each message is an HTML and a plain-text Go
@@ -82,7 +82,7 @@ screens and queries use figures derived from the charge lines instead.
    token endpoint exists; the session cookie is `SameSite=Lax`).
 2. **Page requests** (`GET`/`HEAD` outside `/api/**` and assets) run the same
    guard chain the old proxy ran, in this order, and answer `307` where it
-   redirected: `mustChangePassword` -> `/change-password`; no session on
+   redirected: `mustChangePassword` (read from the database) -> `/change-password`; no session on
    `/dashboard/**` or `/admin/**` -> `/login?callbackUrl=<path>`;
    `/admin` -> `/admin/apartments`; `/admin/**` for a caller who is not an
    approved admin (read from the database) -> `/dashboard`. Otherwise the shell
@@ -113,12 +113,12 @@ admin check.
 
 ## Authorization
 
-The session token carries only the user ID and a `mustChangePassword` flag.
-Role and account status are read from the database on every check, through the
+The session token carries only the user ID. Role, account status and
+`mustChangePassword` are read from the database on every check, through the
 helpers in `internal/auth`. Consequences:
 
-- Approving, rejecting or demoting someone takes effect on their next request,
-  not when their token expires.
+- Approving, rejecting or demoting someone, or forcing a password change,
+  takes effect on their next request, not when their token expires.
 - The SPA repeats the guards on client-side navigation using
   `/api/account/me`; the server stays the authority because every API call is
   checked.

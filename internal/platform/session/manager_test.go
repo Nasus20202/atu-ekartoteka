@@ -87,14 +87,13 @@ func TestSignInSetsTheCookie(t *testing.T) {
 	}
 	for _, c := range cases {
 		m, _ := newManager(t, testSecret, c.publicURL)
-		header, value, s := signIn(t, m, Identity{UserID: "user-1", MustChangePassword: true})
+		header, value, s := signIn(t, m, Identity{UserID: "user-1"})
 		assert.Equal(t, c.name+"="+value+c.attributes, header, "%s: %s", c.publicURL, header)
 		assert.Equal(t, c.name, m.CookieName(), "%s: %s", c.publicURL, header)
 		assert.NotContains(t, header, "Domain", "%s: cookie %s", c.publicURL, header)
 		assert.Equal(t, 2, strings.Count(value, "."), "%s: cookie %s", c.publicURL, header)
 		assert.LessOrEqual(t, len(header), 300, "%s: cookie %s", c.publicURL, header)
 		assert.Equal(t, "user-1", s.UserID, "session %+v", s)
-		assert.True(t, s.MustChangePassword, "session %+v", s)
 		assert.True(t, s.IssuedAt.Equal(testNow), "session %+v", s)
 		assert.True(t, s.Expires.Equal(testNow.Add(30*24*time.Hour)), "session %+v", s)
 		got, ok := m.Read(requestWith(c.name, value))
@@ -182,38 +181,36 @@ func TestReadRefusesMalformedClaims(t *testing.T) {
 	t.Parallel()
 	m, _ := newManager(t, testSecret, plainURL)
 	iat, exp := testNow.Unix(), testNow.Add(MaxAge).Unix()
-	doc := func(sub, flag string, iat, exp any) string {
-		return strings.NewReplacer("SUB", sub, "FLAG", flag).Replace(
-			`{"sub":SUB,"mustChangePassword":FLAG,"iat":` + jsonValue(iat) + `,"exp":` + jsonValue(exp) + `}`)
+	doc := func(sub string, iat, exp any) string {
+		return `{"sub":` + sub + `,"iat":` + jsonValue(iat) + `,"exp":` + jsonValue(exp) + `}`
 	}
-	valid := doc(`"user-1"`, "false", iat, exp)
+	valid := doc(`"user-1"`, iat, exp)
 	require.True(t, readsPlaintext(t, m, valid), "the well-formed document is refused: %s", valid)
+	// Tokens issued while the forced password change was a claim stay valid.
+	legacy := `{"sub":"user-1","mustChangePassword":true,"iat":` + jsonValue(iat) + `,"exp":` + jsonValue(exp) + `}`
+	require.True(t, readsPlaintext(t, m, legacy), "a token with the old flag claim is refused: %s", legacy)
 	cases := map[string]string{
-		"empty":          ``,
-		"null":           `null`,
-		"array":          `["user-1"]`,
-		"text":           `"user-1"`,
-		"empty object":   `{}`,
-		"not JSON":       `{"sub":`,
-		"no sub":         `{"mustChangePassword":false,"iat":` + jsonValue(iat) + `,"exp":` + jsonValue(exp) + `}`,
-		"empty sub":      doc(`""`, "false", iat, exp),
-		"null sub":       doc(`null`, "false", iat, exp),
-		"numeric sub":    doc(`5`, "false", iat, exp),
-		"no flag":        `{"sub":"user-1","iat":` + jsonValue(iat) + `,"exp":` + jsonValue(exp) + `}`,
-		"flag as text":   doc(`"user-1"`, `"false"`, iat, exp),
-		"flag as number": doc(`"user-1"`, `0`, iat, exp),
-		"null flag":      doc(`"user-1"`, `null`, iat, exp),
-		"no iat":         `{"sub":"user-1","mustChangePassword":false,"exp":` + jsonValue(exp) + `}`,
-		"no exp":         `{"sub":"user-1","mustChangePassword":false,"iat":` + jsonValue(iat) + `}`,
+		"empty":        ``,
+		"null":         `null`,
+		"array":        `["user-1"]`,
+		"text":         `"user-1"`,
+		"empty object": `{}`,
+		"not JSON":     `{"sub":`,
+		"no sub":       `{"iat":` + jsonValue(iat) + `,"exp":` + jsonValue(exp) + `}`,
+		"empty sub":    doc(`""`, iat, exp),
+		"null sub":     doc(`null`, iat, exp),
+		"numeric sub":  doc(`5`, iat, exp),
+		"no iat":       `{"sub":"user-1","exp":` + jsonValue(exp) + `}`,
+		"no exp":       `{"sub":"user-1","iat":` + jsonValue(iat) + `}`,
 		// A string-typed exp is accepted: the JWT library parses numeric
 		// dates liberally, and only tokens this server signed reach this
 		// check (it never issues that shape).
-		"fractional exp":        doc(`"user-1"`, "false", iat, "1900000000.5"),
-		"exp before iat":        doc(`"user-1"`, "false", iat, iat-1),
-		"exp equal to iat":      doc(`"user-1"`, "false", iat, iat),
-		"lifetime over 30 days": doc(`"user-1"`, "false", iat, exp+1),
-		"issued in the future":  doc(`"user-1"`, "false", iat+3600, exp),
-		"expired":               doc(`"user-1"`, "false", iat-7200, iat-3600),
+		"fractional exp":        doc(`"user-1"`, iat, "1900000000.5"),
+		"exp before iat":        doc(`"user-1"`, iat, iat-1),
+		"exp equal to iat":      doc(`"user-1"`, iat, iat),
+		"lifetime over 30 days": doc(`"user-1"`, iat, exp+1),
+		"issued in the future":  doc(`"user-1"`, iat+3600, exp),
+		"expired":               doc(`"user-1"`, iat-7200, iat-3600),
 		"trailing document":     valid + `{}`,
 		"trailing text":         valid + ` x`,
 	}
@@ -254,7 +251,7 @@ func signPayload(payload string) string {
 func TestRefresh(t *testing.T) {
 	t.Parallel()
 	m, now := newManager(t, testSecret, plainURL)
-	id := Identity{UserID: "user-1", MustChangePassword: true}
+	id := Identity{UserID: "user-1"}
 	_, _, s := signIn(t, m, id)
 
 	cases := []struct {
@@ -267,7 +264,6 @@ func TestRefresh(t *testing.T) {
 		{"just under a day", 24*time.Hour - time.Second, id, false},
 		{"a day old", 24 * time.Hour, id, true},
 		{"three weeks old", 21 * 24 * time.Hour, id, true},
-		{"fresh token, flag changed in the database", time.Minute, Identity{UserID: "user-1"}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

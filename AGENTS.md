@@ -88,11 +88,11 @@
 
 ## Security & Access Management
 
-- **Authorization source of truth**: Roles and account status are resolved from the database on every check. The session token carries only the account ID and `mustChangePassword`; never add a role or permission to it.
+- **Authorization source of truth**: Roles and account status are resolved from the database on every check. The session token carries only the account ID; never add a role, status, flag or permission to it.
 - **Access predicates**: Never compare a role or status against a literal - use the access helpers in `internal/auth`. A new status is denied by default; extend the allowlist helper explicitly.
 - **Route policy**: Every route is registered with `Public`, `User` or `Admin` in `internal/app/router.go`; the router refuses an unregistered route, and a test lists every route with its policy (`bin/ekartoteka routes`), so an unguarded endpoint fails the build.
 - **Tenant scoping**: Derive the owner from the session, never from a request param or body. Scope every query/mutation to the caller's own apartments (or the admin-only path); never fetch by a client-supplied id without an ownership check.
-- **Forced password change**: The token's `mustChangePassword` is a redirect hint only; any decision that grants something (e.g. skipping the current-password check) reads it from the database. The page guard chain lives in the router; extend it deliberately and keep prefix matching segment-aware.
+- **Forced password change**: `mustChangePassword` is read from the database on every signed-in request, never from the token. The page guard chain lives in the router; extend it deliberately and keep prefix matching segment-aware.
 - **Secrets**: Keep secrets server-side in `process.env` only - never client components, logs, error responses, fixtures or committed files. Never commit `.env`; document new variables in `.env.example`.
 - **Passwords and tokens**: Hash passwords with bcrypt and enforce the password rules. Reset and verification tokens are single-use, expiring and consumed in the same transaction; auto-login grants are short-lived, email-bound and compared in constant time.
 - **Email identity**: Normalise with `NormalizeEmail` on every write and lookup - an address is one identity regardless of case or surrounding whitespace.

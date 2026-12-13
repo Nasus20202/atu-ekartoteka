@@ -5,24 +5,20 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
 func TestPasswordChangeDecision(t *testing.T) {
 	t.Parallel()
-	must := httpx.Identity{UserID: "u", MustChangePassword: true}
-	plain := httpx.Identity{UserID: "u"}
-	anonymous := httpx.Identity{}
+	must, plain, anonymous := true, false, false
 	get, post, patch := http.MethodGet, http.MethodPost, http.MethodPatch
 	cases := []struct {
-		name     string
-		identity httpx.Identity
-		signedIn bool
-		method   string
-		path     string
-		want     outcome
-		target   string
+		name       string
+		mustChange bool
+		signedIn   bool
+		method     string
+		path       string
+		want       outcome
+		target     string
 	}{
 		{"flag is false", plain, true, get, "/dashboard", pass, ""},
 		{"no session", anonymous, false, get, "/dashboard", pass, ""},
@@ -67,7 +63,7 @@ func TestPasswordChangeDecision(t *testing.T) {
 		{"a post to the change page without the flag", plain, true, post, "/change-password", pass, ""},
 	}
 	for _, c := range cases {
-		got, target := passwordChangeDecision(c.identity, c.signedIn, c.method, c.path)
+		got, target := passwordChangeDecision(c.mustChange, c.signedIn, c.method, c.path)
 		assert.Equal(t, c.want, got, "%s: got %v %q, want %v %q", c.name, got, target, c.want, c.target)
 		assert.Equal(t, c.target, target, "%s: got %v %q, want %v %q", c.name, got, target, c.want, c.target)
 	}

@@ -44,9 +44,10 @@ function isSession(value: unknown): value is Session {
 let pendingRead: Promise<Session | null> | null = null;
 
 /**
- * Reads (GET) or refreshes (POST) the session and stores it. A failed request
- * counts as no session: nothing is shown as signed in that the server did not
- * confirm. Reads asked for while one is in flight share it.
+ * Reads the session and stores it. A failed request counts as no session:
+ * nothing is shown as signed in that the server did not confirm. GET reads
+ * asked for while one is in flight share it; POST (after the account changed)
+ * always asks the server again.
  */
 export function requestSession(
   method: 'GET' | 'POST' = 'GET'

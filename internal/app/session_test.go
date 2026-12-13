@@ -55,7 +55,6 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 		return recorder.Result().Cookies()[0]
 	}
 	cookie := signIn(sessions, session.Identity{UserID: "user-1"})
-	forced := signIn(sessions, session.Identity{UserID: "user-2", MustChangePassword: true})
 	require.Equal(t, "__Host-ekartoteka_session", cookie.Name, "cookie %+v", cookie)
 	require.True(t, cookie.Secure, "cookie %+v", cookie)
 	require.True(t, cookie.HttpOnly, "cookie %+v", cookie)
@@ -71,9 +70,7 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 		status int
 		body   string
 	}{
-		{"cookie of a sign-in", cookie.Name + "=" + cookie.Value, 200, `{"UserID":"user-1","MustChangePassword":false}`},
-		// The router knows the flag of the token: it holds such a caller back.
-		{"account that must change its password", forced.Name + "=" + forced.Value, 403, `{"code":"password-change-required","message":"Password change required"}`},
+		{"cookie of a sign-in", cookie.Name + "=" + cookie.Value, 200, `{"UserID":"user-1"}`},
 		{"no cookie", "", 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
 		{"tampered cookie", cookie.Name + "=" + string(tampered), 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
 		{"cookie of another secret", cookie.Name + "=" + foreign.Value, 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
