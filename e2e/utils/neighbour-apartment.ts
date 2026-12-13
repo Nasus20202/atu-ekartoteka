@@ -8,6 +8,7 @@ import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
 import { E2E_PASSWORD } from './test-credentials';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 const BCRYPT_ROUNDS = 10;
 // Printed on no seeded record, so seeing it means this apartment leaked
@@ -61,13 +62,20 @@ export function createNeighbourApartment() {
       1,
       CHARGE_AMOUNT,
     ]);
+    const paymentId = `${apartmentId}-${year}`;
     await client.query(loadSql('insert-payment.sql'), [
-      `${apartmentId}-${year}`,
+      paymentId,
       apartmentId,
       year,
       new Date(Date.UTC(year, 0, 1)),
       new Date(Date.UTC(year, 11, 31)),
     ]);
+    // The replica applies changes in order: the last row seen means all are
+    await waitForReplicaVisible(
+      'the neighbour apartment',
+      loadSql('count-payment.sql'),
+      [paymentId]
+    );
 
     return {
       email,
