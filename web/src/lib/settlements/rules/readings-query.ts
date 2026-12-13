@@ -1,6 +1,6 @@
 import { type SortState } from '@/lib/shared/utils/sort';
 
-export type ReadingSortKey =
+type ReadingSortKey =
   | 'device'
   | 'serialNumber'
   | 'startDate'

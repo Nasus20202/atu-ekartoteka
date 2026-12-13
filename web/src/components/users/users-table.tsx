@@ -1,24 +1,20 @@
-import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { useTable } from '@tanstack/react-table';
+
+import { SortableTableHeader } from '@/components/ui/sortable-table-header';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import type { EditMode } from '@/components/users/types';
 import {
   UserActionMenu,
   type UserActionsProps,
 } from '@/components/users/user-actions';
 import { UserStatusBadge } from '@/components/users/user-status-badge';
-import { APARTMENT_FORMS, pluralizePl } from '@/lib/shared/utils/pluralize';
 import {
-  type SortState,
-  toggleSort,
-  type UserSortKey,
-} from '@/lib/shared/utils/sort';
+  SORTABLE_TABLE_FEATURES,
+  sortableColumnHelper,
+  useTableSorting,
+} from '@/hooks/use-table-sorting';
+import { APARTMENT_FORMS, pluralizePl } from '@/lib/shared/utils/pluralize';
+import type { SortState, UserSortKey } from '@/lib/shared/utils/sort';
 import type { UserDto } from '@/lib/users/dto/user-dto';
 
 interface UsersTableProps {
@@ -29,6 +25,16 @@ interface UsersTableProps {
   sort: SortState<UserSortKey> | null;
   onSort: (sort: SortState<UserSortKey> | null) => void;
 }
+
+const HEAD_CLASSES: Record<string, string | undefined> = {
+  apartments: 'text-right',
+  actions: 'w-8',
+};
+const CELL_CLASSES: Record<string, string | undefined> = {
+  name: 'max-w-[14rem] truncate font-medium',
+  email: 'max-w-[16rem] truncate text-muted-foreground',
+  apartments: 'text-right tabular-nums',
+};
 
 function userActionsProps(
   user: UserDto,
@@ -45,63 +51,60 @@ function userActionsProps(
 }
 
 export function UsersTable(props: UsersTableProps) {
-  const directionOf = (key: UserSortKey) =>
-    props.sort?.key === key ? props.sort.direction : null;
+  const helper = sortableColumnHelper<UserDto>();
+  const table = useTable({
+    features: SORTABLE_TABLE_FEATURES,
+    columns: helper.columns([
+      helper.accessor((user) => user.name || user.email, {
+        id: 'name',
+        header: 'Użytkownik',
+      }),
+      helper.accessor('email', { header: 'E-mail' }),
+      helper.accessor('status', {
+        header: 'Status',
+        cell: (info) => <UserStatusBadge status={info.getValue()} />,
+      }),
+      helper.accessor((user) => user.apartments?.length ?? 0, {
+        id: 'apartments',
+        header: 'Mieszkania',
+        cell: (info) => {
+          const count = info.getValue();
+          return `${count} ${pluralizePl(count, APARTMENT_FORMS)}`;
+        },
+      }),
+      helper.display({
+        id: 'actions',
+        header: '',
+        cell: ({ row }) => (
+          <UserActionMenu {...userActionsProps(row.original, props)} />
+        ),
+      }),
+    ]),
+    data: props.users,
+    getRowId: (user) => user.id,
+    ...useTableSorting({ sort: props.sort, onSort: props.onSort }),
+  });
 
   return (
     <div className="rounded-md border bg-card">
       <Table>
-        <TableHeader>
-          <TableRow>
-            <SortableTableHead
-              label="Użytkownik"
-              direction={directionOf('name')}
-              onSort={() => props.onSort(toggleSort(props.sort, 'name'))}
-            />
-            <SortableTableHead
-              label="E-mail"
-              direction={directionOf('email')}
-              onSort={() => props.onSort(toggleSort(props.sort, 'email'))}
-            />
-            <SortableTableHead
-              label="Status"
-              direction={directionOf('status')}
-              onSort={() => props.onSort(toggleSort(props.sort, 'status'))}
-            />
-            <SortableTableHead
-              label="Mieszkania"
-              direction={directionOf('apartments')}
-              onSort={() => props.onSort(toggleSort(props.sort, 'apartments'))}
-              className="text-right"
-            />
-            <TableHead className="w-8" />
-          </TableRow>
-        </TableHeader>
+        <SortableTableHeader
+          table={table}
+          headClassName={(id) => HEAD_CLASSES[id]}
+        />
         <TableBody>
-          {props.users.map((user) => {
-            const apartmentCount = user.apartments?.length ?? 0;
-
-            return (
-              <TableRow key={user.id}>
-                <TableCell className="max-w-[14rem] truncate font-medium">
-                  {user.name || user.email}
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getAllCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={CELL_CLASSES[cell.column.id]}
+                >
+                  <table.FlexRender cell={cell} />
                 </TableCell>
-                <TableCell className="max-w-[16rem] truncate text-muted-foreground">
-                  {user.email}
-                </TableCell>
-                <TableCell>
-                  <UserStatusBadge status={user.status} />
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {apartmentCount}{' '}
-                  {pluralizePl(apartmentCount, APARTMENT_FORMS)}
-                </TableCell>
-                <TableCell>
-                  <UserActionMenu {...userActionsProps(user, props)} />
-                </TableCell>
-              </TableRow>
-            );
-          })}
+              ))}
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
     </div>
