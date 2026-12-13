@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.3] - 2026-12-13
+
+- test(auth): run the wall-clock expiration test serially
+- fix(deps): port the session code to jwx v4
+- fix(deps): update module github.com/lestrrat-go/jwx/v3 to v4
+- fix(e2e): repeat the forced password change submit until the page reacts
+- fix(e2e): measure the password field after the card has animated in
+- fix(deps): update dependency protobufjs to v8
+- fix(deps): update module github.com/swaggest/jsonschema-go to v0.3.79 (#1114)
+- chore(deps): update dependency @testing-library/user-event to v14.6.15 (#1108)
+- chore(deps): update dependency globals to v17
+- chore(deps): update dependency unpdf to v3
+- fix(e2e): one forced-password-change account per project and spec file
+- fix(web): reword the chunk reload comment for oldrefs
+- fix(web): reload after a failed chunk only when the release is gone
+- chore(deps): update postgres docker tag to v19
+- chore(deps): update dependency @types/node to v26.6.12 (#1113)
+- fix(deps): update dependency smtp-server to v3.21.11 (#1105)
+
 ## [0.12.2] - 2026-12-13
 
 - chore: mise reads the pinned toolchain; drop the deprecated @types/mailparser
