@@ -3,37 +3,42 @@
 The app is configured with environment variables. Locally they come from
 `.env` (start from `.env.example`). With Docker, copy `.env.docker.example` to
 `.env`; the compose files pass it to the containers. Secrets stay server-side:
-never put one in a `NEXT_PUBLIC_*` variable, which would be sent to browsers.
+they are read only by the Go server and are never sent to the browser.
 
 Changing a variable needs a restart.
 
 ## The minimum
 
-| Variable       | What it is                                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL` | PostgreSQL connection string, e.g. `postgresql://user:pass@host:5432/atu_ekartoteka?schema=public`.            |
-| `AUTH_SECRET`  | Signs session cookies and tokens. Long and random (`openssl rand -base64 32`). Changing it signs everyone out. |
-| `AUTH_URL`     | The public URL people open, e.g. `https://ekartoteka.example.com`.                                             |
+| Variable       | What it is                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | PostgreSQL connection string, e.g. `postgresql://user:pass@host:5432/atu_ekartoteka`.                                   |
+| `AUTH_SECRET`  | Encrypts session cookies and signs tokens. Long and random (`openssl rand -base64 32`). Changing it signs everyone out. |
+| `AUTH_URL`     | The public URL people open, e.g. `https://ekartoteka.example.com`.                                                      |
 
-`NEXTAUTH_SECRET` and `NEXTAUTH_URL` are accepted as older names for the last
-two.
+With `APP_ENV=production` the server does not start unless `AUTH_SECRET` is at
+least 32 bytes long and `AUTH_URL` is set. `AUTH_URL` alone decides the address
+used in redirects and whether cookies are marked `Secure`, so it must be the
+address in the browser's address bar, with `https://` when the site is served
+over HTTPS. Outside production an unset `AUTH_SECRET` is replaced by a random
+one on every start (everyone is signed out by a restart) and an unset
+`AUTH_URL` by `http://localhost:<PORT>`.
 
-Behind a reverse proxy, also set `AUTH_TRUST_HOST=true` so the forwarded host is
-accepted. The compose files already set it.
+`DATABASE_URL` is passed to pgx unchanged, so any parameter pgx understands
+works, for example `?search_path=<schema>` or `?pool_max_conns=<n>`.
 
 ## What turns on when
 
 Each optional feature is enabled by its variables being set. Without them the
 feature is off and the app still works.
 
-| Feature        | Enabled by                                          | When it is off                                                         |
-| -------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
-| Email          | `SMTP_HOST`                                         | Nothing is sent. Each skipped email is logged (recipient and subject). |
-| Captcha        | `TURNSTILE_SITE_KEY` **and** `TURNSTILE_SECRET_KEY` | No captcha widget, no check on register, login, password reset.        |
-| Google sign-in | `GOOGLE_CLIENT_ID` **and** `GOOGLE_CLIENT_SECRET`   | The Google button is hidden.                                           |
-| Telemetry      | `OTEL_EXPORTER_ENDPOINT`                            | Nothing is exported.                                                   |
-| Analytics      | `TRACKING_SCRIPT`                                   | No script is served.                                                   |
-| Read replicas  | `DATABASE_REPLICA_URLS`                             | All queries go to `DATABASE_URL`.                                      |
+| Feature        | Enabled by                                          | When it is off                                                                                       |
+| -------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Email          | `SMTP_HOST`                                         | Nothing is sent. Each skipped email is logged with its message type only (full text in development). |
+| Captcha        | `TURNSTILE_SITE_KEY` **and** `TURNSTILE_SECRET_KEY` | No captcha widget, no check on register, login, password reset.                                      |
+| Google sign-in | `GOOGLE_CLIENT_ID` **and** `GOOGLE_CLIENT_SECRET`   | The Google button is hidden.                                                                         |
+| Telemetry      | `OTEL_EXPORTER_ENDPOINT`                            | Nothing is exported.                                                                                 |
+| Analytics      | `TRACKING_SCRIPT`                                   | No script is served.                                                                                 |
+| Read replicas  | `DATABASE_REPLICA_URLS`                             | All queries go to `DATABASE_URL`.                                                                    |
 
 Email matters for production. Registration, email verification, password
 reset, account approval and the invitation of owners all send mail. Without
@@ -45,13 +50,15 @@ turn sending off, or set your provider's host, port and credentials.
 
 ## Database
 
-| Variable                              | Default | Notes                                                                                       |
-| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                        | -       | Used for all writes, and for reads when there are no replicas.                              |
-| `DATABASE_REPLICA_URLS`               | empty   | Comma-separated connection strings. Reads go to the replicas, writes to `DATABASE_URL`.     |
-| `DATABASE_POOL_MAX`                   | `10`    | Connections per client: the primary and each replica each get their own pool.               |
-| `DATABASE_POOL_CONNECTION_TIMEOUT_MS` | `5000`  | How long a query waits for a free connection before failing.                                |
-| `RUN_MIGRATIONS_ON_STARTUP`           | `false` | Docker image only. When `true`, the container runs `prisma migrate deploy` before starting. |
+| Variable                              | Default | Notes                                                                                                                                           |
+| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                        | -       | Used for all writes, and for reads when there are no replicas.                                                                                  |
+| `DATABASE_REPLICA_URLS`               | empty   | Comma-separated connection strings. Display reads go to the replicas, writes to `DATABASE_URL`; reads that guard a write always use the writer. |
+| `READER_STICKY_WINDOW`                | `5s`    | Read-your-writes window: after a successful mutation the client reads from the writer for this long (Go duration).                              |
+| `DATABASE_MAX_REPLICA_LAG`            | unset   | Replicas lagging further than this are skipped (Go duration); unset disables the check.                                                         |
+| `DATABASE_POOL_MAX`                   | unset   | Connections per pool: the primary and each replica each get their own pool. Unset keeps pgxpool's default (or `pool_max_conns` in the URL).     |
+| `DATABASE_POOL_CONNECTION_TIMEOUT_MS` | `5000`  | How long a query waits for a free connection before failing.                                                                                    |
+| `RUN_MIGRATIONS_ON_STARTUP`           | `false` | Docker image only. When `true`, the container runs `ekartoteka migrate` before starting.                                                        |
 
 For the PostgreSQL container in `docker-compose.prod.yaml`, `POSTGRES_USER`,
 `POSTGRES_PASSWORD`, `POSTGRES_DB` and `POSTGRES_PORT` set the database up on
@@ -104,19 +111,23 @@ it (see [privacy policy](privacy-policy.md)).
 
 ## Logging and telemetry
 
-| Variable                      | Default                                  | Notes                                                                          |
-| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
-| `LOG_LEVEL`                   | `debug` in development, `info` otherwise | `debug`, `info`, `warn`, `error`.                                              |
-| `ENABLE_TEST_LOGS`            | `false`                                  | Test runs are silent unless this is `true`.                                    |
-| `OTEL_EXPORTER_ENDPOINT`      | unset                                    | OTLP/HTTP endpoint for traces, metrics and logs, e.g. `http://localhost:4318`. |
-| `OTEL_METRIC_EXPORT_INTERVAL` | `60000`                                  | How often metrics are pushed, in milliseconds.                                 |
-| `OTEL_SERVICE_NAME`           | `atu-ekartoteka`                         | Service name in the telemetry backend.                                         |
-| `OTEL_RESOURCE_ATTRIBUTES`    | unset                                    | Extra resource attributes, standard OpenTelemetry format.                      |
+| Variable                          | Default                                           | Notes                                                                          |
+| --------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `LOG_LEVEL`                       | `debug` in development, `info` otherwise          | `debug`, `info`, `warn`, `error`.                                              |
+| `ENABLE_TEST_LOGS`                | `false`                                           | Test runs are silent unless this is `true`.                                    |
+| `OTEL_EXPORTER_ENDPOINT`          | unset                                             | OTLP/HTTP endpoint for traces, metrics and logs, e.g. `http://localhost:4318`. |
+| `OTEL_METRIC_EXPORT_INTERVAL`     | `60000`                                           | How often metrics are pushed, in milliseconds.                                 |
+| `OTEL_SERVICE_NAME`               | `atu-ekartoteka`                                  | Service name in the telemetry backend.                                         |
+| `OTEL_RESOURCE_ATTRIBUTES`        | unset                                             | Extra resource attributes, standard OpenTelemetry format.                      |
+| `K8S_NAMESPACE`                   | unset                                             | Sets the `k8s.namespace.name` resource attribute on every signal.              |
+| `K8S_POD_NAME`                    | unset                                             | Sets the `k8s.pod.name` resource attribute on every signal.                    |
+| `OTEL_GO_X_RUNTIME_METRICS_OPTIN` | `go.memory.gc.cycles,go.memory.gc.pause.duration` | Opt-in Go runtime metrics; the default feeds the dashboard's GC panel.         |
 
 ## Docker only
 
-| Variable    | Where used                 | Notes                                                    |
-| ----------- | -------------------------- | -------------------------------------------------------- |
-| `APP_PORT`  | `docker-compose.prod.yaml` | Host port for the app (default `3000`).                  |
-| `APP_IMAGE` | `docker-compose.prod.yaml` | Image to run. Defaults to the published image.           |
-| `NODE_ENV`  | all                        | Set to `production` by the compose files and Dockerfile. |
+| Variable    | Where used                 | Notes                                                                                              |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `APP_PORT`  | `docker-compose.prod.yaml` | Host port for the app (default `3000`).                                                            |
+| `APP_IMAGE` | `docker-compose.prod.yaml` | Image to run. Defaults to the published image.                                                     |
+| `WEB_DIR`   | all                        | Where the server finds the built SPA. Defaults to `web/dist`, set to `/app/web/dist` in the image. |
+| `APP_ENV`   | all                        | Set to `production` by the compose files and Dockerfile.                                           |

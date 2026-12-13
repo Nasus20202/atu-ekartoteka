@@ -1,34 +1,39 @@
-# Development
-
 Setup is in [Getting started](getting-started.md). This page is about working
 in the codebase day to day.
 
 ## Commands
 
-| Command                     | What it does                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| `pnpm dev`                  | Dev server with hot reload. `pnpm dev:pretty` formats the JSON logs.                 |
-| `pnpm mocks`                | Local mail, Google sign-in and captcha mocks. See [Testing](testing.md#local-mocks). |
-| `pnpm build` / `pnpm start` | Production build, and serve it.                                                      |
-| `pnpm lint` / `lint:fix`    | ESLint, including the project's own rules.                                           |
-| `pnpm format`               | Prettier over the repository.                                                        |
-| `pnpm exec tsc --noEmit`    | Type check.                                                                          |
-| `pnpm test`                 | Unit and component tests (Vitest, watch mode).                                       |
-| `pnpm test:coverage`        | Same, once, with the coverage thresholds.                                            |
-| `pnpm test:e2e*`            | Browser tests. See [Testing](testing.md).                                            |
-| `pnpm test:perf`            | k6 load test. Seed first with `perf/seed/seed-perf-data.ts`.                         |
-| `pnpm db:migrate`           | Create and apply a migration (development).                                          |
-| `pnpm db:deploy`            | Apply pending migrations (production, CI).                                           |
-| `pnpm db:generate`          | Regenerate the Prisma client in `src/generated`.                                     |
+| Command                               | What it does                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| `make build`                          | Build `bin/ekartoteka` and `bin/e2etool`.                                            |
+| `bin/ekartoteka serve`                | Run the server on :3000, serving `web/dist` and the API.                             |
+| `bin/ekartoteka migrate`              | Apply pending migrations (also: `migrate status`).                                   |
+| `pnpm dev`                            | Vite dev server for the SPA on :3040, proxying the API to :3000.                     |
+| `pnpm mocks`                          | Local mail, Google sign-in and captcha mocks. See [Testing](testing.md#local-mocks). |
+| `make generate`                       | Regenerate the sqlc code from the SQL queries.                                       |
+| `make migration NAME=add_meter_notes` | Create a new goose migration file in `migrations/`.                                  |
+| `pnpm lint` / `lint:fix`              | ESLint (root harness and `web/`), including the project's own rules.                 |
+| `pnpm format`                         | Prettier over the repository.                                                        |
+| `pnpm tsc`                            | Type check the harness and the SPA.                                                  |
+| `pnpm test`                           | SPA unit and component tests (Vitest, watch mode).                                   |
+| `pnpm test:coverage`                  | Same, once, with the coverage thresholds.                                            |
+| `make test`                           | Go tests.                                                                            |
+| `make lint`                           | golangci-lint (pinned v2.1.6, reads Go 1.27 export data) over the Go code.           |
+| `pnpm test:e2e*`                      | Browser tests. See [Testing](testing.md).                                            |
+| `pnpm test:perf`                      | k6 load test. Seed first with `perf/seed/seed-perf-data.ts`.                         |
 
 ## Before you push
 
-A pre-commit hook runs `lint-staged`, the unit tests and `tsc`, and blocks the
-commit if any fail. CI runs lint, type check, unit tests with coverage, the
-browser suites and a security scan. Running these first saves a round trip:
+A pre-commit hook runs `lint-staged` (Prettier and ESLint for TypeScript,
+`golangci-lint fmt` for Go), then `go vet ./...`, `go test ./... -short`,
+regenerates the OpenAPI document and the SPA's API types and fails if either
+changed without being staged, and finally the SPA unit tests and `tsc`. It
+blocks the commit if any step fails. CI runs the Go lint and tests, the web lint, type
+check and unit tests with coverage, the browser suites and a security scan.
+Running these first saves a round trip:
 
 ```bash
-pnpm lint && pnpm exec tsc --noEmit && pnpm test --run
+PATH=… make lint && make test && pnpm lint && pnpm tsc && pnpm test --run
 ```
 
 Commit messages follow Conventional Commits (`feat(import): ...`,
@@ -36,34 +41,40 @@ Commit messages follow Conventional Commits (`feat(import): ...`,
 
 ## Changing the database
 
-1. Edit `prisma/schema.prisma`.
-2. Run `pnpm db:migrate` and name the migration. This writes SQL to
-   `prisma/migrations/` and applies it to your database.
-3. Commit the schema change and the migration folder together.
+1. Run `make migration NAME=add_meter_notes`. This creates
+   `migrations/<utc-timestamp>_add_meter_notes.sql` in goose format.
+2. Write the SQL between `-- +goose StatementBegin` and `-- +goose StatementEnd`,
+   so it runs as one statement in one transaction.
+3. Apply it with `bin/ekartoteka migrate` and commit the file.
 
 Never edit a migration that has been applied anywhere; add a new one. A
 migration that drops or tightens a column must keep existing data: add the
-column as nullable, backfill, then tighten. Raw SQL belongs in migration files
-and nowhere else in the code.
+column as nullable, backfill, then tighten. SQL lives in `migrations/` and in
+the `store/*/queries.sql` files; everywhere else the database is reached
+through the sqlc-generated code.
 
-Migrations are applied in production with `pnpm db:deploy` or by the
-`ekartoteka-migrations` service, see [Deployment](deployment.md).
+After changing a `queries.sql`, run `make generate` and commit the generated
+code with the query. A test keeps the sqlc schema (read from `migrations/`)
+equal to the migrated database.
 
-## Adding a page, action or route
+Migrations are applied in production by the `ekartoteka-migrations` service,
+see [Deployment](deployment.md).
 
-- **Page** - add it under `src/app/`. Resolve the session with `getSession()`
-  inside a `Suspense` section and redirect anonymous users to `/login`. Admin
-  pages live under `src/app/admin/`, whose layout checks the role in the
-  database.
-- **Mutation from the browser** - a Server Action in `src/actions/<feature>/`,
-  and the database work in `src/lib/<domain>/mutations/`. Start with
-  `requireUserAction()` or `requireAdminAction()`. The lint rule fails the
-  build otherwise.
-- **API route** - only when a Server Action does not fit, e.g. a read used by
-  SWR, or the import. Start with `requireUser()` or `requireAdmin()` and return
-  its `response`.
-- **Read from a client component** - use SWR with the shared options and
-  `fetchJson` from `src/lib/platform/swr`. Do not write `useEffect` fetches.
+## Adding a page, endpoint or job
+
+- **SPA page** - add the route under `web/src/app/` (React Router), with its
+  components in `web/src/components/<feature>/`. Guards run client-side
+  against `/api/account/me`; the server answers the same decision for the
+  initial HTML.
+- **API endpoint** - a handler in `internal/<domain>/httpapi/` that decodes,
+  calls one use case and encodes; register it with `Public`, `User` or `Admin`
+  in `internal/app/router.go`. A test lists every route with its policy, so an
+  unguarded route fails the build.
+- **Business logic** - a use case in `internal/<domain>/usecase/`, database
+  access in `internal/<domain>/store/` (`queries.sql` + sqlc). The import
+  rules in `internal/archtest` enforce the layers.
+- **Scheduled job** - register it in the cron runtime; each run claims its key
+  in the `CronRun` table, so several instances still run it once.
 
 Whatever you add, derive the user from the session and scope queries to the
 caller's own apartments. [Code conventions](code-conventions.md) has the full

@@ -303,7 +303,7 @@ The system SHALL allow admins to create multiple tenant accounts at once for apa
 #### Scenario: Unauthorized bulk create or assign
 
 - **GIVEN** a non-admin user
-- **WHEN** they call the bulk-create or bulk-assign Server Action, or the unassigned-apartments endpoint
+- **WHEN** they call the bulk-create or bulk-assign endpoint, or the unassigned-apartments endpoint
 - **THEN** the call is rejected (`forbidden` result for the actions, 403 for the endpoint)
 
 ### Requirement: Forced Password Change
@@ -325,7 +325,7 @@ The system SHALL force users created via bulk creation to change their temporary
 #### Scenario: Bypass routes not blocked
 
 - **GIVEN** a user with `mustChangePassword: true`
-- **WHEN** they navigate to `/change-password` or submit the profile Server Action from that page
+- **WHEN** they navigate to `/change-password` or submit the profile endpoint from that page
 - **THEN** the proxy does not redirect (allowing the password change to proceed)
 
 ---

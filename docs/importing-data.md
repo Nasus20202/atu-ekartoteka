@@ -177,7 +177,7 @@ charges of the apartments and periods in the file. It then rolls that
 association back and shows a red alert on its card: **Import wstrzymany:
 wspólnota nie została zmieniona**, with how many charges would go, out of how
 many, and the percentage. Other associations in the same import are saved as
-usual. The limits are constants in `src/lib/import/rules/constants.ts`.
+usual. The limits are constants in `internal/dataimport`.
 
 1. Check the export, for example that it covers every period you expect.
 2. If the removal is intended, press **Zaimportuj ponownie z usunięciem N
@@ -434,15 +434,12 @@ logs show counts, record kinds and IDs, never file names or file contents; see
 
 ## Where the code is
 
-The pipeline is in `src/lib/import/` (grouping in `utils.ts`, parsing in
-`parse-hoa-files.ts` and `src/lib/import/parsers/`, checks in `validators.ts` and the
-other `*-validation.ts` files, writes in `import-hoa-transaction.ts` and
-`importers/`). The page is `src/components/import/`, the routes are
-`src/app/api/admin/import/` and `.../import/validate/`. The behaviour is
-specified in `openspec/specs/data-import/spec.md`.
+The pipeline is in `internal/dataimport/` (parsers, validation, importers and
+the multi-step pipeline), with the pure parts of the settlement readers in
+`internal/settlements/` (PDF text extraction in `parse/`). The import page and
+its upload section are in `web/src/components/`, and the routes are
+`/api/admin/import/` and `.../import/validate/`. The behaviour is specified in
+`openspec/specs/data-import/spec.md`.
 
-The settlement import is in `src/lib/settlements/` (reading the PDF in
-`parsers/`, checks in `validation/`, the steps in `use-cases/`), its section in
-`src/components/settlement-import/` and its routes in
-`src/app/api/admin/import/settlements/`. It is specified in
+The settlement import is specified in
 `openspec/specs/utility-settlements/spec.md`.

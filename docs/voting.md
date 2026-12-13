@@ -128,21 +128,19 @@ and the way you collect votes checked by a lawyer.
 
 ## Developer notes
 
-- Domain code is in `src/lib/voting/`, Server Actions in `src/actions/voting/`,
-  components in `src/components/votings/`, pages under `src/app/admin/votings`
-  and `src/app/dashboard/votings`.
+- Domain code is in `internal/voting/` (store, use cases, httpapi), SPA
+  components in `web/src/components/`, pages under `/admin/votings` and
+  `/dashboard/votings`.
 - One ballot is stored per voting and apartment; a unique key in the database
   stops a second vote even for two parallel requests. A ballot without a user
   was entered after a meeting.
 - Run the browser flow with
   `pnpm exec playwright test --project=chromium-integrations voting`.
-- Metrics are recorded through
-  `src/lib/platform/opentelemetry/voting-metrics.ts` (`ekartoteka.voting.*`) by
-  the use cases and by the confirmation page loader
-  (`src/app/dashboard/votings/confirm/[token]/vote-confirmation-loader.tsx`);
-  the Voting row of `grafana/dashboards/ekartoteka.json` shows them. Add a
-  label value only from a closed set, never an id.
-- The emailed link is checked by `src/lib/voting/use-cases/resolve-vote-link.ts`,
+- Metrics are recorded through the telemetry package (`ekartoteka.voting.*`)
+  by the use cases and by the confirmation page; the Voting row of
+  `grafana/dashboards/ekartoteka.json` shows them. Add a label value only from
+  a closed set, never an id.
+- The emailed link is checked by the resolve-link use case in `internal/voting`,
   shared by the confirmation page (read-only) and `confirmVote`, which also
   removes expired or unreadable links.
 - The behaviour is specified in `openspec/specs/voting/spec.md`; the metrics in

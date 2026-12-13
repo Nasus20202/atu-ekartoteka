@@ -41,7 +41,13 @@ The load test SHALL exercise the main traffic types at the same time.
 
 - **GIVEN** a signed-in admin
 - **WHEN** the `admin_journey` scenario runs
-- **THEN** it visits the admin pages, whose HTML already contains their initial data, and calls the admin JSON routes that still exist, for a random HOA and apartment each iteration
+- **THEN** it calls the JSON reads behind the admin apartments, users and import pages, for a random HOA and apartment each iteration
+
+#### Scenario: Settlement import preview
+
+- **GIVEN** a signed-in admin
+- **WHEN** the `import_preview` scenario runs
+- **THEN** it previews six copies of a real settlement printout per iteration at a fixed arrival rate against the read-only preview endpoint, so the PDF parse cost is guarded by the scenario and per-endpoint thresholds
 
 ### Requirement: Production-Sized Dataset
 

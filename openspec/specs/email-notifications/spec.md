@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides transactional email delivery for all user-facing events: account lifecycle, authentication flows, and admin alerts. All emails are sent via SMTP using nodemailer and rendered from pre-compiled HTML + plain-text templates.
+Provides transactional email delivery for all user-facing events: account lifecycle, authentication flows, and admin alerts. Messages are sent over SMTP with go-mail (`github.com/wneessen/go-mail`) and rendered from HTML (`html/template`) and plain-text (`text/template`) templates embedded in the binary.
 
 ---
 
@@ -10,89 +10,156 @@ Provides transactional email delivery for all user-facing events: account lifecy
 
 ### Requirement: SMTP Transport
 
-The system SHALL send email via a configurable SMTP server. When SMTP is not configured the system SHALL skip sending without raising an error.
+The system SHALL send email via the SMTP server named by `SMTP_HOST`, using `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS`. When `SMTP_HOST` is empty the system SHALL skip sending without raising an error.
 
 #### Scenario: SMTP configured
 
 - **GIVEN** the `SMTP_HOST` environment variable is set
 - **WHEN** any email is dispatched
-- **THEN** nodemailer connects to the SMTP server using `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASS`; TLS certificate validation is enforced in production and skipped in development
+- **THEN** the SMTP client connects with implicit TLS when `SMTP_SECURE` is not `false`, and with opportunistic STARTTLS when it is `false`
+
+#### Scenario: Port default
+
+- **GIVEN** `SMTP_PORT` is not set
+- **WHEN** the SMTP client is configured
+- **THEN** it connects to port 465
+
+#### Scenario: Authentication
+
+- **GIVEN** `SMTP_USER` or `SMTP_PASS` is set
+- **WHEN** the SMTP client connects
+- **THEN** it authenticates opportunistically, preferring PLAIN and then LOGIN
+
+#### Scenario: Certificate verification
+
+- **GIVEN** `APP_ENV` is `production`
+- **WHEN** the SMTP client opens a TLS connection
+- **THEN** the server certificate is verified; in any other environment it is not
 
 #### Scenario: SMTP not configured
 
 - **GIVEN** `SMTP_HOST` is absent or empty
 - **WHEN** any send method is called
-- **THEN** the email is silently skipped; the metric is recorded with result `skipped`; no error is thrown; the calling flow continues normally
+- **THEN** the email is silently skipped; the metric is recorded with result `skipped`; no error is returned; the calling flow continues normally
+
+#### Scenario: Skipped text logged in development
+
+- **GIVEN** SMTP is not configured and `APP_ENV` is `development`
+- **WHEN** a message is skipped
+- **THEN** its plain-text body is written to the log with the message type
 
 #### Scenario: Send failure
 
 - **GIVEN** SMTP is configured but the server rejects the message
-- **WHEN** `sendEmail` is called
-- **THEN** the error is logged at `error` level with the e-mail type and the underlying error, and no recipient address or subject; the metric is recorded with result `failure`; `sendEmail` resolves to `{ ok: false, reason: 'send-failed' }`
+- **WHEN** the message is sent
+- **THEN** the error is logged at `error` level with the message type and the underlying error, but no recipient address or subject; the metric is recorded with result `failure`; the result is `{ ok: false, reason: send-failed }`
 
 ### Requirement: Email Templates
 
-Every email type SHALL be built from shared React components and SHALL have a plain-text part generated from its rendered HTML. HTML emails SHALL share one layout and one theme derived from the website's design tokens, and the delivered HTML SHALL carry inline styles only.
+Every email type SHALL have an HTML template and a plain-text template in `internal/platform/email/templates/`, both embedded in the binary. Each type SHALL render its variables into a shared layout, one layout for HTML and one for plain text.
 
 #### Scenario: HTML rendering
 
 - **GIVEN** an email type and its variables
 - **WHEN** its message is built
-- **THEN** the HTML is rendered from the shared layout with the variables inserted as escaped text, and no placeholder syntax remains in the result
+- **THEN** the HTML is rendered by `html/template` inside the shared HTML layout, and the variables are escaped
 
-#### Scenario: Template rendering
+#### Scenario: Plain-text rendering
 
 - **GIVEN** an email type and its variables
 - **WHEN** its message is built
-- **THEN** the plain-text part is generated from the rendered HTML, keeps heading case, shows each link once, puts detail labels on their own line and leaves out the brand header and the "copy this address" fallback; values are inserted literally
+- **THEN** the plain-text part is rendered by `text/template` from its own template inside the shared text layout, and values are inserted as text
 
-#### Scenario: Templates loaded at startup
+#### Scenario: Templates embedded at build time
 
-- **GIVEN** the application starts
-- **WHEN** an email is built
-- **THEN** no template file is read or held in memory; HTML and text come from the same React components
+- **GIVEN** the application is built
+- **WHEN** an email is built at runtime
+- **THEN** the templates are parsed once when the package is loaded from the embedded files, and no template file is read from disk
 
-#### Scenario: Shared theme
+#### Scenario: Text variant stays equivalent
 
-- **GIVEN** the website's foreground, primary, primary-foreground, muted, muted-foreground and border colours and its card, button and base corner radii
-- **WHEN** the email theme is defined
-- **THEN** the email theme equals those design tokens, so a change to a token fails the test suite until the theme follows; buttons use the application's primary button colours, size and shadow, and text uses the application's Geist fonts ahead of the system font stack
+- **GIVEN** a template pair
+- **WHEN** it is rendered with the same variables
+- **THEN** the plain-text variant contains every link and value that the HTML variant contains
 
-#### Scenario: Sender identity
+### Requirement: Email Visual Style
 
-- **GIVEN** `EMAIL_FROM_NAME` is set alongside `EMAIL_FROM`
-- **WHEN** an email is sent
-- **THEN** the `From` header uses the format `"<NAME>" <address>` (e.g., `"ATU Ekartoteka" <noreply@example.com>`)
+Every HTML email SHALL share one layout that uses the application's colours and typography, ends with a link to the privacy policy. The styles live once in `internal/platform/email/templates/email.css` and are inlined into every element at render time (go-premailer); only the dark-mode media query stays in a `<style>` block.
+
+#### Scenario: Shared layout
+
+- **GIVEN** any of the HTML templates
+- **WHEN** it is rendered
+- **THEN** it uses a table-based layout with the application name in a header, a white card on a light grey page, the primary colour `#2563eb`, the font stack starting with Geist, and all styles inline
+
+#### Scenario: One call to action style
+
+- **GIVEN** a template with an action link
+- **WHEN** it is rendered
+- **THEN** the action is a primary-coloured button regardless of email type, and the raw URL is shown below it as a fallback
+
+#### Scenario: Narrow screens
+
+- **GIVEN** a viewport of phone width
+- **WHEN** an email is displayed
+- **THEN** the card is at most 600 px wide and fills the width of narrower screens without horizontal scrolling
+
+#### Scenario: Privacy policy link in every email
+
+- **GIVEN** any email
+- **WHEN** it is rendered
+- **THEN** the footer contains a `Polityka prywatności` link to the application's absolute `/privacy` URL
+- **AND** the plain-text part shows that URL once
+
+#### Scenario: Account activation reaches people who never registered
+
+- **GIVEN** an account activation email sent to an owner whose account an admin created
+- **WHEN** it is rendered
+- **THEN** it contains the privacy policy link, so the owner is informed where their data is described
 
 ### Requirement: Verification Email
 
-The system SHALL send an email containing a verification link when a new user registers.
+The system SHALL send an email containing a verification link when a new user registers, and SHALL send a fresh one when the signed-in user asks for it.
 
 #### Scenario: Verification email dispatched
 
 - **GIVEN** a new tenant registers via credentials
-- **WHEN** the registration API creates the account
-- **THEN** a `verification` email is sent to the user's address with subject "Potwierdź swój adres email" and a link of the form `{APP_URL}/verify-email?token={token}`
+- **WHEN** the registration use case creates the account
+- **THEN** a `verification` email is sent to the user's address with subject "Potwierdź swój adres email" and a link of the form `{APP_URL}/verify-email?token={token}`, and the link is valid for 24 hours
+
+#### Scenario: Unsent verification removed
+
+- **GIVEN** the verification email cannot be sent
+- **WHEN** the send fails
+- **THEN** the stored verification code is deleted so the user can request another one without waiting for the resend limit
 
 #### Scenario: Resend verification
 
-- **GIVEN** the user requests a new verification link
-- **WHEN** the signed-in user triggers the `resendVerificationAction` Server Action
+- **GIVEN** a signed-in user
+- **WHEN** they call `POST /api/account/verification`
 - **THEN** a fresh token is generated and a new verification email is dispatched
-
----
 
 ### Requirement: Password Reset Email
 
-The system SHALL send a password reset link when requested.
+The system SHALL send a password reset link when requested for an account that has a password.
 
 #### Scenario: Reset email dispatched
 
-- **GIVEN** a user submits a forgot-password request for an existing email
-- **WHEN** the API processes the request
-- **THEN** a `password_reset` email is sent with subject "Resetowanie hasła" and a link of the form `{APP_URL}/reset-password?token={token}`
+- **GIVEN** a user submits a forgot-password request for an existing email with a password
+- **WHEN** the request is processed
+- **THEN** a `password_reset` email is sent with subject "Resetowanie hasła" and a link of the form `{APP_URL}/reset-password?token={token}`, and the token is valid for one hour
 
----
+#### Scenario: Reset email sent after the response
+
+- **GIVEN** a forgot-password request for an existing account
+- **WHEN** the request is accepted
+- **THEN** the response is returned without waiting for SMTP, and the email is sent by a background task that carries the request context
+
+#### Scenario: No email for unknown or Google accounts
+
+- **GIVEN** a forgot-password request for an unknown address or an account that signs in only with Google
+- **WHEN** the request is processed
+- **THEN** no email is sent and the response is the same as for a registered address
 
 ### Requirement: Account Approved Email
 
@@ -107,32 +174,30 @@ The system SHALL notify a tenant when an admin approves their account.
 #### Scenario: Notification failure does not break approval
 
 - **GIVEN** the email service fails to deliver the approval notification
-- **WHEN** `notifyAccountApproved` catches the error
-- **THEN** the error is logged but not re-thrown; the HTTP response to the admin confirms the approval regardless
-
----
+- **WHEN** the failure is returned
+- **THEN** the error is logged but not returned to the caller; the admin's response confirms the approval regardless
 
 ### Requirement: Email Send Outcome
 
-Every `EmailService` send method SHALL resolve to an `EmailSendResult` and SHALL NOT throw: `{ ok: true, delivery: 'sent' | 'skipped' }` or `{ ok: false, reason: 'send-failed' }`. `skipped` means SMTP is not configured and nothing was sent, which is not an error. A message that cannot be rendered is a `send-failed` result too. Callers SHALL branch on `ok` and log the `reason`. The password reset email is sent after the response (`after()`), so the response time does not include the SMTP round trip (a registered address still does one token transaction, which the unknown-address path does not). The app runs as a long-lived Node process (standalone build), so the deferred send completes; a serverless host would need the same `after()` contract to be honoured.
+Every email send method SHALL return a result value and SHALL NOT panic or return an error to its caller. The result SHALL be `{ ok: true, delivery: sent | skipped }` or `{ ok: false, reason: send-failed }`. `skipped` means SMTP is not configured and nothing was sent, which is not an error. Callers SHALL branch on `ok` and log the `reason`.
 
 #### Scenario: SMTP failure is a failed result
 
 - **GIVEN** the SMTP server rejects a message
 - **WHEN** the caller sends the email
-- **THEN** the service logs the failure, records a `failure` metric and resolves to `{ ok: false, reason: 'send-failed' }` without throwing
+- **THEN** the service logs the failure, records a `failure` metric and returns `{ ok: false, reason: send-failed }`
 
 #### Scenario: SMTP is not configured
 
 - **GIVEN** `SMTP_HOST` is not set
 - **WHEN** the caller sends the email
-- **THEN** nothing is sent, a `skipped` metric is recorded and the result is `{ ok: true, delivery: 'skipped' }`
+- **THEN** nothing is sent, a `skipped` metric is recorded and the result is `{ ok: true, delivery: skipped }`
 
 #### Scenario: Message cannot be built
 
-- **GIVEN** rendering the message throws
+- **GIVEN** rendering the message fails
 - **WHEN** the caller sends the email
-- **THEN** the result is `{ ok: false, reason: 'send-failed' }` and nothing is sent
+- **THEN** the result is `{ ok: false, reason: send-failed }`, a `failure` metric is recorded and nothing is sent
 
 ### Requirement: Account Activation Email
 
@@ -143,7 +208,18 @@ The system SHALL send the login email and a temporary password to users whose ac
 - **GIVEN** an admin bulk-creates accounts for unassigned apartments
 - **WHEN** each account is created
 - **THEN** an `account_activation` email is sent with subject "Twoje konto zostało utworzone – ustaw nowe hasło", containing the recipient's email address, the temporary password and a link to `/login`
-- **AND** accounts are created first, then the emails are sent in chunks of five at once and awaited; a result with `ok: false` is counted in the bulk result's `emailFailed` and logged, and does not undo the account
+
+#### Scenario: Emails sent in chunks
+
+- **GIVEN** the accounts created by one bulk request
+- **WHEN** the activation emails are sent
+- **THEN** they are sent five at a time, and each chunk is awaited before the next one starts
+
+#### Scenario: Failed activation email does not undo the account
+
+- **GIVEN** an activation email that is not delivered
+- **WHEN** its result is not ok
+- **THEN** the failure is logged and counted in the bulk result's `emailFailed`, and the account is kept
 
 ### Requirement: Admin New-User Notification
 
@@ -153,25 +229,23 @@ The system SHALL notify all admins by email when a new user self-registers or si
 
 - **GIVEN** at least one admin user exists in the database
 - **WHEN** a new tenant account is created (credentials registration or first Google sign-in)
-- **THEN** an `admin_notification` email with subject "Nowa rejestracja użytkownika - wymaga zatwierdzenia" is sent to every user with role `ADMIN`; failures for individual admins are logged and do not prevent notification of the remaining admins
+- **THEN** an `admin_notification` email with subject "Nowa rejestracja użytkownika - wymaga zatwierdzenia" is sent to every user with role `ADMIN`, concurrently; a failure for one admin is logged and does not stop the others
 
 #### Scenario: No admins found
 
 - **GIVEN** no admin users exist in the database
-- **WHEN** `notifyAdminsOfNewUser` runs
-- **THEN** a warning is logged and the function returns without error
+- **WHEN** the notification runs
+- **THEN** a warning is logged and the registration or sign-in still succeeds
 
-#### Scenario: Notification is fire-and-forget
+#### Scenario: Notification does not break the caller
 
 - **GIVEN** any code path that triggers an admin notification
-- **WHEN** the notification call is made
-- **THEN** it is awaited but its failure does not propagate to the caller (errors are caught internally)
-
----
+- **WHEN** the notification fails
+- **THEN** the failure is logged and does not propagate to the caller
 
 ### Requirement: Vote Confirmation Email
 
-The system SHALL email a voter a confirmation link before a ballot is counted. The message SHALL state that the link expires and works once, and that it must be ignored if the voter did not request it, and SHALL be recorded with email type `vote_confirmation`.
+The system SHALL email a voter a confirmation link before a ballot is counted. The message SHALL state how many minutes the link is valid, that it works once, and that it must be ignored if the voter did not request it, and SHALL be recorded with email type `vote_confirmation`.
 
 #### Scenario: Link requested
 
@@ -192,68 +266,25 @@ The system SHALL email an eligible user a notification that a voting is open, wi
 
 ### Requirement: Email Metrics
 
-Every email send attempt SHALL be recorded as a metric.
+Every email send attempt SHALL be recorded in the `ekartoteka.email.sent` counter with the attributes `type` and `result`.
 
 #### Scenario: Successful send
 
 - **GIVEN** an email is sent successfully
-- **WHEN** `sendEmail` completes
-- **THEN** `ekartoteka.email.sent` counter is incremented with attributes `type=<EmailType>` and `result=success`
+- **WHEN** the send completes
+- **THEN** `ekartoteka.email.sent` is incremented with `type=<email type>` and `result=success`
 
 #### Scenario: Failed send
 
 - **GIVEN** the SMTP server rejects the message
-- **WHEN** `sendEmail` catches the error
+- **WHEN** the send fails
 - **THEN** the counter is incremented with `result=failure`
 
 #### Scenario: Skipped send
 
 - **GIVEN** SMTP is not configured
-- **WHEN** `sendEmail` is called
+- **WHEN** a send is attempted
 - **THEN** the counter is incremented with `result=skipped`
-
----
-
-### Requirement: Email Visual Style
-
-Every HTML email SHALL share one layout that matches the application's visual design and ends with a link to the privacy policy.
-
-#### Scenario: Shared design tokens
-
-- **GIVEN** any of the five HTML templates
-- **WHEN** it is rendered
-- **THEN** it uses the application's primary colour, text colours and 0.5rem radius, a system sans-serif font stack, a white card on a muted page background, a header with the application name and a footer, with all styles inline and a table-based layout
-
-#### Scenario: One call to action style
-
-- **GIVEN** a template with an action link
-- **WHEN** it is rendered
-- **THEN** the action is a primary-coloured button regardless of email type, and the raw URL is shown below it as a fallback
-
-#### Scenario: Narrow screens
-
-- **GIVEN** a viewport of phone width
-- **WHEN** an email is displayed
-- **THEN** the card fills the width without horizontal scrolling
-
-#### Scenario: Privacy policy link in every email
-
-- **GIVEN** any of the five emails
-- **WHEN** it is rendered
-- **THEN** the footer contains a `Polityka prywatności` link to the application's absolute `/privacy` URL
-- **AND** the plain-text part shows that URL once
-
-#### Scenario: Account activation reaches people who never registered
-
-- **GIVEN** an account activation email sent to an owner whose account an admin created
-- **WHEN** it is rendered
-- **THEN** it contains the privacy policy link, so the owner is informed where their data is described
-
-#### Scenario: Text variant stays equivalent
-
-- **GIVEN** a template pair
-- **WHEN** it is rendered with the same variables
-- **THEN** the plain-text variant contains every link and value that the HTML variant contains
 
 ## Email types
 
@@ -269,17 +300,17 @@ Every HTML email SHALL share one layout that matches the application's visual de
 
 ## Templates
 
-Each email type is a React component in `src/components/email/emails/` built from the shared components in `src/components/email/` and the theme in `src/lib/platform/email/email-theme.ts`. The plain-text part is generated from the rendered HTML.
+Each email type is a pair of files in `internal/platform/email/templates/`: `<name>.html.tmpl` and `<name>.txt.tmpl`, plus the shared `layout.html.tmpl`, `layout.txt.tmpl` and the stylesheet `email.css`. The Go code that fills them is one file per message in `internal/platform/email/`.
 
-| Email type                    | Component file                    |
-| ----------------------------- | --------------------------------- |
-| `verification-email`          | `verification-email.tsx`          |
-| `password-reset`              | `password-reset.tsx`              |
-| `account-approved`            | `account-approved.tsx`            |
-| `account-activation`          | `account-activation.tsx`          |
-| `new-user-registration-admin` | `new-user-registration-admin.tsx` |
-| `vote-confirmation`           | `vote-confirmation.tsx`           |
-| `voting-notification`         | `voting-notification.tsx`         |
+| Email type            | Template name         |
+| --------------------- | --------------------- |
+| `verification`        | `verification`        |
+| `password_reset`      | `password-reset`      |
+| `account_approved`    | `account-approved`    |
+| `account_activation`  | `account-activation`  |
+| `admin_notification`  | `new-user-admin`      |
+| `vote_confirmation`   | `vote-confirmation`   |
+| `voting_notification` | `voting-notification` |
 
 ## Environment variables
 

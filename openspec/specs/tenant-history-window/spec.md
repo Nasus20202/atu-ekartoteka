@@ -92,7 +92,7 @@ The system SHALL NOT apply the tenant history window to any admin view or admin 
 
 ### Requirement: Admin-Configurable Window Length
 
-The system SHALL let an admin set, on the `Ustawienia` page at `/admin/settings`, the number of previous full calendar years visible to tenants. The value SHALL be a whole number from 0 to 20 and SHALL default to 2 when it has never been set. The page SHALL load the stored value, and saving SHALL go through an admin-only Server Action.
+The system SHALL let an admin set, on the `Ustawienia` page at `/admin/settings`, the number of previous full calendar years visible to tenants. The value SHALL be a whole number from 0 to 20 and SHALL default to 2 when it has never been set. The page SHALL load the stored value, and saving SHALL go through the admin-only settings endpoint.
 
 #### Scenario: Admin views the current setting
 
