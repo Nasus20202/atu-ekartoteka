@@ -55,6 +55,19 @@ describe('InfiniteScrollSentinel', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
+  it('loads once the sentinel moves into view without a render or a crossing', () => {
+    vi.useFakeTimers();
+    const onLoadMore = vi.fn();
+    render(<InfiniteScrollSentinel {...defaults} onLoadMore={onLoadMore} />);
+    expect(onLoadMore).not.toHaveBeenCalled();
+
+    placeAt(0);
+    act(() => vi.advanceTimersByTime(500));
+
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
   it('does not load while the sentinel is out of view', () => {
     const onLoadMore = vi.fn();
     const { rerender } = render(

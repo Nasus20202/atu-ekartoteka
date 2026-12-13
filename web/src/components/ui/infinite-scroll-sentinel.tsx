@@ -5,6 +5,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
 const PREFETCH_MARGIN_PX = 200;
+// WebKit can miss the sentinel moving into view after layout settles, with no
+// render or scroll to notice it either, so it is also measured on this beat.
+const RECHECK_INTERVAL_MS = 500;
 
 function isNearViewport(target: HTMLElement) {
   const { top, bottom } = target.getBoundingClientRect();
@@ -55,6 +58,15 @@ export function InfiniteScrollSentinel({
     const target = targetRef.current;
     if (autoLoad && target && isNearViewport(target)) handleVisible();
   });
+
+  useEffect(() => {
+    if (!autoLoad) return;
+    const timer = window.setInterval(() => {
+      const target = targetRef.current;
+      if (target && isNearViewport(target)) handleVisible();
+    }, RECHECK_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [autoLoad]);
 
   if (!hasMore && !loading && !error) return null;
 
