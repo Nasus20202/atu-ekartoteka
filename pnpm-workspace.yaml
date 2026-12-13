@@ -1,4 +1,4 @@
-packages: # nosemgrep: package_managers.pnpm.pnpm-trust-policy.pnpm-trust-policy -- lockfile-pinned curated workspace
+packages:
   - '.'
   - 'e2e'
   - 'e2e/mocks'
@@ -15,3 +15,6 @@ allowBuilds:
 # nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age -- already set to one day
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
+
+# Refuse a package version published with weaker provenance than an earlier one
+trustPolicy: no-downgrade
