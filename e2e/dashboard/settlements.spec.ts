@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, login, test } from '../fixtures';
+import { clickUntil } from '../utils/click-until';
 import { openNavigationMenu } from '../utils/navigation';
 import {
   createSettlementTenant,
@@ -120,11 +121,14 @@ test.describe('Tenant settlements', () => {
     await expect(table.getByRole('row')).toHaveCount(3);
     await expect(page).toHaveURL(/meter=CW(\+|%20)01/);
 
-    await table.getByRole('button', { name: 'Data końc.' }).click();
-
-    await expect(
-      table.getByRole('columnheader', { name: 'Data końc.' })
-    ).toHaveAttribute('aria-sort', 'ascending');
+    // Firefox can drop a click on the header; clicking again only while
+    // the sort has not changed avoids toggling it twice.
+    await clickUntil(
+      table.getByRole('button', { name: 'Data końc.' }),
+      table
+        .getByRole('columnheader', { name: 'Data końc.' })
+        .and(page.locator('[aria-sort="ascending"]'))
+    );
     await expect(table.getByRole('row').nth(1)).toContainText(
       `30.09.${tenant.year - 1}`
     );

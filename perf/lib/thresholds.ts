@@ -2,45 +2,47 @@ import type { Options } from 'k6/options';
 
 // Limits follow CI measurements at the peak load in config.ts: each is twice
 // the value measured there times the run-to-run spread of that metric (worst
-// / median over 30 CI runs, at least 1.25), rounded up, and never under 10ms
-// (avg) or 15ms (p95) so sub-millisecond endpoints do not fail on runner
-// jitter. A 2-3x slowdown of an endpoint fails the run; normal variance does
-// not. Recalibrate from the performance-results artifacts when the seed, the
+// / median over 30 CI runs, at least 1.25) and at least twice the worst value
+// of any run at this load, rounded up, and never under 10ms
+// (avg) or 50ms (p95). At this load runner stalls of several hundred ms
+// reach the p95 of the fastest endpoints in some runs (one run measured 5ms
+// and the next 16ms), so a p95 under 50ms is noise; a 2-5ms endpoint still
+// fails at a 10x slowdown, and a slower one at 2-3x. Recalibrate from the performance-results artifacts when the seed, the
 // load or the scenarios change.
 const SCENARIO_LIMITS: Record<string, { avg: number; p95: number }> = {
-  public: { avg: 10, p95: 15 },
-  login: { avg: 150, p95: 170 },
-  user_journey: { avg: 10, p95: 20 },
-  admin_journey: { avg: 45, p95: 170 },
-  import_preview: { avg: 25, p95: 60 },
+  public: { avg: 10, p95: 50 },
+  login: { avg: 150, p95: 190 },
+  user_journey: { avg: 20, p95: 50 },
+  admin_journey: { avg: 60, p95: 225 },
+  import_preview: { avg: 30, p95: 60 },
 };
 
 // Slowest endpoints, tracked on their own so one regression is not hidden
 // by the scenario average
 const ENDPOINT_P95_LIMITS: Record<string, number> = {
-  'dashboard context': 15,
-  'dashboard user': 25,
-  'dashboard charge totals': 15,
-  'dashboard monthly charges': 20,
-  'dashboard votings': 15,
-  'votings awaiting': 15,
-  'charges overview': 25,
-  'apartment charges': 25,
-  'payments overview': 25,
-  'payment details': 20,
-  'settlements default apartment': 15,
-  'tenant settlements': 30,
-  '/api/account/me': 15,
-  '/api/admin/stats': 500,
-  '/api/admin/hoa': 30,
-  '/api/admin/apartments': 100,
-  'admin hoa apartments': 20,
-  'admin apartment page': 40,
-  'admin apartment search': 250,
-  '/api/admin/users': 25,
-  '/api/admin/unassigned-apartments': 90,
-  '/api/admin/settings': 15,
-  'auth login': 170,
+  'dashboard context': 50,
+  'dashboard user': 50,
+  'dashboard charge totals': 50,
+  'dashboard monthly charges': 50,
+  'dashboard votings': 50,
+  'votings awaiting': 50,
+  'charges overview': 50,
+  'apartment charges': 50,
+  'payments overview': 50,
+  'payment details': 50,
+  'settlements default apartment': 50,
+  'tenant settlements': 60,
+  '/api/account/me': 50,
+  '/api/admin/stats': 650,
+  '/api/admin/hoa': 50,
+  '/api/admin/apartments': 150,
+  'admin hoa apartments': 50,
+  'admin apartment page': 70,
+  'admin apartment search': 325,
+  '/api/admin/users': 50,
+  '/api/admin/unassigned-apartments': 150,
+  '/api/admin/settings': 50,
+  'auth login': 190,
   'settlement import preview': 60,
 };
 
@@ -49,7 +51,7 @@ export const THRESHOLDS: Options['thresholds'] = {
   checks: ['rate>0.999'],
   // Arrival-rate scenarios must keep their schedule
   dropped_iterations: ['count==0'],
-  http_req_duration: ['p(99)<150'],
+  http_req_duration: ['p(99)<180'],
   ...Object.fromEntries(
     Object.entries(SCENARIO_LIMITS).map(([scenario, { avg, p95 }]) => [
       `http_req_duration{scenario:${scenario}}`,
