@@ -63,8 +63,6 @@ export function AdminUsersContent({
     setApartmentSearch,
     actionLoading,
     editMode,
-    newUserData,
-    setNewUserData,
     closeDialog,
     openUserDialog,
     openCreateDialog,
@@ -174,11 +172,9 @@ export function AdminUsersContent({
 
       <CreateUserDialog
         actionLoading={actionLoading}
-        newUserData={newUserData}
         onCancel={closeCreateDialog}
-        onChange={setNewUserData}
-        onSubmit={() => {
-          void handleCreateUser();
+        onSubmit={(data) => {
+          void handleCreateUser(data);
         }}
         open={editMode === 'create-user'}
       />

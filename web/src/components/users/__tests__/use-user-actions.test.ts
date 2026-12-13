@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useUserActions } from '@/components/users/use-user-actions';
-import { CREDENTIALS_REQUIRED_MESSAGE } from '@/lib/auth/rules/credential-validation';
 import { AccountStatus, UserRole } from '@/lib/auth/types/account';
 import type { UserDto } from '@/lib/users/dto/user-dto';
 
@@ -20,6 +19,14 @@ vi.mock('@/components/users/user-requests', () => ({
   createUserRequest: mocks.createUserRequest,
   updateUserRequest: mocks.updateUserRequest,
 }));
+
+const newUser = {
+  email: 'x@example.com',
+  password: 'secret-123',
+  name: '',
+  role: UserRole.TENANT,
+  status: AccountStatus.PENDING,
+};
 
 const apartment = { id: 'apt-1' } as NonNullable<UserDto['apartments']>[number];
 
@@ -78,23 +85,14 @@ describe('useUserActions', () => {
     expect(result.current.selectedApartments).toEqual([]);
   });
 
-  it('opens the create dialog with an empty form and resets it on close', () => {
+  it('opens and closes the create dialog', () => {
     const { result } = renderHook(() => useUserActions(refresh));
 
     act(() => result.current.openCreateDialog());
-    act(() =>
-      result.current.setNewUserData({
-        ...result.current.newUserData,
-        email: 'x@example.com',
-      })
-    );
-
     expect(result.current.editMode).toBe('create-user');
 
     act(() => result.current.closeCreateDialog());
-
     expect(result.current.editMode).toBeNull();
-    expect(result.current.newUserData.email).toBe('');
   });
 
   it('refreshes and closes the dialog after a successful update', async () => {
@@ -132,32 +130,14 @@ describe('useUserActions', () => {
     expect(result.current.editMode).toBe('approve');
   });
 
-  it('requires credentials to create a user', async () => {
-    const { result } = renderHook(() => useUserActions(refresh));
-
-    await act(() => result.current.handleCreateUser());
-
-    expect(alert).toHaveBeenCalledWith(CREDENTIALS_REQUIRED_MESSAGE);
-    expect(mocks.createUserRequest).not.toHaveBeenCalled();
-  });
-
   it('creates a user, refreshes and closes the dialog', async () => {
     mocks.createUserRequest.mockResolvedValue(null);
     const { result } = renderHook(() => useUserActions(refresh));
     act(() => result.current.openCreateDialog());
-    act(() =>
-      result.current.setNewUserData({
-        ...result.current.newUserData,
-        email: 'x@example.com',
-        password: 'secret-123',
-      })
-    );
 
-    await act(() => result.current.handleCreateUser());
+    await act(() => result.current.handleCreateUser(newUser));
 
-    expect(mocks.createUserRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'x@example.com' })
-    );
+    expect(mocks.createUserRequest).toHaveBeenCalledWith(newUser);
     expect(refresh).toHaveBeenCalled();
     expect(result.current.editMode).toBeNull();
   });
@@ -166,15 +146,8 @@ describe('useUserActions', () => {
     mocks.createUserRequest.mockResolvedValue('Użytkownik istnieje');
     const { result } = renderHook(() => useUserActions(refresh));
     act(() => result.current.openCreateDialog());
-    act(() =>
-      result.current.setNewUserData({
-        ...result.current.newUserData,
-        email: 'x@example.com',
-        password: 'secret-123',
-      })
-    );
 
-    await act(() => result.current.handleCreateUser());
+    await act(() => result.current.handleCreateUser(newUser));
 
     expect(alert).toHaveBeenCalledWith('Użytkownik istnieje');
     expect(result.current.editMode).toBe('create-user');

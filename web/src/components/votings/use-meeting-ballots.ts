@@ -1,9 +1,10 @@
+import { useForm, useStore } from '@tanstack/react-form';
 import { useState } from 'react';
 
 import { useConfirm } from '@/components/providers/confirm-dialog';
 import { useMeetingApartments } from '@/components/votings/use-meeting-apartments';
-import type { MeetingApartmentDto } from '@/lib/voting/dto/meeting-apartment-dto';
 import type { VoteAnswers, VoteChoice } from '@/lib/voting/types/voting';
+import { meetingBallotSchema } from '@/lib/voting/validation/meeting-ballot-schema';
 import {
   addMeetingBallot,
   removeMeetingBallot,
@@ -18,10 +19,36 @@ export function useMeetingBallots(votingId: string, questionIds: string[]) {
   const router = useRouter();
   const confirm = useConfirm();
   const apartments = useMeetingApartments(votingId);
-  const [apartment, setApartment] = useState<MeetingApartmentDto | null>(null);
-  const [answers, setAnswers] = useState<Partial<VoteAnswers>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const form = useForm({
+    defaultValues: {
+      // Only the id and the label are needed, the list is searched again
+      apartment: null as { id: string; label: string } | null,
+      answers: {} as Partial<VoteAnswers>,
+    },
+    validators: { onSubmit: meetingBallotSchema(questionIds) },
+    onSubmit: async ({ value }) => {
+      await run(
+        SAVE_FAILED,
+        () =>
+          addMeetingBallot({
+            votingId,
+            apartmentId: value.apartment?.id,
+            answers: value.answers,
+          }),
+        () => form.reset()
+      );
+    },
+  });
+
+  const apartment = useStore(form.store, (state) => state.values.apartment);
+  const answers = useStore(form.store, (state) => state.values.answers);
+  const complete = useStore(
+    form.store,
+    (state) => meetingBallotSchema(questionIds).safeParse(state.values).success
+  );
 
   async function run(
     failure: string,
@@ -53,27 +80,18 @@ export function useMeetingBallots(votingId: string, questionIds: string[]) {
     answers,
     pending,
     error,
-    complete:
-      apartment !== null &&
-      questionIds.every((id) => answers[id] !== undefined),
+    complete,
     chooseApartment: (id: string) =>
-      setApartment(apartments.options.find((o) => o.id === id) ?? null),
-    choose: (questionId: string, choice: VoteChoice) =>
-      setAnswers((current) => ({ ...current, [questionId]: choice })),
-    save: () =>
-      run(
-        SAVE_FAILED,
-        () =>
-          addMeetingBallot({
-            votingId,
-            apartmentId: apartment?.id,
-            answers,
-          }),
-        () => {
-          setApartment(null);
-          setAnswers({});
-        }
+      form.setFieldValue(
+        'apartment',
+        apartments.options.find((o) => o.id === id) ?? null
       ),
+    choose: (questionId: string, choice: VoteChoice) =>
+      form.setFieldValue('answers', (current) => ({
+        ...current,
+        [questionId]: choice,
+      })),
+    save: () => form.handleSubmit(),
     async remove(apartmentId: string, label: string) {
       const confirmed = await confirm({
         title: 'Usunąć głos z zebrania?',
