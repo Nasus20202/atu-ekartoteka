@@ -1,0 +1,169 @@
+package voting
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/shared/labels"
+)
+
+func apartment(address, building, number string) labels.Apartment {
+	return labels.Apartment{Address: &address, Building: &building, Number: number}
+}
+
+func validInput() map[string]any {
+	return map[string]any{
+		"hoaId":       "hoa-1",
+		"title":       "  Remont dachu ",
+		"description": " Opis ",
+		"endsAt":      "2026-12-31T10:00:00.000Z",
+		"questions":   []any{map[string]any{"text": " Czy zgadzasz się? "}, map[string]any{"text": "Drugie"}},
+	}
+}
+
+func with(base map[string]any, key string, value any) map[string]any {
+	copied := map[string]any{}
+	for k, v := range base {
+		copied[k] = v
+	}
+	if value == missing {
+		delete(copied, key)
+	} else {
+		copied[key] = value
+	}
+	return copied
+}
+
+const missing = "\x00missing"
+
+func TestParseInput(t *testing.T) {
+	result := ParseInput(validInput())
+	if result.Failed {
+		t.Fatal(result.Message)
+	}
+	value := result.Value
+	if value.HoaID != "hoa-1" || value.Title != "Remont dachu" || *value.Description != "Opis" ||
+		!value.EndsAt.Equal(time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)) || !value.AllowAbstain ||
+		len(value.Questions) != 2 || value.Questions[0].Text != "Czy zgadzasz się?" || value.Questions[1].Text != "Drugie" {
+		t.Errorf("got %+v", value)
+	}
+
+	empty := ParseInput(with(with(validInput(), "description", " "), "endsAt", ""))
+	if empty.Failed || empty.Value.Description != nil || empty.Value.EndsAt != nil {
+		t.Errorf("empty description and deadline: %+v", empty)
+	}
+
+	cases := []struct {
+		name    string
+		input   any
+		message string
+	}{
+		{"no association", with(validInput(), "hoaId", missing), "Choose an HOA"},
+		{"empty association", with(validInput(), "hoaId", ""), "Choose an HOA"},
+		{"blank title", with(validInput(), "title", "  "), "Enter the voting title"},
+		{"nbsp title", with(validInput(), "title", "\u00a0\u00a0"), "Enter the voting title"},
+		{"long title", with(validInput(), "title", strings.Repeat("x", 201)), "Title can have at most 200 characters"},
+		{"title over 200 runes", with(validInput(), "title", strings.Repeat("😀", 201)), "Title can have at most 200 characters"},
+		{"bad deadline", with(validInput(), "endsAt", "jutro"), "Invalid voting deadline"},
+		{"no questions", with(validInput(), "questions", []any{}), "Add at least one question"},
+		{"questions not an array", with(validInput(), "questions", "x"), "Add at least one question"},
+		{"blank question", with(validInput(), "questions", []any{map[string]any{"text": " "}}), "Question text cannot be empty"},
+		{"too many questions", with(validInput(), "questions", manyQuestions(21)), "A voting can have at most 20 questions"},
+		{"null", nil, "Choose an HOA"},
+		{"long description", with(validInput(), "description", strings.Repeat("x", 5001)), "Description can have at most 5000 characters"},
+		{"long question", with(validInput(), "questions", []any{map[string]any{"text": strings.Repeat("x", 1001)}}), "A question can have at most 1000 characters"},
+		{"question not an object", with(validInput(), "questions", []any{"nie obiekt"}), "Question text cannot be empty"},
+		{"numeric deadline", with(validInput(), "endsAt", float64(12345)), "Invalid voting deadline"},
+		{"boolean deadline", with(validInput(), "endsAt", false), "Invalid voting deadline"},
+		{"title checked before deadline", with(with(validInput(), "title", ""), "endsAt", "jutro"), "Enter the voting title"},
+		{"deadline checked before questions", with(with(validInput(), "endsAt", "jutro"), "questions", []any{}), "Invalid voting deadline"},
+	}
+	for _, c := range cases {
+		if got := ParseInput(c.input); !got.Failed || got.Message != c.message {
+			t.Errorf("%s: %+v", c.name, got)
+		}
+	}
+	if got := ParseInput(with(validInput(), "questions", manyQuestions(20))); got.Failed {
+		t.Error("twenty questions are allowed")
+	}
+}
+
+func manyQuestions(count int) []any {
+	questions := make([]any, count)
+	for index := range questions {
+		questions[index] = map[string]any{"text": "a"}
+	}
+	return questions
+}
+
+func TestAbstainBlockedOnlyOnRequest(t *testing.T) {
+	for _, c := range []struct {
+		value any
+		want  bool
+	}{{missing, true}, {true, true}, {"false", true}, {nil, true}, {float64(0), true}, {false, false}} {
+		parsed := ParseInput(with(validInput(), "allowAbstain", c.value))
+		if parsed.Failed || parsed.Value.AllowAbstain != c.want {
+			t.Errorf("allowAbstain %v: %+v", c.value, parsed)
+		}
+	}
+}
+
+func TestParseAnswers(t *testing.T) {
+	ids := []string{"q1", "q2"}
+	good := ParseAnswers(decode(t, `{"q1":"FOR","q2":"ABSTAIN"}`), ids, AcceptedChoices(true))
+	if good.Failed || good.Value["q1"] != ChoiceFor || good.Value["q2"] != ChoiceAbstain || len(good.Value) != 2 {
+		t.Errorf("got %+v", good)
+	}
+	for _, input := range []string{
+		`{"q1":"FOR"}`, `{"q1":"FOR","q2":"MAYBE"}`, `{"q1":"FOR","q2":"AGAINST","q3":"FOR"}`,
+		`{"q1":"FOR","other":"FOR"}`, `"FOR"`, `null`, `{"q1":"FOR","q2":1}`, `{"q1":"FOR","q2":null}`,
+		`["FOR","FOR"]`, `{"q1":"for","q2":"FOR"}`,
+	} {
+		if got := ParseAnswers(decode(t, input), ids, AcceptedChoices(true)); !got.Failed || got.Message != MsgAnswerAll {
+			t.Errorf("%s: %+v", input, got)
+		}
+	}
+	blocked := ParseAnswers(decode(t, `{"q1":"FOR","q2":"ABSTAIN"}`), ids, AcceptedChoices(false))
+	if !blocked.Failed || blocked.Message != MsgAnswerAll {
+		t.Error("abstaining is blocked")
+	}
+	if ParseAnswers(decode(t, `{"q1":"FOR","q2":"AGAINST"}`), ids, AcceptedChoices(false)).Failed {
+		t.Error("for and against are accepted")
+	}
+	if ParseAnswers(decode(t, `{}`), nil, AcceptedChoices(true)).Failed {
+		t.Error("no questions, no answers")
+	}
+}
+
+func TestParseBallotAnswers(t *testing.T) {
+	ids, questions := []string{"a1", "a2"}, []string{"q1"}
+	choices := AcceptedChoices(true)
+	good := ParseBallotAnswers([]byte(`{"a2":{"q1":"FOR"}}`), ids, questions, choices)
+	if good.Failed || good.Value["a2"]["q1"] != ChoiceFor || len(good.Value) != 1 {
+		t.Errorf("got %+v", good)
+	}
+	cases := map[string]string{
+		`{}`: MsgAnswerOneApartment, `null`: MsgAnswerOneApartment, `"x"`: MsgAnswerOneApartment, `[]`: MsgAnswerOneApartment,
+		`{"a3":{"q1":"FOR"}}`:                 MsgApartmentNotAllowed,
+		`{"a1":{"q1":"FOR"},"a3":{"q1":"X"}}`: MsgApartmentNotAllowed,
+		`{"a1":{"q1":"X"},"a3":{"q1":"FOR"}}`: MsgAnswerAll,
+		`{"a1":{}}`:                           MsgAnswerAll,
+		`{"toString":{"q1":"FOR"}}`:           MsgApartmentNotAllowed,
+		`{"a1":{"q1":"FOR"},"a2":"FOR"}`:      MsgAnswerAll,
+	}
+	for input, message := range cases {
+		if got := ParseBallotAnswers([]byte(input), ids, questions, choices); !got.Failed || got.Message != message {
+			t.Errorf("%s: %+v", input, got)
+		}
+	}
+	// Object.entries lists integer-like keys first, so "0" is checked before "zzz".
+	order := ParseBallotAnswers([]byte(`{"zzz":{"q1":"FOR"},"0":{"q1":"X"}}`), []string{"0"}, questions, choices)
+	if !order.Failed || order.Message != MsgAnswerAll {
+		t.Errorf("integer keys first: %+v", order)
+	}
+	last := ParseBallotAnswers([]byte(`{"a1":{"q1":"X"},"a1":{"q1":"FOR"}}`), ids, questions, choices)
+	if last.Failed {
+		t.Errorf("a repeated key keeps its last value: %+v", last)
+	}
+}
