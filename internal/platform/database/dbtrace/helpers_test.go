@@ -22,7 +22,8 @@ func TestMain(m *testing.M) { dbtest.Main(m) }
 
 type attrs = map[string]string
 
-// useTracing installs an in-memory tracer provider as the global one.
+// useTracing installs an in-memory tracer provider as the global one. Tests
+// that use it must not call t.Parallel: they would share that provider.
 func useTracing(t *testing.T) *tracetest.InMemoryExporter {
 	t.Helper()
 	exporter := tracetest.NewInMemoryExporter()
