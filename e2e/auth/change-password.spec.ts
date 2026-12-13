@@ -2,7 +2,10 @@
  * Change password flow tests (forced password change on first login)
  */
 
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '../fixtures';
+import { clickUntil } from '../utils/click-until';
 import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
 import {
   MUST_CHANGE_PASSWORD_NEW_PASSWORD,
@@ -11,6 +14,14 @@ import {
 } from '../utils/test-credentials';
 
 const projectEmail = () => mustChangePasswordEmail(test.info());
+
+// A click that lands while the page is still settling after sign-in is dropped,
+// so each submit is repeated until the page reacts
+const submitButton = (page: Page) =>
+  page.getByRole('button', { name: 'Ustaw hasło' });
+// The change page has no h1; the dashboard has one
+const dashboardHeading = (page: Page) =>
+  page.getByRole('heading', { level: 1 }).first();
 
 test.describe.serial('Change Password', () => {
   test.beforeEach(async () => {
@@ -61,9 +72,10 @@ test.describe.serial('Change Password', () => {
       .getByLabel('Nowe hasło', { exact: true })
       .fill(MUST_CHANGE_PASSWORD_NEW_PASSWORD);
     await page.getByLabel('Potwierdź nowe hasło').fill('DifferentPassword789!');
-    await page.getByRole('button', { name: 'Ustaw hasło' }).click();
-
-    await expect(page.getByText('Hasła nie są identyczne')).toBeVisible();
+    await clickUntil(
+      submitButton(page),
+      page.getByText('Hasła nie są identyczne')
+    );
     await expect(page).toHaveURL(/\/change-password/);
   });
 
@@ -78,7 +90,7 @@ test.describe.serial('Change Password', () => {
     await page
       .getByLabel('Potwierdź nowe hasło')
       .fill(MUST_CHANGE_PASSWORD_NEW_PASSWORD);
-    await page.getByRole('button', { name: 'Ustaw hasło' }).click();
+    await clickUntil(submitButton(page), dashboardHeading(page));
 
     await page.waitForURL('**/dashboard**', { timeout: 15000 });
     await expect(page).toHaveURL(/\/dashboard/);
@@ -96,7 +108,7 @@ test.describe.serial('Change Password', () => {
     await page
       .getByLabel('Potwierdź nowe hasło')
       .fill(MUST_CHANGE_PASSWORD_NEW_PASSWORD);
-    await page.getByRole('button', { name: 'Ustaw hasło' }).click();
+    await clickUntil(submitButton(page), dashboardHeading(page));
 
     await page.waitForURL('**/dashboard**', { timeout: 15000 });
 
@@ -122,7 +134,7 @@ test.describe.serial('Change Password', () => {
     await page
       .getByLabel('Potwierdź nowe hasło')
       .fill(MUST_CHANGE_PASSWORD_NEW_PASSWORD);
-    await page.getByRole('button', { name: 'Ustaw hasło' }).click();
+    await clickUntil(submitButton(page), dashboardHeading(page));
 
     await page.waitForURL('**/dashboard**', { timeout: 15000 });
 
@@ -158,7 +170,7 @@ test.describe.serial('Change Password', () => {
     await page
       .getByLabel('Potwierdź nowe hasło')
       .fill(MUST_CHANGE_PASSWORD_NEW_PASSWORD);
-    await page.getByRole('button', { name: 'Ustaw hasło' }).click();
+    await clickUntil(submitButton(page), dashboardHeading(page));
 
     await page.waitForURL('**/dashboard**', { timeout: 15000 });
 
