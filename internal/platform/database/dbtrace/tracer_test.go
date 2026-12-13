@@ -16,7 +16,6 @@ import (
 )
 
 func TestQueryTracerMakesStatementsChildSpans(t *testing.T) {
-	t.Parallel()
 	exporter := useTracing(t)
 	conn := connect(t)
 	ctx, parent := otel.Tracer("test").Start(context.Background(), "GET /login", trace.WithSpanKind(trace.SpanKindServer))
@@ -50,7 +49,6 @@ func TestQueryTracerMakesStatementsChildSpans(t *testing.T) {
 }
 
 func TestQueryTracerSkipsUntracedContexts(t *testing.T) {
-	t.Parallel()
 	exporter := useTracing(t)
 	conn := connect(t)
 	var one int
@@ -61,7 +59,6 @@ func TestQueryTracerSkipsUntracedContexts(t *testing.T) {
 }
 
 func TestBatchAndCopyFromTracerBranches(t *testing.T) {
-	t.Parallel()
 	exporter := useTracing(t)
 	conn := connect(t)
 	ctx := context.Background()
