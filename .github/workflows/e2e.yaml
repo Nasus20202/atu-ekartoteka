@@ -108,7 +108,7 @@ jobs:
           PLAYWRIGHT_INTEGRATIONS_BASE_URL: http://localhost:3002
           PLAYWRIGHT_SKIP_WEBSERVER: 'true'
 
-      - name: Comment the E2E result on the PR
+      - name: Report the E2E result on the PR
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
@@ -117,14 +117,8 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           OUTCOME: ${{ steps.e2e.outcome }}
         run: |
-          {
-            echo "**E2E (${BROWSER}):** ${OUTCOME}"
-            echo
-            grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' e2e-output.txt | sed -E 's/^\s+/- /' || true
-            echo
-            echo "Report: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          } > e2e-comment.md
-          .github/scripts/sticky-comment.sh "e2e-${BROWSER}" e2e-comment.md
+          grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' e2e-output.txt | sed -E 's/^\s+/- /' > e2e-report.md || true
+          .github/scripts/ci-report.py "e2e-${BROWSER}" "E2E: ${BROWSER}" "$OUTCOME" e2e-report.md
 
       - name: Show application logs
         if: failure()

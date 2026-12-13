@@ -139,7 +139,7 @@ Each run SHALL publish a readable summary.
 
 - **GIVEN** a completed run, passing or failing
 - **WHEN** CI finishes the performance job
-- **THEN** `perf-results/summary.md` (peak load, request and iteration counts, dropped iterations, time to first byte, data received and every threshold with its observed values) is added to the job summary, and `perf-results/` is uploaded as an artifact
+- **THEN** `perf-results/summary.md` (peak load, request and iteration counts, dropped iterations, time to first byte, data received and every threshold with its observed values) is added to the job summary and to the performance section of the pull request's `CI results` comment, and `perf-results/` is uploaded as an artifact
 
 #### Scenario: Failure logs
 

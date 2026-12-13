@@ -74,15 +74,20 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:55432/postgres
         run: make cover
 
-      - name: Comment Go coverage on the PR
-        if: github.event_name == 'pull_request'
+      - name: Report Go tests on the PR
+        if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.number }}
+          OUTCOME: ${{ job.status }}
         run: |
-          echo "**Go coverage:** $(cat cover-gate.txt)% of statements (gate: 95%; excludes generated sqlc code, cmd/ and test helpers)" > coverage-comment.md
-          .github/scripts/sticky-comment.sh go-coverage coverage-comment.md
+          if [ -f cover-gate.txt ]; then
+            echo "Coverage: **$(cat cover-gate.txt)%** of statements (gate 95%; excludes generated sqlc code, cmd/ and test helpers)" > go-report.md
+          else
+            echo "Coverage was not measured: an earlier step failed." > go-report.md
+          fi
+          .github/scripts/ci-report.py go-coverage "Go: lint and tests" "$OUTCOME" go-report.md
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
@@ -137,16 +142,21 @@ jobs:
       - name: Run tests with coverage
         run: pnpm test:coverage
 
-      - name: Comment web coverage on the PR
+      - name: Report web tests on the PR
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.number }}
+          OUTCOME: ${{ job.status }}
         run: |
-          jq -r '.total | "**Web coverage** (gate: 95%)\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n| \(.statements.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.lines.pct)% |"' \
-            web/coverage/coverage-summary.json > web-coverage-comment.md
-          .github/scripts/sticky-comment.sh web-coverage web-coverage-comment.md
+          if [ -f web/coverage/coverage-summary.json ]; then
+            jq -r '.total | "Coverage (gate 95%):\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n| \(.statements.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.lines.pct)% |"' \
+              web/coverage/coverage-summary.json > web-report.md
+          else
+            echo "Coverage was not measured: an earlier step failed." > web-report.md
+          fi
+          .github/scripts/ci-report.py web-coverage "Web: lint and tests" "$OUTCOME" web-report.md
 
       - name: Run TypeScript compiler
         run: pnpm tsc

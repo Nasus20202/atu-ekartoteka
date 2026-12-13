@@ -55,3 +55,6 @@ yarn-error.log*
 
 /cover.out
 /cover-gate.txt
+
+# Python bytecode
+__pycache__/
