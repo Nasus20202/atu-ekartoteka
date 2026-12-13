@@ -10,7 +10,6 @@
     "tsx": "4.23.15"
   },
   "devDependencies": {
-    "@types/mailparser": "3.10.0",
     "@types/smtp-server": "3.5.13"
   }
 }

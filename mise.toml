@@ -1,0 +1,5 @@
+# Development tools. The versions stay in the files CI and Renovate already
+# use: Node in .node-version, pnpm in package.json (packageManager), Go in go.mod.
+[settings]
+idiomatic_version_file_enable_tools = ["node", "pnpm", "go"]
+idiomatic_version_file_disable_files = ["node:package.json"]

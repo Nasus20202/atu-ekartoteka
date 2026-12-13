@@ -4,6 +4,9 @@ How to get the app running on your machine and sign in as an administrator.
 
 ## Requirements
 
+With [mise](https://mise.jdx.dev), run `mise install` in the repository: it
+reads Go, Node.js and pnpm from the files below, so you only need PostgreSQL.
+
 - **Go** - the version in `go.mod`.
 - **Node.js** - the version in `.node-version`.
 - **pnpm** - the version is pinned in `package.json` (`packageManager`), so
