@@ -1,5 +1,6 @@
 # Local SMTP, Google OIDC and Turnstile mocks for the E2E stack (see docker-compose.e2e.yaml).
 # Not part of the release image; it uses the same Node base image as docker/Dockerfile.
+# renovate: datasource=docker depName=node
 FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
 WORKDIR /app
 
@@ -12,7 +13,10 @@ RUN npm install -g corepack@${COREPACK_VERSION} && corepack enable
 # Install the workspace, then export only the mocks package with production dependencies
 FROM base-corepack AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY e2e/package.json ./e2e/package.json
 COPY e2e/mocks/package.json ./e2e/mocks/package.json
+COPY perf/package.json ./perf/package.json
+COPY web/package.json ./web/package.json
 RUN corepack install
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --ignore-scripts

@@ -46,9 +46,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-atu_user}:${POSTGRES_PASSWORD:-atu_password}@db:5432/${POSTGRES_DB:-atu_ekartoteka}?schema=public
-      NODE_ENV: production
-    command: ['./node_modules/.bin/prisma', 'migrate', 'deploy']
+      DATABASE_URL: postgresql://${POSTGRES_USER:-atu_user}:${POSTGRES_PASSWORD:-atu_password}@db:5432/${POSTGRES_DB:-atu_ekartoteka}
+      APP_ENV: production
+    command: ['/app/bin/ekartoteka', 'migrate']
     networks:
       - atu-network
     restart: 'no'
@@ -64,15 +64,13 @@ services:
         condition: service_healthy
     environment:
       # Database
-      DATABASE_URL: postgresql://${POSTGRES_USER:-atu_user}:${POSTGRES_PASSWORD:-atu_password}@db:5432/${POSTGRES_DB:-atu_ekartoteka}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-atu_user}:${POSTGRES_PASSWORD:-atu_password}@db:5432/${POSTGRES_DB:-atu_ekartoteka}
 
-      # Auth.js
-      AUTH_URL: ${AUTH_URL:-${NEXTAUTH_URL:-http://localhost:3000}}
-      AUTH_TRUST_HOST: 'true'
-      AUTH_SECRET: ${AUTH_SECRET:-${NEXTAUTH_SECRET:?AUTH_SECRET must be set}}
+      # Session cookies
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set}
 
-      # Node Environment
-      NODE_ENV: production
+      APP_ENV: production
       RUN_MIGRATIONS_ON_STARTUP: 'false'
 
       # Email Configuration (SMTP)
@@ -102,11 +100,7 @@ services:
     networks:
       - atu-network
     healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'wget --no-verbose --tries=1 --spider http://localhost:3000/api/health/readiness || exit 1',
-        ]
+      test: ['CMD', '/app/bin/ekartoteka', 'healthcheck']
       interval: 30s
       timeout: 10s
       retries: 3
