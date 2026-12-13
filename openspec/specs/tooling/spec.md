@@ -66,7 +66,7 @@ The server SHALL be built with the Go toolchain declared in `go.mod`, with cgo d
 
 - **GIVEN** the CI pipeline builds the container image
 - **WHEN** the image is built from `docker/Dockerfile`
-- **THEN** the Go binary is built in a `golang` builder stage and the SPA in a `node` builder stage, and the runtime stage is `distroless/cc` with the `nonroot` user
+- **THEN** the Go binary is built in a `golang` builder stage and the SPA in a `node` builder stage, and the runtime stage is `distroless/static` with the `nonroot` user
 
 ### Requirement: Make Targets
 
@@ -630,7 +630,7 @@ CI SHALL report on a pull request in one comment, `CI results`, in which every j
 
 ### Requirement: Dependency Updates With Renovate
 
-Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, and every tool version pinned outside `package.json`/`go.mod` (golangci-lint, govulncheck, deadcode, k6, the Go and Node toolchain images) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
+Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, and every tool version pinned outside `package.json`/`go.mod` (golangci-lint, govulncheck, deadcode, k6) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
 
 #### Scenario: Go module bump tidies the module
 
@@ -643,6 +643,18 @@ Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path
 - **GIVEN** a workflow pinning golangci-lint with a renovate annotation comment
 - **WHEN** Renovate scans the repository
 - **THEN** the pinned version is proposed for update like any other dependency
+
+#### Scenario: Docker base images follow Debian
+
+- **GIVEN** the `golang` builder (tag without a Debian suffix) and the `gcr.io/distroless/static-debianNN:nonroot` runner, both pinned by digest
+- **WHEN** a new Debian release has an image
+- **THEN** the builder follows it with the `golang` tag, and a regex manager proposes the new number in the distroless image name, without the old digest, which the digest update pins again
+
+#### Scenario: Runner labels move together
+
+- **GIVEN** `ubuntu-NN.NN` runner labels in the workflows, including `-arm` labels inside matrix expressions
+- **WHEN** GitHub offers a newer Ubuntu runner
+- **THEN** one `GitHub runners` pull request moves every label; Renovate's built-in runner detection is off so the labels are not proposed twice
 
 ---
 

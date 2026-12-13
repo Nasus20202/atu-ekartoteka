@@ -1,24 +1,80 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Nasus20202/renovate"],
-  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "extends": [
+    "github>Nasus20202/renovate"
+  ],
+  "postUpdateOptions": [
+    "gomodTidy",
+    "gomodUpdateImportPaths"
+  ],
   "minimumReleaseAge": "1 day",
   "packageRules": [
     {
       "description": "The example docker-compose intentionally uses the floating latest tag of our own image; do not pin its digest",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/nasus20202/atu-ekartoteka"],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/nasus20202/atu-ekartoteka"
+      ],
       "pinDigests": false
+    },
+    {
+      "description": "Runner labels are tracked by the regex manager below, which also sees the ones inside matrix expressions",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "github-runner"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "One PR moves every runner label at once",
+      "matchDatasources": [
+        "github-runners"
+      ],
+      "groupName": "GitHub runners"
     }
   ],
   "customManagers": [
     {
       "customType": "regex",
       "description": "Track any version pinned on the line after a renovate annotation comment",
-      "managerFilePatterns": ["/.*/"],
+      "managerFilePatterns": [
+        "/.*/"
+      ],
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+packageName=(?<packageName>\\S+))?(\\s+versioning=(?<versioning>\\S+))?(\\s+extractVersion=(?<extractVersion>\\S+))?(\\s+registryUrl=(?<registryUrl>\\S+))?\\s*\\n[^\\n]*?[:=]\\s*['\\\"]?(?<currentValue>[^'\\\"\\s]+)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "The Debian release in the distroless image name (static-debian13 -> static-debian14); the digest of the old image cannot carry over, so it is dropped here and pinned again by the digest update",
+      "managerFilePatterns": [
+        "/(^|/)Dockerfile[^/]*$/"
+      ],
+      "matchStrings": [
+        "gcr\\.io/distroless/static-debian(?<currentValue>\\d+):nonroot(@sha256:[a-f0-9]+)?"
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "debian",
+      "packageNameTemplate": "debian",
+      "versioningTemplate": "regex:^(?<major>\\d+)$",
+      "autoReplaceStringTemplate": "gcr.io/distroless/static-debian{{{newValue}}}:nonroot"
+    },
+    {
+      "customType": "regex",
+      "description": "GitHub-hosted Ubuntu runner labels anywhere in a workflow, including the -arm labels inside matrix expressions",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "ubuntu-(?<currentValue>\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-runners",
+      "depNameTemplate": "ubuntu",
+      "versioningTemplate": "docker"
     }
   ]
 }
