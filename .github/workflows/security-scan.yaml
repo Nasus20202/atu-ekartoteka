@@ -49,6 +49,15 @@ jobs:
           args: semgrep scan --config=auto --sarif --output=semgrep-results.sarif
         continue-on-error: ${{ github.event_name != 'pull_request' }}
 
+      # Semgrep keeps findings silenced by a reviewed `nosemgrep` comment in the
+      # SARIF, marked as suppressed; code scanning would still open alerts for them.
+      - name: Drop suppressed Semgrep findings
+        if: always()
+        run: |
+          jq '.runs[].results |= map(select((.suppressions // []) | length == 0))' \
+            semgrep-results.sarif > semgrep-filtered.sarif
+          mv semgrep-filtered.sarif semgrep-results.sarif
+
       - name: Upload Semgrep results
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         if: always()
