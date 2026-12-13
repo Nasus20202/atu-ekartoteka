@@ -81,7 +81,7 @@ interface MetricExport {
 }
 
 export interface CapturedSpan {
-  /** Name of the instrumentation that created the span, e.g. `go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp` */
+  /** Name of the instrumentation that created the span, e.g. `go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin` */
   scope: string;
   name: string;
   traceId: string;
