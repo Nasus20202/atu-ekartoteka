@@ -20,6 +20,7 @@ import {
   type RouteErrorProps,
   toError,
 } from '@/platform/router/route-boundary';
+import { RouterBusy } from '@/platform/router/router-busy';
 import { type Segment, toRoute } from '@/platform/router/segment';
 
 export interface SegmentRouterOptions {
@@ -48,7 +49,14 @@ export function createSegmentRouter({
   history,
 }: SegmentRouterOptions) {
   const rootRoute = createRootRouteWithContext<RouterContext>()({
-    component: Root as RouteComponent,
+    component: function RootWithBusy() {
+      return (
+        <>
+          <Root />
+          <RouterBusy />
+        </>
+      );
+    } as RouteComponent,
     notFoundComponent: NotFound as NotFoundRouteComponent | undefined,
     errorComponent: RootError
       ? ({ error, reset }: RouteErrorProps) => (
