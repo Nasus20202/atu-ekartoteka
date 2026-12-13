@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/labels"
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
@@ -22,6 +25,7 @@ func tenantSource(id string, status voting.Status) voting.TenantSource {
 }
 
 func TestTenantVotingsList(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	store := &fakeStore{tenantList: []voting.TenantSource{
 		tenantSource("v1", voting.StatusActive),
@@ -30,35 +34,35 @@ func TestTenantVotingsList(t *testing.T) {
 	svc, _ := service(store, true)
 
 	result := svc.TenantVotings(ctx, "u1", []voting.Status{voting.StatusActive, voting.StatusClosed}, now)
-	if !result.OK || len(result.Data) != 2 || result.Data[0].ID != "v1" {
-		t.Errorf("approved list = %+v", result)
-	}
+	assert.True(t, result.OK, "approved list = %+v", result)
+	assert.Equal(t, 2, len(result.Data), "approved list = %+v", result)
+	assert.Equal(t, "v1", result.Data[0].ID, "approved list = %+v", result)
 
 	pending, _ := service(store, false)
-	if denied := pending.TenantVotings(ctx, "u1", nil, now); denied.OK || denied.Code != usecase.CodeForbidden {
-		t.Errorf("pending = %+v", denied)
-	}
+	denied := pending.TenantVotings(ctx, "u1", nil, now)
+	assert.False(t, denied.OK, "pending = %+v", denied)
+	assert.Equal(t, usecase.CodeForbidden, denied.Code, "pending = %+v", denied)
 
 	store.storeErr = errStoreBoom
-	if failed := svc.TenantVotings(ctx, "u1", nil, now); failed.OK || failed.Code != sharedusecase.CodeFailed {
-		t.Errorf("store error = %+v", failed)
-	}
+	failed := svc.TenantVotings(ctx, "u1", nil, now)
+	assert.False(t, failed.OK, "store error = %+v", failed)
+	assert.Equal(t, sharedusecase.CodeFailed, failed.Code, "store error = %+v", failed)
 }
 
 func TestDashboardVotingsAsksForActiveOnly(t *testing.T) {
+	t.Parallel()
 	store := &fakeStore{tenantList: []voting.TenantSource{tenantSource("v1", voting.StatusActive)}}
 	svc, _ := service(store, true)
 
 	result := svc.DashboardVotings(context.Background(), "u1", now)
-	if !result.OK || len(result.Data) != 1 {
-		t.Fatalf("dashboard votings = %+v", result)
-	}
-	if len(store.lastStatuses) != 1 || store.lastStatuses[0] != voting.StatusActive {
-		t.Errorf("statuses asked = %v", store.lastStatuses)
-	}
+	require.True(t, result.OK, "dashboard votings = %+v", result)
+	require.Equal(t, 1, len(result.Data), "dashboard votings = %+v", result)
+	assert.Equal(t, 1, len(store.lastStatuses), "statuses asked = %v", store.lastStatuses)
+	assert.Equal(t, voting.StatusActive, store.lastStatuses[0], "statuses asked = %v", store.lastStatuses)
 }
 
 func TestTenantDetail(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	store := &fakeStore{
 		tenant:     openVoting(true),
@@ -75,45 +79,43 @@ func TestTenantDetail(t *testing.T) {
 	svc, _ := service(store, true)
 
 	detail := svc.TenantDetail(ctx, "u1", "v1", now)
-	if !detail.OK {
-		t.Fatalf("detail = %+v", detail.Data)
-	}
-	if detail.Data.OwnedApartmentCount != 2 || len(detail.Data.WaitingApartments) != 1 || len(detail.Data.OwnBallots) != 1 {
-		t.Errorf("detail = %+v", detail.Data)
-	}
-	if !detail.Data.Open {
-		t.Error("active voting without deadline must be open")
-	}
+	require.True(t, detail.OK, "detail = %+v", detail.Data)
+	assert.Equal(t, 2, detail.Data.OwnedApartmentCount, "detail = %+v", detail.Data)
+	assert.Equal(t, 1, len(detail.Data.WaitingApartments), "detail = %+v", detail.Data)
+	assert.Equal(t, 1, len(detail.Data.OwnBallots), "detail = %+v", detail.Data)
+	assert.True(t, detail.Data.Open, "active voting without deadline must be open")
 
 	pending, _ := service(store, false)
-	if denied := pending.TenantDetail(ctx, "u1", "v1", now); denied.OK || denied.Code != usecase.CodeForbidden {
-		t.Errorf("pending detail = %+v", denied)
-	}
+	denied := pending.TenantDetail(ctx, "u1", "v1", now)
+	assert.False(t, denied.OK, "pending detail = %+v", denied)
+	assert.Equal(t, usecase.CodeForbidden, denied.Code, "pending detail = %+v", denied)
 
 	store.tenant = nil
-	if missing := svc.TenantDetail(ctx, "u1", "v1", now); missing.OK || missing.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing detail = %+v", missing)
-	}
+	missing := svc.TenantDetail(ctx, "u1", "v1", now)
+	assert.False(t, missing.OK, "missing detail = %+v", missing)
+	assert.Equal(t, sharedusecase.CodeNotFound, missing.Code, "missing detail = %+v", missing)
 }
 
 func TestCountAwaiting(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	store := &fakeStore{awaiting: 3}
 	svc, _ := service(store, true)
 
 	count, approved, err := svc.CountAwaiting(ctx, "u1", now)
-	if err != nil || !approved || count != 3 {
-		t.Errorf("approved count = %d %v %v", count, approved, err)
-	}
+	assert.NoError(t, err, "approved count = %d %v %v", count, approved, err)
+	assert.True(t, approved, "approved count = %d %v %v", count, approved, err)
+	assert.Equal(t, 3, count, "approved count = %d %v %v", count, approved, err)
 
 	pending, _ := service(store, false)
 	count, approved, err = pending.CountAwaiting(ctx, "u1", now)
-	if err != nil || approved || count != 0 {
-		t.Errorf("pending count = %d %v %v", count, approved, err)
-	}
+	assert.NoError(t, err, "pending count = %d %v %v", count, approved, err)
+	assert.False(t, approved, "pending count = %d %v %v", count, approved, err)
+	assert.Equal(t, 0, count, "pending count = %d %v %v", count, approved, err)
 }
 
 func TestAdminListAndDetail(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	endsAt := now
 	store := &fakeStore{
@@ -144,44 +146,45 @@ func TestAdminListAndDetail(t *testing.T) {
 	svc, _ := service(store, true)
 
 	list := svc.AdminList(ctx, voting.AllVotings)
-	if !list.OK || len(list.Data.Votings) != 1 || list.Data.CountsByStatus.Active != 1 {
-		t.Errorf("admin list = %+v", list)
-	}
+	assert.True(t, list.OK, "admin list = %+v", list)
+	assert.Equal(t, 1, len(list.Data.Votings), "admin list = %+v", list)
+	assert.Equal(t, 1, list.Data.CountsByStatus.Active, "admin list = %+v", list)
 
 	detail := svc.AdminDetail(ctx, "v1")
-	if !detail.OK || detail.Data.BallotCount != 1 || len(detail.Data.Results) != 1 || len(detail.Data.MeetingApartments) != 1 {
-		t.Errorf("admin detail = %+v", detail.Data)
-	}
+	assert.True(t, detail.OK, "admin detail = %+v", detail.Data)
+	assert.Equal(t, 1, detail.Data.BallotCount, "admin detail = %+v", detail.Data)
+	assert.Equal(t, 1, len(detail.Data.Results), "admin detail = %+v", detail.Data)
+	assert.Equal(t, 1, len(detail.Data.MeetingApartments), "admin detail = %+v", detail.Data)
 
 	meeting := svc.ListMeetingApartments(ctx, "v1", "")
-	if !meeting.OK || len(meeting.Data) != 1 {
-		t.Errorf("meeting apartments = %+v", meeting)
-	}
+	assert.True(t, meeting.OK, "meeting apartments = %+v", meeting)
+	assert.Equal(t, 1, len(meeting.Data), "meeting apartments = %+v", meeting)
 
 	empty := &fakeStore{}
 	svcEmpty, _ := service(empty, true)
-	if missing := svcEmpty.AdminDetail(ctx, "v1"); missing.OK || missing.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing detail = %+v", missing)
-	}
-	if missing := svcEmpty.ListMeetingApartments(ctx, "v1", ""); missing.OK || missing.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing meeting = %+v", missing)
-	}
+	missing := svcEmpty.AdminDetail(ctx, "v1")
+	assert.False(t, missing.OK, "missing detail = %+v", missing)
+	assert.Equal(t, sharedusecase.CodeNotFound, missing.Code, "missing detail = %+v", missing)
+	missing2 := svcEmpty.ListMeetingApartments(ctx, "v1", "")
+	assert.False(t, missing2.OK, "missing2 meeting = %+v", missing2)
+	assert.Equal(t, sharedusecase.CodeNotFound, missing2.Code, "missing2 meeting = %+v", missing2)
 
 	store.storeErr = errStoreBoom
-	if failed := svc.AdminList(ctx, voting.AllVotings); failed.OK || failed.Code != sharedusecase.CodeFailed {
-		t.Errorf("list store error = %+v", failed)
-	}
-	if failed := svc.AdminDetail(ctx, "v1"); failed.OK || failed.Code != sharedusecase.CodeFailed {
-		t.Errorf("detail store error = %+v", failed)
-	}
+	failed := svc.AdminList(ctx, voting.AllVotings)
+	assert.False(t, failed.OK, "list store error = %+v", failed)
+	assert.Equal(t, sharedusecase.CodeFailed, failed.Code, "list store error = %+v", failed)
+	failed2 := svc.AdminDetail(ctx, "v1")
+	assert.False(t, failed2.OK, "detail store error = %+v", failed2)
+	assert.Equal(t, sharedusecase.CodeFailed, failed2.Code, "detail store error = %+v", failed2)
 	store.storeErr = nil
 	store.countsErr = errStoreBoom
-	if failed := svc.AdminList(ctx, voting.AllVotings); failed.OK || failed.Code != sharedusecase.CodeFailed {
-		t.Errorf("counts store error = %+v", failed)
-	}
+	failed = svc.AdminList(ctx, voting.AllVotings)
+	assert.False(t, failed.OK, "counts store error = %+v", failed)
+	assert.Equal(t, sharedusecase.CodeFailed, failed.Code, "counts store error = %+v", failed)
 }
 
 func TestNotifyVoters(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	open := &fakeStore{
 		voting: adminVoting(voting.StatusActive, nil),
@@ -193,31 +196,26 @@ func TestNotifyVoters(t *testing.T) {
 	}
 	svc, mailer := service(open, true)
 
-	if refused := svc.NotifyVoters(ctx, "v1", nil, now); refused.OK {
-		t.Error("no recipients must be refused")
-	}
-	if refused := svc.NotifyVoters(ctx, "v1", make([]string, 501), now); refused.OK {
-		t.Error("over the recipient limit must be refused")
-	}
+	refused := svc.NotifyVoters(ctx, "v1", nil, now)
+	assert.False(t, refused.OK, "no recipients must be refused")
+	refused = svc.NotifyVoters(ctx, "v1", make([]string, 501), now)
+	assert.False(t, refused.OK, "over the recipient limit must be refused")
 
 	result := svc.NotifyVoters(ctx, "v1", []string{"u2", "u1", "u2", "ghost"}, now)
-	if !result.OK || result.Data.Sent != 2 || result.Data.Failed != 0 {
-		t.Errorf("notify = %+v", result)
-	}
-	if mailer.sent != 2 {
-		t.Errorf("mailer sent = %d", mailer.sent)
-	}
+	assert.True(t, result.OK, "notify = %+v", result)
+	assert.Equal(t, 2, result.Data.Sent, "notify = %+v", result)
+	assert.Equal(t, 0, result.Data.Failed, "notify = %+v", result)
+	assert.Equal(t, 2, mailer.sent, "mailer sent = %d", mailer.sent)
 
 	closed := &fakeStore{voting: adminVoting(voting.StatusClosed, nil)}
 	svcClosed, _ := service(closed, true)
-	if refused := svcClosed.NotifyVoters(ctx, "v1", []string{"u1"}, now); refused.OK {
-		t.Error("closed voting must refuse notification")
-	}
+	refused = svcClosed.NotifyVoters(ctx, "v1", []string{"u1"}, now)
+	assert.False(t, refused.OK, "closed voting must refuse notification")
 
 	missing, _ := service(&fakeStore{}, true)
-	if denied := missing.NotifyVoters(ctx, "v1", []string{"u1"}, now); denied.OK || denied.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing voting notify = %+v", denied)
-	}
+	denied := missing.NotifyVoters(ctx, "v1", []string{"u1"}, now)
+	assert.False(t, denied.OK, "missing voting notify = %+v", denied)
+	assert.Equal(t, sharedusecase.CodeNotFound, denied.Code, "missing voting notify = %+v", denied)
 
 	failing := &fakeStore{
 		voting:     adminVoting(voting.StatusActive, nil),
@@ -226,7 +224,7 @@ func TestNotifyVoters(t *testing.T) {
 	svcFail, mailerFail := service(failing, true)
 	mailerFail.fail = true
 	failedResult := svcFail.NotifyVoters(ctx, "v1", []string{"u1"}, now)
-	if !failedResult.OK || failedResult.Data.Sent != 0 || failedResult.Data.Failed != 1 {
-		t.Errorf("failing mailer = %+v", failedResult)
-	}
+	assert.True(t, failedResult.OK, "failing mailer = %+v", failedResult)
+	assert.Equal(t, 0, failedResult.Data.Sent, "failing mailer = %+v", failedResult)
+	assert.Equal(t, 1, failedResult.Data.Failed, "failing mailer = %+v", failedResult)
 }

@@ -2,7 +2,6 @@ package validate
 
 import (
 	"fmt"
-	"testing"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -57,11 +56,4 @@ func deref(value *string) string {
 		return "<nil>"
 	}
 	return *value
-}
-
-func requireLen[T any](t *testing.T, label string, items []T, want int) {
-	t.Helper()
-	if len(items) != want {
-		t.Fatalf("%s: %d items, want %d: %+v", label, len(items), want, items)
-	}
 }

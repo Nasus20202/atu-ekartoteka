@@ -5,60 +5,54 @@ import (
 	"os"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
 
 func TestConnectAndOpenSQL(t *testing.T) {
+	t.Parallel()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
 	conn, err := Connect(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var one int
-	if err := conn.QueryRow(ctx, "SELECT 1").Scan(&one); err != nil || one != 1 {
-		t.Errorf("connected query = %d %v", one, err)
-	}
+	err = conn.QueryRow(ctx, "SELECT 1").Scan(&one)
+	assert.NoError(t, err, "connected query = %d %v", one, err)
+	assert.Equal(t, 1, one, "connected query = %d %v", one, err)
 	_ = conn.Close(ctx)
 
-	if _, err := Connect(ctx, ""); err == nil {
-		t.Error("empty URL must fail")
-	}
-	if _, err := Connect(ctx, "://bad url"); err == nil {
-		t.Error("unparseable URL must fail")
-	}
-	if _, err := Connect(ctx, "postgresql://127.0.0.1:1/nope"); err == nil {
-		t.Error("unreachable database must fail")
-	}
+	_, err = Connect(ctx, "")
+	assert.NotNil(t, err, "empty URL must fail")
+	_, err = Connect(ctx, "://bad url")
+	assert.NotNil(t, err, "unparseable URL must fail")
+	_, err = Connect(ctx, "postgresql://127.0.0.1:1/nope")
+	assert.NotNil(t, err, "unreachable database must fail")
 
 	handle, err := OpenSQL(url)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer func() { _ = handle.Close() }()
-	if _, err := OpenSQL(""); err == nil {
-		t.Error("empty URL must fail OpenSQL")
-	}
-	if _, err := OpenSQL("://bad url"); err == nil {
-		t.Error("unparseable URL must fail OpenSQL")
-	}
+	_, err = OpenSQL("")
+	assert.NotNil(t, err, "empty URL must fail OpenSQL")
+	_, err = OpenSQL("://bad url")
+	assert.NotNil(t, err, "unparseable URL must fail OpenSQL")
 
 	// A failed QueryRow surfaces its error through Scan.
 	db, _ := openTestDB(t)
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	var value int
-	if err := db.Writer().QueryRow(cancelled, "SELECT 1").Scan(&value); err == nil {
-		t.Error("cancelled QueryRow must fail on Scan")
-	}
+	err = db.Writer().QueryRow(cancelled, "SELECT 1").Scan(&value)
+	assert.NotNil(t, err, "cancelled QueryRow must fail on Scan")
 }
 
 func TestRegisterLagGaugeCallback(t *testing.T) {
+	t.Parallel()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
@@ -69,14 +63,11 @@ func TestRegisterLagGaugeCallback(t *testing.T) {
 	defer otel.SetMeterProvider(previous)
 
 	db, err := Open(context.Background(), Config{URL: url, ReplicaURLs: []string{url}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 	var rm metricdata.ResourceMetrics
-	if err := reader.Collect(context.Background(), &rm); err != nil {
-		t.Fatal(err)
-	}
+	err = reader.Collect(context.Background(), &rm)
+	require.NoError(t, err)
 	found := false
 	for _, scope := range rm.ScopeMetrics {
 		for _, metric := range scope.Metrics {
@@ -85,7 +76,5 @@ func TestRegisterLagGaugeCallback(t *testing.T) {
 			}
 		}
 	}
-	if !found {
-		t.Errorf("lag gauge metric not exported: %+v", rm.ScopeMetrics)
-	}
+	assert.True(t, found, "lag gauge metric not exported: %+v", rm.ScopeMetrics)
 }

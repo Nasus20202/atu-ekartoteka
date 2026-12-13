@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/parse"
 	st "github.com/nasus20202/atu-ekartoteka/internal/settlements/settlementtest"
@@ -127,63 +130,59 @@ func findIssue(issues []settlements.Issue, kind settlements.IssueKind) *settleme
 }
 
 func TestPreviewUtility(t *testing.T) {
+	t.Parallel()
 	s := utilityService(utilityImporter())
 	result := s.PreviewSettlements(context.Background(), []settlements.Upload{anaUpload("media.pdf")}, settlements.StandardImport)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
 	file := result.Data.Files[0]
-	if file.FileName != "media.pdf" || file.DocumentType == nil || *file.DocumentType != settlements.DocumentUtility {
-		t.Errorf("file = %+v", file)
-	}
-	if len(file.Errors) != 0 || len(file.Records) != 1 {
-		t.Fatalf("file = %+v", file)
-	}
+	assert.Equal(t, "media.pdf", file.FileName, "file = %+v", file)
+	assert.NotNil(t, file.DocumentType, "file = %+v", file)
+	assert.Equal(t, settlements.DocumentUtility, *file.DocumentType, "file = %+v", file)
+	require.Equal(t, 0, len(file.Errors), "file = %+v", file)
+	require.Equal(t, 1, len(file.Records), "file = %+v", file)
 	record := file.Records[0]
-	if record.Key == "" || record.Status != settlements.StatusNew || record.PrintedOwner != "Kowalska Anna" ||
-		record.ApartmentExternalID == nil || *record.ApartmentExternalID != "TST01-TST01-00000-00001M" ||
-		record.MatchedOwner == nil || *record.MatchedOwner != "Kowalska Anna" || record.TotalAmount != "-150.40" {
-		t.Errorf("record = %+v", record)
-	}
-	if result.Data.Removals != 0 {
-		t.Errorf("removals = %d, want 0", result.Data.Removals)
-	}
+	assert.NotEqual(t, "", record.Key, "record = %+v", record)
+	assert.Equal(t, settlements.StatusNew, record.Status, "record = %+v", record)
+	assert.Equal(t, "Kowalska Anna", record.PrintedOwner, "record = %+v", record)
+	assert.NotNil(t, record.ApartmentExternalID, "record = %+v", record)
+	assert.Equal(t, "TST01-TST01-00000-00001M", *record.ApartmentExternalID, "record = %+v", record)
+	assert.NotNil(t, record.MatchedOwner, "record = %+v", record)
+	assert.Equal(t, "Kowalska Anna", *record.MatchedOwner, "record = %+v", record)
+	assert.Equal(t, "-150.40", record.TotalAmount, "record = %+v", record)
+	assert.Equal(t, 0, result.Data.Removals, "removals = %d, want 0", result.Data.Removals)
 }
 
 func TestPreviewNoMatch(t *testing.T) {
+	t.Parallel()
 	imp := utilityImporter()
 	imp.byExternal = nil
 	s := utilityService(imp)
 	result := s.PreviewSettlements(context.Background(), []settlements.Upload{anaUpload("media.pdf")}, settlements.StandardImport)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
 	file := result.Data.Files[0]
 	issue := findIssue(file.Errors, settlements.IssueMatch)
-	if issue == nil || !strings.Contains(issue.Message, "nie ma takiego lokalu.") {
-		t.Fatalf("errors = %v, want a match finding", file.Errors)
-	}
-	if len(file.Records) != 1 || file.Records[0].Status != settlements.StatusBlocked || file.Records[0].ApartmentExternalID != nil {
-		t.Errorf("record = %+v, want blocked and unmatched", file.Records)
-	}
+	require.NotNil(t, issue, "errors = %v, want a match finding", file.Errors)
+	require.True(t, strings.Contains(issue.Message, "nie ma takiego lokalu."), "errors = %v, want a match finding", file.Errors)
+	assert.Equal(t, 1, len(file.Records), "record = %+v, want blocked and unmatched", file.Records)
+	assert.Equal(t, settlements.StatusBlocked, file.Records[0].Status, "record = %+v, want blocked and unmatched", file.Records)
+	assert.Nil(t, file.Records[0].ApartmentExternalID, "record = %+v, want blocked and unmatched", file.Records)
 }
 
 func TestPreviewDuplicateAcrossFiles(t *testing.T) {
+	t.Parallel()
 	s := utilityService(utilityImporter())
 	uploads := []settlements.Upload{anaUpload("a.pdf"), anaUpload("b.pdf")}
 	result := s.PreviewSettlements(context.Background(), uploads, settlements.StandardImport)
-	if !result.OK || len(result.Data.Files) != 2 {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
+	require.Equal(t, 2, len(result.Data.Files), "result = %+v", result)
 	for i, file := range result.Data.Files {
 		issue := findIssue(file.Errors, settlements.IssueDuplicate)
-		if issue == nil {
-			t.Errorf("file %d errors = %v, want a duplicate finding", i, file.Errors)
-		}
+		assert.NotNil(t, issue, "file %d errors = %v, want a duplicate finding", i, file.Errors)
 	}
 }
 
 func TestImportChangedNeedsConfirmation(t *testing.T) {
+	t.Parallel()
 	rec := st.ParsedUtilityRecord(st.UtilityPageOptions{})
 	stored := settlements.UtilityContentOf(rec)
 	stored.TotalAmount = dec("999")
@@ -193,114 +192,94 @@ func TestImportChangedNeedsConfirmation(t *testing.T) {
 	uploads := []settlements.Upload{anaUpload("media.pdf")}
 
 	preview := s.PreviewSettlements(context.Background(), uploads, settlements.StandardImport)
-	if !preview.OK {
-		t.Fatalf("preview = %+v", preview)
-	}
+	require.True(t, preview.OK, "preview = %+v", preview)
 	record := preview.Data.Files[0].Records[0]
-	if record.Status != settlements.StatusChanged || len(record.Confirmations) != 1 || record.Confirmations[0] != settlements.ConfirmReplace {
-		t.Fatalf("record = %+v, want changed with a replace confirmation", record)
-	}
+	require.Equal(t, settlements.StatusChanged, record.Status, "record = %+v, want changed with a replace confirmation", record)
+	require.Equal(t, 1, len(record.Confirmations), "record = %+v, want changed with a replace confirmation", record)
+	require.Equal(t, settlements.ConfirmReplace, record.Confirmations[0], "record = %+v, want changed with a replace confirmation", record)
 
 	result := s.ImportSettlements(context.Background(), uploads, nil, settlements.StandardImport, now)
-	if !result.OK || result.Data.Success {
-		t.Fatalf("result = %+v, want not successful without confirmation", result)
-	}
-	if findIssue(result.Data.Files[0].Errors, settlements.IssueConfirmation) == nil {
-		t.Errorf("errors = %v, want a confirmation finding", result.Data.Files[0].Errors)
-	}
-	if len(imp.saved) != 0 {
-		t.Errorf("saved = %+v, want nothing written", imp.saved)
-	}
+	require.True(t, result.OK, "result = %+v, want not successful without confirmation", result)
+	require.False(t, result.Data.Success, "result = %+v, want not successful without confirmation", result)
+	assert.NotNil(t, findIssue(result.Data.Files[0].Errors, settlements.IssueConfirmation), "errors = %v, want a confirmation finding", result.Data.Files[0].Errors)
+	assert.Equal(t, 0, len(imp.saved), "saved = %+v, want nothing written", imp.saved)
 
 	given := []settlements.Confirmation{{Key: record.Key, Reason: settlements.ConfirmReplace}}
 	result = s.ImportSettlements(context.Background(), uploads, given, settlements.StandardImport, now)
-	if !result.OK || !result.Data.Success || !result.Data.Files[0].Imported {
-		t.Fatalf("result = %+v, want imported after confirmation", result)
-	}
-	if result.Data.Files[0].Stats != (settlements.ImportStats{Updated: 1}) {
-		t.Errorf("stats = %+v, want one updated", result.Data.Files[0].Stats)
-	}
-	if len(imp.saved) != 1 || len(imp.saved[0].Records) != 1 {
-		t.Errorf("saved = %+v, want the changed record written", imp.saved)
-	}
+	require.True(t, result.OK, "result = %+v, want imported after confirmation", result)
+	require.True(t, result.Data.Success, "result = %+v, want imported after confirmation", result)
+	require.True(t, result.Data.Files[0].Imported, "result = %+v, want imported after confirmation", result)
+	assert.Equal(t, (settlements.ImportStats{Updated: 1}), result.Data.Files[0].Stats, "stats = %+v, want one updated", result.Data.Files[0].Stats)
+	assert.Equal(t, 1, len(imp.saved), "saved = %+v, want the changed record written", imp.saved)
+	assert.Equal(t, 1, len(imp.saved[0].Records), "saved = %+v, want the changed record written", imp.saved)
 }
 
 func TestImportUnchanged(t *testing.T) {
+	t.Parallel()
 	stored := settlements.UtilityContentOf(st.ParsedUtilityRecord(st.UtilityPageOptions{}))
 	imp := utilityImporter()
 	imp.storedUtil = &stored
 	s := utilityService(imp)
 	result := s.ImportSettlements(context.Background(), []settlements.Upload{anaUpload("media.pdf")}, nil, settlements.StandardImport, now)
-	if !result.OK || !result.Data.Success || result.Data.Files[0].Stats != (settlements.ImportStats{Unchanged: 1}) {
-		t.Fatalf("result = %+v, want one unchanged", result)
-	}
-	if len(imp.saved) != 1 || len(imp.saved[0].Records) != 0 {
-		t.Errorf("saved = %+v, want a save with no records", imp.saved)
-	}
+	require.True(t, result.OK, "result = %+v, want one unchanged", result)
+	require.True(t, result.Data.Success, "result = %+v, want one unchanged", result)
+	require.Equal(t, (settlements.ImportStats{Unchanged: 1}), result.Data.Files[0].Stats, "result = %+v, want one unchanged", result)
+	assert.Equal(t, 1, len(imp.saved), "saved = %+v, want a save with no records", imp.saved)
+	assert.Equal(t, 0, len(imp.saved[0].Records), "saved = %+v, want a save with no records", imp.saved)
 }
 
 func TestImportSaveFailure(t *testing.T) {
+	t.Parallel()
 	imp := utilityImporter()
 	imp.saveErr = errors.New("boom")
 	s := utilityService(imp)
 	result := s.ImportSettlements(context.Background(), []settlements.Upload{anaUpload("media.pdf")}, nil, settlements.StandardImport, now)
-	if !result.OK || result.Data.Success {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
+	require.False(t, result.Data.Success, "result = %+v", result)
 	issue := findIssue(result.Data.Files[0].Errors, settlements.IssueDatabase)
-	if issue == nil || issue.Message != "Nie udało się zapisać pliku. Ponów podgląd i spróbuj jeszcze raz." {
-		t.Errorf("errors = %v, want the reference database finding", result.Data.Files[0].Errors)
-	}
-	if result.Data.Files[0].Imported {
-		t.Error("file must not count as imported")
-	}
+	assert.NotNil(t, issue, "errors = %v, want the reference database finding", result.Data.Files[0].Errors)
+	assert.Equal(t, "Nie udało się zapisać pliku. Ponów podgląd i spróbuj jeszcze raz.", issue.Message, "errors = %v, want the reference database finding", result.Data.Files[0].Errors)
+	assert.False(t, result.Data.Files[0].Imported, "file must not count as imported")
 }
 
 func TestPreviewOverlapAndSkipValidation(t *testing.T) {
+	t.Parallel()
 	imp := utilityImporter()
 	imp.overlapping = []settlements.StoredPeriod{{PeriodFrom: "2022-01-01", PeriodTo: "2022-12-31"}}
 	s := utilityService(imp)
 	uploads := []settlements.Upload{anaUpload("media.pdf")}
 
 	result := s.PreviewSettlements(context.Background(), uploads, settlements.StandardImport)
-	if !result.OK || findIssue(result.Data.Files[0].Errors, settlements.IssueOverlap) == nil {
-		t.Fatalf("result = %+v, want an overlap error", result)
-	}
-	if result.Data.Files[0].Records[0].Status != settlements.StatusBlocked {
-		t.Errorf("record = %+v, want blocked", result.Data.Files[0].Records[0])
-	}
+	require.True(t, result.OK, "result = %+v, want an overlap error", result)
+	require.NotNil(t, findIssue(result.Data.Files[0].Errors, settlements.IssueOverlap), "result = %+v, want an overlap error", result)
+	assert.Equal(t, settlements.StatusBlocked, result.Data.Files[0].Records[0].Status, "record = %+v, want blocked", result.Data.Files[0].Records[0])
 
 	skipped := s.PreviewSettlements(context.Background(), uploads, settlements.ImportOptions{SkipValidation: true})
-	if !skipped.OK || findIssue(skipped.Data.Files[0].Warnings, settlements.IssueOverlap) == nil {
-		t.Fatalf("skipped = %+v, want the overlap as a warning", skipped)
-	}
+	require.True(t, skipped.OK, "skipped = %+v, want the overlap as a warning", skipped)
+	require.NotNil(t, findIssue(skipped.Data.Files[0].Warnings, settlements.IssueOverlap), "skipped = %+v, want the overlap as a warning", skipped)
 	imported := s.ImportSettlements(context.Background(), uploads, nil, settlements.ImportOptions{SkipValidation: true}, now)
-	if !imported.OK || !imported.Data.Success {
-		t.Fatalf("imported = %+v, want imported without validation", imported)
-	}
+	require.True(t, imported.OK, "imported = %+v, want imported without validation", imported)
+	require.True(t, imported.Data.Success, "imported = %+v, want imported without validation", imported)
 }
 
 func TestPreviewAnnualNotVerified(t *testing.T) {
+	t.Parallel()
 	imp := &fakeImporter{byAddress: []settlements.ApartmentCandidate{st.FixtureApartment()}}
 	s := &Service{Importer: imp, Reader: fakeReader{pages: pagesOf(st.AnnualPage(st.AnnualPageOptions{}))}}
 	result := s.PreviewSettlements(context.Background(), []settlements.Upload{anaUpload("roczne.pdf")}, settlements.StandardImport)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
 	file := result.Data.Files[0]
-	if file.DocumentType == nil || *file.DocumentType != settlements.DocumentAnnual || len(file.Errors) != 0 {
-		t.Fatalf("file = %+v", file)
-	}
-	if findIssue(file.Warnings, settlements.IssueNotVerified) == nil {
-		t.Errorf("warnings = %v, want a not-verified warning", file.Warnings)
-	}
-	if len(file.Records) != 1 || file.Records[0].Status != settlements.StatusNew ||
-		file.Records[0].ApartmentLabel != "Lipowa 5 / 1" {
-		t.Errorf("records = %+v", file.Records)
-	}
+	require.NotNil(t, file.DocumentType, "file = %+v", file)
+	require.Equal(t, settlements.DocumentAnnual, *file.DocumentType, "file = %+v", file)
+	require.Equal(t, 0, len(file.Errors), "file = %+v", file)
+	assert.NotNil(t, findIssue(file.Warnings, settlements.IssueNotVerified), "warnings = %v, want a not-verified warning", file.Warnings)
+	assert.Equal(t, 1, len(file.Records), "records = %+v", file.Records)
+	assert.Equal(t, settlements.StatusNew, file.Records[0].Status, "records = %+v", file.Records)
+	assert.Equal(t, "Lipowa 5 / 1", file.Records[0].ApartmentLabel, "records = %+v", file.Records)
 }
 
 func TestCleanImportPreviewAndImport(t *testing.T) {
+	t.Parallel()
 	imp := utilityImporter()
 	imp.removed = 2
 	s := utilityService(imp)
@@ -308,45 +287,40 @@ func TestCleanImportPreviewAndImport(t *testing.T) {
 	options := settlements.ImportOptions{CleanImport: true}
 
 	preview := s.PreviewSettlements(context.Background(), uploads, options)
-	if !preview.OK || preview.Data.Removals != 2 {
-		t.Fatalf("preview = %+v, want 2 removals", preview)
-	}
+	require.True(t, preview.OK, "preview = %+v, want 2 removals", preview)
+	require.Equal(t, 2, preview.Data.Removals, "preview = %+v, want 2 removals", preview)
 
 	result := s.ImportSettlements(context.Background(), uploads, nil, options, now)
-	if !result.OK || !result.Data.Success || result.Data.Removed != 2 {
-		t.Fatalf("result = %+v, want success with 2 removed", result)
-	}
-	if result.Data.Files[0].Stats != (settlements.ImportStats{Created: 1}) {
-		t.Errorf("stats = %+v, want one created", result.Data.Files[0].Stats)
-	}
-	if len(imp.replacedFor) != 1 || len(imp.replacedAt) != 1 || len(imp.saved) != 0 {
-		t.Errorf("replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
-	}
+	require.True(t, result.OK, "result = %+v, want success with 2 removed", result)
+	require.True(t, result.Data.Success, "result = %+v, want success with 2 removed", result)
+	require.Equal(t, 2, result.Data.Removed, "result = %+v, want success with 2 removed", result)
+	assert.Equal(t, (settlements.ImportStats{Created: 1}), result.Data.Files[0].Stats, "stats = %+v, want one created", result.Data.Files[0].Stats)
+	assert.Equal(t, 1, len(imp.replacedFor), "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
+	assert.Equal(t, 1, len(imp.replacedAt), "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
+	assert.Equal(t, 0, len(imp.saved), "replaced = %+v files = %+v saved = %+v", imp.replacedFor, imp.replacedAt, imp.saved)
 }
 
 func TestCleanImportAborted(t *testing.T) {
+	t.Parallel()
 	imp := utilityImporter()
 	imp.byExternal = nil
 	s := utilityService(imp)
 	options := settlements.ImportOptions{CleanImport: true}
 	result := s.ImportSettlements(context.Background(), []settlements.Upload{anaUpload("media.pdf")}, nil, options, now)
-	if !result.OK || result.Data.Success || result.Data.Removed != 0 {
-		t.Fatalf("result = %+v, want a rejected clean import", result)
-	}
-	if findIssue(result.Data.Files[0].Errors, settlements.IssueMatch) == nil {
-		t.Errorf("errors = %v, want the match finding kept", result.Data.Files[0].Errors)
-	}
-	if len(imp.replacedAt) != 0 {
-		t.Errorf("replaced = %+v, want nothing written", imp.replacedAt)
-	}
+	require.True(t, result.OK, "result = %+v, want a rejected clean import", result)
+	require.False(t, result.Data.Success, "result = %+v, want a rejected clean import", result)
+	require.Equal(t, 0, result.Data.Removed, "result = %+v, want a rejected clean import", result)
+	assert.NotNil(t, findIssue(result.Data.Files[0].Errors, settlements.IssueMatch), "errors = %v, want the match finding kept", result.Data.Files[0].Errors)
+	assert.Equal(t, 0, len(imp.replacedAt), "replaced = %+v, want nothing written", imp.replacedAt)
 }
 
 func TestImportStoreFailureIsFailedResult(t *testing.T) {
+	t.Parallel()
 	imp := utilityImporter()
 	imp.err = errors.New("boom")
 	s := utilityService(imp)
 	result := s.PreviewSettlements(context.Background(), []settlements.Upload{anaUpload("media.pdf")}, settlements.StandardImport)
-	if result.OK || result.Code != sharedusecase.CodeFailed || result.Message != previewFailedMessage {
-		t.Errorf("result = %+v, want a failed preview", result)
-	}
+	assert.False(t, result.OK, "result = %+v, want a failed preview", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "result = %+v, want a failed preview", result)
+	assert.Equal(t, previewFailedMessage, result.Message, "result = %+v, want a failed preview", result)
 }

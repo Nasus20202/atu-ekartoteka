@@ -3,6 +3,8 @@ package pdfreader
 import (
 	"os"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 // BenchmarkReadPrintout measures the pure-Go reader on a one-page
@@ -10,18 +12,14 @@ import (
 // 1.1ms; giraffesyo/pdf needs about 0.5ms).
 func BenchmarkReadPrintout(b *testing.B) {
 	data, err := os.ReadFile("../testdata/printouts/utility-annotated-letter.pdf")
-	if err != nil {
-		b.Fatal(err)
-	}
+	require.NoError(b, err)
 	r := New()
-	if _, err := r.ReadPages(data); err != nil {
-		b.Fatal(err)
-	}
+	_, err = r.ReadPages(data)
+	require.NoError(b, err)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		if _, err := r.ReadPages(data); err != nil {
-			b.Fatal(err)
-		}
+		_, err := r.ReadPages(data)
+		require.NoError(b, err)
 	}
 }

@@ -7,10 +7,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
 
 func TestImportInstruments(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	m := NewImportMetrics(provider)
 	ctx := context.Background()
@@ -20,66 +23,59 @@ func TestImportInstruments(t *testing.T) {
 
 	metrics := collect(t, reader)
 	for _, name := range []string{"ekartoteka.import.run", "ekartoteka.import.duration", "ekartoteka.import.records", "ekartoteka.import.findings"} {
-		if _, ok := metrics[name]; !ok {
-			t.Errorf("%s not registered", name)
-		}
+		_, ok := metrics[name]
+		assert.True(t, ok, "%s not registered", name)
 	}
 	duration := metrics["ekartoteka.import.duration"]
-	if duration.Unit != "s" {
-		t.Errorf("unit %q", duration.Unit)
-	}
+	assert.Equal(t, "s", duration.Unit, "unit %q", duration.Unit)
 	histogram := duration.Data.(metricdata.Histogram[float64])
 	bounds := histogram.DataPoints[0].Bounds
-	if bounds[0] != 0.1 || bounds[len(bounds)-1] != 300 {
-		t.Errorf("bounds %v", bounds)
-	}
+	assert.Equal(t, 0.1, bounds[0], "bounds %v", bounds)
+	assert.Equal(t, float64(300), bounds[len(bounds)-1], "bounds %v", bounds)
 	for i := 1; i < len(bounds); i++ {
-		if bounds[i] <= bounds[i-1] {
-			t.Errorf("bounds not sorted %v", bounds)
-		}
+		assert.Greater(t, bounds[i], bounds[i-1], "bounds not sorted %v", bounds)
 	}
-	if got := histogram.DataPoints[0].Sum; got != 2.5 {
-		t.Errorf("duration in seconds: %v", got)
-	}
-	if got := attributeMap(histogram.DataPoints[0].Attributes); key(got) != key(attrs{"type": "data", "result": "partial"}) {
-		t.Errorf("duration attributes %v", got)
-	}
+	got := histogram.DataPoints[0].Sum
+	assert.Equal(t, 2.5, got, "duration in seconds: %v", got)
+	got2 := attributeMap(histogram.DataPoints[0].Attributes)
+	assert.Equal(t, key(attrs{"type": "data", "result": "partial"}), key(got2), "duration attributes %v", got2)
 }
 
 func TestImportRunCounted(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	NewImportMetrics(provider).RecordRun(context.Background(), ImportTypeData, ImportPartial, 2500*time.Millisecond)
 
-	if v, ok := valueOf(points(t, reader, "ekartoteka.import.run"), attrs{"type": "data", "result": "partial"}); !ok || v != 1 {
-		t.Error("run counted")
-	}
+	v, ok := valueOf(points(t, reader, "ekartoteka.import.run"), attrs{"type": "data", "result": "partial"})
+	assert.True(t, ok, "run counted")
+	assert.Equal(t, float64(1), v, "run counted")
 }
 
 func TestImportRecordsOnlyWhenThereAreSome(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	m := NewImportMetrics(provider)
 	m.RecordRecords(context.Background(), ImportTypeSettlement, ImportRecordCount{"utility_settlement", "unchanged", 0})
 	m.RecordRecords(context.Background(), ImportTypeSettlement, ImportRecordCount{"utility_settlement", "created", 3})
 
 	got := points(t, reader, "ekartoteka.import.records")
-	if len(got) != 1 {
-		t.Fatalf("got %v", got)
-	}
-	if v, _ := valueOf(got, attrs{"type": "settlement", "entity": "utility_settlement", "action": "created"}); v != 3 {
-		t.Errorf("records %v", got)
-	}
+	require.Equal(t, 1, len(got), "got %v", got)
+	v, _ := valueOf(got, attrs{"type": "settlement", "entity": "utility_settlement", "action": "created"})
+	assert.Equal(t, float64(3), v, "records %v", got)
 }
 
 func TestImportFindingCountedOnce(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	NewImportMetrics(provider).RecordFinding(context.Background(), ImportTypeSettlementPreview, ImportFinding{"warning", "rounding"})
 
-	if v, ok := valueOf(points(t, reader, "ekartoteka.import.findings"), attrs{"type": "settlement_preview", "severity": "warning", "kind": "rounding"}); !ok || v != 1 {
-		t.Error("finding")
-	}
+	v, ok := valueOf(points(t, reader, "ekartoteka.import.findings"), attrs{"type": "settlement_preview", "severity": "warning", "kind": "rounding"})
+	assert.True(t, ok, "finding")
+	assert.Equal(t, float64(1), v, "finding")
 }
 
 func TestRunResultOf(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		complete, anySucceeded bool
 		want                   ImportRunResult
@@ -90,9 +86,8 @@ func TestRunResultOf(t *testing.T) {
 		{false, false, ImportFailure},
 	}
 	for _, tc := range cases {
-		if got := RunResultOf(tc.complete, tc.anySucceeded); got != tc.want {
-			t.Errorf("%v %v: %s", tc.complete, tc.anySucceeded, got)
-		}
+		got := RunResultOf(tc.complete, tc.anySucceeded)
+		assert.Equal(t, tc.want, got, "%v %v: %s", tc.complete, tc.anySucceeded, got)
 	}
 }
 
@@ -106,6 +101,7 @@ var importSummary = ImportRunSummary{
 }
 
 func TestMeasureImportRunRecordsTheSummary(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	logger, _ := bufferLogger()
 	var summarised int
@@ -113,21 +109,19 @@ func TestMeasureImportRunRecordsTheSummary(t *testing.T) {
 		func(context.Context) (int, error) { return 1, nil },
 		func(v int) ImportRunSummary { summarised = v; return importSummary })
 
-	if err != nil || value != 1 || summarised != 1 {
-		t.Fatalf("value %v err %v summarised %v", value, err, summarised)
-	}
-	if v, _ := valueOf(points(t, reader, "ekartoteka.import.run"), attrs{"type": "data", "result": "partial"}); v != 1 {
-		t.Error("run")
-	}
-	if got := points(t, reader, "ekartoteka.import.records"); len(got) != 1 {
-		t.Errorf("records %v", got)
-	}
-	if got := points(t, reader, "ekartoteka.import.findings"); len(got) != 2 {
-		t.Errorf("findings %v", got)
-	}
+	require.NoError(t, err, "value %v err %v summarised %v", value, err, summarised)
+	require.Equal(t, 1, value, "value %v err %v summarised %v", value, err, summarised)
+	require.Equal(t, 1, summarised, "value %v err %v summarised %v", value, err, summarised)
+	v, _ := valueOf(points(t, reader, "ekartoteka.import.run"), attrs{"type": "data", "result": "partial"})
+	assert.Equal(t, float64(1), v, "run")
+	got := points(t, reader, "ekartoteka.import.records")
+	assert.Equal(t, 1, len(got), "records %v", got)
+	got = points(t, reader, "ekartoteka.import.findings")
+	assert.Equal(t, 2, len(got), "findings %v", got)
 }
 
 func TestMeasureImportRunRecordsAFailureAndReturnsTheError(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	logger, _ := bufferLogger()
 	failure := errors.New("database unavailable")
@@ -136,28 +130,23 @@ func TestMeasureImportRunRecordsAFailureAndReturnsTheError(t *testing.T) {
 		func(context.Context) (int, error) { return 0, failure },
 		func(int) ImportRunSummary { called = true; return importSummary })
 
-	if !errors.Is(err, failure) || called {
-		t.Fatalf("err %v summarised %v", err, called)
-	}
-	if v, _ := valueOf(points(t, reader, "ekartoteka.import.run"), attrs{"type": "settlement", "result": "failure"}); v != 1 {
-		t.Error("failure counted")
-	}
-	if len(points(t, reader, "ekartoteka.import.records"))+len(points(t, reader, "ekartoteka.import.findings")) != 0 {
-		t.Error("nothing else recorded")
-	}
+	require.True(t, errors.Is(err, failure), "err %v summarised %v", err, called)
+	require.False(t, called, "err %v summarised %v", err, called)
+	v, _ := valueOf(points(t, reader, "ekartoteka.import.run"), attrs{"type": "settlement", "result": "failure"})
+	assert.Equal(t, float64(1), v, "failure counted")
+	assert.Equal(t, 0, len(points(t, reader, "ekartoteka.import.records"))+len(points(t, reader, "ekartoteka.import.findings")), "nothing else recorded")
 }
 
 func TestMeasureImportRunLogsWhenTheSummaryFails(t *testing.T) {
+	t.Parallel()
 	_, provider := newReader()
 	logger, buf := bufferLogger()
 	value, err := MeasureImportRun(context.Background(), NewImportMetrics(provider), logger, ImportTypeDatabaseValidation,
 		func(context.Context) (string, error) { return "checked", nil },
 		func(string) ImportRunSummary { panic(errors.New("bad summary")) })
 
-	if err != nil || value != "checked" {
-		t.Fatalf("value %v err %v", value, err)
-	}
-	if !strings.Contains(buf.String(), `"msg":"Recording import metrics failed"`) || !strings.Contains(buf.String(), "bad summary") {
-		t.Errorf("log %s", buf.String())
-	}
+	require.NoError(t, err, "value %v err %v", value, err)
+	require.Equal(t, "checked", value, "value %v err %v", value, err)
+	assert.True(t, strings.Contains(buf.String(), `"msg":"Recording import metrics failed"`), "log %s", buf.String())
+	assert.True(t, strings.Contains(buf.String(), "bad summary"), "log %s", buf.String())
 }

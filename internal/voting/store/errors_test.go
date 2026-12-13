@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/store"
@@ -120,8 +122,7 @@ func TestVotingStoreMethodsFailOnCancelledContext(t *testing.T) {
 		},
 	}
 	for name, check := range checks {
-		if err := check(); err == nil {
-			t.Errorf("%s with cancelled context: want error", name)
-		}
+		err := check()
+		assert.NotNil(t, err, "%s with cancelled context: want error", name)
 	}
 }

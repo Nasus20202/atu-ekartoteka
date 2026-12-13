@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -63,6 +65,7 @@ func mockContents(t *testing.T) []Content {
 // server and checks what the mock parsed. With EMAIL_MOCK_DUMP it also writes the
 // parsed messages to a file.
 func TestMockInbox(t *testing.T) {
+	t.Parallel()
 	httpPort, smtpPort := mockPorts(t)
 	prefix := os.Getenv(mockPrefixEnv)
 	if prefix == "" {
@@ -74,25 +77,22 @@ func TestMockInbox(t *testing.T) {
 	var dump []mockMail
 	for i, content := range contents {
 		to := fmt.Sprintf("%s-%d@example.com", prefix, i)
-		if got := svc.Send(context.Background(), Message{Type: TypeOther, To: to, Content: content}); !got.OK {
-			t.Fatalf("case %d: %+v", i, got)
-		}
+		got := svc.Send(context.Background(), Message{Type: TypeOther, To: to, Content: content})
+		require.True(t, got.OK, "case %d: %+v", i, got)
 		mails := fetchMock(t, httpPort, to)
-		if len(mails) != 1 {
-			t.Fatalf("case %d: %d mails", i, len(mails))
-		}
+		require.Equal(t, 1, len(mails), "case %d: %d mails", i, len(mails))
 		m := mails[0]
-		if m.Subject != content.Subject || crlfToLF(m.HTML) != crlfToLF(content.HTML) || crlfToLF(m.Text) != crlfToLF(content.Text) || m.From != `"ATU Ekartoteka" <`+mockSender+`>` {
-			t.Fatalf("case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)
-		}
+		require.Equal(t, content.Subject, m.Subject, "case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)
+		require.Equal(t, crlfToLF(content.HTML), crlfToLF(m.HTML), "case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)
+		require.Equal(t, crlfToLF(content.Text), crlfToLF(m.Text), "case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)
+		require.Equal(t, `"ATU Ekartoteka" <`+mockSender+`>`, m.From, "case %d: parsed differs\nsubject %q vs %q\nfrom %q\nhtml equal=%v", i, m.Subject, content.Subject, m.From, m.HTML == content.HTML)
 		m.To = nil
 		dump = append(dump, m)
 	}
 	if path := os.Getenv("EMAIL_MOCK_DUMP"); path != "" {
 		data, _ := json.MarshalIndent(dump, "", " ")
-		if err := os.WriteFile(path, data, 0o600); err != nil {
-			t.Fatal(err)
-		}
+		err := os.WriteFile(path, data, 0o600)
+		require.NoError(t, err)
 	}
 	t.Logf("%d messages round-tripped through the mock", len(contents))
 }
@@ -102,15 +102,12 @@ func fetchMock(t *testing.T, port int, to string) []mockMail {
 	url := fmt.Sprintf("http://127.0.0.1:%d/mail?to=%s", port, to)
 	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
 	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	var mails []mockMail
-	if err := json.Unmarshal(body, &mails); err != nil {
-		t.Fatalf("decode %s: %v", body, err)
-	}
+	err = json.Unmarshal(body, &mails)
+	require.NoError(t, err, "decode %s: %v", body, err)
 	return mails
 }
 

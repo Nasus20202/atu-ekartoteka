@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -61,6 +62,7 @@ func (fullArrayMarshaler) MarshalLogArray(enc zapcore.ArrayEncoder) error {
 }
 
 func TestFilterFieldBranches(t *testing.T) {
+	t.Parallel()
 	cases := []zapcore.Field{
 		zap.Error(codedError{}),
 		zap.Any("error", "plain string failure"),
@@ -87,33 +89,25 @@ func TestFilterFieldBranches(t *testing.T) {
 		filterField(field, 2)
 	}
 	// Depth beyond the censor limit still serializes errors.
-	if got := filterField(zap.Error(codedError{}), 3); got.Type != zapcore.ObjectMarshalerType {
-		t.Errorf("deep error field type = %v", got.Type)
-	}
+	got := filterField(zap.Error(codedError{}), 3)
+	assert.Equal(t, zapcore.ObjectMarshalerType, got.Type, "deep error field type = %v", got.Type)
 	// Inline marshaler that fails falls through unchanged.
 	failed := filterField(zap.Inline(failingMarshaler{}), 0)
-	if failed.Type != zapcore.InlineMarshalerType {
-		t.Errorf("failed inline type = %v", failed.Type)
-	}
+	assert.Equal(t, zapcore.InlineMarshalerType, failed.Type, "failed inline type = %v", failed.Type)
 	// Object field with a failing marshaler becomes [unserializable].
 	broken := objectField(zap.Object("broken", failingMarshaler{}), 1)
-	if broken.String != "[unserializable]" {
-		t.Errorf("broken object = %+v", broken)
-	}
+	assert.Equal(t, "[unserializable]", broken.String, "broken object = %+v", broken)
 	// Object field whose value is not a marshaler passes through.
 	notMarshaler := objectField(zapcore.Field{Key: "x", Type: zapcore.ObjectMarshalerType, Interface: "str"}, 1)
-	if notMarshaler.Interface != "str" {
-		t.Errorf("not marshaler = %+v", notMarshaler)
-	}
+	assert.Equal(t, "str", notMarshaler.Interface, "not marshaler = %+v", notMarshaler)
 }
 
 func TestFilterFieldsAndJSValues(t *testing.T) {
-	if got := filterFields(nil, 0); got != nil {
-		t.Errorf("empty = %v", got)
-	}
-	if got := filterFields([]zapcore.Field{}, 0); got != nil {
-		t.Errorf("empty slice = %v", got)
-	}
+	t.Parallel()
+	got := filterFields(nil, 0)
+	assert.Nil(t, got, "empty = %v", got)
+	got = filterFields([]zapcore.Field{}, 0)
+	assert.Nil(t, got, "empty slice = %v", got)
 	for _, field := range []zapcore.Field{
 		zap.String("s", "text"),
 		zap.ByteString("bs", []byte("bytes")),
@@ -139,32 +133,30 @@ func TestFilterFieldsAndJSValues(t *testing.T) {
 }
 
 func TestReflectAndDecodedFields(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{
 		`"text"`, `true`, `7`, `1.5`, `1e3`, `null`, `[1,2]`, `{"a":1}`, ``,
 	} {
 		decodedField("k", json.RawMessage(raw))
 	}
 	// Unmarshalable reflected values become [unserializable].
-	if got := reflectField(zap.Any("ch", make(chan int)), 0); got.String != "[unserializable]" {
-		t.Errorf("chan field = %+v", got)
-	}
+	got := reflectField(zap.Any("ch", make(chan int)), 0)
+	assert.Equal(t, "[unserializable]", got.String, "chan field = %+v", got)
 	// Non-object reflected values pass through.
-	if got := reflectField(zap.Any("n", 42), 0); got.Key != "n" {
-		t.Errorf("number field = %+v", got)
-	}
+	got = reflectField(zap.Any("n", 42), 0)
+	assert.Equal(t, "n", got.Key, "number field = %+v", got)
 	// RawMessage passes through untouched.
 	raw := zap.Any("raw", json.RawMessage(`{"a":1}`))
-	if got := reflectField(raw, 0); got.Key != "raw" {
-		t.Errorf("raw field = %+v", got)
-	}
+	got = reflectField(raw, 0)
+	assert.Equal(t, "raw", got.Key, "raw field = %+v", got)
 	// Nil interface passes through.
 	nilField := zapcore.Field{Key: "nil", Type: zapcore.ReflectType, Interface: nil}
-	if got := reflectField(nilField, 0); got.Key != "nil" {
-		t.Errorf("nil field = %+v", got)
-	}
+	got = reflectField(nilField, 0)
+	assert.Equal(t, "nil", got.Key, "nil field = %+v", got)
 }
 
 func TestSplitContext(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fields := []zapcore.Field{
 		zap.Any("ctx", ctx),
@@ -172,15 +164,10 @@ func TestSplitContext(t *testing.T) {
 		{Key: "nilctx", Type: zapcore.ReflectType, Interface: nil},
 	}
 	clean, gotCtx := splitContext(fields)
-	if gotCtx == nil {
-		t.Error("context not extracted")
-	}
-	if len(clean) == 0 {
-		t.Error("clean fields empty")
-	}
+	assert.NotNil(t, gotCtx, "context not extracted")
+	assert.NotEqual(t, 0, len(clean), "clean fields empty")
 	// A field whose interface is nil is not a context and stays.
 	clean2, ctx2 := splitContext([]zapcore.Field{{Key: "ctx", Type: zapcore.ReflectType, Interface: nil}})
-	if len(clean2) != 1 || ctx2 != nil {
-		t.Errorf("nil interface field = %v ctx %v", clean2, ctx2)
-	}
+	assert.Equal(t, 1, len(clean2), "nil interface field = %v ctx %v", clean2, ctx2)
+	assert.Nil(t, ctx2, "nil interface field = %v ctx %v", clean2, ctx2)
 }

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func openTestDB(t *testing.T, opts ...Option) (*DB, string) {
@@ -17,47 +19,41 @@ func openTestDB(t *testing.T, opts ...Option) (*DB, string) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	db, err := Open(context.Background(), Config{URL: url}, opts...)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	t.Cleanup(db.Close)
 	return db, url
 }
 
 func TestWithQueryTracerAndPoolAccessors(t *testing.T) {
+	t.Parallel()
 	names := []string{}
 	db, _ := openTestDB(t, WithQueryTracer(func(name string) pgx.QueryTracer {
 		names = append(names, name)
 		return nil
 	}))
-	if len(names) == 0 || names[0] != writerPoolName {
-		t.Fatalf("tracer pool names = %v", names)
-	}
-	if db.WriterPool() == nil {
-		t.Error("WriterPool must expose the primary pool")
-	}
-	if pools := db.Pools(); len(pools) != 1 || pools[0] != db.WriterPool() {
-		t.Errorf("pools = %v", pools)
-	}
+	require.NotEqual(t, 0, len(names), "tracer pool names = %v", names)
+	require.Equal(t, writerPoolName, names[0], "tracer pool names = %v", names)
+	assert.NotNil(t, db.WriterPool(), "WriterPool must expose the primary pool")
+	pools := db.Pools()
+	assert.Equal(t, 1, len(pools), "pools = %v", pools)
+	assert.Equal(t, db.WriterPool(), pools[0], "pools = %v", pools)
 	// The writer answers through the traced pool.
 	var one int
-	if err := db.Writer().QueryRow(context.Background(), "SELECT 1").Scan(&one); err != nil || one != 1 {
-		t.Errorf("row = %d %v", one, err)
-	}
+	err := db.Writer().QueryRow(context.Background(), "SELECT 1").Scan(&one)
+	assert.NoError(t, err, "row = %d %v", one, err)
+	assert.Equal(t, 1, one, "row = %d %v", one, err)
 }
 
 func TestTracerForWithoutTracer(t *testing.T) {
+	t.Parallel()
 	var settings options
-	if settings.tracerFor("writer") != nil {
-		t.Error("no tracer configured must yield nil")
-	}
+	assert.Nil(t, settings.tracerFor("writer"), "no tracer configured must yield nil")
 	settings.tracer = func(string) pgx.QueryTracer { return nil }
-	if settings.tracerFor("writer") != nil {
-		t.Error("a nil-returning tracer must yield nil")
-	}
+	assert.Nil(t, settings.tracerFor("writer"), "a nil-returning tracer must yield nil")
 }
 
 func TestInTxSerializableWithTimeout(t *testing.T) {
+	t.Parallel()
 	db, _ := openTestDB(t)
 	committed := false
 	err := db.InTx(context.Background(), func(ctx context.Context, tx Querier) error {
@@ -65,82 +61,70 @@ func TestInTxSerializableWithTimeout(t *testing.T) {
 		_, execErr := tx.Exec(ctx, "SELECT 1")
 		return execErr
 	}, Serializable(), WithTimeout(5*time.Second))
-	if err != nil || !committed {
-		t.Fatalf("serializable tx = %v committed=%v", err, committed)
-	}
+	require.NoError(t, err, "serializable tx = %v committed=%v", err, committed)
+	require.True(t, committed, "serializable tx = %v committed=%v", err, committed)
 	boom := errors.New("boom")
-	if err := db.InTx(context.Background(), func(context.Context, Querier) error { return boom }); !errors.Is(err, boom) {
-		t.Errorf("rollback err = %v", err)
-	}
+	err = db.InTx(context.Background(), func(context.Context, Querier) error { return boom })
+	assert.True(t, errors.Is(err, boom), "rollback err = %v", err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := db.InTx(ctx, func(context.Context, Querier) error { return nil }); err == nil {
-		t.Error("cancelled transaction must fail")
-	}
+	err = db.InTx(ctx, func(context.Context, Querier) error { return nil })
+	assert.NotNil(t, err, "cancelled transaction must fail")
 }
 
 func TestPoolCopyFromAndBatch(t *testing.T) {
+	t.Parallel()
 	db, _ := openTestDB(t)
 	ctx := context.Background()
-	if _, err := db.Writer().Exec(ctx, `CREATE TEMP TABLE IF NOT EXISTS copy_probe (n int)`); err != nil {
-		t.Fatal(err)
-	}
+	_, err := db.Writer().Exec(ctx, `CREATE TEMP TABLE IF NOT EXISTS copy_probe (n int)`)
+	require.NoError(t, err)
 	rows := pgx.CopyFromRows([][]any{{1}, {2}})
 	// TEMP tables live on one connection; the pool may switch, so use a real
 	// table in a scratch schema instead.
-	if _, err := db.Writer().Exec(ctx, `DROP TABLE IF EXISTS copy_probe`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Writer().Exec(ctx, `CREATE TABLE copy_probe (n int)`); err != nil {
-		t.Fatal(err)
-	}
+	_, err = db.Writer().Exec(ctx, `DROP TABLE IF EXISTS copy_probe`)
+	require.NoError(t, err)
+	_, err = db.Writer().Exec(ctx, `CREATE TABLE copy_probe (n int)`)
+	require.NoError(t, err)
 	defer func() { _, _ = db.Writer().Exec(context.Background(), `DROP TABLE IF EXISTS copy_probe`) }()
 	count, err := db.Writer().CopyFrom(ctx, pgx.Identifier{"copy_probe"}, []string{"n"}, rows)
-	if err != nil || count != 2 {
-		t.Fatalf("copy = %d %v", count, err)
-	}
+	require.NoError(t, err, "copy = %d %v", count, err)
+	require.Equal(t, int64(2), count, "copy = %d %v", count, err)
 
 	batch := &pgx.Batch{}
 	batch.Queue("SELECT count(*) FROM copy_probe")
 	results := db.Writer().SendBatch(ctx, batch)
 	var total int
-	if err := results.QueryRow().Scan(&total); err != nil || total != 2 {
-		t.Fatalf("batch row = %d %v", total, err)
-	}
-	if err := results.Close(); err != nil {
-		t.Errorf("batch close = %v", err)
-	}
-	if err := results.Close(); err != nil {
-		t.Errorf("second batch close = %v", err)
-	}
+	err = results.QueryRow().Scan(&total)
+	require.NoError(t, err, "batch row = %d %v", total, err)
+	require.Equal(t, 2, total, "batch row = %d %v", total, err)
+	err = results.Close()
+	assert.NoError(t, err, "batch close = %v", err)
+	err = results.Close()
+	assert.NoError(t, err, "second batch close = %v", err)
 
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := db.Writer().CopyFrom(cancelled, pgx.Identifier{"copy_probe"}, []string{"n"}, pgx.CopyFromRows([][]any{{3}})); err == nil {
-		t.Error("cancelled copy must fail")
-	}
+	_, err = db.Writer().CopyFrom(cancelled, pgx.Identifier{"copy_probe"}, []string{"n"}, pgx.CopyFromRows([][]any{{3}}))
+	assert.NotNil(t, err, "cancelled copy must fail")
 	failed := db.Writer().SendBatch(cancelled, &pgx.Batch{})
-	if err := failed.Close(); err == nil {
-		t.Error("cancelled batch must report its failure on close")
-	}
+	err = failed.Close()
+	assert.NotNil(t, err, "cancelled batch must report its failure on close")
 }
 
 func TestHealthValues(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("down")
 	healthy := Health{{Pool: "writer"}, {Pool: "reader-0"}}
-	if !healthy.OK() || healthy.Degraded() || len(healthy.Failed()) != 0 {
-		t.Errorf("healthy = %+v", healthy)
-	}
+	assert.True(t, healthy.OK(), "healthy = %+v", healthy)
+	assert.False(t, healthy.Degraded(), "healthy = %+v", healthy)
+	assert.Equal(t, 0, len(healthy.Failed()), "healthy = %+v", healthy)
 	degraded := Health{{Pool: "writer"}, {Pool: "reader-0", Err: boom}}
-	if !degraded.OK() || !degraded.Degraded() || len(degraded.Failed()) != 1 {
-		t.Errorf("degraded = %+v failed=%+v", degraded, degraded.Failed())
-	}
+	assert.True(t, degraded.OK(), "degraded = %+v failed=%+v", degraded, degraded.Failed())
+	assert.True(t, degraded.Degraded(), "degraded = %+v failed=%+v", degraded, degraded.Failed())
+	assert.Equal(t, 1, len(degraded.Failed()), "degraded = %+v failed=%+v", degraded, degraded.Failed())
 	dead := Health{{Pool: "writer", Err: boom}, {Pool: "reader-0", Err: boom}}
-	if dead.OK() || len(dead.Failed()) != 2 {
-		t.Errorf("dead = %+v", dead)
-	}
+	assert.False(t, dead.OK(), "dead = %+v", dead)
+	assert.Equal(t, 2, len(dead.Failed()), "dead = %+v", dead)
 	var empty Health
-	if !empty.OK() {
-		t.Errorf("empty = %+v", empty)
-	}
+	assert.True(t, empty.OK(), "empty = %+v", empty)
 }

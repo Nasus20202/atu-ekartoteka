@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
@@ -20,6 +22,7 @@ func failingService(mutate func(*Service)) *Service {
 }
 
 func TestTenantSettlementFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	selection := settlements.Selection{}
 
@@ -48,62 +51,61 @@ func TestTenantSettlementFailures(t *testing.T) {
 	}
 	for name, mutate := range cases {
 		svc := failingService(mutate)
-		if r := svc.ApartmentSettlements(ctx, "u1", "a1", selection, now); r.OK || r.Code != sharedusecase.CodeFailed {
-			t.Errorf("%s: %+v, want failed", name, r)
-		}
+		r := svc.ApartmentSettlements(ctx, "u1", "a1", selection, now)
+		assert.False(t, r.OK, "%s: %+v, want failed", name, r)
+		assert.Equal(t, sharedusecase.CodeFailed, r.Code, "%s: %+v, want failed", name, r)
 	}
 
 	// The default-apartment flow fails the same way at its two lookups.
 	svc := failingService(func(s *Service) { s.Users = fakeUsers{err: errSettlementsBoom} })
-	if r := svc.DefaultApartment(ctx, "u1"); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("default user = %+v", r)
-	}
+	r := svc.DefaultApartment(ctx, "u1")
+	assert.False(t, r.OK, "default user = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "default user = %+v", r)
 	svc = failingService(func(s *Service) { s.Apartments = fakeApartments{err: errSettlementsBoom} })
-	if r := svc.DefaultApartment(ctx, "u1"); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("default apartments = %+v", r)
-	}
+	r = svc.DefaultApartment(ctx, "u1")
+	assert.False(t, r.OK, "default apartments = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "default apartments = %+v", r)
 
 	// A pending account is forbidden (not failed) on both flows.
 	pending := &users.User{ID: "u2", Role: users.RoleTenant, Status: users.StatusPending}
 	svc = newService(pending, fakeApartments{options: []apartments.ApartmentOption{option("a1", "1")}}, happyStore())
-	if r := svc.DefaultApartment(ctx, "u2"); r.OK || r.Code != CodeForbidden {
-		t.Errorf("default pending = %+v", r)
-	}
-	if r := svc.ApartmentSettlements(ctx, "u2", "a1", selection, now); r.OK || r.Code != CodeForbidden {
-		t.Errorf("pending = %+v", r)
-	}
+	r = svc.DefaultApartment(ctx, "u2")
+	assert.False(t, r.OK, "default pending = %+v", r)
+	assert.Equal(t, CodeForbidden, r.Code, "default pending = %+v", r)
+	r2 := svc.ApartmentSettlements(ctx, "u2", "a1", selection, now)
+	assert.False(t, r2.OK, "pending = %+v", r2)
+	assert.Equal(t, CodeForbidden, r2.Code, "pending = %+v", r2)
 
 	// Unknown account: requireApproved treats a missing user as not approved.
 	svc = newService(nil, fakeApartments{}, happyStore())
-	if r := svc.DefaultApartment(ctx, "nobody"); r.OK || r.Code != CodeForbidden {
-		t.Errorf("unknown user = %+v", r)
-	}
+	r = svc.DefaultApartment(ctx, "nobody")
+	assert.False(t, r.OK, "unknown user = %+v", r)
+	assert.Equal(t, CodeForbidden, r.Code, "unknown user = %+v", r)
 }
 
 func TestApartmentSettlementsSelectedRecordVanished(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	// The utility period was listed but its record is gone.
 	store := happyStore()
 	store.utility = nil
 	svc := newService(approvedUser(), fakeApartments{options: []apartments.ApartmentOption{option("a1", "1")}}, store)
-	if r := svc.ApartmentSettlements(ctx, "u1", "a1", settlements.Selection{}, now); r.Code != sharedusecase.CodeNotFound {
-		t.Errorf("utility vanished = %+v, want not-found", r)
-	}
+	r := svc.ApartmentSettlements(ctx, "u1", "a1", settlements.Selection{}, now)
+	assert.Equal(t, sharedusecase.CodeNotFound, r.Code, "utility vanished = %+v, want not-found", r)
 
 	// Same for the annual record.
 	store = happyStore()
 	store.annual = nil
 	svc = newService(approvedUser(), fakeApartments{options: []apartments.ApartmentOption{option("a1", "1")}}, store)
-	if r := svc.ApartmentSettlements(ctx, "u1", "a1", settlements.Selection{}, now); r.Code != sharedusecase.CodeNotFound {
-		t.Errorf("annual vanished = %+v, want not-found", r)
-	}
+	r = svc.ApartmentSettlements(ctx, "u1", "a1", settlements.Selection{}, now)
+	assert.Equal(t, sharedusecase.CodeNotFound, r.Code, "annual vanished = %+v, want not-found", r)
 
 	// No periods at all: an empty, successful view.
 	store = &fakeSettlements{}
 	svc = newService(approvedUser(), fakeApartments{options: []apartments.ApartmentOption{option("a1", "1")}}, store)
-	r := svc.ApartmentSettlements(ctx, "u1", "a1", settlements.Selection{}, now)
-	if !r.OK || r.Data.Data.Utility != nil || r.Data.Data.Annual != nil {
-		t.Errorf("empty view = %+v", r)
-	}
+	r = svc.ApartmentSettlements(ctx, "u1", "a1", settlements.Selection{}, now)
+	assert.True(t, r.OK, "empty view = %+v", r)
+	assert.Nil(t, r.Data.Data.Utility, "empty view = %+v", r)
+	assert.Nil(t, r.Data.Data.Annual, "empty view = %+v", r)
 }

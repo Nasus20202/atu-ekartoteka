@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/webshell"
 )
 
@@ -16,6 +18,7 @@ const (
 
 // The tags and their order are part of the page contract.
 func TestHead(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	loginHead := `<title>Logowanie | ATU Ekartoteka</title>` +
 		`<meta name="description" content="` + loginDescription + `"/>` +
@@ -40,16 +43,14 @@ func TestHead(t *testing.T) {
 	for _, c := range cases {
 		response := request(server, http.MethodGet, c.target, c.user)
 		want := strings.Replace(indexHTML, "<!--app-head:start-->\n<title>ATU Ekartoteka</title>\n<!--app-head:end-->", c.head, 1)
-		if response.Body.String() != want {
-			t.Errorf("%s:\n got %s\nwant %s", c.target, response.Body.String(), want)
-		}
-		if response.Header().Get("Cache-Control") != "no-cache" || response.Header().Get("Content-Type") != "text/html; charset=utf-8" {
-			t.Errorf("%s: headers %v", c.target, response.Header())
-		}
+		assert.Equal(t, want, response.Body.String(), "%s:\n got %s\nwant %s", c.target, response.Body.String(), want)
+		assert.Equal(t, "no-cache", response.Header().Get("Cache-Control"), "%s: headers %v", c.target, response.Header())
+		assert.Equal(t, "text/html; charset=utf-8", response.Header().Get("Content-Type"), "%s: headers %v", c.target, response.Header())
 	}
 }
 
 func TestPublicPagesHaveTheirOwnMetadata(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	pages := map[string][2]string{
 		"/register":        {"Rejestracja", "Załóż konto w ekartotece ATU, aby przeglądać naliczenia i wpłaty swojego mieszkania."},
@@ -65,14 +66,13 @@ func TestPublicPagesHaveTheirOwnMetadata(t *testing.T) {
 			`<link rel="canonical" href="` + target + `"/>`,
 			`<meta property="og:description" content="` + meta[1] + `"/>`,
 		} {
-			if !strings.Contains(body, tag) {
-				t.Errorf("%s lacks %s", target, tag)
-			}
+			assert.True(t, strings.Contains(body, tag), "%s lacks %s", target, tag)
 		}
 	}
 }
 
 func TestRouteTable(t *testing.T) {
+	t.Parallel()
 	routes := webshell.LoadRoutes()
 	cases := map[string]string{
 		"/dashboard/votings/confirm/abc": "/dashboard/votings/confirm/:token",
@@ -83,14 +83,13 @@ func TestRouteTable(t *testing.T) {
 		"/dashboard/payments/a/2025":     "/dashboard/payments/:apartmentId/:year",
 	}
 	for path, pattern := range cases {
-		if route := routes.Match(path); route == nil || route.Pattern != pattern {
-			t.Errorf("Match(%s) = %v, want %s", path, route, pattern)
-		}
+		route := routes.Match(path)
+		assert.NotNil(t, route, "Match(%s) = %v, want %s", path, route, pattern)
+		assert.Equal(t, pattern, route.Pattern, "Match(%s) = %v, want %s", path, route, pattern)
 	}
 	for _, path := range []string{"/dashboard/payments/a", "/admin/votings/a/b/c", "/Login", "/logout"} {
-		if route := routes.Match(path); route != nil {
-			t.Errorf("Match(%s) = %s, want no route", path, route.Pattern)
-		}
+		route := routes.Match(path)
+		assert.Nil(t, route, "Match(%s) = %v, want no route", path, route)
 	}
 	// A redirect behind the "user" guard would send a caller to a target page
 	// that refuses them on a second hop.
@@ -99,8 +98,7 @@ func TestRouteTable(t *testing.T) {
 			continue
 		}
 		target := routes.Match(route.Redirect)
-		if target == nil || target.Guard != route.Guard {
-			t.Errorf("%s: the redirect target must have the same guard", route.Pattern)
-		}
+		assert.NotNil(t, target, "%s: the redirect target must have the same guard", route.Pattern)
+		assert.Equal(t, route.Guard, target.Guard, "%s: the redirect target must have the same guard", route.Pattern)
 	}
 }

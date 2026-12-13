@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/webshell"
 )
 
@@ -13,23 +15,22 @@ const referenceCSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'was
 	"frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 func TestContentSecurityPolicy(t *testing.T) {
-	if got := webshell.ContentSecurityPolicy(webshell.SecurityConfig{}); got != referenceCSP {
-		t.Errorf("production policy:\n%s", got)
-	}
+	t.Parallel()
+	got := webshell.ContentSecurityPolicy(webshell.SecurityConfig{})
+	assert.Equal(t, referenceCSP, got, "production policy:\n%s", got)
 
 	tracked := webshell.ContentSecurityPolicy(webshell.SecurityConfig{TrackingOrigins: "https://a.example https://b.example", Development: true})
 	want := "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com 'unsafe-eval' https://a.example https://b.example; " +
 		"style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; " +
 		"connect-src 'self' data: https://challenges.cloudflare.com https://a.example https://b.example; frame-src 'self' https://challenges.cloudflare.com; " +
 		"frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-	if tracked != want {
-		t.Errorf("development policy with tracking origins:\n%s", tracked)
-	}
+	assert.Equal(t, want, tracked, "development policy with tracking origins:\n%s", tracked)
 }
 
 // Every response carries every security header, redirects and static files
 // included.
 func TestSecurityHeaders(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	want := map[string]string{
 		"X-Content-Type-Options":    "nosniff",
@@ -63,20 +64,14 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 	for _, c := range targets {
 		response := request(server, c.method, c.target, c.user)
-		if response.Code != c.status {
-			t.Errorf("%s %s: status %d, want %d", c.method, c.target, response.Code, c.status)
-		}
+		assert.Equal(t, c.status, response.Code, "%s %s: status %d, want %d", c.method, c.target, response.Code, c.status)
 		for name, value := range want {
-			if response.Header().Get(name) != value {
-				t.Errorf("%s %s: %s = %q", c.method, c.target, name, response.Header().Get(name))
-			}
+			assert.Equal(t, value, response.Header().Get(name), "%s %s: %s = %q", c.method, c.target, name, response.Header().Get(name))
 		}
 	}
 
-	if got := request(server, http.MethodGet, "/login/", "").Header().Get("Refresh"); got != "0;url=/login" {
-		t.Errorf("trailing slash Refresh header: %q", got)
-	}
-	if got, has := request(server, http.MethodGet, "/dashboard", "").Header()["Content-Type"]; has && len(got) > 0 {
-		t.Errorf("a redirect has no content type: %v", got)
-	}
+	got := request(server, http.MethodGet, "/login/", "").Header().Get("Refresh")
+	assert.Equal(t, "0;url=/login", got, "trailing slash Refresh header: %q", got)
+	got2, has2 := request(server, http.MethodGet, "/dashboard", "").Header()["Content-Type"]
+	assert.False(t, has2 && len(got2) > 0, "a redirect has2 no content type: %v", got2)
 }

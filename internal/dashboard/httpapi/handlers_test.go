@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	chargesstore "github.com/nasus20202/atu-ekartoteka/internal/charges/store"
 	dashboardapi "github.com/nasus20202/atu-ekartoteka/internal/dashboard/httpapi"
@@ -20,6 +22,8 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	settingsstore "github.com/nasus20202/atu-ekartoteka/internal/settings/store"
 	userstore "github.com/nasus20202/atu-ekartoteka/internal/users/store"
+
+	"github.com/stretchr/testify/require"
 )
 
 type fixedAuth struct{ userID string }
@@ -39,9 +43,8 @@ func setupDashboardHandlersFor(t *testing.T, userID, status string) http.Handler
 	ctx := context.Background()
 	now := time.Now().UTC()
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO public."HomeownersAssociation" (id, "externalId", name, "createdAt", "updatedAt") VALUES ('hoa-1', 'TEST01', 'Wspólnota', $1, $1)`, now)
 	exec(`INSERT INTO public."User" (id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified")
@@ -89,9 +92,7 @@ func TestDashboardHandlers(t *testing.T) {
 	for _, c := range cases {
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, c.path, strings.NewReader("")))
-		if recorder.Code != c.want {
-			t.Errorf("GET %s: status %d, want %d (body %s)", c.path, recorder.Code, c.want, recorder.Body.String())
-		}
+		assert.Equal(t, c.want, recorder.Code, "GET %s: status %d, want %d (body %s)", c.path, recorder.Code, c.want, recorder.Body.String())
 	}
 }
 
@@ -108,8 +109,6 @@ func TestDashboardHandlerForbiddenForPendingUser(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
-		if rec.Code != http.StatusForbidden {
-			t.Errorf("%s: %d %s, want 403", path, rec.Code, rec.Body.String())
-		}
+		assert.Equal(t, http.StatusForbidden, rec.Code, "%s: %d %s, want 403", path, rec.Code, rec.Body.String())
 	}
 }

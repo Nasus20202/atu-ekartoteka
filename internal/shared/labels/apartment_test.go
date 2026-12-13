@@ -1,10 +1,15 @@
 package labels
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func ptr(value string) *string { return &value }
 
 func TestFormatApartment(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in   Apartment
 		want string
@@ -14,13 +19,13 @@ func TestFormatApartment(t *testing.T) {
 		{Apartment{nil, ptr("12"), "3"}, "12/3"},
 	}
 	for _, c := range cases {
-		if got := FormatApartment(c.in); got != c.want {
-			t.Errorf("got %q, want %q", got, c.want)
-		}
+		got := FormatApartment(c.in)
+		assert.Equal(t, c.want, got, "got %q, want %q", got, c.want)
 	}
 }
 
 func TestFormatOwnedApartment(t *testing.T) {
+	t.Parallel()
 	apartment := Apartment{ptr("Lipowa"), ptr("1"), "2"}
 	cases := []struct {
 		owner *string
@@ -31,8 +36,7 @@ func TestFormatOwnedApartment(t *testing.T) {
 		{ptr(""), "Lipowa 1/2"},
 	}
 	for _, c := range cases {
-		if got := FormatOwnedApartment(apartment, c.owner); got != c.want {
-			t.Errorf("got %q, want %q", got, c.want)
-		}
+		got := FormatOwnedApartment(apartment, c.owner)
+		assert.Equal(t, c.want, got, "got %q, want %q", got, c.want)
 	}
 }

@@ -11,10 +11,14 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 	votingstore "github.com/nasus20202/atu-ekartoteka/internal/voting/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/usecase"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // metricRecorder wires a real VotingMetrics on a manual reader.
@@ -28,18 +32,15 @@ func metricRecorder(t *testing.T) (*sdkmetric.ManualReader, *telemetry.VotingMet
 func metricValue(t *testing.T, reader *sdkmetric.ManualReader, name string, attrs map[string]string) float64 {
 	t.Helper()
 	var data metricdata.ResourceMetrics
-	if err := reader.Collect(context.Background(), &data); err != nil {
-		t.Fatal(err)
-	}
+	err := reader.Collect(context.Background(), &data)
+	require.NoError(t, err)
 	for _, scope := range data.ScopeMetrics {
 		for _, metric := range scope.Metrics {
 			if metric.Name != name {
 				continue
 			}
 			sum, ok := metric.Data.(metricdata.Sum[float64])
-			if !ok {
-				t.Fatalf("%s: unexpected data %T", name, metric.Data)
-			}
+			require.True(t, ok, "%s: unexpected data %T", name, metric.Data)
 			for _, point := range sum.DataPoints {
 				pairs := []string{}
 				for _, kv := range point.Attributes.ToSlice() {
@@ -69,13 +70,12 @@ func metricValue(t *testing.T, reader *sdkmetric.ManualReader, name string, attr
 }
 
 func TestVotingMetricsRecorded(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reader, metrics := metricRecorder(t)
 	answers := json.RawMessage(`{"a1":{"q1":"FOR"}}`)
 	token, err := voting.GenerateConfirmationToken()
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	pending := func(owner string, expires time.Time) *votingstore.Confirmation {
 		return &votingstore.Confirmation{
 			ID: "c1", VotingID: "v1", UserID: owner,
@@ -90,9 +90,8 @@ func TestVotingMetricsRecorded(t *testing.T) {
 	}
 	check := func(name string, attrs map[string]string, want float64) {
 		t.Helper()
-		if got := metricValue(t, reader, name, attrs); got != want {
-			t.Errorf("%s %v = %v, want %v", name, attrs, got, want)
-		}
+		got := metricValue(t, reader, name, attrs)
+		assert.Equal(t, want, got, "%s %v = %v, want %v", name, attrs, got, want)
 	}
 
 	// Lifecycle: draft created, published, deleted draft, meeting ballots.
@@ -101,84 +100,71 @@ func TestVotingMetricsRecorded(t *testing.T) {
 		"questions": []any{map[string]any{"text": "Pytanie"}},
 	}
 	svc, _ := withMetrics(&fakeStore{voting: adminVoting(voting.StatusDraft, nil), changeOK: true, deleteOK: true}, true)
-	if result := svc.CreateVoting(ctx, raw, now); !result.OK {
-		t.Fatalf("create = %+v", result)
-	}
+	result := svc.CreateVoting(ctx, raw, now)
+	require.True(t, result.OK, "create = %+v", result)
 	check("ekartoteka.voting.status_change", map[string]string{"status": "draft"}, 1)
-	if result := svc.ChangeStatus(ctx, "v1", "ACTIVE", now); !result.OK {
-		t.Fatalf("change = %+v", result)
-	}
+	result2 := svc.ChangeStatus(ctx, "v1", "ACTIVE", now)
+	require.True(t, result2.OK, "change = %+v", result2)
 	check("ekartoteka.voting.status_change", map[string]string{"status": "active"}, 1)
-	if result := svc.DeleteVoting(ctx, "v1"); !result.OK {
-		t.Fatalf("delete = %+v", result)
-	}
+	result = svc.DeleteVoting(ctx, "v1")
+	require.True(t, result.OK, "delete = %+v", result)
 	check("ekartoteka.voting.status_change", map[string]string{"status": "deleted"}, 1)
-	if result := svc.AddMeetingBallot(ctx, "v1", "a1", map[string]any{"q1": "FOR"}, now); !result.OK {
-		t.Fatalf("meeting ballot = %+v", result)
-	}
+	result = svc.AddMeetingBallot(ctx, "v1", "a1", map[string]any{"q1": "FOR"}, now)
+	require.True(t, result.OK, "meeting ballot = %+v", result)
 	check("ekartoteka.voting.meeting_ballot", map[string]string{"action": "added"}, 1)
-	if result := svc.RemoveMeetingBallot(ctx, "v1", "b1"); !result.OK {
-		t.Fatalf("remove meeting ballot = %+v", result)
-	}
+	result = svc.RemoveMeetingBallot(ctx, "v1", "b1")
+	require.True(t, result.OK, "remove meeting ballot = %+v", result)
 	check("ekartoteka.voting.meeting_ballot", map[string]string{"action": "removed"}, 1)
 
 	// Confirmation requested, rate limited, and e-mail failed.
 	svc, _ = withMetrics(&fakeStore{tenant: openVoting(true), votable: votable()}, true)
-	if result := svc.RequestConfirmation(ctx, "u", "v1", answers, now); !result.OK {
-		t.Fatalf("request = %+v", result)
-	}
+	confirmationResult := svc.RequestConfirmation(ctx, "u", "v1", answers, now)
+	require.True(t, confirmationResult.OK, "request = %+v", confirmationResult)
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "requested"}, 1)
 
 	recent := now.Add(-time.Minute)
 	svc, _ = withMetrics(&fakeStore{tenant: openVoting(true), votable: votable(), recent: &recent}, true)
-	if result := svc.RequestConfirmation(ctx, "u", "v1", answers, now); result.OK {
-		t.Fatal("rate limited request must fail")
-	}
+	confirmationResult = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
+	require.False(t, confirmationResult.OK, "rate limited request must fail")
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "rate_limited"}, 1)
 
 	svc, mailer := withMetrics(&fakeStore{tenant: openVoting(true), votable: votable()}, true)
 	mailer.fail = true
-	if result := svc.RequestConfirmation(ctx, "u", "v1", answers, now); result.OK {
-		t.Fatal("failed e-mail request must fail")
-	}
+	confirmationResult = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
+	require.False(t, confirmationResult.OK, "failed e-mail request must fail")
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "email_failed"}, 1)
 
 	// Confirmed with its ballots; refusals counted with their reasons.
 	svc, _ = withMetrics(&fakeStore{tenant: openVoting(true), votable: votable(),
 		pending: pending("u", now.Add(15*time.Minute)), castCount: 1}, true)
-	if result := svc.ConfirmVote(ctx, "u", token, true, now); !result.OK {
-		t.Fatalf("confirm = %+v", result)
-	}
+	confirmResult := svc.ConfirmVote(ctx, "u", token, true, now)
+	require.True(t, confirmResult.OK, "confirm = %+v", confirmResult)
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "confirmed"}, 1)
 	check("ekartoteka.voting.ballot", map[string]string{}, 1)
 
 	svc, _ = withMetrics(&fakeStore{tenant: openVoting(true), votable: votable(),
 		pending: pending("other", now.Add(15*time.Minute)), castCount: 1}, true)
-	if result := svc.ConfirmVote(ctx, "u", token, true, now); result.OK {
-		t.Fatal("foreign link must fail")
-	}
+	confirmResult = svc.ConfirmVote(ctx, "u", token, true, now)
+	require.False(t, confirmResult.OK, "foreign link must fail")
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "rejected", "reason": "foreign_link"}, 1)
 
 	svc, _ = withMetrics(&fakeStore{tenant: openVoting(true), votable: votable(),
 		pending: pending("u", now.Add(-time.Minute)), castCount: 1}, true)
-	if result := svc.ResolveLink(ctx, "u", token, now); result.OK {
-		t.Fatal("expired link must fail")
-	}
+	linkResult := svc.ResolveLink(ctx, "u", token, now)
+	require.False(t, linkResult.OK, "expired link must fail")
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "rejected", "reason": "expired"}, 1)
 
 	closed := openVoting(true)
 	closed.Status = voting.StatusClosed
 	svc, _ = withMetrics(&fakeStore{tenant: closed, votable: votable(),
 		pending: pending("u", now.Add(15*time.Minute)), castCount: 1}, true)
-	if result := svc.ResolveLink(ctx, "u", token, now); result.OK {
-		t.Fatal("closed voting link must fail")
-	}
+	linkResult = svc.ResolveLink(ctx, "u", token, now)
+	require.False(t, linkResult.OK, "closed voting link must fail")
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "rejected", "reason": "closed"}, 1)
 
 	svc, _ = withMetrics(&fakeStore{tenant: openVoting(true), votable: votable(),
 		pending: pending("u", now.Add(15*time.Minute)), castCount: 1}, true)
-	if result := svc.ConfirmVote(ctx, "u", "not-a-token", true, now); result.OK {
-		t.Fatal("malformed token must fail")
-	}
+	confirmResult = svc.ConfirmVote(ctx, "u", "not-a-token", true, now)
+	require.False(t, confirmResult.OK, "malformed token must fail")
 	check("ekartoteka.voting.confirmation", map[string]string{"result": "rejected", "reason": "invalid_link"}, 1)
 }

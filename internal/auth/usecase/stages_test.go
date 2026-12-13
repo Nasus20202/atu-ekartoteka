@@ -9,6 +9,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	authstore "github.com/nasus20202/atu-ekartoteka/internal/auth/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
@@ -155,52 +157,51 @@ func stageService(users *stageUsers, tokens *stageTokens, mail stageMailer) *use
 }
 
 func TestRegisterStageFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	input := usecase.RegisterInput{Email: "new@example.com", Password: "Secret123!"}
 
 	svc := stageService(&stageUsers{findByEmailErr: errStage}, &stageTokens{}, stageMailer{})
-	if r := svc.Register(ctx, input); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("find failure = %+v", r)
-	}
+	r := svc.Register(ctx, input)
+	assert.False(t, r.OK, "find failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "find failure = %+v", r)
 
 	svc = stageService(&stageUsers{createErr: errStage}, &stageTokens{}, stageMailer{})
-	if r := svc.Register(ctx, input); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("create failure = %+v", r)
-	}
+	r = svc.Register(ctx, input)
+	assert.False(t, r.OK, "create failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "create failure = %+v", r)
 
 	svc = stageService(&stageUsers{createNil: true}, &stageTokens{}, stageMailer{})
-	if r := svc.Register(ctx, input); r.OK || r.Code != sharedusecase.CodeInvalid {
-		t.Errorf("create nil = %+v, want invalid (email taken)", r)
-	}
+	r = svc.Register(ctx, input)
+	assert.False(t, r.OK, "create nil = %+v, want invalid (email taken)", r)
+	assert.Equal(t, sharedusecase.CodeInvalid, r.Code, "create nil = %+v, want invalid (email taken)", r)
 
 	adminInput := input
 	adminInput.IsFirstAdmin = true
 	svc = stageService(&stageUsers{createNil: true}, &stageTokens{}, stageMailer{})
-	if r := svc.Register(ctx, adminInput); r.OK || r.Code != sharedusecase.CodeInvalid {
-		t.Errorf("first admin nil = %+v, want invalid (admin exists)", r)
-	}
+	r = svc.Register(ctx, adminInput)
+	assert.False(t, r.OK, "first admin nil = %+v, want invalid (admin exists)", r)
+	assert.Equal(t, sharedusecase.CodeInvalid, r.Code, "first admin nil = %+v, want invalid (admin exists)", r)
 
 	// A verification-store failure does not fail the registration.
 	svc = stageService(&stageUsers{}, &stageTokens{createVerificationErr: errStage}, stageMailer{})
-	if r := svc.Register(ctx, input); !r.OK {
-		t.Errorf("verification store failure = %+v, want ok", r)
-	}
+	r = svc.Register(ctx, input)
+	assert.True(t, r.OK, "verification store failure = %+v, want ok", r)
 
 	// A failing verification mail discards the unsent code; a failing
 	// discard is logged only.
 	svc = stageService(&stageUsers{}, &stageTokens{deleteErr: errStage}, stageMailer{fail: true})
-	if r := svc.Register(ctx, input); !r.OK {
-		t.Errorf("mail failure = %+v, want ok", r)
-	}
+	r = svc.Register(ctx, input)
+	assert.True(t, r.OK, "mail failure = %+v, want ok", r)
 
 	// Admin notification lookup failure does not fail the registration.
 	svc = stageService(&stageUsers{adminsErr: errStage}, &stageTokens{}, stageMailer{})
-	if r := svc.Register(ctx, input); !r.OK {
-		t.Errorf("admin lookup failure = %+v, want ok", r)
-	}
+	r = svc.Register(ctx, input)
+	assert.True(t, r.OK, "admin lookup failure = %+v, want ok", r)
 }
 
 func TestVerificationStageFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	verification := &authstore.Verification{
 		ID: "v1", UserID: "u1", ExpiresAt: stageNow.Add(time.Hour), CreatedAt: stageNow,
@@ -209,31 +210,31 @@ func TestVerificationStageFailures(t *testing.T) {
 
 	// The atomic consume fails.
 	svc := stageService(&stageUsers{}, &stageTokens{verification: verification, verifyErr: errStage}, stageMailer{})
-	if r := svc.VerifyEmail(ctx, "token"); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("verify store failure = %+v", r)
-	}
+	r := svc.VerifyEmail(ctx, "token")
+	assert.False(t, r.OK, "verify store failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "verify store failure = %+v", r)
 	// A concurrent request consumed the code first.
 	svc = stageService(&stageUsers{}, &stageTokens{verification: verification}, stageMailer{})
-	if r := svc.VerifyEmail(ctx, "token"); r.OK || r.Code != sharedusecase.CodeInvalid {
-		t.Errorf("verify consumed = %+v, want invalid", r)
-	}
+	r = svc.VerifyEmail(ctx, "token")
+	assert.False(t, r.OK, "verify consumed = %+v, want invalid", r)
+	assert.Equal(t, sharedusecase.CodeInvalid, r.Code, "verify consumed = %+v, want invalid", r)
 
 	// Resend: recent-code lookup, create and superseded-cleanup failures.
 	svc = stageService(&stageUsers{byID: user}, &stageTokens{recentErr: errStage}, stageMailer{})
-	if r := svc.ResendVerification(ctx, "u1"); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("recent failure = %+v", r)
-	}
+	r2 := svc.ResendVerification(ctx, "u1")
+	assert.False(t, r2.OK, "recent failure = %+v", r2)
+	assert.Equal(t, sharedusecase.CodeFailed, r2.Code, "recent failure = %+v", r2)
 	svc = stageService(&stageUsers{byID: user}, &stageTokens{createVerificationErr: errStage}, stageMailer{})
-	if r := svc.ResendVerification(ctx, "u1"); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("create failure = %+v", r)
-	}
+	r22 := svc.ResendVerification(ctx, "u1")
+	assert.False(t, r22.OK, "create failure = %+v", r22)
+	assert.Equal(t, sharedusecase.CodeFailed, r22.Code, "create failure = %+v", r22)
 	svc = stageService(&stageUsers{byID: user}, &stageTokens{deleteOtherErr: errStage}, stageMailer{})
-	if r := svc.ResendVerification(ctx, "u1"); !r.OK {
-		t.Errorf("cleanup failure = %+v, want ok (logged only)", r)
-	}
+	r222 := svc.ResendVerification(ctx, "u1")
+	assert.True(t, r222.OK, "cleanup failure = %+v, want ok (logged only)", r222)
 }
 
 func TestPasswordResetStageFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	user := &users.User{
 		ID: "u1", Email: "u@example.com", Role: users.RoleTenant, Status: users.StatusApproved,
@@ -242,54 +243,52 @@ func TestPasswordResetStageFailures(t *testing.T) {
 	reset := &authstore.PasswordReset{ID: "r1", UserID: "u1", ExpiresAt: stageNow.Add(time.Hour)}
 
 	svc := stageService(&stageUsers{findByEmailUser: user}, &stageTokens{replaceErr: errStage}, stageMailer{})
-	if r := svc.RequestPasswordReset(ctx, "u@example.com", ""); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("replace failure = %+v", r)
-	}
+	r := svc.RequestPasswordReset(ctx, "u@example.com", "")
+	assert.False(t, r.OK, "replace failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "replace failure = %+v", r)
 
 	svc = stageService(&stageUsers{}, &stageTokens{reset: reset, resetErr: errStage}, stageMailer{})
-	if r := svc.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "t", Password: "NewPassword1!"}); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("reset store failure = %+v", r)
-	}
+	r = svc.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "t", Password: "NewPassword1!"})
+	assert.False(t, r.OK, "reset store failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "reset store failure = %+v", r)
 
 	svc = stageService(&stageUsers{}, &stageTokens{reset: reset}, stageMailer{})
-	if r := svc.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "t", Password: "NewPassword1!"}); r.OK || r.Code != sharedusecase.CodeInvalid {
-		t.Errorf("reset consumed = %+v, want invalid", r)
-	}
+	r = svc.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "t", Password: "NewPassword1!"})
+	assert.False(t, r.OK, "reset consumed = %+v, want invalid", r)
+	assert.Equal(t, sharedusecase.CodeInvalid, r.Code, "reset consumed = %+v, want invalid", r)
 }
 
 func TestProfileStageFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	user := &users.User{ID: "u1", Email: "u@example.com", Role: users.RoleTenant, Status: users.StatusApproved}
 	changes := usecase.ProfileChanges{Name: json.RawMessage(`"Anna"`)}
 
 	svc := stageService(&stageUsers{byID: user, updateErr: errStage}, &stageTokens{}, stageMailer{})
-	if r := svc.UpdateProfile(ctx, "u1", changes); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("update failure = %+v", r)
-	}
+	r := svc.UpdateProfile(ctx, "u1", changes)
+	assert.False(t, r.OK, "update failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "update failure = %+v", r)
 
 	svc = stageService(&stageUsers{byID: user, updateNil: true}, &stageTokens{}, stageMailer{})
-	if r := svc.UpdateProfile(ctx, "u1", changes); r.Code != sharedusecase.CodeNotFound {
-		t.Errorf("vanished = %+v, want not-found", r)
-	}
+	r = svc.UpdateProfile(ctx, "u1", changes)
+	assert.Equal(t, sharedusecase.CodeNotFound, r.Code, "vanished = %+v, want not-found", r)
 }
 
 func TestGoogleStageFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	verified := true
 	identity := auth.GoogleIdentity{Email: "g@example.com", EmailVerified: &verified}
 
 	svc := stageService(&stageUsers{findByEmailErr: errStage}, &stageTokens{}, stageMailer{})
-	if _, ok := svc.SignInWithGoogle(ctx, identity); ok {
-		t.Error("find failure must refuse the sign-in")
-	}
+	_, ok := svc.SignInWithGoogle(ctx, identity)
+	assert.False(t, ok, "find failure must refuse the sign-in")
 
 	svc = stageService(&stageUsers{createErr: errStage}, &stageTokens{}, stageMailer{})
-	if _, ok := svc.SignInWithGoogle(ctx, identity); ok {
-		t.Error("create failure must refuse the sign-in")
-	}
+	_, ok = svc.SignInWithGoogle(ctx, identity)
+	assert.False(t, ok, "create failure must refuse the sign-in")
 
 	svc = stageService(&stageUsers{createNil: true}, &stageTokens{}, stageMailer{})
-	if _, ok := svc.SignInWithGoogle(ctx, identity); ok {
-		t.Error("create nil must refuse the sign-in")
-	}
+	_, ok = svc.SignInWithGoogle(ctx, identity)
+	assert.False(t, ok, "create nil must refuse the sign-in")
 }

@@ -15,6 +15,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
 )
 
 const testClientID = "client-id"
@@ -32,9 +36,7 @@ type fakeIssuer struct {
 func newFakeIssuer(t *testing.T) *fakeIssuer {
 	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048) // nosemgrep: go.lang.security.audit.crypto.use_of_weak_rsa_key.use-of-weak-rsa-key -- throwaway test issuer key
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	f := &fakeIssuer{key: key, kid: "k1"}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
@@ -104,31 +106,31 @@ func newTestGoogle(f *fakeIssuer) *Google {
 func TestGoogleAuthCodeURL(t *testing.T) {
 	f := newFakeIssuer(t)
 	address, err := newTestGoogle(f).AuthCodeURL(context.Background(), "st", "ch", "no")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	parsed, _ := url.Parse(address)
 	query := parsed.Query()
-	if parsed.Path != "/authorize" || query.Get("client_id") != testClientID || query.Get("state") != "st" ||
-		query.Get("code_challenge") != "ch" || query.Get("code_challenge_method") != "S256" || query.Get("nonce") != "no" ||
-		query.Get("scope") != "openid email profile" || query.Get("redirect_uri") != "http://localhost:3000/api/auth/callback/google" {
-		t.Errorf("address = %s", address)
-	}
+	assert.Equal(t, "/authorize", parsed.Path, "address = %s", address)
+	assert.Equal(t, testClientID, query.Get("client_id"), "address = %s", address)
+	assert.Equal(t, "st", query.Get("state"), "address = %s", address)
+	assert.Equal(t, "ch", query.Get("code_challenge"), "address = %s", address)
+	assert.Equal(t, "S256", query.Get("code_challenge_method"), "address = %s", address)
+	assert.Equal(t, "no", query.Get("nonce"), "address = %s", address)
+	assert.Equal(t, "openid email profile", query.Get("scope"), "address = %s", address)
+	assert.Equal(t, "http://localhost:3000/api/auth/callback/google", query.Get("redirect_uri"), "address = %s", address)
 }
 
 func TestGoogleExchange(t *testing.T) {
 	f := newFakeIssuer(t)
 	g := newTestGoogle(f)
 	identity, err := g.Exchange(context.Background(), "the-code", "verifier", "nonce")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if identity.Email != "anna@example.com" || identity.Name == nil || *identity.Name != "Anna" || identity.EmailVerified == nil || !*identity.EmailVerified {
-		t.Errorf("identity = %+v", identity)
-	}
-	if _, err := g.Exchange(context.Background(), "other-code", "verifier", "nonce"); err == nil {
-		t.Error("a refused exchange was accepted")
-	}
+	require.NoError(t, err)
+	assert.Equal(t, "anna@example.com", identity.Email, "identity = %+v", identity)
+	assert.NotNil(t, identity.Name, "identity = %+v", identity)
+	assert.Equal(t, "Anna", *identity.Name, "identity = %+v", identity)
+	assert.NotNil(t, identity.EmailVerified, "identity = %+v", identity)
+	assert.True(t, *identity.EmailVerified, "identity = %+v", identity)
+	_, err = g.Exchange(context.Background(), "other-code", "verifier", "nonce")
+	assert.NotNil(t, err, "a refused exchange was accepted")
 }
 
 func TestGoogleRefusesBadTokens(t *testing.T) {
@@ -149,17 +151,15 @@ func TestGoogleRefusesBadTokens(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newFakeIssuer(t)
 			change(f)
-			if _, err := newTestGoogle(f).Exchange(context.Background(), "the-code", "verifier", "nonce"); err == nil {
-				t.Error("the token was accepted")
-			}
+			_, err := newTestGoogle(f).Exchange(context.Background(), "the-code", "verifier", "nonce")
+			assert.NotNil(t, err, "the token was accepted")
 		})
 	}
 
 	f := newFakeIssuer(t)
 	f.tamper = true
-	if _, err := newTestGoogle(f).Exchange(context.Background(), "the-code", "verifier", "nonce"); err == nil {
-		t.Error("a tampered payload was accepted")
-	}
+	_, err := newTestGoogle(f).Exchange(context.Background(), "the-code", "verifier", "nonce")
+	assert.NotNil(t, err, "a tampered payload was accepted")
 }
 
 func TestGoogleUnverifiedEmailAndKeyRotation(t *testing.T) {
@@ -167,14 +167,14 @@ func TestGoogleUnverifiedEmailAndKeyRotation(t *testing.T) {
 	g := newTestGoogle(f)
 	f.claims["email_verified"] = false
 	identity, err := g.Exchange(context.Background(), "the-code", "verifier", "nonce")
-	if err != nil || identity.EmailVerified == nil || *identity.EmailVerified {
-		t.Fatalf("identity = %+v %v", identity, err)
-	}
+	require.NoError(t, err, "identity = %+v %v", identity, err)
+	require.NotNil(t, identity.EmailVerified, "identity = %+v %v", identity, err)
+	require.False(t, *identity.EmailVerified, "identity = %+v %v", identity, err)
 
 	// A new key id makes the client read the key set once more.
 	f.reset()
 	f.kid, f.header["kid"] = "k2", "k2"
-	if _, err := g.Exchange(context.Background(), "the-code", "verifier", "nonce"); err != nil || f.jwks != 2 {
-		t.Errorf("after rotation: %v, key set read %d times", err, f.jwks)
-	}
+	_, err = g.Exchange(context.Background(), "the-code", "verifier", "nonce")
+	assert.NoError(t, err, "after rotation: %v, key set read %d times", err, f.jwks)
+	assert.Equal(t, 2, f.jwks, "after rotation: %v, key set read %d times", err, f.jwks)
 }

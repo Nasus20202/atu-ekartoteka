@@ -6,6 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/labels"
@@ -302,6 +305,7 @@ func service(store *fakeStore, approved bool) (*usecase.Service, *fakeMailer) {
 }
 
 func TestChangeStatusTransitions(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	past := now.Add(-time.Hour)
 
@@ -309,124 +313,116 @@ func TestChangeStatusTransitions(t *testing.T) {
 	store := &fakeStore{voting: adminVoting(voting.StatusArchived, nil)}
 	svc, _ := service(store, true)
 	result := svc.ChangeStatus(ctx, "v1", "ACTIVE", now)
-	if result.OK || result.Code != sharedusecase.CodeInvalid {
-		t.Errorf("archived->active = %+v, want invalid", result)
-	}
+	assert.False(t, result.OK, "archived->active = %+v, want invalid", result)
+	assert.Equal(t, sharedusecase.CodeInvalid, result.Code, "archived->active = %+v, want invalid", result)
 	// An unknown status is invalid data.
-	if result := svc.ChangeStatus(ctx, "v1", "OPEN", now); result.OK || result.Code != sharedusecase.CodeInvalid {
-		t.Errorf("unknown status = %+v, want invalid", result)
-	}
+	result = svc.ChangeStatus(ctx, "v1", "OPEN", now)
+	assert.False(t, result.OK, "unknown status = %+v, want invalid", result)
+	assert.Equal(t, sharedusecase.CodeInvalid, result.Code, "unknown status = %+v, want invalid", result)
 	// A draft whose deadline passed cannot be published.
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, &past)}
 	svc, _ = service(store, true)
 	result = svc.ChangeStatus(ctx, "v1", "ACTIVE", now)
-	if result.OK || result.Message != "The voting deadline has already passed" {
-		t.Errorf("expired activation = %+v", result)
-	}
+	assert.False(t, result.OK, "expired activation = %+v", result)
+	assert.Equal(t, "The voting deadline has already passed", result.Message, "expired activation = %+v", result)
 	// A valid transition goes through the store.
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), changeOK: true}
 	svc, _ = service(store, true)
 	result = svc.ChangeStatus(ctx, "v1", "ACTIVE", now)
-	if !result.OK || result.Data.Status != voting.StatusActive {
-		t.Errorf("activation = %+v, want ok ACTIVE", result)
-	}
+	assert.True(t, result.OK, "activation = %+v, want ok ACTIVE", result)
+	assert.Equal(t, voting.StatusActive, result.Data.Status, "activation = %+v, want ok ACTIVE", result)
 	// A lost race is a conflict.
 	store.changeOK = false
 	result = svc.ChangeStatus(ctx, "v1", "ACTIVE", now)
-	if result.OK || result.Code != sharedusecase.CodeInvalid {
-		t.Errorf("conflict = %+v, want invalid", result)
-	}
+	assert.False(t, result.OK, "conflict = %+v, want invalid", result)
+	assert.Equal(t, sharedusecase.CodeInvalid, result.Code, "conflict = %+v, want invalid", result)
 	// A missing voting is not found.
 	store = &fakeStore{}
 	svc, _ = service(store, true)
-	if result := svc.ChangeStatus(ctx, "v1", "ACTIVE", now); result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing = %+v, want not-found", result)
-	}
+	result = svc.ChangeStatus(ctx, "v1", "ACTIVE", now)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "missing = %+v, want not-found", result)
 }
 
 func TestDeleteAndUpdateGuards(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	// Only a draft can be deleted or edited.
 	store := &fakeStore{voting: adminVoting(voting.StatusActive, nil)}
 	svc, _ := service(store, true)
-	if result := svc.DeleteVoting(ctx, "v1"); result.OK {
-		t.Error("deleting an active voting must be refused")
-	}
+	result := svc.DeleteVoting(ctx, "v1")
+	assert.False(t, result.OK, "deleting an active voting must be refused")
 	raw := map[string]any{
 		"hoaId": "h1", "title": "Tytuł",
 		"questions": []any{map[string]any{"text": "Pytanie"}},
 	}
-	if result := svc.UpdateVoting(ctx, "v1", raw, now); result.OK {
-		t.Error("editing an active voting must be refused")
-	}
+	result = svc.UpdateVoting(ctx, "v1", raw, now)
+	assert.False(t, result.OK, "editing an active voting must be refused")
 	// A draft with meeting ballots is locked against question changes.
 	store = &fakeStore{voting: adminVoting(voting.StatusDraft, nil), updateOut: votingstore.UpdateLocked}
 	svc, _ = service(store, true)
-	if result := svc.UpdateVoting(ctx, "v1", raw, now); result.OK || result.Message == "" {
-		t.Errorf("locked update = %+v, want invalid with a message", result)
-	}
+	result = svc.UpdateVoting(ctx, "v1", raw, now)
+	assert.False(t, result.OK, "locked update = %+v, want invalid with a message", result)
+	assert.NotEqual(t, "", result.Message, "locked update = %+v, want invalid with a message", result)
 	// An unknown HOA is refused before anything is created.
 	store = &fakeStore{hoaMissing: true}
 	svc, _ = service(store, true)
-	if result := svc.CreateVoting(ctx, raw, now); result.OK || result.Code != sharedusecase.CodeInvalid {
-		t.Errorf("unknown HOA = %+v, want invalid", result)
-	}
+	result = svc.CreateVoting(ctx, raw, now)
+	assert.False(t, result.OK, "unknown HOA = %+v, want invalid", result)
+	assert.Equal(t, sharedusecase.CodeInvalid, result.Code, "unknown HOA = %+v, want invalid", result)
 }
 
 func TestRequestConfirmation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	answers := json.RawMessage(`{"a1":{"q1":"FOR"}}`)
 
 	// A pending account has no access.
 	store := &fakeStore{tenant: openVoting(true), votable: votable()}
 	svc, _ := service(store, false)
-	if result := svc.RequestConfirmation(ctx, "u", "v1", answers, now); result.OK {
-		t.Error("unapproved account must not get a confirmation link")
-	}
+	result := svc.RequestConfirmation(ctx, "u", "v1", answers, now)
+	assert.False(t, result.OK, "unapproved account must not get a confirmation link")
 	// When every apartment voted there is nothing to confirm.
 	store = &fakeStore{tenant: openVoting(true)}
 	svc, _ = service(store, true)
-	if result := svc.RequestConfirmation(ctx, "u", "v1", answers, now); result.OK {
-		t.Error("all voted must be refused")
-	}
+	result = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
+	assert.False(t, result.OK, "all voted must be refused")
 	// An abstention on a voting that blocks it is refused before any link.
 	store = &fakeStore{tenant: openVoting(false), votable: votable()}
 	svc, mailer := service(store, true)
 	abstain := json.RawMessage(`{"a1":{"q1":"ABSTAIN"}}`)
-	if result := svc.RequestConfirmation(ctx, "u", "v1", abstain, now); result.OK || mailer.sent != 0 {
-		t.Errorf("blocked abstention = %+v sent=%d", result, mailer.sent)
-	}
+	result = svc.RequestConfirmation(ctx, "u", "v1", abstain, now)
+	assert.False(t, result.OK, "blocked abstention = %+v sent=%d", result, mailer.sent)
+	assert.Equal(t, 0, mailer.sent, "blocked abstention = %+v sent=%d", result, mailer.sent)
 	// A link issued inside the window rate-limits the next one.
 	recent := now.Add(-time.Minute)
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), recent: &recent}
 	svc, mailer = service(store, true)
-	result := svc.RequestConfirmation(ctx, "u", "v1", answers, now)
-	if result.OK || result.Message != "Wait 4 min before resending the link" || mailer.sent != 0 {
-		t.Errorf("rate limited = %+v sent=%d", result, mailer.sent)
-	}
+	result = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
+	assert.False(t, result.OK, "rate limited = %+v sent=%d", result, mailer.sent)
+	assert.Equal(t, "Wait 4 min before resending the link", result.Message, "rate limited = %+v sent=%d", result, mailer.sent)
+	assert.Equal(t, 0, mailer.sent, "rate limited = %+v sent=%d", result, mailer.sent)
 	// A normal request stores the answers and emails the link.
 	store = &fakeStore{tenant: openVoting(true), votable: votable()}
 	svc, mailer = service(store, true)
 	result = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
-	if !result.OK || mailer.sent != 1 || store.saved["a1"]["q1"] != voting.ChoiceFor {
-		t.Errorf("requested = %+v sent=%d saved=%v", result, mailer.sent, store.saved)
-	}
+	assert.True(t, result.OK, "requested = %+v sent=%d saved=%v", result, mailer.sent, store.saved)
+	assert.Equal(t, 1, mailer.sent, "requested = %+v sent=%d saved=%v", result, mailer.sent, store.saved)
+	assert.Equal(t, voting.ChoiceFor, store.saved["a1"]["q1"], "requested = %+v sent=%d saved=%v", result, mailer.sent, store.saved)
 	// When the e-mail fails the pending confirmation is removed again.
 	store = &fakeStore{tenant: openVoting(true), votable: votable()}
 	svc, mailer = service(store, true)
 	mailer.fail = true
 	result = svc.RequestConfirmation(ctx, "u", "v1", answers, now)
-	if result.OK || result.Code != sharedusecase.CodeFailed || len(store.deleted) != 1 {
-		t.Errorf("failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
-	}
+	assert.False(t, result.OK, "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
+	assert.Equal(t, 1, len(store.deleted), "failed email = %+v deleted=%v, want failed with cleanup", result, store.deleted)
 }
 
 func TestConfirmVoteSingleUse(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	token, err := voting.GenerateConfirmationToken()
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	pending := func(owner string) *votingstore.Confirmation {
 		return &votingstore.Confirmation{
 			ID: "c1", VotingID: "v1", UserID: owner,
@@ -439,52 +435,46 @@ func TestConfirmVoteSingleUse(t *testing.T) {
 	store := &fakeStore{tenant: openVoting(true), votable: votable(), pending: pending("u"), castCount: 1}
 	svc, _ := service(store, true)
 	result := svc.ConfirmVote(ctx, "u", token, false, now)
-	if result.OK || store.castCalls != 0 {
-		t.Errorf("without declaration = %+v casts=%d", result, store.castCalls)
-	}
+	assert.False(t, result.OK, "without declaration = %+v casts=%d", result, store.castCalls)
+	assert.Equal(t, 0, store.castCalls, "without declaration = %+v casts=%d", result, store.castCalls)
 	// A confirmed ballot stores the vote; the same link cannot be used again.
 	result = svc.ConfirmVote(ctx, "u", token, true, now)
-	if !result.OK || result.Data.Ballots != 1 || result.Data.VotingID != "v1" {
-		t.Errorf("confirmed = %+v, want one ballot for v1", result)
-	}
+	assert.True(t, result.OK, "confirmed = %+v, want one ballot for v1", result)
+	assert.Equal(t, 1, result.Data.Ballots, "confirmed = %+v, want one ballot for v1", result)
+	assert.Equal(t, "v1", result.Data.VotingID, "confirmed = %+v, want one ballot for v1", result)
 	result = svc.ConfirmVote(ctx, "u", token, true, now)
-	if result.OK {
-		t.Error("a used link must not cast again")
-	}
+	assert.False(t, result.OK, "a used link must not cast again")
 	// Someone else's link looks like an unknown one and stays usable.
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), pending: pending("other"), castCount: 1}
 	svc, _ = service(store, true)
-	if result := svc.ConfirmVote(ctx, "u", token, true, now); result.OK || store.castCalls != 0 {
-		t.Errorf("foreign link = %+v casts=%d", result, store.castCalls)
-	}
-	if result := svc.ConfirmVote(ctx, "other", token, true, now); !result.OK {
-		t.Errorf("owner after foreign attempt = %+v, want ok", result)
-	}
+	result = svc.ConfirmVote(ctx, "u", token, true, now)
+	assert.False(t, result.OK, "foreign link = %+v casts=%d", result, store.castCalls)
+	assert.Equal(t, 0, store.castCalls, "foreign link = %+v casts=%d", result, store.castCalls)
+	result = svc.ConfirmVote(ctx, "other", token, true, now)
+	assert.True(t, result.OK, "owner after foreign attempt = %+v, want ok", result)
 	// An expired link is refused and dropped.
 	expired := pending("u")
 	expired.ExpiresAt = now.Add(-time.Minute)
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), pending: expired, castCount: 1}
 	svc, _ = service(store, true)
 	result = svc.ConfirmVote(ctx, "u", token, true, now)
-	if result.OK || len(store.deleted) == 0 {
-		t.Errorf("expired = %+v deleted=%v, want refused and dropped", result, store.deleted)
-	}
+	assert.False(t, result.OK, "expired = %+v deleted=%v, want refused and dropped", result, store.deleted)
+	assert.NotEqual(t, 0, len(store.deleted), "expired = %+v deleted=%v, want refused and dropped", result, store.deleted)
 	// A malformed token never reaches the store.
 	store = &fakeStore{pending: pending("u"), castCount: 1}
 	svc, _ = service(store, true)
-	if result := svc.ConfirmVote(ctx, "u", "not-a-token", true, now); result.OK {
-		t.Error("malformed token must be refused")
-	}
+	result = svc.ConfirmVote(ctx, "u", "not-a-token", true, now)
+	assert.False(t, result.OK, "malformed token must be refused")
 }
 
 func TestTenantReadsRequireApproval(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	store := &fakeStore{}
 	svc, _ := service(store, false)
 	result := svc.TenantVotings(ctx, "u", voting.TenantVisibleStatuses, now)
-	if result.OK || result.Code != usecase.CodeForbidden {
-		t.Errorf("unapproved list = %+v, want forbidden", result)
-	}
+	assert.False(t, result.OK, "unapproved list = %+v, want forbidden", result)
+	assert.Equal(t, usecase.CodeForbidden, result.Code, "unapproved list = %+v, want forbidden", result)
 }
 
 func (f *fakeStore) ListTenantVotings(_ context.Context, _ string, statuses []voting.Status) ([]voting.TenantSource, error) {

@@ -12,6 +12,9 @@ import (
 
 	giraffe "github.com/giraffesyo/pdf"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/parse"
 )
 
@@ -20,9 +23,7 @@ const testdata = "../testdata"
 func corpusPDF(t testing.TB, name string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(testdata, "printouts", name))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return data
 }
 
@@ -32,23 +33,21 @@ func newTestReader(t *testing.T) *Reader {
 }
 
 func TestRejectsWhatIsNotAPDF(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
 	for name, data := range map[string][]byte{"text": []byte("not a pdf"), "empty": {}, "nil": nil} {
-		if _, err := r.ReadPages(data); err == nil {
-			t.Errorf("%s: no error", name)
-		}
+		_, err := r.ReadPages(data)
+		assert.NotNil(t, err, "%s: no error", name)
 	}
 }
 
 func TestReaderStaysUsableAfterAnError(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
-	if _, err := r.ReadPages([]byte("not a pdf")); err == nil {
-		t.Fatal("no error")
-	}
+	_, err := r.ReadPages([]byte("not a pdf"))
+	require.NotNil(t, err, "no error")
 	pages, err := r.ReadPages(corpusPDF(t, "invoice.pdf"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	// Glyphs are per-character items; the row assembly joins them back
 	// into the printed line.
 	rows := parse.ToRows(pages, nil)
@@ -58,38 +57,31 @@ func TestReaderStaysUsableAfterAnError(t *testing.T) {
 			found = true
 		}
 	}
-	if !found {
-		t.Fatalf("rows: %+v", rows)
-	}
+	require.True(t, found, "rows: %+v", rows)
 }
 
 func TestPrintoutReadsEveryPage(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
 	data := corpusPDF(t, "utility-negative-total.pdf")
 	pages, err := r.ReadPages(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(pages) != 1 {
-		t.Fatalf("got %d pages", len(pages))
-	}
+	require.NoError(t, err)
+	require.Equal(t, 1, len(pages), "got %d pages", len(pages))
 	for i, p := range pages {
-		if p.Number != i+1 {
-			t.Fatalf("page %d has number %d", i, p.Number)
-		}
+		require.Equal(t, i+1, p.Number, "page %d has number %d", i, p.Number)
 	}
 }
 
 func TestConcurrentReads(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
 	data := corpusPDF(t, "invoice.pdf")
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
 			for range 5 {
-				if _, err := r.ReadPages(data); err != nil {
-					t.Error(err)
-				}
+				_, err := r.ReadPages(data)
+				assert.NoError(t, err)
 			}
 		})
 	}
@@ -97,27 +89,27 @@ func TestConcurrentReads(t *testing.T) {
 }
 
 func TestCancelledContextStopsReading(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := r.ReadPagesContext(ctx, corpusPDF(t, "utility-negative-total.pdf")); err == nil {
-		t.Fatal("cancelled context: no error")
-	}
+	_, err := r.ReadPagesContext(ctx, corpusPDF(t, "utility-negative-total.pdf"))
+	require.NotNil(t, err, "cancelled context: no error")
 }
 
 func TestRejectsTruncatedPDF(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
 	data := corpusPDF(t, "invoice.pdf")
-	if _, err := r.ReadPages(data[:len(data)/2]); err == nil {
-		t.Fatal("truncated PDF: no error")
-	}
+	_, err := r.ReadPages(data[:len(data)/2])
+	require.NotNil(t, err, "truncated PDF: no error")
 }
 
 func TestRejectsEncryptedPDF(t *testing.T) {
+	t.Parallel()
 	r := newTestReader(t)
-	if _, err := r.ReadPages(encryptedFixture()); err == nil {
-		t.Fatal("encrypted PDF: no error")
-	}
+	_, err := r.ReadPages(encryptedFixture())
+	require.NotNil(t, err, "encrypted PDF: no error")
 }
 
 // encryptedFixture builds a minimal one-page PDF whose trailer carries
@@ -149,6 +141,7 @@ func encryptedFixture() []byte {
 }
 
 func TestDisplayGlyphRotations(t *testing.T) {
+	t.Parallel()
 	box := giraffe.Rect{MinX: 10, MinY: 20, MaxX: 210, MaxY: 320}
 	glyph := giraffe.Glyph{X: 60, Y: 120, Size: 12, Advance: 7}
 	cases := map[int][3]float64{
@@ -163,25 +156,22 @@ func TestDisplayGlyphRotations(t *testing.T) {
 	for rotation, want := range cases {
 		page := giraffe.Page{MediaBox: box, Rotation: rotation}
 		x, y, width := displayGlyph(page, glyph)
-		if [3]float64{x, y, width} != want {
-			t.Errorf("rotation %d = (%v,%v,%v), want %v", rotation, x, y, width, want)
-		}
+		assert.Equal(t, want, [3]float64{x, y, width}, "rotation %d = (%v,%v,%v), want %v", rotation, x, y, width, want)
 	}
 }
 
 func TestReadPagesContextCancelled(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	data, err := os.ReadFile("../testdata/printouts/utility-negative-total.pdf")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := New().ReadPagesContext(ctx, data); err == nil {
-		t.Error("cancelled read must fail")
-	}
+	require.NoError(t, err)
+	_, err = New().ReadPagesContext(ctx, data)
+	assert.NotNil(t, err, "cancelled read must fail")
 }
 
 func TestReadPagesSkipsWhitespaceGlyphs(t *testing.T) {
+	t.Parallel()
 	objects := []string{
 		"<< /Type /Catalog /Pages 2 0 R >>",
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -205,14 +195,10 @@ func TestReadPagesSkipsWhitespaceGlyphs(t *testing.T) {
 	fmt.Fprintf(&b, "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF", xref)
 
 	pages, err := New().ReadPages([]byte(b.String()))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, page := range pages {
 		for _, item := range page.Items {
-			if strings.TrimSpace(item.Text) == "" {
-				t.Errorf("whitespace-only item leaked: %q", item.Text)
-			}
+			assert.NotEqual(t, "", strings.TrimSpace(item.Text), "whitespace-only item leaked: %q", item.Text)
 		}
 	}
 }

@@ -6,9 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/users"
 	"github.com/nasus20202/atu-ekartoteka/internal/users/store"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -28,28 +32,26 @@ func TestCreateAndFind(t *testing.T) {
 	ctx := context.Background()
 
 	created, err := s.Create(ctx, tenant("a@example.com"))
-	if err != nil || created == nil {
-		t.Fatalf("create: %v %v", created, err)
-	}
-	if created.AuthMethod == nil || *created.AuthMethod != users.AuthCredentials || created.EmailVerified {
-		t.Errorf("created = %+v", created)
-	}
-	if !created.CreatedAt.Equal(now) {
-		t.Errorf("createdAt = %v", created.CreatedAt)
-	}
+	require.NoError(t, err, "create: %v %v", created, err)
+	require.NotNil(t, created, "create: %v %v", created, err)
+	assert.NotNil(t, created.AuthMethod, "created = %+v", created)
+	assert.Equal(t, users.AuthCredentials, *created.AuthMethod, "created = %+v", created)
+	assert.False(t, created.EmailVerified, "created = %+v", created)
+	assert.True(t, created.CreatedAt.Equal(now), "createdAt = %v", created.CreatedAt)
 	byEmail, _ := s.FindByEmail(ctx, "a@example.com")
 	byID, _ := s.FindByID(ctx, created.ID)
-	if byEmail == nil || byID == nil || byEmail.ID != created.ID || byID.Email != "a@example.com" {
-		t.Errorf("lookups: %+v %+v", byEmail, byID)
-	}
-	if missing, err := s.FindByID(ctx, "nope"); missing != nil || err != nil {
-		t.Errorf("missing: %+v %v", missing, err)
-	}
+	assert.NotNil(t, byEmail, "lookups: %+v %+v", byEmail, byID)
+	assert.NotNil(t, byID, "lookups: %+v %+v", byEmail, byID)
+	assert.Equal(t, created.ID, byEmail.ID, "lookups: %+v %+v", byEmail, byID)
+	assert.Equal(t, "a@example.com", byID.Email, "lookups: %+v %+v", byEmail, byID)
+	missing, err := s.FindByID(ctx, "nope")
+	assert.Nil(t, missing, "missing: %+v %v", missing, err)
+	assert.NoError(t, err, "missing: %+v %v", missing, err)
 
 	// The same address again is a lost race, not an error.
-	if again, err := s.Create(ctx, tenant("a@example.com")); again != nil || err != nil {
-		t.Errorf("duplicate: %+v %v", again, err)
-	}
+	again, err := s.Create(ctx, tenant("a@example.com"))
+	assert.Nil(t, again, "duplicate: %+v %v", again, err)
+	assert.NoError(t, err, "duplicate: %+v %v", again, err)
 }
 
 func TestCreateFirstAdminOnlyOnce(t *testing.T) {
@@ -66,9 +68,7 @@ func TestCreateFirstAdminOnlyOnce(t *testing.T) {
 			account := tenant(string(rune('a'+i)) + "@example.com")
 			account.Role, account.Status, account.EmailVerified = users.RoleAdmin, users.StatusApproved, true
 			user, err := s.CreateFirstAdmin(ctx, account)
-			if err != nil {
-				t.Errorf("attempt %d: %v", i, err)
-			}
+			assert.NoError(t, err, "attempt %d: %v", i, err)
 			results <- user
 		}()
 	}
@@ -80,9 +80,7 @@ func TestCreateFirstAdminOnlyOnce(t *testing.T) {
 			created++
 		}
 	}
-	if created != 1 {
-		t.Errorf("%d admins created, want 1", created)
-	}
+	assert.Equal(t, 1, created, "%d admins created, want 1", created)
 }
 
 func TestSessionFieldsAndProfile(t *testing.T) {
@@ -93,28 +91,29 @@ func TestSessionFieldsAndProfile(t *testing.T) {
 	user, _ := s.Create(ctx, account)
 
 	fields, err := s.FindSessionFields(ctx, user.ID)
-	if err != nil || fields == nil || !fields.MustChangePassword || fields.Role != users.RoleTenant {
-		t.Fatalf("fields = %+v %v", fields, err)
-	}
-	if gone, err := s.FindSessionFields(ctx, "nope"); gone != nil || err != nil {
-		t.Errorf("deleted account: %+v %v", gone, err)
-	}
+	require.NoError(t, err, "fields = %+v %v", fields, err)
+	require.NotNil(t, fields, "fields = %+v %v", fields, err)
+	require.True(t, fields.MustChangePassword, "fields = %+v %v", fields, err)
+	require.Equal(t, users.RoleTenant, fields.Role, "fields = %+v %v", fields, err)
+	gone, err := s.FindSessionFields(ctx, "nope")
+	assert.Nil(t, gone, "deleted account: %+v %v", gone, err)
+	assert.NoError(t, err, "deleted account: %+v %v", gone, err)
 
 	name := "Anna"
 	later := now.Add(time.Hour)
 	updated, _ := s.UpdateProfile(ctx, user.ID, store.ProfileChange{SetName: true, Name: &name, Now: later})
-	if updated.Name == nil || *updated.Name != "Anna" || !updated.MustChangePassword || *updated.Password != "hash" {
-		t.Errorf("name only: %+v", updated)
-	}
+	assert.NotNil(t, updated.Name, "name only: %+v", updated)
+	assert.Equal(t, "Anna", *updated.Name, "name only: %+v", updated)
+	assert.True(t, updated.MustChangePassword, "name only: %+v", updated)
+	assert.Equal(t, "hash", *updated.Password, "name only: %+v", updated)
 	hash := "new"
 	updated, _ = s.UpdateProfile(ctx, user.ID, store.ProfileChange{PasswordHash: &hash, Now: later})
-	if *updated.Password != "new" || updated.MustChangePassword || *updated.Name != "Anna" || !updated.UpdatedAt.Equal(later) {
-		t.Errorf("password: %+v", updated)
-	}
+	assert.Equal(t, "new", *updated.Password, "password: %+v", updated)
+	assert.False(t, updated.MustChangePassword, "password: %+v", updated)
+	assert.Equal(t, "Anna", *updated.Name, "password: %+v", updated)
+	assert.True(t, updated.UpdatedAt.Equal(later), "password: %+v", updated)
 	updated, _ = s.UpdateProfile(ctx, user.ID, store.ProfileChange{SetName: true, Now: later})
-	if updated.Name != nil {
-		t.Errorf("cleared name: %v", *updated.Name)
-	}
+	assert.Nil(t, updated.Name, "cleared name: %v", updated.Name)
 }
 
 func TestDefaultApartmentAndAdmins(t *testing.T) {
@@ -126,13 +125,12 @@ func TestDefaultApartmentAndAdmins(t *testing.T) {
 	admin.Role = users.RoleAdmin
 	_, _ = s.Create(ctx, admin)
 
-	if _, found, err := s.DefaultApartmentID(ctx, user.ID); found || err != nil {
-		t.Fatalf("no apartments: %v %v", found, err)
-	}
+	_, found, err := s.DefaultApartmentID(ctx, user.ID)
+	require.False(t, found, "no apartments: %v %v", found, err)
+	require.NoError(t, err, "no apartments: %v %v", found, err)
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h', 'h', 'H', now())`)
 	insert := `INSERT INTO "Apartment" (id, address, number, "homeownersAssociationId", "userId", "externalApartmentId", "externalOwnerId", "updatedAt")
@@ -140,12 +138,12 @@ func TestDefaultApartmentAndAdmins(t *testing.T) {
 	exec(insert, "a3", "Lipowa", "10", user.ID)
 	exec(insert, "a2", "Lipowa", "2", user.ID)
 	exec(insert, "a1", "Lipowa", "2", nil)
-	if id, found, _ := s.DefaultApartmentID(ctx, user.ID); !found || id != "a2" {
-		t.Errorf("default = %q %v (numeric collation puts 2 before 10)", id, found)
-	}
+	id, found, _ := s.DefaultApartmentID(ctx, user.ID)
+	assert.True(t, found, "default = %q %v (numeric collation puts 2 before 10)", id, found)
+	assert.Equal(t, "a2", id, "default = %q %v (numeric collation puts 2 before 10)", id, found)
 
 	admins, err := s.FindAdminEmails(ctx)
-	if err != nil || len(admins) != 1 || admins[0].Email != "admin@example.com" {
-		t.Errorf("admins = %+v %v", admins, err)
-	}
+	assert.NoError(t, err, "admins = %+v %v", admins, err)
+	assert.Equal(t, 1, len(admins), "admins = %+v %v", admins, err)
+	assert.Equal(t, "admin@example.com", admins[0].Email, "admins = %+v %v", admins, err)
 }

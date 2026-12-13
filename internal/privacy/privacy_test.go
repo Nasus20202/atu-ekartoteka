@@ -1,16 +1,18 @@
 package privacy
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestPlaceholders(t *testing.T) {
-	if Placeholder("nazwa administratora") != "[[nazwa administratora]]" {
-		t.Error("Placeholder")
-	}
-	if CountPlaceholders("a [[x]] b [[y z]] c") != 2 || CountPlaceholders("[[x]][[y]]") != 2 ||
-		CountPlaceholders("zwykły tekst [link](https://x.pl)") != 0 || CountPlaceholders("") != 0 {
-		t.Error("CountPlaceholders")
-	}
-	if !HasPlaceholder("x [[y]]") || HasPlaceholder("x [y]") {
-		t.Error("HasPlaceholder")
-	}
+	t.Parallel()
+	assert.Equal(t, "[[nazwa administratora]]", Placeholder("nazwa administratora"), "Placeholder")
+	assert.Equal(t, 2, CountPlaceholders("a [[x]] b [[y z]] c"), "CountPlaceholders")
+	assert.Equal(t, 2, CountPlaceholders("[[x]][[y]]"), "CountPlaceholders")
+	assert.Equal(t, 0, CountPlaceholders("zwykły tekst [link](https://x.pl)"), "CountPlaceholders")
+	assert.Equal(t, 0, CountPlaceholders(""), "CountPlaceholders")
+	assert.True(t, HasPlaceholder("x [[y]]"), "HasPlaceholder")
+	assert.False(t, HasPlaceholder("x [y]"), "HasPlaceholder")
 }

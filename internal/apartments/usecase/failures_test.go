@@ -6,6 +6,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/admin"
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
@@ -34,34 +36,35 @@ func detailService(mutate func(*Service)) *Service {
 }
 
 func TestAdminListAndDetailFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	svc := detailService(func(s *Service) {
 		s.Apartments = fakeApartments{listErr: errApartmentsBoom}
 	})
-	if r := svc.List(ctx, admin.ApartmentsQuery{}); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("list = %+v", r)
-	}
+	r := svc.List(ctx, admin.ApartmentsQuery{})
+	assert.False(t, r.OK, "list = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "list = %+v", r)
 
 	svc = detailService(func(s *Service) {
 		s.Apartments = fakeApartments{noticeErr: errApartmentsBoom}
 	})
 	query := admin.ParseApartmentsQuery(mustQuery("hoaId=h1"))
-	if r := svc.List(ctx, query); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("notice = %+v", r)
-	}
+	r = svc.List(ctx, query)
+	assert.False(t, r.OK, "notice = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "notice = %+v", r)
 
 	svc = detailService(func(s *Service) {
 		s.Apartments = fakeApartments{detailErr: errApartmentsBoom}
 	})
-	if r := svc.Detail(ctx, "a1", settlements.Selection{}, testNow); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("detail find = %+v", r)
-	}
+	r2 := svc.Detail(ctx, "a1", settlements.Selection{}, testNow)
+	assert.False(t, r2.OK, "detail find = %+v", r2)
+	assert.Equal(t, sharedusecase.CodeFailed, r2.Code, "detail find = %+v", r2)
 
 	svc = detailService(func(s *Service) { s.Charges = fakeCharges{chargesErr: errApartmentsBoom} })
-	if r := svc.Detail(ctx, "a1", settlements.Selection{}, testNow); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("detail charges = %+v", r)
-	}
+	r22 := svc.Detail(ctx, "a1", settlements.Selection{}, testNow)
+	assert.False(t, r22.OK, "detail charges = %+v", r22)
+	assert.Equal(t, sharedusecase.CodeFailed, r22.Code, "detail charges = %+v", r22)
 
 	svc = detailService(func(s *Service) {
 		s.Apartments = fakeApartments{
@@ -69,37 +72,36 @@ func TestAdminListAndDetailFailures(t *testing.T) {
 			notifErr: errApartmentsBoom,
 		}
 	})
-	if r := svc.Detail(ctx, "a1", settlements.Selection{}, testNow); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("detail notifications = %+v", r)
-	}
+	r222 := svc.Detail(ctx, "a1", settlements.Selection{}, testNow)
+	assert.False(t, r222.OK, "detail notifications = %+v", r222)
+	assert.Equal(t, sharedusecase.CodeFailed, r222.Code, "detail notifications = %+v", r222)
 
 	svc = detailService(func(s *Service) { s.Payments = fakePayments{paymentsErr: errApartmentsBoom} })
-	if r := svc.Detail(ctx, "a1", settlements.Selection{}, testNow); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("detail payments = %+v", r)
-	}
+	r2222 := svc.Detail(ctx, "a1", settlements.Selection{}, testNow)
+	assert.False(t, r2222.OK, "detail payments = %+v", r2222)
+	assert.Equal(t, sharedusecase.CodeFailed, r2222.Code, "detail payments = %+v", r2222)
 
 	svc = detailService(func(s *Service) { s.Charges = fakeCharges{sumsErr: errApartmentsBoom} })
-	if r := svc.Detail(ctx, "a1", settlements.Selection{}, testNow); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("detail derive = %+v", r)
-	}
+	r22222 := svc.Detail(ctx, "a1", settlements.Selection{}, testNow)
+	assert.False(t, r22222.OK, "detail derive = %+v", r22222)
+	assert.Equal(t, sharedusecase.CodeFailed, r22222.Code, "detail derive = %+v", r22222)
 
 	// A settlements failure passes through untouched.
 	svc = detailService(func(s *Service) {
 		s.Settlements = fakeSettlements{result: sharedusecase.Failed[settlements.ApartmentSettlementsDTO]("settlements down")}
 	})
-	if r := svc.Detail(ctx, "a1", settlements.Selection{}, testNow); r.OK || r.Message != "settlements down" {
-		t.Errorf("detail settlements = %+v", r)
-	}
+	r222222 := svc.Detail(ctx, "a1", settlements.Selection{}, testNow)
+	assert.False(t, r222222.OK, "detail settlements = %+v", r222222)
+	assert.Equal(t, "settlements down", r222222.Message, "detail settlements = %+v", r222222)
 
-	if got := skipOf(math.MaxInt64, math.MaxInt64); got != 1<<63-1 {
-		t.Errorf("saturated skip = %d, want max int64", got)
-	}
-	if got := skipOf(3, 20); got != 40 {
-		t.Errorf("skip = %d, want 40", got)
-	}
+	got := skipOf(math.MaxInt64, math.MaxInt64)
+	assert.Equal(t, int64(1<<63-1), got, "saturated skip = %d, want max int64", got)
+	got = skipOf(3, 20)
+	assert.Equal(t, int64(40), got, "skip = %d, want 40", got)
 }
 
 func TestUnassignedFailureStages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	cases := map[string]func(*Service){
 		"emails": func(s *Service) { s.Users = fakeUsers{err: errApartmentsBoom} },
@@ -116,8 +118,8 @@ func TestUnassignedFailureStages(t *testing.T) {
 	for name, mutate := range cases {
 		svc := &Service{Apartments: fakeApartments{}, Users: fakeUsers{}}
 		mutate(svc)
-		if r := svc.Unassigned(ctx, false, 1, 20); r.OK || r.Code != sharedusecase.CodeFailed {
-			t.Errorf("%s: %+v, want failed", name, r)
-		}
+		r := svc.Unassigned(ctx, false, 1, 20)
+		assert.False(t, r.OK, "%s: %+v, want failed", name, r)
+		assert.Equal(t, sharedusecase.CodeFailed, r.Code, "%s: %+v, want failed", name, r)
 	}
 }

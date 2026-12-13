@@ -16,10 +16,14 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
 )
 
 func TestBindJSONValueAndLimit(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	var dst struct {
 		Name string `json:"name"`
@@ -27,21 +31,21 @@ func TestBindJSONValueAndLimit(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"name":"Jan"}`))
-	if err := BindJSONValue(c, &dst); err != nil || dst.Name != "Jan" {
-		t.Fatalf("BindJSONValue = %v %+v", err, dst)
-	}
+	err := BindJSONValue(c, &dst)
+	require.NoError(t, err, "BindJSONValue = %v %+v", err, dst)
+	require.Equal(t, "Jan", dst.Name, "BindJSONValue = %v %+v", err, dst)
 
 	c2, _ := gin.CreateTestContext(recorder)
 	c2.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"name":"Jan"}`))
 	var dst2 struct {
 		Name string `json:"name" binding:"required"`
 	}
-	if err := BindJSONValueLimit(c2, &dst2, 4); err == nil {
-		t.Error("over-limit body must fail")
-	}
+	err = BindJSONValueLimit(c2, &dst2, 4)
+	assert.NotNil(t, err, "over-limit body must fail")
 }
 
 func TestCodeForStatusMapping(t *testing.T) {
+	t.Parallel()
 	cases := map[int]string{
 		http.StatusBadRequest:          CodeInvalid,
 		http.StatusUnauthorized:        CodeUnauthenticated,
@@ -54,31 +58,28 @@ func TestCodeForStatusMapping(t *testing.T) {
 		c, recorder := newTestContext()
 		WriteError(c, status, "msg")
 		var body errorBody
-		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
-			t.Fatalf("status %d body %q: %v", status, recorder.Body.String(), err)
-		}
-		if recorder.Code != status || body.Code != want || body.Message != "msg" {
-			t.Errorf("status %d = %d %+v, want code %s", status, recorder.Code, body, want)
-		}
+		err := json.Unmarshal(recorder.Body.Bytes(), &body)
+		require.NoError(t, err, "status %d body %q: %v", status, recorder.Body.String(), err)
+		assert.Equal(t, status, recorder.Code, "status %d = %d %+v, want code %s", status, recorder.Code, body, want)
+		assert.Equal(t, want, body.Code, "status %d = %d %+v, want code %s", status, recorder.Code, body, want)
+		assert.Equal(t, "msg", body.Message, "status %d = %d %+v, want code %s", status, recorder.Code, body, want)
 	}
 }
 
 func TestParseQ(t *testing.T) {
-	if got := parseQ("q=0"); got != 0 {
-		t.Errorf("q=0 = %v", got)
-	}
-	if got := parseQ("level=1"); got != 1 {
-		t.Errorf("missing q defaults to 1, got %v", got)
-	}
-	if got := parseQ("q=abc"); got != 0 {
-		t.Errorf("unparseable q = %v, want 0 (treated as refused)", got)
-	}
-	if got := parseQ(" q = 0.5 "); got != 0.5 {
-		t.Errorf("spaced q = %v", got)
-	}
+	t.Parallel()
+	got := parseQ("q=0")
+	assert.Equal(t, float64(0), got, "q=0 = %v", got)
+	got = parseQ("level=1")
+	assert.Equal(t, float64(1), got, "missing q defaults to 1, got %v", got)
+	got = parseQ("q=abc")
+	assert.Equal(t, float64(0), got, "unparseable q = %v, want 0 (treated as refused)", got)
+	got = parseQ(" q = 0.5 ")
+	assert.Equal(t, 0.5, got, "spaced q = %v", got)
 }
 
 func TestTrackedWriterThroughRecover(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(Recover(zap.NewNop(), nil))
@@ -99,16 +100,13 @@ func TestTrackedWriterThroughRecover(t *testing.T) {
 	} {
 		recorder := httptest.NewRecorder()
 		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
-		if recorder.Code != want {
-			t.Errorf("%s = %d, want %d", path, recorder.Code, want)
-		}
+		assert.Equal(t, want, recorder.Code, "%s = %d, want %d", path, recorder.Code, want)
 	}
 	// ErrAbortHandler must propagate out of the recovery middleware.
 	func() {
 		defer func() {
-			if recovered := recover(); recovered == nil {
-				t.Error("ErrAbortHandler must propagate")
-			}
+			recovered := recover()
+			assert.NotNil(t, recovered, "ErrAbortHandler must propagate")
 		}()
 		recorder := httptest.NewRecorder()
 		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/abort", nil))
@@ -116,51 +114,45 @@ func TestTrackedWriterThroughRecover(t *testing.T) {
 }
 
 func TestValidRequestID(t *testing.T) {
+	t.Parallel()
 	for _, id := range []string{"abc123", "a", "req-1_test", strings.Repeat("a", 64)} {
-		if !validRequestID(id) {
-			t.Errorf("%q must be valid", id)
-		}
+		assert.True(t, validRequestID(id), "%q must be valid", id)
 	}
 	for _, id := range []string{"", "has space", strings.Repeat("a", 65), "zażółć"} {
-		if validRequestID(id) {
-			t.Errorf("%q must be invalid", id)
-		}
+		assert.False(t, validRequestID(id), "%q must be invalid", id)
 	}
 }
 
 func TestRouterVerbsAndSchemaRegistry(t *testing.T) {
+	t.Parallel()
 	router := NewRouter(AnonymousAuthenticator{}, DenyAdminChecker{}, zap.NewNop())
 	ok := func(c *gin.Context) { c.Status(http.StatusOK) }
 	router.Put(Public, "/api/thing", ok)
 	router.Patch(Public, "/api/thing", ok)
 	router.Delete(Public, "/api/thing", ok)
 	router.RegisterSchema(http.MethodPut, "/api/thing", RouteSchema{OperationID: "putThing"})
-	if schemas := router.Schemas(); schemas["PUT /api/thing"].OperationID != "putThing" {
-		t.Errorf("schemas = %+v", schemas)
-	}
+	schemas := router.Schemas()
+	assert.Equal(t, "putThing", schemas["PUT /api/thing"].OperationID, "schemas = %+v", schemas)
 	for _, method := range []string{http.MethodPut, http.MethodPatch, http.MethodDelete} {
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, httptest.NewRequest(method, "/api/thing", nil))
-		if recorder.Code != http.StatusOK {
-			t.Errorf("%s /api/thing = %d", method, recorder.Code)
-		}
+		assert.Equal(t, http.StatusOK, recorder.Code, "%s /api/thing = %d", method, recorder.Code)
 	}
 }
 
 func TestPolicyString(t *testing.T) {
-	if Public.String() == "" || User.String() == "" || Admin.String() == "" {
-		t.Error("policy names must be non-empty")
-	}
-	if Public.String() == User.String() || User.String() == Admin.String() {
-		t.Error("policy names must differ")
-	}
+	t.Parallel()
+	assert.NotEqual(t, "", Public.String(), "policy names must be non-empty")
+	assert.NotEqual(t, "", User.String(), "policy names must be non-empty")
+	assert.NotEqual(t, "", Admin.String(), "policy names must be non-empty")
+	assert.NotEqual(t, User.String(), Public.String(), "policy names must differ")
+	assert.NotEqual(t, Admin.String(), User.String(), "policy names must differ")
 }
 
 func TestServeListenerShutdown(t *testing.T) {
+	t.Parallel()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
@@ -173,39 +165,31 @@ func TestServeListenerShutdown(t *testing.T) {
 	cancel()
 	select {
 	case err := <-done:
-		if err != nil {
-			t.Errorf("serve shutdown err = %v", err)
-		}
+		assert.NoError(t, err, "serve shutdown err = %v", err)
 	case <-time.After(10 * time.Second):
-		t.Fatal("server did not shut down")
+		require.Fail(t, "server did not shut down")
 	}
 }
 
 func TestServeBadAddress(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	if err := Serve(ctx, "256.256.256.256:99999", http.NewServeMux(), zap.NewNop()); err == nil {
-		t.Error("invalid listen address must fail")
-	}
+	err := Serve(ctx, "256.256.256.256:99999", http.NewServeMux(), zap.NewNop())
+	assert.NotNil(t, err, "invalid listen address must fail")
 }
 
 func TestTrackedWriterHeaderNowAndUnwrap(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	writer := &trackedWriter{ResponseWriter: c.Writer}
-	if rc := http.NewResponseController(writer); rc == nil {
-		t.Error("response controller must reach the writer through Unwrap")
-	}
-	if !errors.Is(http.NewResponseController(writer).Flush(), nil) && recorder.Flushed {
-		t.Error("flush must delegate")
-	}
+	rc := http.NewResponseController(writer)
+	assert.NotNil(t, rc, "response controller must reach the writer through Unwrap")
+	assert.False(t, !errors.Is(http.NewResponseController(writer).Flush(), nil) && recorder.Flushed, "flush must delegate")
 	writer.WriteHeaderNow()
-	if !writer.wrote {
-		t.Error("WriteHeaderNow must mark the response written")
-	}
-	if writer.Unwrap() != c.Writer {
-		t.Error("Unwrap must return the underlying writer")
-	}
+	assert.True(t, writer.wrote, "WriteHeaderNow must mark the response written")
+	assert.Equal(t, c.Writer, writer.Unwrap(), "Unwrap must return the underlying writer")
 }
 
 type errReader struct{}
@@ -214,6 +198,7 @@ func (errReader) Read([]byte) (int, error) { return 0, errors.New("read boom") }
 func (errReader) Close() error             { return nil }
 
 func TestPeekBodyFieldBranches(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	makeContext := func(body io.ReadCloser, contentType string) *gin.Context {
 		recorder := httptest.NewRecorder()
@@ -226,67 +211,51 @@ func TestPeekBodyFieldBranches(t *testing.T) {
 
 	// Non-JSON bodies are never peeked at.
 	c := makeContext(io.NopCloser(strings.NewReader(`{"email":"a@b.pl"}`)), "text/plain")
-	if got := peekBodyField(c, "email"); got != "" {
-		t.Errorf("text body = %q", got)
-	}
+	got := peekBodyField(c, "email")
+	assert.Equal(t, "", got, "text body = %q", got)
 	// A nil body.
 	c = makeContext(nil, "application/json")
 	c.Request.Body = nil
-	if got := peekBodyField(c, "email"); got != "" {
-		t.Errorf("nil body = %q", got)
-	}
+	got = peekBodyField(c, "email")
+	assert.Equal(t, "", got, "nil body = %q", got)
 	// A failing body yields nothing.
 	c = makeContext(errReader{}, "application/json")
-	if got := peekBodyField(c, "email"); got != "" {
-		t.Errorf("failing body = %q", got)
-	}
+	got = peekBodyField(c, "email")
+	assert.Equal(t, "", got, "failing body = %q", got)
 	// Malformed JSON and non-string fields yield nothing.
 	c = makeContext(io.NopCloser(strings.NewReader(`{`)), "application/json")
-	if got := peekBodyField(c, "email"); got != "" {
-		t.Errorf("malformed = %q", got)
-	}
+	got = peekBodyField(c, "email")
+	assert.Equal(t, "", got, "malformed = %q", got)
 	c = makeContext(io.NopCloser(strings.NewReader(`{"email":42}`)), "application/json")
-	if got := peekBodyField(c, "email"); got != "" {
-		t.Errorf("numeric field = %q", got)
-	}
+	got = peekBodyField(c, "email")
+	assert.Equal(t, "", got, "numeric field = %q", got)
 	c = makeContext(io.NopCloser(strings.NewReader(`{"other":"x@y.pl"}`)), "application/json")
-	if got := peekBodyField(c, "email"); got != "" {
-		t.Errorf("missing field = %q", got)
-	}
+	got = peekBodyField(c, "email")
+	assert.Equal(t, "", got, "missing field = %q", got)
 	// A good field is trimmed and the body restored for the handler.
 	c = makeContext(io.NopCloser(strings.NewReader(`{"email":"  A@B.pl "}`)), "application/json")
-	if got := peekBodyField(c, "email"); got != "A@B.pl" {
-		t.Errorf("peek = %q", got)
-	}
+	got = peekBodyField(c, "email")
+	assert.Equal(t, "A@B.pl", got, "peek = %q", got)
 	restored, _ := io.ReadAll(c.Request.Body)
-	if !strings.Contains(string(restored), "A@B.pl") {
-		t.Errorf("body not restored: %q", restored)
-	}
+	assert.True(t, strings.Contains(string(restored), "A@B.pl"), "body not restored: %q", restored)
 }
 
 func TestRateLimiterSweepEvictsStaleBuckets(t *testing.T) {
+	t.Parallel()
 	limiter := newRateLimiter(10, 5)
-	if !limiter.allow("stale") {
-		t.Fatal("first request must pass")
-	}
+	require.True(t, limiter.allow("stale"), "first request must pass")
 	limiter.mu.Lock()
 	stale := limiter.buckets["stale"]
 	stale.lastSeen = time.Now().Add(-2 * limiter.ttl)
 	limiter.lastSweep = time.Now().Add(-2 * limiter.ttl)
 	limiter.mu.Unlock()
 
-	if !limiter.allow("fresh") {
-		t.Fatal("fresh key must pass")
-	}
+	require.True(t, limiter.allow("fresh"), "fresh key must pass")
 	limiter.mu.Lock()
 	_, stillThere := limiter.buckets["stale"]
 	limiter.mu.Unlock()
-	if stillThere {
-		t.Error("stale bucket must be swept after the TTL")
-	}
-	if len(limiter.buckets) != 1 {
-		t.Errorf("buckets = %d, want only the fresh one", len(limiter.buckets))
-	}
+	assert.False(t, stillThere, "stale bucket must be swept after the TTL")
+	assert.Equal(t, 1, len(limiter.buckets), "buckets = %d, want only the fresh one", len(limiter.buckets))
 }
 
 type fixedSessionAuth struct {
@@ -297,69 +266,62 @@ type fixedSessionAuth struct {
 func (a fixedSessionAuth) Authenticate(*http.Request) (Identity, bool) { return a.identity, a.ok }
 
 func TestWithSessionResolverBranches(t *testing.T) {
+	t.Parallel()
 	// No cookie: resolution stays lazy, Session still reports the caller.
 	req := httptest.NewRequest(http.MethodGet, "/api/dashboard/user", nil)
 	resolved := WithSessionResolver(req, fixedSessionAuth{identity: Identity{UserID: "u1"}, ok: true})
-	if identity, ok := Session(resolved.Context()); !ok || identity.UserID != "u1" {
-		t.Errorf("session = %+v %v", identity, ok)
-	}
+	identity, ok := Session(resolved.Context())
+	assert.True(t, ok, "session = %+v %v", identity, ok)
+	assert.Equal(t, "u1", identity.UserID, "session = %+v %v", identity, ok)
 	// Resolving again returns the request untouched.
-	if again := WithSessionResolver(resolved, fixedSessionAuth{identity: Identity{UserID: "u2"}, ok: true}); again != resolved {
-		t.Error("second resolution must return the same request")
-	}
+	again := WithSessionResolver(resolved, fixedSessionAuth{identity: Identity{UserID: "u2"}, ok: true})
+	assert.Equal(t, resolved, again, "second resolution must return the same request")
 
 	// A cookie whose identity has no user id resolves to nobody.
 	req = httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("Cookie", "ekartoteka_session=abc")
 	resolved = WithSessionResolver(req, fixedSessionAuth{identity: Identity{}, ok: true})
-	if _, ok := Session(resolved.Context()); ok {
-		t.Error("empty user id must not resolve a session")
-	}
+	_, ok = Session(resolved.Context())
+	assert.False(t, ok, "empty user id must not resolve a session")
 
 	// A cookie with a real identity resolves eagerly.
 	req = httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("Cookie", "ekartoteka_session=abc")
 	resolved = WithSessionResolver(req, fixedSessionAuth{identity: Identity{UserID: "u9"}, ok: true})
-	if identity, ok := Session(resolved.Context()); !ok || identity.UserID != "u9" {
-		t.Errorf("cookie session = %+v %v", identity, ok)
-	}
+	identity, ok = Session(resolved.Context())
+	assert.True(t, ok, "cookie session = %+v %v", identity, ok)
+	assert.Equal(t, "u9", identity.UserID, "cookie session = %+v %v", identity, ok)
 }
 
 func TestStickyWriterDisabledAndValidation(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(StickyWriter(nil, time.Minute, false))
 	engine.POST("/api/thing", func(c *gin.Context) { c.Status(http.StatusOK) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/thing", nil))
-	if rec.Code != http.StatusOK || rec.Header().Get("Set-Cookie") != "" {
-		t.Errorf("disabled sticky = %d cookie %q", rec.Code, rec.Header().Get("Set-Cookie"))
-	}
+	assert.Equal(t, http.StatusOK, rec.Code, "disabled sticky = %d cookie %q", rec.Code, rec.Header().Get("Set-Cookie"))
+	assert.Equal(t, "", rec.Header().Get("Set-Cookie"), "disabled sticky = %d cookie %q", rec.Code, rec.Header().Get("Set-Cookie"))
 
 	key := []byte("test-key")
 	now := time.Now()
-	if stickyValid("", key, now) || stickyValid("a.b", key, now) || stickyValid(stickyValue(key, now.Add(-time.Minute)), key, now) {
-		t.Error("malformed, foreign or expired sticky values must be invalid")
-	}
-	if !stickyValid(stickyValue(key, now.Add(time.Minute)), key, now) {
-		t.Error("a fresh sticky value must validate")
-	}
+	assert.False(t, stickyValid("", key, now), "malformed, foreign or expired sticky values must be invalid")
+	assert.False(t, stickyValid("a.b", key, now), "malformed, foreign or expired sticky values must be invalid")
+	assert.False(t, stickyValid(stickyValue(key, now.Add(-time.Minute)), key, now), "malformed, foreign or expired sticky values must be invalid")
+	assert.True(t, stickyValid(stickyValue(key, now.Add(time.Minute)), key, now), "a fresh sticky value must validate")
 	parts := strings.Split(stickyValue(key, now.Add(time.Minute)), ".")
 	parts[2] = strings.Repeat("0", len(parts[2]))
-	if stickyValid(strings.Join(parts, "."), key, now) {
-		t.Error("a forged signature must not validate")
-	}
-	if !isMutation(http.MethodDelete) || isMutation(http.MethodGet) {
-		t.Error("mutation classification wrong")
-	}
+	assert.False(t, stickyValid(strings.Join(parts, "."), key, now), "a forged signature must not validate")
+	assert.True(t, isMutation(http.MethodDelete), "mutation classification wrong")
+	assert.False(t, isMutation(http.MethodGet), "mutation classification wrong")
 }
 
 func TestWriteResultUnknownCodeIs500(t *testing.T) {
+	t.Parallel()
 	c, recorder := newTestContext()
 	WriteResult(c, sharedusecase.Result[string]{Code: sharedusecase.Code("bogus"), Message: "boom"})
-	if recorder.Code != http.StatusInternalServerError {
-		t.Errorf("unknown code status = %d, want 500", recorder.Code)
-	}
+	assert.Equal(t, http.StatusInternalServerError, recorder.Code, "unknown code status = %d, want 500", recorder.Code)
 }
 
 func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
@@ -376,33 +338,29 @@ type probeBody struct {
 }
 
 func TestJSONFieldPathBranches(t *testing.T) {
-	if got := jsonFieldPath(probeBody{}, "Name"); got != "displayName" {
-		t.Errorf("known field = %q", got)
-	}
-	if got := jsonFieldPath(probeBody{}, "Missing.Deep"); got != "Missing.Deep" {
-		t.Errorf("unknown path = %q, want unchanged", got)
-	}
-	if got := jsonFieldPath(&probeBody{}, "When"); got != "When" {
-		t.Errorf("dash-tagged field = %q, want the Go name kept", got)
-	}
+	t.Parallel()
+	got := jsonFieldPath(probeBody{}, "Name")
+	assert.Equal(t, "displayName", got, "known field = %q", got)
+	got = jsonFieldPath(probeBody{}, "Missing.Deep")
+	assert.Equal(t, "Missing.Deep", got, "unknown path = %q, want unchanged", got)
+	got = jsonFieldPath(&probeBody{}, "When")
+	assert.Equal(t, "When", got, "dash-tagged field = %q, want the Go name kept", got)
 }
 
 func TestRegisterSchemaDuplicatePanics(t *testing.T) {
+	t.Parallel()
 	router := NewRouter(AnonymousAuthenticator{}, DenyAdminChecker{}, zap.NewNop())
 	router.RegisterSchema(http.MethodGet, "/api/x", RouteSchema{OperationID: "one"})
 	defer func() {
-		if recover() == nil {
-			t.Error("duplicate registration must panic")
-		}
+		assert.NotNil(t, recover(), "duplicate registration must panic")
 	}()
 	router.RegisterSchema(http.MethodGet, "/api/x", RouteSchema{OperationID: "two"})
 }
 
 func TestServeListenerOnClosedListener(t *testing.T) {
+	t.Parallel()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	_ = listener.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -412,15 +370,14 @@ func TestServeListenerOnClosedListener(t *testing.T) {
 	}()
 	select {
 	case err := <-done:
-		if err == nil {
-			t.Error("serving on a closed listener must fail")
-		}
+		assert.NotNil(t, err, "serving on a closed listener must fail")
 	case <-time.After(10 * time.Second):
-		t.Fatal("ServeListener did not return")
+		require.Fail(t, "ServeListener did not return")
 	}
 }
 
 func TestBindJSONLimitRejectsOversizedBodies(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
@@ -428,10 +385,6 @@ func TestBindJSONLimitRejectsOversizedBodies(t *testing.T) {
 	var dst struct {
 		Name string `json:"name"`
 	}
-	if BindJSONLimit(c, &dst, 4) {
-		t.Error("a body over the limit must be refused")
-	}
-	if recorder.Code != http.StatusRequestEntityTooLarge {
-		t.Errorf("status = %d, want 413", recorder.Code)
-	}
+	assert.False(t, BindJSONLimit(c, &dst, 4), "a body over the limit must be refused")
+	assert.Equal(t, http.StatusRequestEntityTooLarge, recorder.Code, "status = %d, want 413", recorder.Code)
 }

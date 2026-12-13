@@ -8,6 +8,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/admin"
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
@@ -110,6 +113,7 @@ func newTestService(apts fakeApartments, sett fakeSettlements) *Service {
 }
 
 func TestList(t *testing.T) {
+	t.Parallel()
 	header := "Head"
 	apts := fakeApartments{
 		list:   []apartments.Apartment{{ID: "a1", Number: "1"}},
@@ -119,20 +123,19 @@ func TestList(t *testing.T) {
 	s := newTestService(apts, fakeSettlements{})
 	query := admin.ParseApartmentsQuery(mustQuery("hoaId=h1&page=2&limit=20"))
 	result := s.List(context.Background(), query)
-	if !result.OK || len(result.Data.Apartments) != 1 || result.Data.Apartments[0].ID != "a1" {
-		t.Fatalf("list = %+v", result)
-	}
-	if result.Data.Hoa == nil || result.Data.Hoa.Header == nil || *result.Data.Hoa.Header != "Head" {
-		t.Errorf("hoa = %+v", result.Data.Hoa)
-	}
-	if result.Data.Pagination.Page != 2 || result.Data.Pagination.Total != 21 || result.Data.Pagination.TotalPages != 2 {
-		t.Errorf("pagination = %+v", result.Data.Pagination)
-	}
+	require.True(t, result.OK, "list = %+v", result)
+	require.Equal(t, 1, len(result.Data.Apartments), "list = %+v", result)
+	require.Equal(t, "a1", result.Data.Apartments[0].ID, "list = %+v", result)
+	assert.NotNil(t, result.Data.Hoa, "hoa = %+v", result.Data.Hoa)
+	assert.NotNil(t, result.Data.Hoa.Header, "hoa = %+v", result.Data.Hoa)
+	assert.Equal(t, "Head", *result.Data.Hoa.Header, "hoa = %+v", result.Data.Hoa)
+	assert.Equal(t, int64(2), result.Data.Pagination.Page, "pagination = %+v", result.Data.Pagination)
+	assert.Equal(t, int64(21), result.Data.Pagination.Total, "pagination = %+v", result.Data.Pagination)
+	assert.Equal(t, int64(2), result.Data.Pagination.TotalPages, "pagination = %+v", result.Data.Pagination)
 	// Without a hoaId there is no notice block.
 	result = s.List(context.Background(), admin.ParseApartmentsQuery(mustQuery("")))
-	if !result.OK || result.Data.Hoa != nil {
-		t.Errorf("no hoa = %+v", result.Data)
-	}
+	assert.True(t, result.OK, "no hoa = %+v", result.Data)
+	assert.Nil(t, result.Data.Hoa, "no hoa = %+v", result.Data)
 }
 
 func mustQuery(raw string) url.Values {
@@ -144,6 +147,7 @@ func mustQuery(raw string) url.Values {
 }
 
 func TestDetail(t *testing.T) {
+	t.Parallel()
 	user := &apartments.AssignedUserDto{ID: "u1", Email: "a@example.com"}
 	detail := &apartmentsstore.AdminApartment{
 		Apartment: apartments.Apartment{ID: "a1", Number: "1"},
@@ -163,59 +167,52 @@ func TestDetail(t *testing.T) {
 		})},
 	}
 	result := s.Detail(context.Background(), "a1", settlements.Selection{}, testNow)
-	if !result.OK {
-		t.Fatalf("detail = %+v", result)
-	}
-	if result.Data.User == nil || result.Data.User.Email != "a@example.com" {
-		t.Errorf("user = %+v", result.Data.User)
-	}
-	if len(result.Data.Payments) != 1 || !result.Data.Payments[0].CalculatedClosingBalance.Equal(dec("120")) {
-		t.Errorf("payments = %+v, want derived closing 120", result.Data.Payments)
-	}
-	if result.Data.Settlements == nil {
-		t.Error("settlements = nil")
-	}
+	require.True(t, result.OK, "detail = %+v", result)
+	assert.NotNil(t, result.Data.User, "user = %+v", result.Data.User)
+	assert.Equal(t, "a@example.com", result.Data.User.Email, "user = %+v", result.Data.User)
+	assert.Equal(t, 1, len(result.Data.Payments), "payments = %+v, want derived closing 120", result.Data.Payments)
+	assert.True(t, result.Data.Payments[0].CalculatedClosingBalance.Equal(dec("120")), "payments = %+v, want derived closing 120", result.Data.Payments)
+	assert.NotNil(t, result.Data.Settlements, "settlements = nil")
 
 	missing := newTestService(fakeApartments{}, fakeSettlements{})
 	result = missing.Detail(context.Background(), "gone", settlements.Selection{}, testNow)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "missing = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "missing = %+v, want not-found", result)
 
 	noSettlements := &Service{
 		Apartments: s.Apartments, Charges: s.Charges, Payments: s.Payments, Users: s.Users,
 		Settlements: fakeSettlements{result: sharedusecase.NotFound[settlements.ApartmentSettlementsDTO]("Not found")},
 	}
 	result = noSettlements.Detail(context.Background(), "a1", settlements.Selection{}, testNow)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("foreign settlement selection = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "foreign settlement selection = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "foreign settlement selection = %+v, want not-found", result)
 }
 
 func TestSetActive(t *testing.T) {
+	t.Parallel()
 	active := true
 	s := newTestService(fakeApartments{updated: &apartments.SetActiveDto{ID: "a1", IsActive: true}}, fakeSettlements{})
 	result := s.SetActive(context.Background(), "a1", &active)
-	if !result.OK || !result.Data.IsActive {
-		t.Errorf("set active = %+v", result)
-	}
+	assert.True(t, result.OK, "set active = %+v", result)
+	assert.True(t, result.Data.IsActive, "set active = %+v", result)
 	for _, tc := range []struct {
 		id string
 		v  *bool
 	}{{"", &active}, {"a1", nil}} {
 		result := s.SetActive(context.Background(), tc.id, tc.v)
-		if result.OK || result.Code != sharedusecase.CodeInvalid || result.Message != invalidMessage {
-			t.Errorf("invalid = %+v", result)
-		}
+		assert.False(t, result.OK, "invalid = %+v", result)
+		assert.Equal(t, sharedusecase.CodeInvalid, result.Code, "invalid = %+v", result)
+		assert.Equal(t, invalidMessage, result.Message, "invalid = %+v", result)
 	}
 	missing := newTestService(fakeApartments{}, fakeSettlements{})
 	result = missing.SetActive(context.Background(), "gone", &active)
-	if result.OK || result.Code != sharedusecase.CodeFailed || result.Message != statusFailedMessage {
-		t.Errorf("missing = %+v, want failed", result)
-	}
+	assert.False(t, result.OK, "missing = %+v, want failed", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "missing = %+v, want failed", result)
+	assert.Equal(t, statusFailedMessage, result.Message, "missing = %+v, want failed", result)
 }
 
 func TestUnassigned(t *testing.T) {
+	t.Parallel()
 	building := "A"
 	apts := fakeApartments{
 		hoaIDs: []string{"h1"},
@@ -226,11 +223,10 @@ func TestUnassigned(t *testing.T) {
 	}
 	s := &Service{Apartments: apts, Users: fakeUsers{emails: []string{"a@example.com"}}}
 	result := s.Unassigned(context.Background(), true, 1, 10)
-	if !result.OK || len(result.Data.Hoas) != 1 || len(result.Data.Hoas[0].Apartments) != 1 ||
-		!result.Data.Hoas[0].Apartments[0].HasTwinWithTenant {
-		t.Fatalf("unassigned = %+v", result)
-	}
-	if result.Data.Pagination.Total != 1 || result.Data.Pagination.TotalPages != 1 {
-		t.Errorf("pagination = %+v", result.Data.Pagination)
-	}
+	require.True(t, result.OK, "unassigned = %+v", result)
+	require.Equal(t, 1, len(result.Data.Hoas), "unassigned = %+v", result)
+	require.Equal(t, 1, len(result.Data.Hoas[0].Apartments), "unassigned = %+v", result)
+	require.True(t, result.Data.Hoas[0].Apartments[0].HasTwinWithTenant, "unassigned = %+v", result)
+	assert.Equal(t, int64(1), result.Data.Pagination.Total, "pagination = %+v", result.Data.Pagination)
+	assert.Equal(t, int64(1), result.Data.Pagination.TotalPages, "pagination = %+v", result.Data.Pagination)
 }

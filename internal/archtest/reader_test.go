@@ -7,6 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // mustUseWriter lists store functions whose reads guard a write, a token, an
@@ -42,25 +45,20 @@ var mustUseWriter = map[string][]string{
 }
 
 func TestGuardedReadsUseTheWriter(t *testing.T) {
+	t.Parallel()
 	for rel, funcs := range mustUseWriter {
 		path := filepath.Join("..", "..", rel)
 		source, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("%s: %v", rel, err)
-		}
+		require.NoError(t, err, "%s: %v", rel, err)
 		file, err := parser.ParseFile(token.NewFileSet(), path, source, 0)
-		if err != nil {
-			t.Fatalf("%s: %v", rel, err)
-		}
+		require.NoError(t, err, "%s: %v", rel, err)
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || !contains(funcs, fn.Name.Name) {
 				continue
 			}
 			for _, stmt := range fn.Body.List {
-				if usesReader(stmt) {
-					t.Errorf("%s %s reads from a replica; this read guards a write and must use the writer", rel, fn.Name.Name)
-				}
+				assert.False(t, usesReader(stmt), "%s %s reads from a replica; this read guards a write and must use the writer", rel, fn.Name.Name)
 			}
 		}
 	}

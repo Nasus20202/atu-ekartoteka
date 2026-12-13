@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/sorting"
 )
 
@@ -22,22 +25,18 @@ func at(value string) time.Time {
 func ptr[T any](value T) *T { return &value }
 
 func TestConfirmationToken(t *testing.T) {
+	t.Parallel()
 	token, err := GenerateConfirmationToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(token) != 43 || !IsConfirmationTokenFormat(token) {
-		t.Errorf("generated %q", token)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 43, len(token), "generated %q", token)
+	assert.True(t, IsConfirmationTokenFormat(token), "generated %q", token)
 
 	seen := map[string]bool{}
 	for range 100 {
 		next, _ := GenerateConfirmationToken()
 		seen[next] = true
 	}
-	if len(seen) != 100 {
-		t.Errorf("tokens repeat: %d distinct", len(seen))
-	}
+	assert.Equal(t, 100, len(seen), "tokens repeat: %d distinct", len(seen))
 
 	for value, want := range map[string]bool{
 		strings.Repeat("a", 43):        true,
@@ -51,49 +50,44 @@ func TestConfirmationToken(t *testing.T) {
 		strings.Repeat("A", 41) + "-_": true,
 		"":                             false,
 	} {
-		if got := IsConfirmationTokenFormat(value); got != want {
-			t.Errorf("IsConfirmationTokenFormat(%q) = %v", value, got)
-		}
+		got := IsConfirmationTokenFormat(value)
+		assert.Equal(t, want, got, "IsConfirmationTokenFormat(%q) = %v", value, got)
 	}
 
 	hash := HashConfirmationToken(token)
 	other, _ := GenerateConfirmationToken()
-	if hash != HashConfirmationToken(token) || len(hash) != 64 || strings.Contains(hash, token) ||
-		HashConfirmationToken(other) == hash {
-		t.Errorf("hash %q", hash)
-	}
-	if got := HashConfirmationToken("abc"); got != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
-		t.Errorf("sha256 of abc = %s", got)
-	}
+	assert.Equal(t, HashConfirmationToken(token), hash, "hash %q", hash)
+	assert.Len(t, hash, 64, "hash %q", hash)
+	assert.NotContains(t, hash, token, "hash %q", hash)
+	assert.NotEqual(t, hash, HashConfirmationToken(other), "hash %q", hash)
+	got := HashConfirmationToken("abc")
+	assert.Equal(t, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", got, "sha256 of abc = %s", got)
 }
 
 func TestConfirmationWindows(t *testing.T) {
+	t.Parallel()
 	now := at("2026-06-01T12:00:00Z")
-	if got := ConfirmationExpiry(now); !got.Equal(at("2026-06-01T12:15:00Z")) {
-		t.Errorf("expiry %v", got)
-	}
-	if got := RateLimitWindowStart(at("2026-06-01T12:05:00Z")); !got.Equal(now) {
-		t.Errorf("window start %v", got)
-	}
+	got := ConfirmationExpiry(now)
+	assert.True(t, got.Equal(at("2026-06-01T12:15:00Z")), "expiry %v", got)
+	got = RateLimitWindowStart(at("2026-06-01T12:05:00Z"))
+	assert.True(t, got.Equal(now), "window start %v", got)
 	cases := map[string]int{
 		"12:00:00": 5, "12:01:30": 4, "12:04:59": 1, "12:05:00": 0, "13:00:00": 0, "11:59:00": 5 + 1,
 	}
 	for clock, want := range cases {
-		if got := MinutesUntilNextLink(now, at("2026-06-01T"+clock+"Z")); got != want {
-			t.Errorf("at %s: %d, want %d", clock, got, want)
-		}
+		got := MinutesUntilNextLink(now, at("2026-06-01T"+clock+"Z"))
+		assert.Equal(t, want, got, "at %s: %d, want %d", clock, got, want)
 	}
 }
 
 func TestChangesBallotContent(t *testing.T) {
+	t.Parallel()
 	current := LockedContent{HoaID: "h1", AllowAbstain: true, Questions: []QuestionInput{{"A"}}}
 	input := Input{HoaID: "h1", AllowAbstain: true, Questions: []QuestionInput{{"A"}}, Title: "T"}
 
 	other := input
 	other.Title, other.Description, other.EndsAt = "Inny", ptr("Opis"), ptr(time.Now())
-	if ChangesBallotContent(current, other) {
-		t.Error("title, description and deadline may change")
-	}
+	assert.False(t, ChangesBallotContent(current, other), "title, description and deadline may change")
 	cases := map[string]func(Input) Input{
 		"the association":         func(i Input) Input { i.HoaID = "h2"; return i },
 		"abstaining":              func(i Input) Input { i.AllowAbstain = false; return i },
@@ -101,26 +95,24 @@ func TestChangesBallotContent(t *testing.T) {
 		"the number of questions": func(i Input) Input { i.Questions = []QuestionInput{{"A"}, {"B"}}; return i },
 	}
 	for name, change := range cases {
-		if !ChangesBallotContent(current, change(input)) {
-			t.Errorf("does not see a change of %s", name)
-		}
+		assert.True(t, ChangesBallotContent(current, change(input)), "does not see a change of %s", name)
 	}
 }
 
 func TestPercents(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ count, total, want int }{{1, 3, 33}, {2, 3, 67}, {4, 4, 100}, {0, 0, 0}, {1, 2, 50}, {1, 8, 13}} {
-		if got := ChoicePercent(c.count, c.total); got != c.want {
-			t.Errorf("ChoicePercent(%d, %d) = %d", c.count, c.total, got)
-		}
+		got := ChoicePercent(c.count, c.total)
+		assert.Equal(t, c.want, got, "ChoicePercent(%d, %d) = %d", c.count, c.total, got)
 	}
 	for _, c := range []struct{ share, total, want float64 }{{1, 3, 33.33}, {0.0123, 1, 1.23}, {0.2, 0, 0}, {0.2, -1, 0}, {0.005, 1, 0.5}, {2, 3, 66.67}} {
-		if got := SharePercent(c.share, c.total); got != c.want {
-			t.Errorf("SharePercent(%v, %v) = %v, want %v", c.share, c.total, got, c.want)
-		}
+		got := SharePercent(c.share, c.total)
+		assert.Equal(t, c.want, got, "SharePercent(%v, %v) = %v, want %v", c.share, c.total, got, c.want)
 	}
 }
 
 func TestIsMajority(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		share, total float64
 		want         bool
@@ -129,13 +121,13 @@ func TestIsMajority(t *testing.T) {
 		{0.1 + 0.2 + 0.2, 1, false}, {0, 0, false},
 	}
 	for _, c := range cases {
-		if got := IsMajority(c.share, c.total); got != c.want {
-			t.Errorf("IsMajority(%v, %v) = %v", c.share, c.total, got)
-		}
+		got := IsMajority(c.share, c.total)
+		assert.Equal(t, c.want, got, "IsMajority(%v, %v) = %v", c.share, c.total, got)
 	}
 }
 
 func TestFormatting(t *testing.T) {
+	t.Parallel()
 	zeroAndNil := map[string]string{
 		FormatPercent(12.5):                    "12,5%",
 		FormatApartmentShare(ptr(0.012345)):    "1,2345%",
@@ -149,34 +141,30 @@ func TestFormatting(t *testing.T) {
 		FormatApartmentShare(ptr(0.333333333)): "33,3333%",
 	}
 	for got, want := range zeroAndNil {
-		if got != want {
-			t.Errorf("got %q, want %q", got, want)
-		}
+		assert.Equal(t, want, got, "got %q, want %q", got, want)
 	}
 }
 
 func TestSharesAddUpAndCanStillPass(t *testing.T) {
+	t.Parallel()
 	for share, want := range map[float64]bool{1: true, 0.99999: true, 0.98: false, 1.2: false, 0: false} {
-		if got := SharesAddUp(share); got != want {
-			t.Errorf("SharesAddUp(%v) = %v", share, got)
-		}
+		got := SharesAddUp(share)
+		assert.Equal(t, want, got, "SharesAddUp(%v) = %v", share, got)
 	}
 	cases := []struct {
 		against, abstain, total float64
 		want                    bool
 	}{{0.3, 0.1, 1, true}, {0.4, 0.1, 1, false}, {0.6, 0, 1, false}}
 	for _, c := range cases {
-		if got := CanStillPass(c.against, c.abstain, c.total); got != c.want {
-			t.Errorf("CanStillPass(%v, %v, %v) = %v", c.against, c.abstain, c.total, got)
-		}
+		got := CanStillPass(c.against, c.abstain, c.total)
+		assert.Equal(t, c.want, got, "CanStillPass(%v, %v, %v) = %v", c.against, c.abstain, c.total, got)
 	}
 }
 
 func TestQuestionVerdict(t *testing.T) {
+	t.Parallel()
 	for _, decided := range []bool{false, true} {
-		if QuestionVerdict(true, true, decided) != VerdictPassed {
-			t.Error("a question with a majority is carried")
-		}
+		assert.Equal(t, VerdictPassed, QuestionVerdict(true, true, decided), "a question with a majority is carried")
 	}
 	cases := []struct {
 		canStillPass, decided bool
@@ -185,25 +173,21 @@ func TestQuestionVerdict(t *testing.T) {
 		{true, false, VerdictOpen}, {true, true, VerdictRejected}, {false, false, VerdictRejected},
 	}
 	for _, c := range cases {
-		if got := QuestionVerdict(false, c.canStillPass, c.decided); got != c.want {
-			t.Errorf("verdict %+v = %s", c, got)
-		}
+		got := QuestionVerdict(false, c.canStillPass, c.decided)
+		assert.Equal(t, c.want, got, "verdict %+v = %s", c, got)
 	}
 }
 
 func TestStatus(t *testing.T) {
+	t.Parallel()
 	want := map[Status]string{StatusDraft: "Wersja robocza", StatusActive: "Aktywne", StatusClosed: "Zakończone", StatusArchived: "Zarchiwizowane"}
 	for status, label := range want {
-		if StatusLabels[status] != label {
-			t.Errorf("label of %s", status)
-		}
+		assert.Equal(t, label, StatusLabels[status], "label of %s", status)
 	}
-	if next := NextStatuses(StatusDraft); len(next) != 1 || next[0] != StatusActive {
-		t.Errorf("next of draft = %v", next)
-	}
-	if len(NextStatuses(StatusArchived)) != 0 {
-		t.Error("an archived voting has no next status")
-	}
+	next := NextStatuses(StatusDraft)
+	assert.Equal(t, 1, len(next), "next of draft = %v", next)
+	assert.Equal(t, StatusActive, next[0], "next of draft = %v", next)
+	assert.Equal(t, 0, len(NextStatuses(StatusArchived)), "an archived voting has no next status")
 	for _, c := range []struct {
 		from, to Status
 		want     bool
@@ -211,24 +195,21 @@ func TestStatus(t *testing.T) {
 		{StatusActive, StatusArchived, true}, {StatusArchived, StatusActive, false},
 		{StatusDraft, StatusArchived, false}, {StatusActive, StatusDraft, false},
 	} {
-		if CanTransition(c.from, c.to) != c.want {
-			t.Errorf("CanTransition(%s, %s)", c.from, c.to)
-		}
+		assert.Equal(t, c.want, CanTransition(c.from, c.to), "CanTransition(%s, %s)", c.from, c.to)
 	}
-	if !IsEditable(StatusDraft) || IsEditable(StatusActive) {
-		t.Error("only drafts are editable")
-	}
+	assert.True(t, IsEditable(StatusDraft), "only drafts are editable")
+	assert.False(t, IsEditable(StatusActive), "only drafts are editable")
 	for status, visible := range map[Status]bool{StatusActive: true, StatusClosed: true, StatusDraft: false, StatusArchived: false} {
-		if IsTenantVisible(status) != visible {
-			t.Errorf("IsTenantVisible(%s)", status)
-		}
+		assert.Equal(t, visible, IsTenantVisible(status), "IsTenantVisible(%s)", status)
 	}
-	if !IsStatus("DRAFT") || IsStatus("OPEN") || IsStatus("") || IsStatus("draft") {
-		t.Error("IsStatus")
-	}
+	assert.True(t, IsStatus("DRAFT"), "IsStatus")
+	assert.False(t, IsStatus("OPEN"), "IsStatus")
+	assert.False(t, IsStatus(""), "IsStatus")
+	assert.False(t, IsStatus("draft"), "IsStatus")
 }
 
 func TestIsOpen(t *testing.T) {
+	t.Parallel()
 	now := at("2026-06-01T12:00:00Z")
 	cases := []struct {
 		status Status
@@ -243,59 +224,57 @@ func TestIsOpen(t *testing.T) {
 		{StatusClosed, nil, false},
 	}
 	for _, c := range cases {
-		if got := IsOpen(c.status, c.endsAt, now); got != c.want {
-			t.Errorf("IsOpen(%s, %v) = %v", c.status, c.endsAt, got)
-		}
+		got := IsOpen(c.status, c.endsAt, now)
+		assert.Equal(t, c.want, got, "IsOpen(%s, %v) = %v", c.status, c.endsAt, got)
 	}
 }
 
 func TestWording(t *testing.T) {
+	t.Parallel()
 	for count, want := range map[int]string{
 		1: "1 głosowanie czeka na Twój głos", 3: "3 głosowania czekają na Twój głos",
 		5: "5 głosowań czeka na Twój głos", 22: "22 głosowania czekają na Twój głos",
 	} {
-		if got := AwaitingVotesSentence(count); got != want {
-			t.Errorf("AwaitingVotesSentence(%d) = %q", count, got)
-		}
+		got := AwaitingVotesSentence(count)
+		assert.Equal(t, want, got, "AwaitingVotesSentence(%d) = %q", count, got)
 	}
 	for count, want := range map[int]string{
 		1: "Zapisaliśmy Twój głos dla 1 lokalu.", 2: "Zapisaliśmy Twój głos dla 2 lokali.", 5: "Zapisaliśmy Twój głos dla 5 lokali.",
 	} {
-		if got := SavedVoteSentence(count); got != want {
-			t.Errorf("SavedVoteSentence(%d) = %q", count, got)
-		}
+		got := SavedVoteSentence(count)
+		assert.Equal(t, want, got, "SavedVoteSentence(%d) = %q", count, got)
 	}
 }
 
 func TestParseListQuery(t *testing.T) {
-	if got := ParseListQuery(url.Values{}); got != AllVotings {
-		t.Errorf("without parameters: %+v", got)
-	}
-	got := ParseListQuery(url.Values{"hoa": {"h1"}, "status": {"ARCHIVED"}, "sort": {"title"}, "order": {"asc"}})
+	t.Parallel()
+	got := ParseListQuery(url.Values{})
+	assert.Equal(t, AllVotings, got, "without parameters: %+v", got)
+	got = ParseListQuery(url.Values{"hoa": {"h1"}, "status": {"ARCHIVED"}, "sort": {"title"}, "order": {"asc"}})
 	want := ListQuery{HoaID: ptr("h1"), Status: ptr(StatusArchived), SortKey: SortTitle, Direction: sorting.Asc}
-	if *got.HoaID != "h1" || *got.Status != StatusArchived || got.SortKey != want.SortKey || got.Direction != want.Direction {
-		t.Errorf("got %+v", got)
-	}
+	assert.Equal(t, "h1", *got.HoaID, "got %+v", got)
+	assert.Equal(t, StatusArchived, *got.Status, "got %+v", got)
+	assert.Equal(t, want.SortKey, got.SortKey, "got %+v", got)
+	assert.Equal(t, want.Direction, got.Direction, "got %+v", got)
 	for _, params := range []url.Values{
 		{"status": {"OPEN"}}, {"sort": {"password"}, "order": {"asc"}}, {"sort": {"toString"}, "order": {"asc"}},
 		{"sort": {"title"}, "order": {"up"}}, {"hoa": {"h1", "h2"}},
 	} {
-		if got := ParseListQuery(params); got != AllVotings {
-			t.Errorf("%v should be ignored, got %+v", params, got)
-		}
+		got := ParseListQuery(params)
+		assert.Equal(t, AllVotings, got, "%v should be ignored, got %+v", params, got)
 	}
 }
 
 func decode(t *testing.T, text string) any {
 	t.Helper()
 	var value any
-	if err := json.Unmarshal([]byte(text), &value); err != nil {
-		t.Fatal(err)
-	}
+	err := json.Unmarshal([]byte(text), &value)
+	require.NoError(t, err)
 	return value
 }
 
 func TestEmailBallots(t *testing.T) {
+	t.Parallel()
 	apartments := []BallotApartment{
 		{ID: "a1", Apartment: apartment("Lipowa", "1", "2")},
 		{ID: "a2", Apartment: apartment("Lipowa", "1", "3")},
@@ -309,47 +288,33 @@ func TestEmailBallots(t *testing.T) {
 	got, _ := json.Marshal(ToEmailBallots(apartments, questions, answers))
 	want := `[{"apartment":"Lipowa 1/2","answers":[{"question":"Pierwsze","answer":"Za"},{"question":"Drugie","answer":"Wstrzymał(a) się"}]},` +
 		`{"apartment":"Lipowa 1/4","answers":[{"question":"Pierwsze","answer":"Przeciw"},{"question":"Drugie","answer":"Za"}]}]`
-	if string(got) != want {
-		t.Errorf("got %s", got)
-	}
+	assert.Equal(t, want, string(got), "got %s", got)
 	empty, _ := json.Marshal(ToEmailBallots(apartments, questions, BallotAnswers{}))
-	if string(empty) != "[]" {
-		t.Errorf("no ballots: %s", empty)
-	}
+	assert.Equal(t, "[]", string(empty), "no ballots: %s", empty)
 }
 
 func TestFormatNumberAndRoundHalfUpEdges(t *testing.T) {
-	if got := formatNumber(math.NaN(), 2); got != "NaN" {
-		t.Errorf("NaN = %q", got)
-	}
-	if got := formatNumber(math.Inf(1), 2); got != "∞" {
-		t.Errorf("+Inf = %q", got)
-	}
-	if got := formatNumber(math.Inf(-1), 2); got != "-∞" {
-		t.Errorf("-Inf = %q", got)
-	}
-	if got := formatNumber(1234567.891, 2); got != "1\u00a0234\u00a0567,89" {
-		t.Errorf("grouped = %q", got)
-	}
-	if got := formatNumber(-42.5, 0); got != "-43" && got != "-42" {
-		t.Errorf("negative rounding = %q", got)
-	}
-	if got := formatNumber(0, 2); got != "0" {
-		t.Errorf("zero = %q", got)
-	}
-	if got := roundHalfUp(math.NaN()); !math.IsNaN(got) {
-		t.Errorf("round NaN = %v", got)
-	}
-	if got := roundHalfUp(math.Inf(1)); !math.IsInf(got, 1) {
-		t.Errorf("round +Inf = %v", got)
-	}
-	if got := roundHalfUp(2.5); got != 3 {
-		t.Errorf("2.5 rounds to %v", got)
-	}
-	if got := roundHalfUp(2.49); got != 2 {
-		t.Errorf("2.49 rounds to %v", got)
-	}
-	if got := roundHalfUp(-1.5); got != -1 {
-		t.Errorf("-1.5 rounds to %v (halves towards +infinity)", got)
-	}
+	t.Parallel()
+	got := formatNumber(math.NaN(), 2)
+	assert.Equal(t, "NaN", got, "NaN = %q", got)
+	got = formatNumber(math.Inf(1), 2)
+	assert.Equal(t, "∞", got, "+Inf = %q", got)
+	got = formatNumber(math.Inf(-1), 2)
+	assert.Equal(t, "-∞", got, "-Inf = %q", got)
+	got = formatNumber(1234567.891, 2)
+	assert.Equal(t, "1\u00a0234\u00a0567,89", got, "grouped = %q", got)
+	got = formatNumber(-42.5, 0)
+	assert.False(t, got != "-43" && got != "-42", "negative rounding = %q", got)
+	got = formatNumber(0, 2)
+	assert.Equal(t, "0", got, "zero = %q", got)
+	got2 := roundHalfUp(math.NaN())
+	assert.True(t, math.IsNaN(got2), "round NaN = %v", got2)
+	got22 := roundHalfUp(math.Inf(1))
+	assert.True(t, math.IsInf(got22, 1), "round +Inf = %v", got22)
+	got222 := roundHalfUp(2.5)
+	assert.Equal(t, float64(3), got222, "2.5 rounds to %v", got222)
+	got2222 := roundHalfUp(2.49)
+	assert.Equal(t, float64(2), got2222, "2.49 rounds to %v", got2222)
+	got22222 := roundHalfUp(-1.5)
+	assert.Equal(t, float64(-1), got22222, "-1.5 rounds to %v (halves towards +infinity)", got22222)
 }

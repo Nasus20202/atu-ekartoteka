@@ -4,9 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/store"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func seedTenantVoting(t *testing.T) (*store.Votings, context.Context) {
@@ -15,9 +19,8 @@ func seedTenantVoting(t *testing.T) (*store.Votings, context.Context) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed %q: %v", sql[:50], err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed %q: %v", sql[:50], err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA One', now())`)
@@ -40,81 +43,66 @@ func TestListTenantVotings(t *testing.T) {
 	s, ctx := seedTenantVoting(t)
 
 	active, err := s.ListTenantVotings(ctx, "u", []voting.Status{voting.StatusActive})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(active) != 1 || active[0].ID != "open" || active[0].QuestionCount != 1 || active[0].BallotCount != 1 {
-		t.Errorf("active = %+v", active)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 1, len(active), "active = %+v", active)
+	assert.Equal(t, "open", active[0].ID, "active = %+v", active)
+	assert.Equal(t, 1, active[0].QuestionCount, "active = %+v", active)
+	assert.Equal(t, 1, active[0].BallotCount, "active = %+v", active)
 
 	both, err := s.ListTenantVotings(ctx, "u", []voting.Status{voting.StatusActive, voting.StatusClosed})
-	if err != nil || len(both) != 2 {
-		t.Errorf("both = %+v %v", both, err)
-	}
+	assert.NoError(t, err, "both = %+v %v", both, err)
+	assert.Equal(t, 2, len(both), "both = %+v %v", both, err)
 
 	none, err := s.ListTenantVotings(ctx, "nobody", []voting.Status{voting.StatusActive})
-	if err != nil || len(none) != 0 {
-		t.Errorf("nobody = %+v %v", none, err)
-	}
+	assert.NoError(t, err, "nobody = %+v %v", none, err)
+	assert.Equal(t, 0, len(none), "nobody = %+v %v", none, err)
 }
 
 func TestFindTenantVoting(t *testing.T) {
 	s, ctx := seedTenantVoting(t)
 
 	found, err := s.FindTenantVoting(ctx, "u", "open")
-	if err != nil || found == nil {
-		t.Fatalf("found = %v %v", found, err)
-	}
-	if len(found.Questions) != 1 || found.Questions[0].Text != "Czy?" {
-		t.Errorf("questions = %+v", found.Questions)
-	}
-	if draft, _ := s.FindTenantVoting(ctx, "u", "draft"); draft != nil {
-		t.Errorf("draft must not be tenant-visible: %+v", draft)
-	}
-	if missing, _ := s.FindTenantVoting(ctx, "u", "nope"); missing != nil {
-		t.Errorf("missing = %+v", missing)
-	}
-	if foreign, _ := s.FindTenantVoting(ctx, "nobody", "open"); foreign != nil {
-		t.Errorf("foreign = %+v", foreign)
-	}
+	require.NoError(t, err, "found = %v %v", found, err)
+	require.NotNil(t, found, "found = %v %v", found, err)
+	assert.Equal(t, 1, len(found.Questions), "questions = %+v", found.Questions)
+	assert.Equal(t, "Czy?", found.Questions[0].Text, "questions = %+v", found.Questions)
+	draft, _ := s.FindTenantVoting(ctx, "u", "draft")
+	assert.Nil(t, draft, "draft must not be tenant-visible: %+v", draft)
+	missing, _ := s.FindTenantVoting(ctx, "u", "nope")
+	assert.Nil(t, missing, "missing = %+v", missing)
+	foreign, _ := s.FindTenantVoting(ctx, "nobody", "open")
+	assert.Nil(t, foreign, "foreign = %+v", foreign)
 }
 
 func TestOwnedAndVotableApartments(t *testing.T) {
 	s, ctx := seedTenantVoting(t)
 
 	count, err := s.CountOwnedApartments(ctx, "u", "h1")
-	if err != nil || count != 2 {
-		t.Errorf("owned count = %d %v", count, err)
-	}
-	if count, _ := s.CountOwnedApartments(ctx, "u", "elsewhere"); count != 0 {
-		t.Errorf("foreign owned = %d", count)
-	}
+	assert.NoError(t, err, "owned count = %d %v", count, err)
+	assert.Equal(t, 2, count, "owned count = %d %v", count, err)
+	count, _ = s.CountOwnedApartments(ctx, "u", "elsewhere")
+	assert.Equal(t, 0, count, "foreign owned = %d", count)
 
 	waiting, err := s.ListVotableApartments(ctx, "u", "h1", "open")
-	if err != nil || len(waiting) != 1 || waiting[0].ID != "a2" {
-		t.Fatalf("waiting = %+v %v", waiting, err)
-	}
-	if waiting[0].Share == nil || *waiting[0].Share != 0.25 {
-		t.Errorf("share = %v", waiting[0].Share)
-	}
+	require.NoError(t, err, "waiting = %+v %v", waiting, err)
+	require.Equal(t, 1, len(waiting), "waiting = %+v %v", waiting, err)
+	require.Equal(t, "a2", waiting[0].ID, "waiting = %+v %v", waiting, err)
+	assert.NotNil(t, waiting[0].Share, "share = %v", waiting[0].Share)
+	assert.Equal(t, 0.25, *waiting[0].Share, "share = %v", waiting[0].Share)
 
 	owned, err := s.ListOwnedApartmentsByIDs(ctx, "u", "h1", []string{"a1", "a2", "foreign"})
-	if err != nil || len(owned) != 2 {
-		t.Errorf("owned by ids = %+v %v", owned, err)
-	}
+	assert.NoError(t, err, "owned by ids = %+v %v", owned, err)
+	assert.Equal(t, 2, len(owned), "owned by ids = %+v %v", owned, err)
 }
 
 func TestListOwnBallots(t *testing.T) {
 	s, ctx := seedTenantVoting(t)
 
 	ballots, err := s.ListOwnBallots(ctx, "u", "open")
-	if err != nil || len(ballots) != 1 {
-		t.Fatalf("ballots = %+v %v", ballots, err)
-	}
-	if len(ballots[0].Votes) != 1 || ballots[0].Votes[0].Choice != voting.ChoiceFor {
-		t.Errorf("votes = %+v", ballots[0].Votes)
-	}
-	if none, _ := s.ListOwnBallots(ctx, "u", "closed"); len(none) != 0 {
-		t.Errorf("closed ballots = %+v", none)
-	}
+	require.NoError(t, err, "ballots = %+v %v", ballots, err)
+	require.Equal(t, 1, len(ballots), "ballots = %+v %v", ballots, err)
+	assert.Equal(t, 1, len(ballots[0].Votes), "votes = %+v", ballots[0].Votes)
+	assert.Equal(t, voting.ChoiceFor, ballots[0].Votes[0].Choice, "votes = %+v", ballots[0].Votes)
+	none, _ := s.ListOwnBallots(ctx, "u", "closed")
+	assert.Equal(t, 0, len(none), "closed ballots = %+v", none)
 }

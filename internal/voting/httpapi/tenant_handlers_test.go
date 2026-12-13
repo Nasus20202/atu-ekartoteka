@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
@@ -18,6 +20,8 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/httpapi"
 	votingstore "github.com/nasus20202/atu-ekartoteka/internal/voting/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/usecase"
+
+	"github.com/stretchr/testify/require"
 )
 
 type authTenant struct{ userID string }
@@ -36,9 +40,8 @@ func setupVotingHandlersFor(t *testing.T, userID string, withRecover bool) http.
 	ctx := context.Background()
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA One', $1)`, now)
 	exec(`INSERT INTO "User" (id, email, role, status, "updatedAt") VALUES ('tenant-1', 'tenant@handlers.test', 'TENANT', 'APPROVED', $1)`, now)
@@ -79,40 +82,31 @@ func TestVotingTenantHandlers(t *testing.T) {
 		"/api/votings/awaiting",
 	} {
 		rec := callTenant(t, server, path)
-		if rec.Code != http.StatusOK {
-			t.Errorf("GET %s: %d %s", path, rec.Code, rec.Body.String())
-		}
+		assert.Equal(t, http.StatusOK, rec.Code, "GET %s: %d %s", path, rec.Code, rec.Body.String())
 	}
 
 	detail := callTenant(t, server, "/api/votings/open-1")
-	if !strings.Contains(detail.Body.String(), "Budżet") || !strings.Contains(detail.Body.String(), "Czy budżet?") {
-		t.Errorf("detail body = %s", detail.Body.String())
-	}
+	assert.True(t, strings.Contains(detail.Body.String(), "Budżet"), "detail body = %s", detail.Body.String())
+	assert.True(t, strings.Contains(detail.Body.String(), "Czy budżet?"), "detail body = %s", detail.Body.String())
 
 	awaiting := callTenant(t, server, "/api/votings/awaiting")
-	if !strings.Contains(awaiting.Body.String(), `"count":1`) {
-		t.Errorf("awaiting body = %s, want one open voting waiting", awaiting.Body.String())
-	}
+	assert.True(t, strings.Contains(awaiting.Body.String(), `"count":1`), "awaiting body = %s, want one open voting waiting", awaiting.Body.String())
 
-	if rec := callTenant(t, server, "/api/votings/missing"); rec.Code != http.StatusNotFound {
-		t.Errorf("missing detail: %d %s, want 404", rec.Code, rec.Body.String())
-	}
+	rec := callTenant(t, server, "/api/votings/missing")
+	assert.Equal(t, http.StatusNotFound, rec.Code, "missing detail: %d %s, want 404", rec.Code, rec.Body.String())
 
 	// An unknown confirmation link resolves to a failure result, not a 500.
 	token := strings.Repeat("b", 43)
-	if rec := callTenant(t, server, "/api/votings/confirm/"+token); rec.Code >= 500 {
-		t.Errorf("link resolve: %d %s", rec.Code, rec.Body.String())
-	}
+	rec = callTenant(t, server, "/api/votings/confirm/"+token)
+	assert.Less(t, rec.Code, 500, "link resolve: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestVotingTenantForbiddenAndAwaitingFailures(t *testing.T) {
 	pending := setupVotingHandlersFor(t, "pending-1", false)
-	if rec := callTenant(t, pending, "/api/votings/open-1"); rec.Code != http.StatusForbidden {
-		t.Errorf("pending detail: %d %s, want 403", rec.Code, rec.Body.String())
-	}
-	if rec := callTenant(t, pending, "/api/votings/awaiting"); rec.Code != http.StatusForbidden {
-		t.Errorf("pending awaiting: %d %s, want 403", rec.Code, rec.Body.String())
-	}
+	rec := callTenant(t, pending, "/api/votings/open-1")
+	assert.Equal(t, http.StatusForbidden, rec.Code, "pending detail: %d %s, want 403", rec.Code, rec.Body.String())
+	rec = callTenant(t, pending, "/api/votings/awaiting")
+	assert.Equal(t, http.StatusForbidden, rec.Code, "pending awaiting: %d %s, want 403", rec.Code, rec.Body.String())
 
 	// A store failure behind the awaiting count panics; recovery stays
 	// silent for a cancelled client (the documented abort path), so no
@@ -121,11 +115,9 @@ func TestVotingTenantForbiddenAndAwaitingFailures(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	req := httptest.NewRequest(http.MethodGet, "/api/votings/awaiting", nil).WithContext(ctx)
-	rec := httptest.NewRecorder()
+	rec = httptest.NewRecorder()
 	server.ServeHTTP(rec, req)
-	if strings.Contains(rec.Body.String(), "count") {
-		t.Errorf("awaiting on cancelled context answered a count: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.False(t, strings.Contains(rec.Body.String(), "count"), "awaiting on cancelled context answered a count: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestVoteActionDeclarationShapes(t *testing.T) {
@@ -137,8 +129,6 @@ func TestVoteActionDeclarationShapes(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, req)
-		if rec.Code != http.StatusBadRequest {
-			t.Errorf("confirm %s: %d %s, want 400 declaration refusal", body, rec.Code, rec.Body.String())
-		}
+		assert.Equal(t, http.StatusBadRequest, rec.Code, "confirm %s: %d %s, want 400 declaration refusal", body, rec.Code, rec.Body.String())
 	}
 }

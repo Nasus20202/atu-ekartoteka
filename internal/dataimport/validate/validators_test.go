@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/dataimport/parse"
 )
 
@@ -14,6 +17,7 @@ func line(id string, quantity, unitPrice, total any) parse.ChargeEntry {
 }
 
 func TestNalCzynsz(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		entries []parse.ChargeEntry
@@ -26,19 +30,19 @@ func TestNalCzynsz(t *testing.T) {
 		{"empty", nil, 0},
 	}
 	for _, c := range cases {
-		requireLen(t, c.name, NalCzynsz(c.entries), c.want)
+		require.Len(t, NalCzynsz(c.entries), c.want, "%s: %+v", c.name, NalCzynsz(c.entries))
 	}
 
 	warnings := NalCzynsz([]parse.ChargeEntry{line("NAL001", 10, 5.5, 60.0)})
 	w := warnings[0]
-	if !strings.Contains(w.Message, "NAL001") || !strings.Contains(w.Message, "60") || w.ApartmentExternalID != "APT001" ||
-		deref(w.Period) != "2024-01" || *w.LineNo != 1 || deref(w.Difference) != "5.0000" {
-		t.Errorf("warning: %+v", w)
-	}
+	assert.True(t, strings.Contains(w.Message, "NAL001"), "warning: %+v", w)
+	assert.True(t, strings.Contains(w.Message, "60"), "warning: %+v", w)
+	assert.Equal(t, "APT001", w.ApartmentExternalID, "warning: %+v", w)
+	assert.Equal(t, "2024-01", deref(w.Period), "warning: %+v", w)
+	assert.Equal(t, 1, *w.LineNo, "warning: %+v", w)
+	assert.Equal(t, "5.0000", deref(w.Difference), "warning: %+v", w)
 	want := "Naliczenie NAL001 (lokal APT001, linia 1): suma 60.0000 ≠ 10.0000 × 5.5000 = 55.0000 (różnica 5.0000)"
-	if w.Message != want {
-		t.Errorf("message: %s", w.Message)
-	}
+	assert.Equal(t, want, w.Message, "message: %s", w.Message)
 }
 
 func wplaty(owner string, year int, opening any, charge, paid, closing any) parse.PaymentEntry {
@@ -48,6 +52,7 @@ func wplaty(owner string, year int, opening any, charge, paid, closing any) pars
 }
 
 func TestWplaty(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		entries []parse.PaymentEntry
@@ -63,15 +68,13 @@ func TestWplaty(t *testing.T) {
 		{"several", []parse.PaymentEntry{wplaty("W001", 2024, 0, 100, 100, 50), wplaty("W002", 2024, 0, 200, 200, 100)}, 2},
 	}
 	for _, c := range cases {
-		requireLen(t, c.name, Wplaty(c.entries), c.want)
+		require.Len(t, Wplaty(c.entries), c.want, "%s: %+v", c.name, Wplaty(c.entries))
 	}
 	errors := Wplaty([]parse.PaymentEntry{wplaty("W001", 2024, 0, 100, 100, 50)})
 	want := "Wpłata W001 (lokal APT001, rok 2024): saldo zamknięcia 50.0000 ≠ 0.0000 + 100.00 - 100.00 = 0.00 (różnica 50.0000)"
-	if errors[0].Message != want || errors[0].Kind != "balance-mismatch" {
-		t.Errorf("error: %+v", errors[0])
-	}
+	assert.Equal(t, want, errors[0].Message, "error: %+v", errors[0])
+	assert.EqualValues(t, "balance-mismatch", errors[0].Kind, "error: %+v", errors[0])
 	years := Wplaty([]parse.PaymentEntry{wplaty("W001", 2024, 0, 100, 100, 0), wplaty("W001", 2025, 0, 100, 100, 50)})
-	if len(years) != 1 || *years[0].Year != 2025 {
-		t.Errorf("years: %+v", years)
-	}
+	assert.Equal(t, 1, len(years), "years: %+v", years)
+	assert.Equal(t, 2025, *years[0].Year, "years: %+v", years)
 }

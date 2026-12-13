@@ -1,38 +1,38 @@
 package dataimport
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestTxtFileField(t *testing.T) {
+	t.Parallel()
 	cases := map[string]FileField{
 		"lok.txt": FieldLok, "lok_2026.txt": FieldLok, "nal_czynsz.txt": FieldCharges,
 		"nal_czynsztest.txt": FieldCharges, "pow_czynsz_10.txt": FieldNotifications,
 		"wplaty_2026.txt": FieldPayments, "WPLATY_2026.TXT": FieldPayments,
 	}
 	for name, want := range cases {
-		if got, ok := TxtFileField(name); !ok || got != want {
-			t.Errorf("%s: %q %v", name, got, ok)
-		}
+		got, ok := TxtFileField(name)
+		assert.True(t, ok, "%s: %q %v", name, got, ok)
+		assert.Equal(t, want, got, "%s: %q %v", name, got, ok)
 	}
 	for _, name := range []string{"notatki.txt", "wplaty_2026.csv", "lok.txt.bak", "x_wplaty.txt"} {
-		if got, ok := TxtFileField(name); ok {
-			t.Errorf("%s routed to %s", name, got)
-		}
+		got, ok := TxtFileField(name)
+		assert.False(t, ok, "%s routed to %s", name, got)
 	}
 }
 
 func TestIsKnownFile(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"lok.txt", "nal_czynsz.txt", "pow_czynsz.txt", "wplaty.txt", "lokal_ost_wys.wmb", "custom.wmb"} {
-		if !IsKnownFile(name) {
-			t.Errorf("%s unknown", name)
-		}
+		assert.True(t, IsKnownFile(name), "%s unknown", name)
 	}
 	for _, name := range []string{"invalid.csv", "data.xlsx", "lok.txt.bak"} {
-		if IsKnownFile(name) {
-			t.Errorf("%s known", name)
-		}
+		assert.False(t, IsKnownFile(name), "%s known", name)
 	}
 }
 
@@ -51,6 +51,7 @@ func groupOf(t *testing.T, names ...string) ([]HOAFiles, []ImportError) {
 }
 
 func TestGroupFilesByHOARouting(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		files []string
@@ -72,28 +73,30 @@ func TestGroupFilesByHOARouting(t *testing.T) {
 	}
 	for _, c := range cases {
 		groups, errors := groupOf(t, c.files...)
-		if len(errors) != 0 || len(groups) != 1 || groups[0].HoaID != "HOA001" || !reflect.DeepEqual(*groups[0].Group, c.want) {
-			t.Errorf("%s: %+v %+v", c.name, groups, errors)
-		}
+		assert.Equal(t, 0, len(errors), "%s: %+v %+v", c.name, groups, errors)
+		assert.Equal(t, 1, len(groups), "%s: %+v %+v", c.name, groups, errors)
+		assert.Equal(t, "HOA001", groups[0].HoaID, "%s: %+v %+v", c.name, groups, errors)
+		assert.Equal(t, c.want, *groups[0].Group, "%s: %+v %+v", c.name, groups, errors)
 	}
 }
 
 func TestGroupFilesByHOASeparatesHOAs(t *testing.T) {
+	t.Parallel()
 	groups, _ := groupOf(t, "HOA002/lokal_ost_wys.wmb", "HOA001/lokal_ost_wys.wmb", "HOA002/lok.txt")
-	if len(groups) != 2 || groups[0].HoaID != "HOA002" || groups[1].HoaID != "HOA001" || len(groups[0].Group.LokFiles) != 1 {
-		t.Errorf("groups: %+v", groups)
-	}
+	assert.Equal(t, 2, len(groups), "groups: %+v", groups)
+	assert.Equal(t, "HOA002", groups[0].HoaID, "groups: %+v", groups)
+	assert.Equal(t, "HOA001", groups[1].HoaID, "groups: %+v", groups)
+	assert.Equal(t, 1, len(groups[0].Group.LokFiles), "groups: %+v", groups)
 }
 
 func TestGroupFilesByHOAErrors(t *testing.T) {
+	t.Parallel()
 	groups, errors := groupOf(t, "lokal_ost_wys.wmb", "HOA001/notatki.txt")
-	if len(groups) != 0 || len(errors) != 2 {
-		t.Fatalf("groups %+v errors %+v", groups, errors)
-	}
-	if *errors[0].File != "lokal_ost_wys.wmb" || errors[0].Message != "Nieprawidłowa struktura pliku: lokal_ost_wys.wmb. Oczekiwano {ID_WSPÓLNOTY}/lok.txt" {
-		t.Errorf("structure error: %+v", errors[0])
-	}
-	if errors[1].Kind != ErrorFileError || *errors[1].File != "HOA001/notatki.txt" || errors[1].Message != "Nieznany plik: notatki.txt" {
-		t.Errorf("unknown file: %+v", errors[1])
-	}
+	require.Equal(t, 0, len(groups), "groups %+v errors %+v", groups, errors)
+	require.Equal(t, 2, len(errors), "groups %+v errors %+v", groups, errors)
+	assert.Equal(t, "lokal_ost_wys.wmb", *errors[0].File, "structure error: %+v", errors[0])
+	assert.Equal(t, "Nieprawidłowa struktura pliku: lokal_ost_wys.wmb. Oczekiwano {ID_WSPÓLNOTY}/lok.txt", errors[0].Message, "structure error: %+v", errors[0])
+	assert.Equal(t, ErrorFileError, errors[1].Kind, "unknown file: %+v", errors[1])
+	assert.Equal(t, "HOA001/notatki.txt", *errors[1].File, "unknown file: %+v", errors[1])
+	assert.Equal(t, "Nieznany plik: notatki.txt", errors[1].Message, "unknown file: %+v", errors[1])
 }

@@ -9,6 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -71,20 +73,13 @@ func TestMiddlewareNamesServerSpansByRoute(t *testing.T) {
 	var names []string
 	for _, span := range exporter.GetSpans() {
 		names = append(names, span.Name)
-		if span.SpanKind != trace.SpanKindServer {
-			t.Errorf("%s kind %v", span.Name, span.SpanKind)
-		}
-		if span.InstrumentationScope.Name != HTTPScopeName {
-			t.Errorf("%s scope %q", span.Name, span.InstrumentationScope.Name)
-		}
+		assert.Equal(t, trace.SpanKindServer, span.SpanKind, "%s kind %v", span.Name, span.SpanKind)
+		assert.Equal(t, HTTPScopeName, span.InstrumentationScope.Name, "%s scope %q", span.Name, span.InstrumentationScope.Name)
 	}
 	want := "GET /login,POST /register,GET /api/admin/hoa/:hoaId,GET /dashboard/charges/*"
-	if strings.Join(names, ",") != want {
-		t.Errorf("names %v", names)
-	}
-	if route := attributeMapOf(exporter.GetSpans()[0].Attributes)["http.route"]; route != "/login" {
-		t.Errorf("http.route %q", route)
-	}
+	assert.Equal(t, want, strings.Join(names, ","), "names %v", names)
+	route := attributeMapOf(exporter.GetSpans()[0].Attributes)["http.route"]
+	assert.Equal(t, "/login", route, "http.route %q", route)
 }
 
 func TestMiddlewareSkipsHealthProbesAndTheirQueries(t *testing.T) {
@@ -94,12 +89,9 @@ func TestMiddlewareSkipsHealthProbesAndTheirQueries(t *testing.T) {
 
 	serve(handler, http.MethodGet, "/api/health/readiness", nil)
 
-	if spans := exporter.GetSpans(); len(spans) != 0 {
-		t.Errorf("spans %v", spans)
-	}
-	if seen.IsValid() {
-		t.Error("the probe handler got a span")
-	}
+	spans := exporter.GetSpans()
+	assert.Equal(t, 0, len(spans), "spans %v", spans)
+	assert.False(t, seen.IsValid(), "the probe handler got a span")
 }
 
 // The old rule matched the whole URL, so a query naming the probe hid the request.
@@ -109,9 +101,9 @@ func TestMiddlewareTracesAQueryThatMentionsTheProbe(t *testing.T) {
 
 	serve(handler, http.MethodGet, "/login?callbackUrl=/api/health", nil)
 
-	if spans := exporter.GetSpans(); len(spans) != 1 || spans[0].Name != "GET /login" {
-		t.Errorf("spans %v", spans)
-	}
+	spans := exporter.GetSpans()
+	assert.Equal(t, 1, len(spans), "spans %v", spans)
+	assert.Equal(t, "GET /login", spans[0].Name, "spans %v", spans)
 }
 
 func TestMiddlewareContinuesAnIncomingTrace(t *testing.T) {
@@ -124,18 +116,12 @@ func TestMiddlewareContinuesAnIncomingTrace(t *testing.T) {
 	})
 
 	spans := exporter.GetSpans()
-	if len(spans) != 1 {
-		t.Fatalf("spans %v", spans)
-	}
-	if got := spans[0].SpanContext.TraceID().String(); got != "4bf92f3577b34da6a3ce929d0e0e4736" {
-		t.Errorf("trace %s", got)
-	}
-	if got := spans[0].Parent.SpanID().String(); got != "00f067aa0ba902b7" {
-		t.Errorf("parent %s", got)
-	}
-	if seen.SpanID() != spans[0].SpanContext.SpanID() {
-		t.Error("the handler context does not carry the server span")
-	}
+	require.Equal(t, 1, len(spans), "spans %v", spans)
+	got := spans[0].SpanContext.TraceID().String()
+	assert.Equal(t, "4bf92f3577b34da6a3ce929d0e0e4736", got, "trace %s", got)
+	got = spans[0].Parent.SpanID().String()
+	assert.Equal(t, "00f067aa0ba902b7", got, "parent %s", got)
+	assert.Equal(t, spans[0].SpanContext.SpanID(), seen.SpanID(), "the handler context does not carry the server span")
 }
 
 func TestMiddlewareSpanCarriesNoQueryOrClientAddress(t *testing.T) {
@@ -145,18 +131,12 @@ func TestMiddlewareSpanCarriesNoQueryOrClientAddress(t *testing.T) {
 	serve(handler, http.MethodGet, "/verify-email?token=abc123", http.Header{"X-Forwarded-For": {"203.0.113.7"}})
 
 	spans := exporter.GetSpans()
-	if len(spans) != 1 {
-		t.Fatalf("spans %v", spans)
-	}
+	require.Equal(t, 1, len(spans), "spans %v", spans)
 	dumped := dump(spans[0].Attributes)
 	for _, secret := range []string{"abc123", "203.0.113.7", "192.0.2.1"} {
-		if strings.Contains(dumped, secret) {
-			t.Errorf("%s in %s", secret, dumped)
-		}
+		assert.False(t, strings.Contains(dumped, secret), "%s in %s", secret, dumped)
 	}
-	if spans[0].Name != "GET /verify-email" {
-		t.Errorf("name %s", spans[0].Name)
-	}
+	assert.Equal(t, "GET /verify-email", spans[0].Name, "name %s", spans[0].Name)
 }
 
 type copyKey struct{}
@@ -171,9 +151,9 @@ func TestMiddlewareNamesSpansBehindARequestCopy(t *testing.T) {
 
 	serve(handler, http.MethodGet, "/login", nil)
 
-	if spans := exporter.GetSpans(); len(spans) != 1 || spans[0].Name != "GET /login" {
-		t.Errorf("spans %v", spans)
-	}
+	spans := exporter.GetSpans()
+	assert.Equal(t, 1, len(spans), "spans %v", spans)
+	assert.Equal(t, "GET /login", spans[0].Name, "spans %v", spans)
 }
 
 func TestWithRoutePatternNamesSpansBehindARequestCopy(t *testing.T) {
@@ -193,10 +173,8 @@ func TestWithRoutePatternNamesSpansBehindARequestCopy(t *testing.T) {
 	serve(handler, http.MethodGet, "/api/admin/hoa/cmiqi2top0006x0ko1234abcd", nil)
 
 	spans := exporter.GetSpans()
-	if len(spans) != 1 || spans[0].Name != "GET /api/admin/hoa/:hoaId" {
-		t.Fatalf("spans %v", spans)
-	}
-	if route := attributeMapOf(spans[0].Attributes)["http.route"]; route != "/api/admin/hoa/:hoaId" {
-		t.Errorf("http.route %q", route)
-	}
+	require.Equal(t, 1, len(spans), "spans %v", spans)
+	require.Equal(t, "GET /api/admin/hoa/:hoaId", spans[0].Name, "spans %v", spans)
+	route := attributeMapOf(spans[0].Attributes)["http.route"]
+	assert.Equal(t, "/api/admin/hoa/:hoaId", route, "http.route %q", route)
 }

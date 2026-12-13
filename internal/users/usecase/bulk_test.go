@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	"github.com/nasus20202/atu-ekartoteka/internal/users"
 )
@@ -15,6 +18,7 @@ func unassigned(id, email, owner string) apartments.UnassignedApartment {
 }
 
 func TestBulkCreateGroupsSkipsAndMails(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	existing := &users.User{ID: "old", Email: "old@example.com"}
 	fake := &fakeUsers{byEmail: map[string]*users.User{"old@example.com": existing}}
@@ -29,47 +33,37 @@ func TestBulkCreateGroupsSkipsAndMails(t *testing.T) {
 	svc := newService(fake, apts, mail, metrics)
 
 	result := svc.BulkCreate(ctx, []string{"a1", "a2", "a3", "a4", "gone"})
-	if !result.OK {
-		t.Fatalf("bulk create: %+v", result)
-	}
-	if result.Data != (BulkCreateSummary{Created: 2, Skipped: 1}) {
-		t.Errorf("summary = %+v, want 2 created 1 skipped", result.Data)
-	}
-	if len(fake.withApts) != 2 {
-		t.Fatalf("created accounts = %d, want 2", len(fake.withApts))
-	}
+	require.True(t, result.OK, "bulk create: %+v", result)
+	assert.Equal(t, (BulkCreateSummary{Created: 2, Skipped: 1}), result.Data, "summary = %+v, want 2 created 1 skipped", result.Data)
+	require.Equal(t, 2, len(fake.withApts), "created accounts = %d, want 2", len(fake.withApts))
 	first := fake.withApts[0]
-	if first.Email != "anna@example.com" || first.Name == nil || *first.Name != "Anna K" ||
-		first.Role != users.RoleTenant || first.Status != users.StatusApproved ||
-		!first.EmailVerified || !first.MustChangePassword {
-		t.Errorf("first account = %+v", first)
-	}
-	if len(fake.aptIDs[0]) != 2 || fake.aptIDs[0][0] != "a1" || fake.aptIDs[0][1] != "a2" {
-		t.Errorf("first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
-	}
-	if len(mail.activationTo) != 2 {
-		t.Fatalf("activation mails = %v, want 2", mail.activationTo)
-	}
+	assert.Equal(t, "anna@example.com", first.Email, "first account = %+v", first)
+	assert.NotNil(t, first.Name, "first account = %+v", first)
+	assert.Equal(t, "Anna K", *first.Name, "first account = %+v", first)
+	assert.Equal(t, users.RoleTenant, first.Role, "first account = %+v", first)
+	assert.Equal(t, users.StatusApproved, first.Status, "first account = %+v", first)
+	assert.True(t, first.EmailVerified, "first account = %+v", first)
+	assert.True(t, first.MustChangePassword, "first account = %+v", first)
+	assert.Equal(t, 2, len(fake.aptIDs[0]), "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
+	assert.Equal(t, "a1", fake.aptIDs[0][0], "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
+	assert.Equal(t, "a2", fake.aptIDs[0][1], "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
+	require.Equal(t, 2, len(mail.activationTo), "activation mails = %v, want 2", mail.activationTo)
 	for _, password := range mail.activationPw {
-		if len(password) != tempPasswordLength {
-			t.Errorf("temp password %q, want %d chars", password, tempPasswordLength)
-		}
+		assert.Equal(t, tempPasswordLength, len(password), "temp password %q, want %d chars", password, tempPasswordLength)
 		for _, ch := range password {
 			found := false
 			for _, allowed := range tempPasswordChars {
 				found = found || ch == allowed
 			}
-			if !found {
-				t.Errorf("temp password %q holds %q outside the unambiguous set", password, ch)
-			}
+			assert.True(t, found, "temp password %q holds %q outside the unambiguous set", password, ch)
 		}
 	}
-	if metrics.invites.Success != 2 || metrics.invites.Skipped != 1 {
-		t.Errorf("invites metric = %+v", metrics.invites)
-	}
+	assert.Equal(t, 2, metrics.invites.Success, "invites metric = %+v", metrics.invites)
+	assert.Equal(t, 1, metrics.invites.Skipped, "invites metric = %+v", metrics.invites)
 }
 
 func TestBulkCreateEmailFailureKeepsAccount(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fake := &fakeUsers{byEmail: map[string]*users.User{}}
 	apts := &fakeApartments{unassigned: []apartments.UnassignedApartment{
@@ -78,25 +72,25 @@ func TestBulkCreateEmailFailureKeepsAccount(t *testing.T) {
 	svc := newService(fake, apts, &fakeMailer{activationErr: true}, &fakeMetrics{})
 
 	result := svc.BulkCreate(ctx, []string{"a1"})
-	if !result.OK || result.Data.Created != 1 || result.Data.EmailFailed != 1 || result.Data.Errors != 0 {
-		t.Fatalf("summary = %+v, want the account created with one failed email", result)
-	}
-	if len(fake.withApts) != 1 {
-		t.Errorf("the account must stay created, got %d", len(fake.withApts))
-	}
+	require.True(t, result.OK, "summary = %+v, want the account created with one failed email", result)
+	require.Equal(t, 1, result.Data.Created, "summary = %+v, want the account created with one failed email", result)
+	require.Equal(t, 1, result.Data.EmailFailed, "summary = %+v, want the account created with one failed email", result)
+	require.Equal(t, 0, result.Data.Errors, "summary = %+v, want the account created with one failed email", result)
+	assert.Equal(t, 1, len(fake.withApts), "the account must stay created, got %d", len(fake.withApts))
 }
 
 func TestBulkCreateStoreFailure(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	svc := newService(&fakeUsers{byEmail: map[string]*users.User{}},
 		&fakeApartments{err: errFake}, &fakeMailer{}, &fakeMetrics{})
 	result := svc.BulkCreate(ctx, []string{"a1"})
-	if result.OK || result.Message != BulkCreateFailedMessage {
-		t.Fatalf("got %+v, want failed %q", result, BulkCreateFailedMessage)
-	}
+	require.False(t, result.OK, "got %+v, want failed %q", result, BulkCreateFailedMessage)
+	require.Equal(t, BulkCreateFailedMessage, result.Message, "got %+v, want failed %q", result, BulkCreateFailedMessage)
 }
 
 func TestBulkAssign(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	existing := &users.User{ID: "old", Email: "old@example.com"}
 	fake := &fakeUsers{byEmail: map[string]*users.User{"old@example.com": existing}}
@@ -112,16 +106,9 @@ func TestBulkAssign(t *testing.T) {
 	svc := newService(fake, apts, &fakeMailer{}, metrics)
 
 	result := svc.BulkAssign(ctx, []string{"a1", "a2", "a3"})
-	if !result.OK {
-		t.Fatalf("bulk assign: %+v", result)
-	}
-	if result.Data != (BulkAssignSummary{Assigned: 1, Skipped: 2}) {
-		t.Errorf("summary = %+v, want 1 assigned, 2 skipped (taken + no user)", result.Data)
-	}
-	if apts.assignedTo != "old" {
-		t.Errorf("assigned to %q, want the existing account", apts.assignedTo)
-	}
-	if metrics.assignments.Success != 1 || metrics.assignments.Skipped != 2 {
-		t.Errorf("assignments metric = %+v", metrics.assignments)
-	}
+	require.True(t, result.OK, "bulk assign: %+v", result)
+	assert.Equal(t, (BulkAssignSummary{Assigned: 1, Skipped: 2}), result.Data, "summary = %+v, want 1 assigned, 2 skipped (taken + no user)", result.Data)
+	assert.Equal(t, "old", apts.assignedTo, "assigned to %q, want the existing account", apts.assignedTo)
+	assert.Equal(t, 1, metrics.assignments.Success, "assignments metric = %+v", metrics.assignments)
+	assert.Equal(t, 2, metrics.assignments.Skipped, "assignments metric = %+v", metrics.assignments)
 }

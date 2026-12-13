@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	gomail "github.com/wneessen/go-mail"
 )
 
@@ -19,23 +20,15 @@ func TestConfigDefaults(t *testing.T) {
 	clearEnv(t)
 	cfg := ConfigFromEnv()
 	want := Config{From: "noreply@example.com", Port: 465, Secure: true}
-	if cfg != want {
-		t.Errorf("config = %+v, want %+v", cfg, want)
-	}
+	assert.Equal(t, want, cfg, "config = %+v, want %+v", cfg, want)
 }
 
 func TestEmptyHostMeansNotSending(t *testing.T) {
 	clearEnv(t)
-	if ConfigFromEnv().Enabled() {
-		t.Error("enabled without SMTP_HOST")
-	}
-	if ConfigFromEnv().Host != "" {
-		t.Error("a default host is set")
-	}
+	assert.False(t, ConfigFromEnv().Enabled(), "enabled without SMTP_HOST")
+	assert.Equal(t, "", ConfigFromEnv().Host, "a default host is set")
 	t.Setenv("SMTP_HOST", "mail.example.com")
-	if !ConfigFromEnv().Enabled() {
-		t.Error("disabled with SMTP_HOST")
-	}
+	assert.True(t, ConfigFromEnv().Enabled(), "disabled with SMTP_HOST")
 }
 
 func TestSecureSemantics(t *testing.T) {
@@ -43,9 +36,8 @@ func TestSecureSemantics(t *testing.T) {
 	for value, want := range cases {
 		clearEnv(t)
 		t.Setenv("SMTP_SECURE", value)
-		if got := ConfigFromEnv().Secure; got != want {
-			t.Errorf("SMTP_SECURE=%q: secure = %v, want %v", value, got, want)
-		}
+		got := ConfigFromEnv().Secure
+		assert.Equal(t, want, got, "SMTP_SECURE=%q: secure = %v, want %v", value, got, want)
 	}
 }
 
@@ -62,9 +54,8 @@ func TestConfigReadsHostPortAndAuth(t *testing.T) {
 		From: "a@b.c", FromName: "ATU", Host: "mail.example.com", Port: 587, Secure: true,
 		User: "u", Pass: "p", VerifyCertificates: true,
 	}
-	if got := ConfigFromEnv(); got != want {
-		t.Errorf("config = %+v", got)
-	}
+	got := ConfigFromEnv()
+	assert.Equal(t, want, got, "config = %+v", got)
 }
 
 func TestParsePort(t *testing.T) {
@@ -73,27 +64,24 @@ func TestParsePort(t *testing.T) {
 		want int
 	}{{"587", 587}, {" 25", 25}, {"25abc", 0}, {"abc", 0}, {"-5", -5}, {"+7", 7}, {"1e3", 0}}
 	for _, c := range cases {
-		if got := parsePort(c.in); got != c.want {
-			t.Errorf("parsePort(%q) = %d, want %d", c.in, got, c.want)
-		}
+		got := parsePort(c.in)
+		assert.Equal(t, c.want, got, "parsePort(%q) = %d, want %d", c.in, got, c.want)
 	}
 }
 
 func TestPortFallsBackToTheModeDefault(t *testing.T) {
-	if (Config{Secure: true}).port() != 465 || (Config{}).port() != 587 || (Config{Port: 2525}).port() != 2525 {
-		t.Error("unexpected default ports")
-	}
+	assert.Equal(t, 465, (Config{Secure: true}).port(), "unexpected default ports")
+	assert.Equal(t, 587, (Config{}).port(), "unexpected default ports")
+	assert.Equal(t, 2525, (Config{Port: 2525}).port(), "unexpected default ports")
 }
 
 func TestAppURL(t *testing.T) {
 	t.Setenv("APP_URL", "https://ekartoteka.example.com")
-	if got := AppURL("/privacy"); got != "https://ekartoteka.example.com/privacy" {
-		t.Errorf("got %q", got)
-	}
+	got := AppURL("/privacy")
+	assert.Equal(t, "https://ekartoteka.example.com/privacy", got, "got %q", got)
 	t.Setenv("APP_URL", "")
-	if got := AppURL("/login"); got != "http://localhost:3000/login" {
-		t.Errorf("got %q", got)
-	}
+	got = AppURL("/login")
+	assert.Equal(t, "http://localhost:3000/login", got, "got %q", got)
 }
 
 // TestFromFormatParsesBackToTheSameNameAndAddress checks the From header
@@ -106,23 +94,20 @@ func TestFromFormatParsesBackToTheSameNameAndAddress(t *testing.T) {
 	}
 	for _, name := range names {
 		msg := gomail.NewMsg()
-		if err := msg.FromFormat(name, "noreply@example.com"); err != nil {
-			t.Errorf("name %q: FromFormat: %v", name, err)
+		err := msg.FromFormat(name, "noreply@example.com")
+		if !assert.NoError(t, err, "name %q: FromFormat: %v", name, err) {
 			continue
 		}
 		header := msg.GetFromString()
-		if len(header) != 1 {
-			t.Errorf("name %q: From header = %v", name, header)
+		if !assert.Len(t, header, 1, "name %q: From header = %v", name, header) {
 			continue
 		}
 		parsed, err := parseFromHeader(header[0])
-		if err != nil {
-			t.Errorf("name %q: header %q does not parse: %v", name, header[0], err)
+		if !assert.NoError(t, err, "name %q: header %q does not parse: %v", name, header[0], err) {
 			continue
 		}
-		if parsed.Name != name || parsed.Address != "noreply@example.com" {
-			t.Errorf("name %q: parsed back as %q <%s>", name, parsed.Name, parsed.Address)
-		}
+		assert.Equal(t, name, parsed.Name, "name %q: parsed back as %q <%s>", name, parsed.Name, parsed.Address)
+		assert.Equal(t, "noreply@example.com", parsed.Address, "name %q: parsed back as %q <%s>", name, parsed.Name, parsed.Address)
 	}
 }
 

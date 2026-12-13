@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	hoastore "github.com/nasus20202/atu-ekartoteka/internal/hoa/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 )
@@ -15,9 +18,8 @@ func TestListHoas(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	s := hoastore.NewHoas(db)
 	exec(`DELETE FROM "Apartment" WHERE "externalApartmentId" LIKE 'hoa-test-%'`)
@@ -33,9 +35,7 @@ func TestListHoas(t *testing.T) {
 		VALUES ('hoa-test-apt-1', '1', 'hoa-test-1', 'hoa-test-apt', 'hoa-test-own', now())`)
 
 	all, err := s.List(ctx, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var betaCount int
 	var names []string
 	for _, item := range all {
@@ -46,18 +46,13 @@ func TestListHoas(t *testing.T) {
 			names = append(names, item.Name)
 		}
 	}
-	if len(names) != 2 || names[0] != "Alfa Wspólnota" || names[1] != "Beta Wspólnota" {
-		t.Errorf("all = %v, want both ordered by name", names)
-	}
-	if betaCount != 1 {
-		t.Errorf("active apartment count = %d, want 1", betaCount)
-	}
+	assert.Equal(t, 2, len(names), "all = %v, want both ordered by name", names)
+	assert.Equal(t, "Alfa Wspólnota", names[0], "all = %v, want both ordered by name", names)
+	assert.Equal(t, "Beta Wspólnota", names[1], "all = %v, want both ordered by name", names)
+	assert.Equal(t, 1, betaCount, "active apartment count = %d, want 1", betaCount)
 
 	matching, err := s.List(ctx, "ext-a")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(matching) != 1 || matching[0].ID != "hoa-test-2" {
-		t.Errorf("search by external id = %v, want only hoa-test-2", matching)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 1, len(matching), "search by external id = %v, want only hoa-test-2", matching)
+	assert.Equal(t, "hoa-test-2", matching[0].ID, "search by external id = %v, want only hoa-test-2", matching)
 }

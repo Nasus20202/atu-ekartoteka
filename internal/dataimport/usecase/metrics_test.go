@@ -7,6 +7,10 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/payments"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
 )
@@ -21,18 +25,15 @@ func importMetrics(t *testing.T) (*sdkmetric.ManualReader, *telemetry.ImportMetr
 func importPoint(t *testing.T, reader *sdkmetric.ManualReader, name string, attrs map[string]string) float64 {
 	t.Helper()
 	var data metricdata.ResourceMetrics
-	if err := reader.Collect(context.Background(), &data); err != nil {
-		t.Fatal(err)
-	}
+	err := reader.Collect(context.Background(), &data)
+	require.NoError(t, err)
 	for _, scope := range data.ScopeMetrics {
 		for _, metric := range scope.Metrics {
 			if metric.Name != name {
 				continue
 			}
 			sum, ok := metric.Data.(metricdata.Sum[float64])
-			if !ok {
-				t.Fatalf("%s: unexpected data %T", name, metric.Data)
-			}
+			require.True(t, ok, "%s: unexpected data %T", name, metric.Data)
 			for _, point := range sum.DataPoints {
 				got := map[string]string{}
 				for _, kv := range point.Attributes.ToSlice() {
@@ -56,33 +57,28 @@ func importPoint(t *testing.T, reader *sdkmetric.ManualReader, name string, attr
 }
 
 func TestImportMetricsRecorded(t *testing.T) {
+	t.Parallel()
 	reader, metrics := importMetrics(t)
 	db := &fakeDB{}
 	service := newService(db)
 	service.Metrics = metrics
 
 	result := service.Import(context.Background(), happyFiles(), options(false))
-	if !result.OK || !result.Data.Success {
-		t.Fatalf("import = %+v, want success", result.Data)
-	}
-	if got := importPoint(t, reader, "ekartoteka.import.run", map[string]string{"type": "data", "result": "success"}); got != 1 {
-		t.Errorf("data run = %v, want 1", got)
-	}
-	if got := importPoint(t, reader, "ekartoteka.import.records",
-		map[string]string{"type": "data", "entity": "apartment", "action": "created"}); got != 1 {
-		t.Errorf("apartment records = %v, want 1", got)
-	}
+	require.True(t, result.OK, "import = %+v, want success", result.Data)
+	require.True(t, result.Data.Success, "import = %+v, want success", result.Data)
+	got := importPoint(t, reader, "ekartoteka.import.run", map[string]string{"type": "data", "result": "success"})
+	assert.Equal(t, float64(1), got, "data run = %v, want 1", got)
+	got = importPoint(t, reader, "ekartoteka.import.records",
+		map[string]string{"type": "data", "entity": "apartment", "action": "created"})
+	assert.Equal(t, float64(1), got, "apartment records = %v, want 1", got)
 
 	stored := seedApartment(t)
 	stored.paymentsList = []payments.ImportedPayment{seedStoredPayment()}
 	validationService := newService(stored)
 	validationService.Metrics = metrics
 	validated := validationService.ValidateDatabase(context.Background(), false)
-	if !validated.OK {
-		t.Fatalf("validation = %+v, want ok", validated)
-	}
-	if got := importPoint(t, reader, "ekartoteka.import.run",
-		map[string]string{"type": "database_validation", "result": "success"}); got != 1 {
-		t.Errorf("database_validation run = %v, want 1", got)
-	}
+	require.True(t, validated.OK, "validation = %+v, want ok", validated)
+	got = importPoint(t, reader, "ekartoteka.import.run",
+		map[string]string{"type": "database_validation", "result": "success"})
+	assert.Equal(t, float64(1), got, "database_validation run = %v, want 1", got)
 }

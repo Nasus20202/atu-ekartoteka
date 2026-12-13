@@ -4,9 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestAdminSettlements(t *testing.T) {
@@ -14,9 +18,8 @@ func TestAdminSettlements(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt")
 		VALUES ('adm-hoa-1', 'adm-ext-1', 'Admin HOA', now())
@@ -40,40 +43,34 @@ func TestAdminSettlements(t *testing.T) {
 
 	s := store.NewSettlements(db)
 	periods, err := s.ListAdminUtilityPeriods(ctx, "adm-apt-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(periods) != 2 || periods[0].ID != "adm-u-1" {
-		t.Fatalf("periods = %+v, want newest first without a window", periods)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 2, len(periods), "periods = %+v, want newest first without a window", periods)
+	require.Equal(t, "adm-u-1", periods[0].ID, "periods = %+v, want newest first without a window", periods)
 	found, err := s.FindAdminUtilitySettlement(ctx, "adm-apt-1", "adm-u-1")
-	if err != nil || found == nil || len(found.Readings) != 1 {
-		t.Fatalf("utility = %+v err = %v", found, err)
-	}
+	require.NoError(t, err, "utility = %+v err = %v", found, err)
+	require.NotNil(t, found, "utility = %+v err = %v", found, err)
+	require.Equal(t, 1, len(found.Readings), "utility = %+v err = %v", found, err)
 	foreign, err := s.FindAdminUtilitySettlement(ctx, "adm-apt-1", "adm-u-old")
-	if err != nil || foreign == nil {
-		t.Errorf("old period must be found without a window: %+v err = %v", foreign, err)
-	}
+	assert.NoError(t, err, "old period must be found without a window: %+v err = %v", foreign, err)
+	assert.NotNil(t, foreign, "old period must be found without a window: %+v err = %v", foreign, err)
 	missing, err := s.FindAdminUtilitySettlement(ctx, "other-apt", "adm-u-1")
-	if err != nil || missing != nil {
-		t.Errorf("other apartment = %+v err = %v, want nil, nil", missing, err)
-	}
+	assert.NoError(t, err, "other apartment = %+v err = %v, want nil, nil", missing, err)
+	assert.Nil(t, missing, "other apartment = %+v err = %v, want nil, nil", missing, err)
 	annual, err := s.FindAdminAnnualSettlement(ctx, "adm-apt-1", "adm-a-1")
-	if err != nil || annual == nil {
-		t.Errorf("annual = %+v err = %v", annual, err)
-	}
+	assert.NoError(t, err, "annual = %+v err = %v", annual, err)
+	assert.NotNil(t, annual, "annual = %+v err = %v", annual, err)
 	readings, err := s.ListAdminMeterReadings(ctx, "adm-apt-1", settlements.ReadingsQuery{})
-	if err != nil || len(readings) != 1 || len(readings[0].Codes) != 1 || readings[0].Codes[0] != "CW" {
-		t.Errorf("readings = %+v err = %v", readings, err)
-	}
+	assert.NoError(t, err, "readings = %+v err = %v", readings, err)
+	assert.Equal(t, 1, len(readings), "readings = %+v err = %v", readings, err)
+	assert.Equal(t, 1, len(readings[0].Codes), "readings = %+v err = %v", readings, err)
+	assert.Equal(t, "CW", readings[0].Codes[0], "readings = %+v err = %v", readings, err)
 	options, err := s.ListAdminMeterOptions(ctx, "adm-apt-1")
-	if err != nil || len(options) != 1 || options[0].Device != "CW 01" {
-		t.Errorf("options = %+v err = %v", options, err)
-	}
+	assert.NoError(t, err, "options = %+v err = %v", options, err)
+	assert.Equal(t, 1, len(options), "options = %+v err = %v", options, err)
+	assert.Equal(t, "CW 01", options[0].Device, "options = %+v err = %v", options, err)
 	annualPeriods, err := s.ListAdminAnnualPeriods(ctx, "adm-apt-1")
-	if err != nil || len(annualPeriods) != 1 {
-		t.Errorf("annual periods = %+v err = %v", annualPeriods, err)
-	}
+	assert.NoError(t, err, "annual periods = %+v err = %v", annualPeriods, err)
+	assert.Equal(t, 1, len(annualPeriods), "annual periods = %+v err = %v", annualPeriods, err)
 }
 
 func TestAdminMeterReadingsWithoutCodesOrLabel(t *testing.T) {
@@ -81,9 +78,8 @@ func TestAdminMeterReadingsWithoutCodesOrLabel(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('hoa-x', 'hoa-x', 'HOA X', now())`)
 	exec(`INSERT INTO "Apartment" (id, number, "homeownersAssociationId", "externalApartmentId", "externalOwnerId", "updatedAt")
@@ -96,17 +92,12 @@ func TestAdminMeterReadingsWithoutCodesOrLabel(t *testing.T) {
 
 	s := store.NewSettlements(db)
 	readings, err := s.ListAdminMeterReadings(ctx, "apt-x", settlements.ReadingsQuery{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(readings) != 1 || readings[0].Reading.Device != "XX 99" || len(readings[0].Codes) != 0 {
-		t.Fatalf("readings = %+v, want the codeless meter with empty codes", readings)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 1, len(readings), "readings = %+v, want the codeless meter with empty codes", readings)
+	require.Equal(t, "XX 99", readings[0].Reading.Device, "readings = %+v, want the codeless meter with empty codes", readings)
+	require.Equal(t, 0, len(readings[0].Codes), "readings = %+v, want the codeless meter with empty codes", readings)
 	options, err := s.ListAdminMeterOptions(ctx, "apt-x")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(options) != 1 || options[0].Label != "XX 99" {
-		t.Errorf("options = %+v, want the device as the label fallback", options)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 1, len(options), "options = %+v, want the device as the label fallback", options)
+	assert.Equal(t, "XX 99", options[0].Label, "options = %+v, want the device as the label fallback", options)
 }

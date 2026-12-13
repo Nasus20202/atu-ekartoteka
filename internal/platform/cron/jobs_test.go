@@ -8,6 +8,9 @@ import (
 	"github.com/go-co-op/gocron/v2"
 	"github.com/jonboulle/clockwork"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 )
@@ -22,15 +25,12 @@ func TestInitializeJobsSchedulesEveryRegisteredJob(t *testing.T) {
 		CleanupExpiredPasswordResets:    func(context.Context) error { return nil },
 		CleanupExpiredVoteConfirmations: func(context.Context) error { return nil },
 	}
-	if err := InitializeJobs(scheduler, jobs, logging.New("cron.init")); err != nil {
-		t.Fatal(err)
-	}
+	err := InitializeJobs(scheduler, jobs, logging.New("cron.init"))
+	require.NoError(t, err)
 	for _, name := range []string{JobCleanupVerifications, JobCleanupPasswordResets, JobCleanupVoteConfirmations} {
-		if _, ok := scheduler.jobs[name]; !ok {
-			t.Errorf("job %s is not scheduled", name)
-		}
+		_, ok := scheduler.jobs[name]
+		assert.True(t, ok, "job %s is not scheduled", name)
 	}
-	if err := gocron.NewDefaultCron(true).IsValid(EveryHour, time.UTC, time.Now()); err != nil {
-		t.Errorf("EveryHour: %v", err)
-	}
+	err = gocron.NewDefaultCron(true).IsValid(EveryHour, time.UTC, time.Now())
+	assert.NoError(t, err, "EveryHour: %v", err)
 }

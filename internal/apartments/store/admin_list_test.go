@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
@@ -14,9 +17,8 @@ func TestAdminApartments(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	prefix := "apt-admin-"
 	exec(`DELETE FROM "Apartment" WHERE id LIKE $1`, prefix+"%")
@@ -43,82 +45,73 @@ func TestAdminApartments(t *testing.T) {
 	s := store.NewApartments(db)
 	filter := store.AdminListFilter{HoaID: "hoa-admin-1", Order: "asc"}
 	list, total, err := s.ListAdminApartments(ctx, filter, 20, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if total != 3 || len(list) != 3 || list[0].ID != prefix+"3" || list[1].ID != prefix+"1" || list[2].ID != prefix+"2" {
-		t.Fatalf("list = %+v total = %d, want null building first, then numbers 2, 10", list, total)
-	}
+	require.NoError(t, err)
+	require.Equal(t, int64(3), total, "list = %+v total = %d, want null building first, then numbers 2, 10", list, total)
+	require.Equal(t, 3, len(list), "list = %+v total = %d, want null building first, then numbers 2, 10", list, total)
+	require.Equal(t, prefix+"3", list[0].ID, "list = %+v total = %d, want null building first, then numbers 2, 10", list, total)
+	require.Equal(t, prefix+"1", list[1].ID, "list = %+v total = %d, want null building first, then numbers 2, 10", list, total)
+	require.Equal(t, prefix+"2", list[2].ID, "list = %+v total = %d, want null building first, then numbers 2, 10", list, total)
 
 	search := filter
 	search.Search = apartments.BuildSearch("lipowa")
 	_, total, err = s.ListAdminApartments(ctx, search, 20, 0)
-	if err != nil || total != 2 {
-		t.Errorf("search lipowa = %d err %v, want 2", total, err)
-	}
+	assert.NoError(t, err, "search lipowa = %d err %v, want 2", total, err)
+	assert.Equal(t, int64(2), total, "search lipowa = %d err %v, want 2", total, err)
 	search.Search = apartments.BuildSearch("A/2")
 	list, total, err = s.ListAdminApartments(ctx, search, 20, 0)
-	if err != nil || total != 1 || len(list) != 1 || list[0].ID != prefix+"1" {
-		t.Errorf("search A/2 = %+v total %d err %v, want only apt 1", list, total, err)
-	}
+	assert.NoError(t, err, "search A/2 = %+v total %d err %v, want only apt 1", list, total, err)
+	assert.Equal(t, int64(1), total, "search A/2 = %+v total %d err %v, want only apt 1", list, total, err)
+	assert.Equal(t, 1, len(list), "search A/2 = %+v total %d err %v, want only apt 1", list, total, err)
+	assert.Equal(t, prefix+"1", list[0].ID, "search A/2 = %+v total %d err %v, want only apt 1", list, total, err)
 	search.Search = apartments.BuildSearch("")
 	search.ActiveOnly = true
 	_, total, err = s.ListAdminApartments(ctx, search, 20, 0)
-	if err != nil || total != 2 {
-		t.Errorf("activeOnly = %d err %v, want 2", total, err)
-	}
+	assert.NoError(t, err, "activeOnly = %d err %v, want 2", total, err)
+	assert.Equal(t, int64(2), total, "activeOnly = %d err %v, want 2", total, err)
 	search.ActiveOnly = false
 	search.AssignableTo = "apt-admin-user"
 	_, total, err = s.ListAdminApartments(ctx, search, 20, 0)
-	if err != nil || total != 3 {
-		t.Errorf("assignableTo = %d err %v, want 3 (free plus own)", total, err)
-	}
+	assert.NoError(t, err, "assignableTo = %d err %v, want 3 (free plus own)", total, err)
+	assert.Equal(t, int64(3), total, "assignableTo = %d err %v, want 3 (free plus own)", total, err)
 
 	notice, err := s.FindHoaNotice(ctx, "hoa-admin-1")
-	if err != nil || notice == nil || notice.Header == nil || *notice.Header != "Head" {
-		t.Errorf("notice = %+v err = %v", notice, err)
-	}
+	assert.NoError(t, err, "notice = %+v err = %v", notice, err)
+	assert.NotNil(t, notice, "notice = %+v err = %v", notice, err)
+	assert.NotNil(t, notice.Header, "notice = %+v err = %v", notice, err)
+	assert.Equal(t, "Head", *notice.Header, "notice = %+v err = %v", notice, err)
 
 	detail, err := s.FindAdminApartment(ctx, prefix+"1")
-	if err != nil || detail == nil || detail.User == nil || detail.User.Email != "admin-apt@example.com" {
-		t.Fatalf("detail = %+v err = %v", detail, err)
-	}
-	if detail.Hoa.Name != "Admin HOA" {
-		t.Errorf("hoa = %+v", detail.Hoa)
-	}
+	require.NoError(t, err, "detail = %+v err = %v", detail, err)
+	require.NotNil(t, detail, "detail = %+v err = %v", detail, err)
+	require.NotNil(t, detail.User, "detail = %+v err = %v", detail, err)
+	require.Equal(t, "admin-apt@example.com", detail.User.Email, "detail = %+v err = %v", detail, err)
+	assert.Equal(t, "Admin HOA", detail.Hoa.Name, "hoa = %+v", detail.Hoa)
 	notes, err := s.ListApartmentChargeNotifications(ctx, prefix+"1")
-	if err != nil || len(notes) != 1 {
-		t.Errorf("notes = %+v err = %v", notes, err)
-	}
+	assert.NoError(t, err, "notes = %+v err = %v", notes, err)
+	assert.Equal(t, 1, len(notes), "notes = %+v err = %v", notes, err)
 
 	updated, err := s.SetApartmentActive(ctx, prefix+"3", true)
-	if err != nil || updated == nil || !updated.IsActive {
-		t.Errorf("updated = %+v err = %v", updated, err)
-	}
+	assert.NoError(t, err, "updated = %+v err = %v", updated, err)
+	assert.NotNil(t, updated, "updated = %+v err = %v", updated, err)
+	assert.True(t, updated.IsActive, "updated = %+v err = %v", updated, err)
 	missing, err := s.SetApartmentActive(ctx, prefix+"gone", true)
-	if err != nil || missing != nil {
-		t.Errorf("missing = %+v err = %v, want nil, nil", missing, err)
-	}
+	assert.NoError(t, err, "missing = %+v err = %v, want nil, nil", missing, err)
+	assert.Nil(t, missing, "missing = %+v err = %v, want nil, nil", missing, err)
 
 	// Unassigned: the free apartment with an unused email is creatable, the
 	// assigned one is not listed at all.
 	hoaIDs, totalH, err := s.HoaIDsWithUnassigned(ctx, []string{"anna@example.com"}, false, 10, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	found := false
 	for _, id := range hoaIDs {
 		if id == "hoa-admin-1" {
 			found = true
 		}
 	}
-	if !found || totalH < 1 {
-		t.Errorf("hoaIDs = %v total = %d", hoaIDs, totalH)
-	}
+	assert.True(t, found, "hoaIDs = %v total = %d", hoaIDs, totalH)
+	assert.GreaterOrEqual(t, totalH, int64(1), "hoaIDs = %v total = %d", hoaIDs, totalH)
 	rows, err := s.ListUnassignedApartments(ctx, []string{"hoa-admin-1"}, []string{"anna@example.com"}, false)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	sawFree, sawAssigned := false, false
 	for _, row := range rows {
 		if row.ID == prefix+"3" {
@@ -128,11 +121,10 @@ func TestAdminApartments(t *testing.T) {
 			sawAssigned = true
 		}
 	}
-	if !sawFree || sawAssigned {
-		t.Errorf("unassigned rows = %+v, want free only", rows)
-	}
+	assert.True(t, sawFree, "unassigned rows = %+v, want free only", rows)
+	assert.False(t, sawAssigned, "unassigned rows = %+v, want free only", rows)
 	keys, err := s.AssignedAddressKeysOf(ctx, []string{"hoa-admin-1"})
-	if err != nil || len(keys) != 1 || keys[0].Number != "2" {
-		t.Errorf("keys = %+v err = %v", keys, err)
-	}
+	assert.NoError(t, err, "keys = %+v err = %v", keys, err)
+	assert.Equal(t, 1, len(keys), "keys = %+v err = %v", keys, err)
+	assert.Equal(t, "2", keys[0].Number, "keys = %+v err = %v", keys, err)
 }

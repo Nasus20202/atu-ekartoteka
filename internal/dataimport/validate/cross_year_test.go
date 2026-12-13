@@ -1,9 +1,11 @@
 package validate
 
 import (
-	"reflect"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/dataimport"
 )
@@ -11,9 +13,7 @@ import (
 func warsaw(t *testing.T) {
 	t.Helper()
 	location, err := time.LoadLocation("Europe/Warsaw")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	previous := time.Local
 	time.Local = location
 	t.Cleanup(func() { time.Local = previous })
@@ -26,6 +26,7 @@ func yearEntry(apartment string, opening any) YearEntry {
 }
 
 func TestCrossYearBalances(t *testing.T) {
+	t.Parallel()
 	warsaw(t)
 	fullYearEnd := time.Date(2023, 12, 31, 0, 0, 0, 0, time.Local)
 	partialYearEnd := time.Date(2023, 9, 30, 0, 0, 0, 0, time.Local)
@@ -39,12 +40,9 @@ func TestCrossYearBalances(t *testing.T) {
 		Kind: dataimport.WarningOpeningBalanceFile, ApartmentExternalID: "APT001", Year: intPtr(2024), Difference: strPtr("50.0000"),
 		Message: "Lokal APT001, rok 2024: saldo otwarcia 100 ≠ saldo zamknięcia roku 2023 z pliku 50. " + dataimport.ClosingBalanceIgnoredNote,
 	}}
-	if !reflect.DeepEqual(warnings, want) {
-		t.Errorf("mismatch: %+v", warnings)
-	}
-	if keys := PreviousYearKeys(crossYearMap, []YearEntry{yearEntry("APT001", 100), {ExternalID: "W9", ApartmentCode: "X", Year: 2024}}); !reflect.DeepEqual(keys, []PaymentKey{{"apt-1", 2023}}) {
-		t.Errorf("keys: %+v", keys)
-	}
+	assert.Equal(t, want, warnings, "mismatch: %+v", warnings)
+	keys := PreviousYearKeys(crossYearMap, []YearEntry{yearEntry("APT001", 100), {ExternalID: "W9", ApartmentCode: "X", Year: 2024}})
+	assert.Equal(t, []PaymentKey{{"apt-1", 2023}}, keys, "keys: %+v", keys)
 
 	cases := []struct {
 		name   string
@@ -57,7 +55,7 @@ func TestCrossYearBalances(t *testing.T) {
 		{"time-zone-shifted year end", stored("apt-1", 50, shiftedYearEnd), 1},
 	}
 	for _, c := range cases {
-		requireLen(t, c.name, CrossYearBalances(crossYearMap, []YearEntry{yearEntry("APT001", 100)}, c.stored), c.want)
+		require.Len(t, CrossYearBalances(crossYearMap, []YearEntry{yearEntry("APT001", 100)}, c.stored), c.want, "%s: %+v", c.name, CrossYearBalances(crossYearMap, []YearEntry{yearEntry("APT001", 100)}, c.stored))
 	}
 
 	both := map[PaymentKey]StoredYearEnd{
@@ -65,8 +63,7 @@ func TestCrossYearBalances(t *testing.T) {
 		{"apt-2", 2023}: {d(70), fullYearEnd},
 	}
 	warnings = CrossYearBalances(crossYearMap, []YearEntry{yearEntry("APT001", 100), yearEntry("APT002", 200)}, both)
-	requireLen(t, "every apartment", warnings, 2)
-	if warnings[0].ApartmentExternalID != "APT001" || warnings[1].ApartmentExternalID != "APT002" {
-		t.Errorf("order: %+v", warnings)
-	}
+	require.Len(t, warnings, 2, "%s: %+v", "every apartment", warnings)
+	assert.Equal(t, "APT001", warnings[0].ApartmentExternalID, "order: %+v", warnings)
+	assert.Equal(t, "APT002", warnings[1].ApartmentExternalID, "order: %+v", warnings)
 }

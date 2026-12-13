@@ -4,8 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/payments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -15,9 +19,8 @@ func TestPaymentQueries(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now()), ('other', 'o@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA', now())`)
@@ -34,29 +37,26 @@ func TestPaymentQueries(t *testing.T) {
 
 	s := store.NewPayments(db)
 	list, err := s.ListUserPayments(ctx, "u", 2024)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 2 || list[0].Year != 2025 || list[1].Year != 2024 {
-		t.Fatalf("list = %+v, want 2025, 2024", list)
-	}
-	if list[0].Payments[0].String() != "50" || list[0].OpeningBalance.String() != "100" {
-		t.Errorf("payment = %+v", list[0])
-	}
+	require.NoError(t, err)
+	require.Equal(t, 2, len(list), "list = %+v, want 2025, 2024", list)
+	require.Equal(t, 2025, list[0].Year, "list = %+v, want 2025, 2024", list)
+	require.Equal(t, 2024, list[1].Year, "list = %+v, want 2025, 2024", list)
+	assert.Equal(t, "50", list[0].Payments[0].String(), "payment = %+v", list[0])
+	assert.Equal(t, "100", list[0].OpeningBalance.String(), "payment = %+v", list[0])
 
 	one, err := s.FindApartmentPaymentByYear(ctx, "a1", "u", 2025)
-	if err != nil || one == nil || one.ID != "p2025" {
-		t.Errorf("by year = %+v err = %v", one, err)
-	}
+	assert.NoError(t, err, "by year = %+v err = %v", one, err)
+	assert.NotNil(t, one, "by year = %+v err = %v", one, err)
+	assert.Equal(t, "p2025", one.ID, "by year = %+v err = %v", one, err)
 	foreign, err := s.FindApartmentPaymentByYear(ctx, "foreign", "u", 2025)
-	if err != nil || foreign != nil {
-		t.Errorf("foreign = %+v err = %v, want nil", foreign, err)
-	}
+	assert.NoError(t, err, "foreign = %+v err = %v, want nil", foreign, err)
+	assert.Nil(t, foreign, "foreign = %+v err = %v, want nil", foreign, err)
 
 	years, err := s.ListApartmentPaymentYears(ctx, "a1", "u", 2024)
-	if err != nil || len(years) != 2 || years[0] != 2025 || years[1] != 2024 {
-		t.Errorf("years = %v err = %v", years, err)
-	}
+	assert.NoError(t, err, "years = %v err = %v", years, err)
+	assert.Equal(t, 2, len(years), "years = %v err = %v", years, err)
+	assert.Equal(t, 2025, years[0], "years = %v err = %v", years, err)
+	assert.Equal(t, 2024, years[1], "years = %v err = %v", years, err)
 }
 
 func TestListAllApartmentPaymentsIgnoresWindow(t *testing.T) {
@@ -64,9 +64,8 @@ func TestListAllApartmentPaymentsIgnoresWindow(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA', now())`)
@@ -80,15 +79,13 @@ func TestListAllApartmentPaymentsIgnoresWindow(t *testing.T) {
 
 	s := store.NewPayments(db)
 	list, err := s.ListAllApartmentPayments(ctx, "a1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 3 || list[0].Year != 2026 || list[2].Year != 2019 {
-		t.Fatalf("all payments = %+v, want newest first without window", list)
-	}
-	if none, err := s.ListAllApartmentPayments(ctx, "missing"); err != nil || len(none) != 0 {
-		t.Errorf("missing apartment = %+v %v", none, err)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 3, len(list), "all payments = %+v, want newest first without window", list)
+	require.Equal(t, 2026, list[0].Year, "all payments = %+v, want newest first without window", list)
+	require.Equal(t, 2019, list[2].Year, "all payments = %+v, want newest first without window", list)
+	none, err := s.ListAllApartmentPayments(ctx, "missing")
+	assert.NoError(t, err, "missing apartment = %+v %v", none, err)
+	assert.Equal(t, 0, len(none), "missing apartment = %+v %v", none, err)
 }
 
 func TestPaymentQueriesFailOnCancelledContext(t *testing.T) {
@@ -96,16 +93,12 @@ func TestPaymentQueriesFailOnCancelledContext(t *testing.T) {
 	s := store.NewPayments(db)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := s.ListUserPayments(ctx, "u", 2024); err == nil {
-		t.Error("ListUserPayments must fail")
-	}
-	if _, err := s.FindApartmentPaymentByYear(ctx, "a1", "u", 2025); err == nil {
-		t.Error("FindApartmentPaymentByYear must fail")
-	}
-	if _, err := s.ListApartmentPaymentYears(ctx, "a1", "u", 2024); err == nil {
-		t.Error("ListApartmentPaymentYears must fail")
-	}
-	if _, err := s.ListAllApartmentPayments(ctx, "a1"); err == nil {
-		t.Error("ListAllApartmentPayments must fail")
-	}
+	_, err := s.ListUserPayments(ctx, "u", 2024)
+	assert.NotNil(t, err, "ListUserPayments must fail")
+	_, err = s.FindApartmentPaymentByYear(ctx, "a1", "u", 2025)
+	assert.NotNil(t, err, "FindApartmentPaymentByYear must fail")
+	_, err = s.ListApartmentPaymentYears(ctx, "a1", "u", 2024)
+	assert.NotNil(t, err, "ListApartmentPaymentYears must fail")
+	_, err = s.ListAllApartmentPayments(ctx, "a1")
+	assert.NotNil(t, err, "ListAllApartmentPayments must fail")
 }

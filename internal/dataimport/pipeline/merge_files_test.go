@@ -1,8 +1,9 @@
 package pipeline
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/dataimport"
 )
@@ -28,6 +29,7 @@ func messages(errors []dataimport.ImportErrorItem) []string {
 }
 
 func TestMergeParsedFiles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		files []ParsedFile[rec]
@@ -44,12 +46,9 @@ func TestMergeParsedFiles(t *testing.T) {
 	}
 	for _, c := range cases {
 		merged := MergeParsedFiles(c.files, byID)
-		if got := messages(merged.Errors); !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%s: %q", c.name, got)
-		}
+		got := messages(merged.Errors)
+		assert.Equal(t, c.want, got, "%s: %q", c.name, got)
 	}
 	merged := MergeParsedFiles(cases[0].files, byID)
-	if !reflect.DeepEqual(merged.Entries, recs("a", "b", "c")) {
-		t.Errorf("entries: %v", merged.Entries)
-	}
+	assert.Equal(t, recs("a", "b", "c"), merged.Entries, "entries: %v", merged.Entries)
 }

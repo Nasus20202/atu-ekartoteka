@@ -10,6 +10,9 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 )
@@ -17,9 +20,7 @@ import (
 func freePort(t *testing.T) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
 	_ = listener.Close()
 	return port
@@ -27,19 +28,16 @@ func freePort(t *testing.T) string {
 
 func TestServeRefusesWeakProductionSecret(t *testing.T) {
 	cfg := config.Config{AppEnv: config.EnvProduction, AuthSecret: "short"}
-	if err := Serve(context.Background(), cfg); err == nil {
-		t.Error("production with a weak secret must be refused")
-	}
+	err := Serve(context.Background(), cfg)
+	assert.NotNil(t, err, "production with a weak secret must be refused")
 	cfg.AuthSecret = "a-long-enough-secret-for-production-0123456789"
-	if err := Serve(context.Background(), cfg); err == nil {
-		t.Error("production without a public URL must be refused")
-	}
+	err = Serve(context.Background(), cfg)
+	assert.NotNil(t, err, "production without a public URL must be refused")
 }
 
 func TestServeFailsWithoutDatabaseURL(t *testing.T) {
-	if err := Serve(context.Background(), config.Config{Port: freePort(t)}); err == nil {
-		t.Error("a missing database URL must fail startup")
-	}
+	err := Serve(context.Background(), config.Config{Port: freePort(t)})
+	assert.NotNil(t, err, "a missing database URL must fail startup")
 }
 
 func TestServeRunsUntilCancelled(t *testing.T) {
@@ -68,7 +66,7 @@ func TestServeRunsUntilCancelled(t *testing.T) {
 		}
 		select {
 		case err := <-done:
-			t.Fatalf("server exited early: %v", err)
+			require.Fail(t, "server exited early: %v", err)
 		default:
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -76,21 +74,19 @@ func TestServeRunsUntilCancelled(t *testing.T) {
 	if !ready {
 		select {
 		case err := <-done:
-			t.Fatalf("server exited before readiness: %v", err)
+			require.Fail(t, "server exited before readiness: %v", err)
 		default:
 		}
 		cancel()
-		t.Fatal("server never became ready")
+		require.Fail(t, "server never became ready")
 	}
 
 	cancel()
 	select {
 	case err := <-done:
-		if err != nil {
-			t.Errorf("graceful shutdown = %v", err)
-		}
+		assert.NoError(t, err, "graceful shutdown = %v", err)
 	case <-time.After(15 * time.Second):
-		t.Fatal("server did not shut down after cancellation")
+		require.Fail(t, "server did not shut down after cancellation")
 	}
 }
 
@@ -101,9 +97,7 @@ func TestWarnIgnoredSettingsAndTelemetryShutdown(t *testing.T) {
 	warnIgnoredSettings(cfg, zap.NewNop())
 
 	telemetry, shutdown, err := startTelemetry(context.Background(), cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	if telemetry.Shutdown == nil {
 		// Disabled telemetry still returns a shutdown hook in this wiring.
 		t.Log("telemetry shutdown hook is nil when disabled")
@@ -118,9 +112,8 @@ func TestServeFailsOnStartupMigrationAndBadPublicURL(t *testing.T) {
 	cfg := config.Config{Port: freePort(t), RunMigrationsOnStartup: true, DatabaseURL: "://bad url"}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := Serve(ctx, cfg); err == nil {
-		t.Error("startup migrations with a bad URL must fail")
-	}
+	err := Serve(ctx, cfg)
+	assert.NotNil(t, err, "startup migrations with a bad URL must fail")
 
 	// A production config whose public URL cannot be parsed fails while
 	// the parts are built, after the database opens lazily.
@@ -129,7 +122,6 @@ func TestServeFailsOnStartupMigrationAndBadPublicURL(t *testing.T) {
 		AuthSecret: "a-long-enough-secret-for-production-0123456789", AuthURL: "://bad url",
 		DatabaseURL: dbtest.New(t).URL,
 	}
-	if err := Serve(context.Background(), cfg); err == nil {
-		t.Error("a bad public URL must fail Serve")
-	}
+	err = Serve(context.Background(), cfg)
+	assert.NotNil(t, err, "a bad public URL must fail Serve")
 }

@@ -5,8 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func cancelledCtx() (context.Context, context.CancelFunc) {
@@ -16,50 +20,45 @@ func cancelledCtx() (context.Context, context.CancelFunc) {
 }
 
 func TestTokenFlowsFailOnCancelledContext(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	ctx, cancel := cancelledCtx()
 	defer cancel()
 	id := e.addUser(t, "u@example.com", password, "TENANT", "CREDENTIALS", false)
 	e.addCode(t, id, "good", e.now.Add(time.Hour))
 
-	if r := e.VerifyEmail(ctx, "good"); r.OK || r.Code != sharedusecase.CodeFailed || r.Message != "Failed to verify the email" {
-		t.Errorf("verify cancelled = %+v", r)
-	}
-	if r := e.ResendVerification(ctx, id); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("resend cancelled = %+v", r)
-	}
-	if r := e.RequestPasswordReset(ctx, "u@example.com", ""); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("request reset cancelled = %+v", r)
-	}
-	if r := e.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "good", Password: "NewPassword1!"}); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("reset cancelled = %+v", r)
-	}
-	if err := e.CleanupExpiredVerifications(ctx); err == nil {
-		t.Error("cleanup verifications cancelled must fail")
-	}
-	if err := e.CleanupExpiredPasswordResets(ctx); err == nil {
-		t.Error("cleanup resets cancelled must fail")
-	}
-	if got := e.metrics.String(); got == "" {
-		t.Error("failures must be recorded in metrics")
-	} else {
-		t.Logf("metrics: %s", got)
-	}
+	r := e.VerifyEmail(ctx, "good")
+	assert.False(t, r.OK, "verify cancelled = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "verify cancelled = %+v", r)
+	assert.Equal(t, "Failed to verify the email", r.Message, "verify cancelled = %+v", r)
+	r2 := e.ResendVerification(ctx, id)
+	assert.False(t, r2.OK, "resend cancelled = %+v", r2)
+	assert.Equal(t, sharedusecase.CodeFailed, r2.Code, "resend cancelled = %+v", r2)
+	r = e.RequestPasswordReset(ctx, "u@example.com", "")
+	assert.False(t, r.OK, "request reset cancelled = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "request reset cancelled = %+v", r)
+	r = e.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "good", Password: "NewPassword1!"})
+	assert.False(t, r.OK, "reset cancelled = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "reset cancelled = %+v", r)
+	err := e.CleanupExpiredVerifications(ctx)
+	assert.NotNil(t, err, "cleanup verifications cancelled must fail")
+	err = e.CleanupExpiredPasswordResets(ctx)
+	assert.NotNil(t, err, "cleanup resets cancelled must fail")
+	got := e.metrics.String()
+	assert.NotEmpty(t, got, "failures must be recorded in metrics")
+	t.Logf("metrics: %s", got)
 }
 
 func TestPasswordResetMailFailureIsLogged(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	ctx := context.Background()
 	e.addUser(t, "u@example.com", password, "TENANT", "CREDENTIALS", false)
 	e.mail.fail = true
-	if r := e.RequestPasswordReset(ctx, "u@example.com", ""); !r.OK {
-		t.Fatalf("request = %+v", r)
-	}
+	r := e.RequestPasswordReset(ctx, "u@example.com", "")
+	require.True(t, r.OK, "request = %+v", r)
 	e.runLater()
-	if len(e.mail.of("reset")) != 1 {
-		t.Fatalf("reset attempts = %+v", e.mail.of("reset"))
-	}
-	if got := e.logs.String(); got == "" {
-		t.Error("mail failure must be logged")
-	}
+	require.Equal(t, 1, len(e.mail.of("reset")), "reset attempts = %+v", e.mail.of("reset"))
+	got := e.logs.String()
+	assert.NotEqual(t, "", got, "mail failure must be logged")
 }

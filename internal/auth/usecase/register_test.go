@@ -5,6 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
@@ -13,62 +16,55 @@ import (
 const password = "Password123!"
 
 func TestRegisterTenant(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	e.addUser(t, "admin@example.com", password, "ADMIN", "CREDENTIALS", false)
 
 	r := e.Register(context.Background(), usecase.RegisterInput{Email: "  New@Example.com ", Password: password, Name: "Anna"})
-	if !r.OK || !r.Data.RequiresVerification || r.Data.Identity.UserID == "" || r.Data.Identity.MustChangePassword {
-		t.Fatalf("result = %+v", r)
-	}
+	require.True(t, r.OK, "result = %+v", r)
+	require.True(t, r.Data.RequiresVerification, "result = %+v", r)
+	require.NotEqual(t, "", r.Data.Identity.UserID, "result = %+v", r)
+	require.False(t, r.Data.Identity.MustChangePassword, "result = %+v", r)
 	row := e.column(t, `SELECT email || ' ' || role || ' ' || status || ' ' || "emailVerified" || ' ' || "authMethod" FROM "User" WHERE id = $1`, r.Data.Identity.UserID)
-	if row != "new@example.com TENANT PENDING false CREDENTIALS" {
-		t.Errorf("stored = %v", row)
-	}
+	assert.Equal(t, "new@example.com TENANT PENDING false CREDENTIALS", row, "stored = %v", row)
 	hash := e.column(t, `SELECT password FROM "User" WHERE id = $1`, r.Data.Identity.UserID).(string)
-	if !auth.ComparePassword(hash, password) {
-		t.Error("the password is not a bcrypt hash of the input")
-	}
+	assert.True(t, auth.ComparePassword(hash, password), "the password is not a bcrypt hash of the input")
 
 	verifications := e.mail.of("verification")
-	if len(verifications) != 1 || verifications[0].to != "new@example.com" || verifications[0].name != "Anna" {
-		t.Fatalf("verification emails = %+v", verifications)
-	}
+	require.Equal(t, 1, len(verifications), "verification emails = %+v", verifications)
+	require.Equal(t, "new@example.com", verifications[0].to, "verification emails = %+v", verifications)
+	require.Equal(t, "Anna", verifications[0].name, "verification emails = %+v", verifications)
 	stored := e.column(t, `SELECT code FROM "EmailVerification" WHERE "userId" = $1`, r.Data.Identity.UserID)
-	if stored != auth.HashToken(verifications[0].token) {
-		t.Error("the stored code is not the hash of the emailed token")
-	}
+	assert.Equal(t, auth.HashToken(verifications[0].token), stored, "the stored code is not the hash of the emailed token")
 	notices := e.mail.of("admin")
-	if len(notices) != 1 || notices[0].to != "admin@example.com" || notices[0].detail != "new@example.com 12 grudnia 2026 10:05" {
-		t.Errorf("admin notices = %+v", notices)
-	}
-	if got := e.metrics.String(); got != "registration credentials success; login credentials success " {
-		t.Errorf("metrics = %q", got)
-	}
+	assert.Equal(t, 1, len(notices), "admin notices = %+v", notices)
+	assert.Equal(t, "admin@example.com", notices[0].to, "admin notices = %+v", notices)
+	assert.Equal(t, "new@example.com 12 grudnia 2026 10:05", notices[0].detail, "admin notices = %+v", notices)
+	got := e.metrics.String()
+	assert.Equal(t, "registration credentials success; login credentials success ", got, "metrics = %q", got)
 	e.assertLogsOmit(t, "new@example.com", verifications[0].token, password)
 }
 
 func TestRegisterWithoutNameAndWithFailingMail(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	e.addUser(t, "admin@example.com", password, "ADMIN", "CREDENTIALS", false)
 	e.mail.fail = true
 
 	r := e.Register(context.Background(), usecase.RegisterInput{Email: "x@example.com", Password: password})
-	if !r.OK {
-		t.Fatalf("a failed email must not fail the registration: %+v", r)
-	}
-	if name := e.column(t, `SELECT name IS NULL FROM "User" WHERE id = $1`, r.Data.Identity.UserID); name != true {
-		t.Error("a blank name was not stored as null")
-	}
-	if notices := e.mail.of("admin"); len(notices) != 1 || notices[0].name != "Brak imienia" {
-		t.Errorf("admin notice = %+v", notices)
-	}
+	require.True(t, r.OK, "a failed email must not fail the registration: %+v", r)
+	name := e.column(t, `SELECT name IS NULL FROM "User" WHERE id = $1`, r.Data.Identity.UserID)
+	assert.Equal(t, true, name, "a blank name was not stored as null")
+	notices := e.mail.of("admin")
+	assert.Equal(t, 1, len(notices), "admin notice = %+v", notices)
+	assert.Equal(t, "Brak imienia", notices[0].name, "admin notice = %+v", notices)
 	// The unsent code is removed, so the resend limit does not block a retry.
-	if count := e.column(t, `SELECT count(*) FROM "EmailVerification"`); count != int64(0) {
-		t.Errorf("%v unsent codes kept", count)
-	}
+	count := e.column(t, `SELECT count(*) FROM "EmailVerification"`)
+	assert.Equal(t, int64(0), count, "%v unsent codes kept", count)
 }
 
 func TestRegisterRefusals(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name      string
 		turnstile bool
@@ -87,43 +83,35 @@ func TestRegisterRefusals(t *testing.T) {
 			e := newEnv(t, c.turnstile)
 			e.addUser(t, "taken@example.com", password, "TENANT", "CREDENTIALS", false)
 			r := e.Register(context.Background(), c.in)
-			if r.OK || r.Code != sharedusecase.CodeInvalid || r.Message != c.message {
-				t.Errorf("result = %+v", r)
-			}
-			if count := e.column(t, `SELECT count(*) FROM "User"`); count != int64(1) {
-				t.Errorf("%v accounts after a refusal", count)
-			}
-			if len(e.mail.sent) != 0 || strings.Contains(e.metrics.String(), "success") {
-				t.Errorf("work done for a refusal: %+v %s", e.mail.sent, e.metrics)
-			}
+			assert.False(t, r.OK, "result = %+v", r)
+			assert.Equal(t, sharedusecase.CodeInvalid, r.Code, "result = %+v", r)
+			assert.Equal(t, c.message, r.Message, "result = %+v", r)
+			count := e.column(t, `SELECT count(*) FROM "User"`)
+			assert.Equal(t, int64(1), count, "%v accounts after a refusal", count)
+			assert.Equal(t, 0, len(e.mail.sent), "work done for a refusal: %+v %s", e.mail.sent, e.metrics)
+			assert.False(t, strings.Contains(e.metrics.String(), "success"), "work done for a refusal: %+v %s", e.mail.sent, e.metrics)
 		})
 	}
 }
 
 func TestRegisterWithValidTurnstile(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, true)
 	r := e.Register(context.Background(), usecase.RegisterInput{Email: "a@example.com", Password: password, TurnstileToken: "valid"})
-	if !r.OK {
-		t.Fatalf("result = %+v", r)
-	}
+	require.True(t, r.OK, "result = %+v", r)
 }
 
 func TestRegisterFirstAdmin(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	r := e.Register(context.Background(), usecase.RegisterInput{Email: "boss@example.com", Password: password, IsFirstAdmin: true})
-	if !r.OK || r.Data.RequiresVerification {
-		t.Fatalf("result = %+v", r)
-	}
+	require.True(t, r.OK, "result = %+v", r)
+	require.False(t, r.Data.RequiresVerification, "result = %+v", r)
 	row := e.column(t, `SELECT role || ' ' || status || ' ' || "emailVerified" FROM "User" WHERE id = $1`, r.Data.Identity.UserID)
-	if row != "ADMIN APPROVED true" {
-		t.Errorf("stored = %v", row)
-	}
-	if len(e.mail.sent) != 0 {
-		t.Errorf("the first admin got emails: %+v", e.mail.sent)
-	}
+	assert.Equal(t, "ADMIN APPROVED true", row, "stored = %v", row)
+	assert.Equal(t, 0, len(e.mail.sent), "the first admin got emails: %+v", e.mail.sent)
 
 	again := e.Register(context.Background(), usecase.RegisterInput{Email: "second@example.com", Password: password, IsFirstAdmin: true})
-	if again.OK || again.Message != "An administrator already exists in the system" {
-		t.Errorf("second bootstrap = %+v", again)
-	}
+	assert.False(t, again.OK, "second bootstrap = %+v", again)
+	assert.Equal(t, "An administrator already exists in the system", again.Message, "second bootstrap = %+v", again)
 }

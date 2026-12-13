@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
@@ -110,38 +112,29 @@ func call(t *testing.T, handler http.Handler, method, path, body string) *httpte
 }
 
 func TestVotingRoutesThroughHTTP(t *testing.T) {
+	t.Parallel()
 	server := newServer(true, false)
 
 	response := call(t, server, http.MethodGet, "/api/votings", "")
-	if response.Code != http.StatusOK || response.Body.String() != "[]" {
-		t.Errorf("tenant list = %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusOK, response.Code, "tenant list = %d %s", response.Code, response.Body.String())
+	assert.Equal(t, "[]", response.Body.String(), "tenant list = %d %s", response.Code, response.Body.String())
 	// The confirmation request and the link confirmation share one route
 	// pattern (see Register); both spellings must reach their flow.
 	response = call(t, server, http.MethodPost, "/api/votings/v1/confirmation", `{"answers":{"a1":{"q1":"FOR"}}}`)
-	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "expiresAt") {
-		t.Errorf("request confirmation = %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusOK, response.Code, "request confirmation = %d %s", response.Code, response.Body.String())
+	assert.True(t, strings.Contains(response.Body.String(), "expiresAt"), "request confirmation = %d %s", response.Code, response.Body.String())
 	token := strings.Repeat("a", 43)
 	response = call(t, server, http.MethodPost, "/api/votings/confirm/"+token, `{"declared":true}`)
-	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "invalid") {
-		t.Errorf("confirm unknown link = %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, response.Code, "confirm unknown link = %d %s", response.Code, response.Body.String())
+	assert.True(t, strings.Contains(response.Body.String(), "invalid"), "confirm unknown link = %d %s", response.Code, response.Body.String())
 	response = call(t, server, http.MethodPost, "/api/votings/confirm/"+token, `{"declared":false}`)
-	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "declaration") {
-		t.Errorf("confirm without declaration = %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, response.Code, "confirm without declaration = %d %s", response.Code, response.Body.String())
+	assert.True(t, strings.Contains(response.Body.String(), "declaration"), "confirm without declaration = %d %s", response.Code, response.Body.String())
 	response = call(t, server, http.MethodPost, "/api/votings/v1/bogus", `{}`)
-	if response.Code != http.StatusNotFound {
-		t.Errorf("unknown vote action = %d %s, want 404", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusNotFound, response.Code, "unknown vote action = %d %s, want 404", response.Code, response.Body.String())
 	// Admin routes refuse a tenant; anonymous callers are refused everywhere.
 	response = call(t, server, http.MethodGet, "/api/admin/votings", "")
-	if response.Code != http.StatusForbidden {
-		t.Errorf("tenant admin list = %d %s, want 403", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusForbidden, response.Code, "tenant admin list = %d %s, want 403", response.Code, response.Body.String())
 	response = call(t, newServer(false, false), http.MethodGet, "/api/votings", "")
-	if response.Code != http.StatusUnauthorized {
-		t.Errorf("anonymous list = %d %s, want 401", response.Code, response.Body.String())
-	}
+	assert.Equal(t, http.StatusUnauthorized, response.Code, "anonymous list = %d %s, want 401", response.Code, response.Body.String())
 }

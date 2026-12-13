@@ -11,10 +11,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/webshell"
+
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -67,12 +70,10 @@ func newServer(t *testing.T, security webshell.SecurityConfig) http.Handler {
 	}
 	for name, content := range files {
 		path := filepath.Join(dir, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		err := os.MkdirAll(filepath.Dir(path), 0o750)
+		require.NoError(t, err)
+		err = os.WriteFile(path, []byte(content), 0o600)
+		require.NoError(t, err)
 	}
 
 	stores := fakeStores{}
@@ -105,6 +106,7 @@ func request(handler http.Handler, method, target, user string) *httptest.Respon
 // Each row is a request, the account it is sent as, and the status and the
 // redirect target the page answers with.
 func TestPageRequests(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	cases := []struct {
 		user, target string
@@ -195,16 +197,14 @@ func TestPageRequests(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := request(server, http.MethodGet, c.target, c.user)
-		if response.Code != c.status || response.Header().Get("Location") != c.location {
-			t.Errorf("%q GET %s: %d %q, want %d %q", c.user, c.target, response.Code, response.Header().Get("Location"), c.status, c.location)
-		}
-		if c.location != "" && response.Body.String() != c.location {
-			t.Errorf("%q GET %s: redirect body %q", c.user, c.target, response.Body.String())
-		}
+		assert.Equal(t, c.status, response.Code, "%q GET %s: %d %q, want %d %q", c.user, c.target, response.Code, response.Header().Get("Location"), c.status, c.location)
+		assert.Equal(t, c.location, response.Header().Get("Location"), "%q GET %s: %d %q, want %d %q", c.user, c.target, response.Code, response.Header().Get("Location"), c.status, c.location)
+		assert.False(t, c.location != "" && response.Body.String() != c.location, "%q GET %s: redirect body %q", c.user, c.target, response.Body.String())
 	}
 }
 
 func TestOtherMethods(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	cases := []struct {
 		method, user, target string
@@ -224,21 +224,18 @@ func TestOtherMethods(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := request(server, c.method, c.target, c.user)
-		if response.Code != c.status || response.Header().Get("Location") != c.location {
-			t.Errorf("%s %s as %q: %d %q", c.method, c.target, c.user, response.Code, response.Header().Get("Location"))
-		}
-		if c.method == http.MethodHead && response.Body.Len() != 0 {
-			t.Errorf("HEAD %s has a body", c.target)
-		}
+		assert.Equal(t, c.status, response.Code, "%s %s as %q: %d %q", c.method, c.target, c.user, response.Code, response.Header().Get("Location"))
+		assert.Equal(t, c.location, response.Header().Get("Location"), "%s %s as %q: %d %q", c.method, c.target, c.user, response.Code, response.Header().Get("Location"))
+		assert.False(t, c.method == http.MethodHead && response.Body.Len() != 0, "HEAD %s has a body", c.target)
 	}
-	if body := request(server, http.MethodGet, "/register", "").Body.String(); !strings.Contains(body, "<title>Rejestracja | ATU Ekartoteka</title>") {
-		t.Errorf("GET /register must be the page: %s", body)
-	}
+	body := request(server, http.MethodGet, "/register", "").Body.String()
+	assert.True(t, strings.Contains(body, "<title>Rejestracja | ATU Ekartoteka</title>"), "GET /register must be the page: %s", body)
 }
 
 // A user who must change the password is never sent from the API to an HTML
 // page: the endpoints the change needs keep working and the rest is refused.
 func TestForcedPasswordChangeOnTheAPI(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	const refusal = `{"code":"password-change-required","message":"Password change required"}`
 	cases := []struct {
@@ -255,24 +252,21 @@ func TestForcedPasswordChangeOnTheAPI(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := request(server, c.method, c.target, "must")
-		if response.Code != c.status || !httpxtest.JSONEqual(response.Body.String(), c.body) || response.Header().Get("Location") != "" {
-			t.Errorf("%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
-		}
-		if !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
-			t.Errorf("%s %s: content type %q", c.method, c.target, response.Header().Get("Content-Type"))
-		}
+		assert.Equal(t, c.status, response.Code, "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
+		assert.JSONEq(t, c.body, response.Body.String(), "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
+		assert.Equal(t, "", response.Header().Get("Location"), "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
+		assert.True(t, strings.HasPrefix(response.Header().Get("Content-Type"), "application/json"), "%s %s: content type %q", c.method, c.target, response.Header().Get("Content-Type"))
 	}
 	// Without the flag the same calls reach their own access policy.
-	if got := request(server, http.MethodGet, "/api/dashboard/summary", "tenant").Code; got != 200 {
-		t.Errorf("tenant: %d", got)
-	}
-	if got := request(server, http.MethodGet, "/api/admin/users", "tenant").Code; got != 403 {
-		t.Errorf("tenant on an admin route: %d", got)
-	}
+	got := request(server, http.MethodGet, "/api/dashboard/summary", "tenant").Code
+	assert.Equal(t, 200, got, "tenant: %d", got)
+	got = request(server, http.MethodGet, "/api/admin/users", "tenant").Code
+	assert.Equal(t, 403, got, "tenant on an admin route: %d", got)
 }
 
 // An API client must not get the HTML shell for a mistyped path.
 func TestUnknownAPIPath(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	for _, c := range []struct{ method, target, user string }{
 		{http.MethodGet, "/api/nope", ""},
@@ -281,20 +275,18 @@ func TestUnknownAPIPath(t *testing.T) {
 		{http.MethodGet, "/api/logo.png", ""},
 	} {
 		response := request(server, c.method, c.target, c.user)
-		if response.Code != 404 || !httpxtest.JSONEqual(response.Body.String(), `{"code":"not-found","message":"Not found"}`) || !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
-			t.Errorf("%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
-		}
-		if response.Header().Get("Content-Security-Policy") == "" {
-			t.Errorf("%s %s: no security headers", c.method, c.target)
-		}
+		assert.Equal(t, 404, response.Code, "%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
+		assert.JSONEq(t, `{"code":"not-found","message":"Not found"}`, response.Body.String(), "%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
+		assert.True(t, strings.HasPrefix(response.Header().Get("Content-Type"), "application/json"), "%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
+		assert.NotEqual(t, "", response.Header().Get("Content-Security-Policy"), "%s %s: no security headers", c.method, c.target)
 	}
 	// A page that does not exist is still the not-found page.
-	if body := request(server, http.MethodGet, "/apix", "").Body.String(); !strings.Contains(body, "Strona nie znaleziona") {
-		t.Errorf("/apix: %s", body)
-	}
+	body := request(server, http.MethodGet, "/apix", "").Body.String()
+	assert.True(t, strings.Contains(body, "Strona nie znaleziona"), "/apix: %s", body)
 }
 
 func TestStaticFiles(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	cases := []struct {
 		target       string
@@ -310,26 +302,26 @@ func TestStaticFiles(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := request(server, http.MethodGet, c.target, "")
-		if response.Code != c.status || response.Header().Get("Cache-Control") != c.cacheControl || response.Body.String() != c.body {
-			t.Errorf("%s: %d %q %q", c.target, response.Code, response.Header().Get("Cache-Control"), response.Body.String())
-		}
+		assert.Equal(t, c.status, response.Code, "%s: %d %q %q", c.target, response.Code, response.Header().Get("Cache-Control"), response.Body.String())
+		assert.Equal(t, c.cacheControl, response.Header().Get("Cache-Control"), "%s: %d %q %q", c.target, response.Code, response.Header().Get("Cache-Control"), response.Body.String())
+		assert.Equal(t, c.body, response.Body.String(), "%s: %d %q %q", c.target, response.Code, response.Header().Get("Cache-Control"), response.Body.String())
 	}
 
 	favicon := request(server, http.MethodGet, "/favicon.ico", "")
-	if favicon.Code != 200 || favicon.Header().Get("Content-Type") != "image/x-icon" || favicon.Body.Len() != 22301 {
-		t.Errorf("favicon: %d %s %d bytes", favicon.Code, favicon.Header().Get("Content-Type"), favicon.Body.Len())
-	}
-	if got := request(server, http.MethodGet, "/robots.txt", "").Header().Get("Content-Type"); got != "text/plain" {
-		t.Errorf("robots content type %q", got)
-	}
+	assert.Equal(t, 200, favicon.Code, "favicon: %d %s %d bytes", favicon.Code, favicon.Header().Get("Content-Type"), favicon.Body.Len())
+	assert.Equal(t, "image/x-icon", favicon.Header().Get("Content-Type"), "favicon: %d %s %d bytes", favicon.Code, favicon.Header().Get("Content-Type"), favicon.Body.Len())
+	assert.Equal(t, 22301, favicon.Body.Len(), "favicon: %d %s %d bytes", favicon.Code, favicon.Header().Get("Content-Type"), favicon.Body.Len())
+	got := request(server, http.MethodGet, "/robots.txt", "").Header().Get("Content-Type")
+	assert.Equal(t, "text/plain", got, "robots content type %q", got)
 	for _, target := range []string{"/.secret", "/index.html", "/assets/../.secret"} {
-		if response := request(server, http.MethodGet, target, ""); response.Code != 404 || strings.Contains(response.Body.String(), "hidden") {
-			t.Errorf("%s must not be served: %d", target, response.Code)
-		}
+		response := request(server, http.MethodGet, target, "")
+		assert.Equal(t, 404, response.Code, "%s must not be served: %d", target, response.Code)
+		assert.False(t, strings.Contains(response.Body.String(), "hidden"), "%s must not be served: %d", target, response.Code)
 	}
 }
 
 func TestPagePattern(t *testing.T) {
+	t.Parallel()
 	shell := webshell.New(webshell.Config{WebDir: t.TempDir()}, fakeStores{}, fakeStores{}, logging.New("webshell"))
 	cases := map[string]string{
 		"/login":                        "GET /login",
@@ -341,13 +333,13 @@ func TestPagePattern(t *testing.T) {
 		"/no-such-page":                               "",
 	}
 	for target, want := range cases {
-		if got := shell.Pattern(httptest.NewRequest(http.MethodGet, target, nil)); got != want {
-			t.Errorf("%s: %q, want %q", target, got, want)
-		}
+		got := shell.Pattern(httptest.NewRequest(http.MethodGet, target, nil))
+		assert.Equal(t, want, got, "%s: %q, want %q", target, got, want)
 	}
 }
 
 func TestShellAnswersOnlyGetAndHead(t *testing.T) {
+	t.Parallel()
 	server := newServer(t, webshell.SecurityConfig{})
 	for _, tc := range []struct {
 		method, path string
@@ -358,15 +350,15 @@ func TestShellAnswersOnlyGetAndHead(t *testing.T) {
 		{http.MethodPost, "/robots.txt"},
 	} {
 		response := request(server, tc.method, tc.path, "")
-		if response.Code != http.StatusMethodNotAllowed ||
-			response.Header().Get("Allow") != "GET, HEAD" || response.Body.Len() != 0 {
-			t.Errorf("%s %s: %d Allow=%q body=%q", tc.method, tc.path, response.Code,
-				response.Header().Get("Allow"), response.Body.String())
-		}
+		assert.Equal(t, http.StatusMethodNotAllowed, response.Code, "%s %s: %d Allow=%q body=%q", tc.method, tc.path, response.Code,
+			response.Header().Get("Allow"), response.Body.String())
+		assert.Equal(t, "GET, HEAD", response.Header().Get("Allow"), "%s %s: %d Allow=%q body=%q", tc.method, tc.path, response.Code,
+			response.Header().Get("Allow"), response.Body.String())
+		assert.Equal(t, 0, response.Body.Len(), "%s %s: %d Allow=%q body=%q", tc.method, tc.path, response.Code,
+			response.Header().Get("Allow"), response.Body.String())
 	}
 
 	head := request(server, http.MethodHead, "/login", "")
-	if head.Code != http.StatusOK || head.Body.Len() != 0 {
-		t.Errorf("HEAD /login: %d body %q", head.Code, head.Body.String())
-	}
+	assert.Equal(t, http.StatusOK, head.Code, "HEAD /login: %d body %q", head.Code, head.Body.String())
+	assert.Equal(t, 0, head.Body.Len(), "HEAD /login: %d body %q", head.Code, head.Body.String())
 }

@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	apartmentsapi "github.com/nasus20202/atu-ekartoteka/internal/apartments/httpapi"
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	apartmentsusecase "github.com/nasus20202/atu-ekartoteka/internal/apartments/usecase"
@@ -21,6 +23,8 @@ import (
 	settlementsstore "github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
 	settlementsusecase "github.com/nasus20202/atu-ekartoteka/internal/settlements/usecase"
 	userstore "github.com/nasus20202/atu-ekartoteka/internal/users/store"
+
+	"github.com/stretchr/testify/require"
 )
 
 type fixedAuth struct{ userID string }
@@ -40,9 +44,8 @@ func setupApartmentsHandlers(t *testing.T) http.Handler {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO public."HomeownersAssociation" (id, "externalId", name, "createdAt", "updatedAt") VALUES ('hoa-1', 'TEST01', 'Wspólnota', $1, $1)`, now)
 	exec(`INSERT INTO public."User" (id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified")
@@ -105,8 +108,6 @@ func TestApartmentAdminHandlers(t *testing.T) {
 	}
 	for _, c := range cases {
 		rec := doApartments(t, router, c.method, c.path, c.body)
-		if rec.Code != c.want {
-			t.Errorf("%s %s: status %d, want %d (body %s)", c.method, c.path, rec.Code, c.want, rec.Body.String())
-		}
+		assert.Equal(t, c.want, rec.Code, "%s %s: status %d, want %d (body %s)", c.method, c.path, rec.Code, c.want, rec.Body.String())
 	}
 }

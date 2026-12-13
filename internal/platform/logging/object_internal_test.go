@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zapcore"
 )
 
@@ -25,6 +27,7 @@ func (m fakeObjectMarshaler) MarshalLogObject(enc zapcore.ObjectEncoder) error {
 }
 
 func TestRecordingEncoderAddsEveryKind(t *testing.T) {
+	t.Parallel()
 	enc := &recordingEncoder{}
 	enc.AddBinary("bin", []byte{1})
 	enc.AddByteString("bs", []byte("x"))
@@ -47,50 +50,40 @@ func TestRecordingEncoderAddsEveryKind(t *testing.T) {
 	enc.AddUint16("u16", 4)
 	enc.AddUint8("u8", 5)
 	enc.AddUintptr("up", 6)
-	if err := enc.AddReflected("r", map[string]int{"a": 1}); err != nil {
-		t.Errorf("AddReflected: %v", err)
-	}
-	if err := enc.AddArray("arr", fakeArrayMarshaler{}); err != nil {
-		t.Errorf("AddArray: %v", err)
-	}
-	if err := enc.AddArray("arr-nil", nil); err != nil {
-		t.Errorf("AddArray nil: %v", err)
-	}
-	if err := enc.AddObject("obj", fakeObjectMarshaler{}); err != nil {
-		t.Errorf("AddObject: %v", err)
-	}
-	if err := enc.AddObject("obj-nil", nil); err != nil {
-		t.Errorf("AddObject nil: %v", err)
-	}
+	err := enc.AddReflected("r", map[string]int{"a": 1})
+	assert.NoError(t, err, "AddReflected: %v", err)
+	err = enc.AddArray("arr", fakeArrayMarshaler{})
+	assert.NoError(t, err, "AddArray: %v", err)
+	err = enc.AddArray("arr-nil", nil)
+	assert.NoError(t, err, "AddArray nil: %v", err)
+	err = enc.AddObject("obj", fakeObjectMarshaler{})
+	assert.NoError(t, err, "AddObject: %v", err)
+	err = enc.AddObject("obj-nil", nil)
+	assert.NoError(t, err, "AddObject nil: %v", err)
 	enc.OpenNamespace("ns")
 	enc.AddString("inner", "x")
 
-	if len(enc.fields) == 0 {
-		t.Error("no fields recorded")
-	}
+	assert.NotEqual(t, 0, len(enc.fields), "no fields recorded")
 }
 
 func TestRecordingEncoderPropagatesMarshalerErrors(t *testing.T) {
+	t.Parallel()
 	enc := &recordingEncoder{}
 	boom := errors.New("boom")
-	if err := enc.AddArray("arr", fakeArrayMarshaler{err: boom}); !errors.Is(err, boom) {
-		t.Errorf("AddArray err = %v", err)
-	}
-	if err := enc.AddObject("obj", fakeObjectMarshaler{err: boom}); !errors.Is(err, boom) {
-		t.Errorf("AddObject err = %v", err)
-	}
+	err := enc.AddArray("arr", fakeArrayMarshaler{err: boom})
+	assert.True(t, errors.Is(err, boom), "AddArray err = %v", err)
+	err = enc.AddObject("obj", fakeObjectMarshaler{err: boom})
+	assert.True(t, errors.Is(err, boom), "AddObject err = %v", err)
 }
 
 func TestContextFieldsCarryRequestAndUser(t *testing.T) {
+	t.Parallel()
 	ctx := WithUserID(WithRequestID(context.Background(), "req-1"), "user-1")
 	fields := contextFields(ctx)
-	if len(fields) != 2 {
-		t.Fatalf("fields = %v", fields)
-	}
+	require.Equal(t, 2, len(fields), "fields = %v", fields)
 	var nilContext context.Context
-	if got := contextFields(nilContext); got != nil {
-		t.Errorf("nil ctx fields = %v", got)
-	}
+	got := contextFields(nilContext)
+	assert.Nil(t, got, "nil ctx fields = %v", got)
 }
 
 type fakePrimitiveEncoder struct {
@@ -101,10 +94,11 @@ type fakePrimitiveEncoder struct {
 func (e *fakePrimitiveEncoder) AppendInt64(v int64) { e.ints = append(e.ints, v) }
 
 func TestEncodeDurationMillis(t *testing.T) {
+	t.Parallel()
 	enc := &fakePrimitiveEncoder{}
 	encodeDurationMillis(1500*time.Microsecond, enc)
 	encodeDurationMillis(0, enc)
-	if len(enc.ints) != 2 || enc.ints[0] != 1 || enc.ints[1] != 0 {
-		t.Errorf("encoded = %v, want [1 0] (millis, truncated)", enc.ints)
-	}
+	assert.Equal(t, 2, len(enc.ints), "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
+	assert.Equal(t, int64(1), enc.ints[0], "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
+	assert.Equal(t, int64(0), enc.ints[1], "encoded = %v, want [1 0] (millis, truncated)", enc.ints)
 }

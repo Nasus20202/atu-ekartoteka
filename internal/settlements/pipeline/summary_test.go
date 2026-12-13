@@ -1,8 +1,9 @@
 package pipeline
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 )
@@ -23,42 +24,37 @@ func importedFile(imported bool, errors ...settlements.Issue) settlements.Import
 }
 
 func TestPreviewSummary(t *testing.T) {
+	t.Parallel()
 	got := PreviewSummary(settlements.PreviewResponse{Files: []settlements.PreviewFileDTO{previewFile(nil, []settlements.Issue{issue(settlements.IssueRounding, settlements.SeverityWarning)})}})
 	want := RunSummary{Result: RunSuccess, Records: []RecordCount{}, Findings: []Finding{{settlements.SeverityWarning, settlements.IssueRounding}}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("success: %+v", got)
-	}
+	assert.Equal(t, want, got, "success: %+v", got)
 	got = PreviewSummary(settlements.PreviewResponse{Files: []settlements.PreviewFileDTO{previewFile(nil, nil), previewFile([]settlements.Issue{issue(settlements.IssueUnknownDocument, settlements.SeverityError)}, nil)}})
-	if got.Result != RunPartial || !reflect.DeepEqual(got.Findings, []Finding{{settlements.SeverityError, settlements.IssueUnknownDocument}}) {
-		t.Errorf("partial: %+v", got)
-	}
-	if got := PreviewSummary(settlements.PreviewResponse{Files: []settlements.PreviewFileDTO{previewFile([]settlements.Issue{issue(settlements.IssueMatch, settlements.SeverityError)}, nil)}}); got.Result != RunFailure {
-		t.Errorf("failure: %+v", got)
-	}
+	assert.Equal(t, RunPartial, got.Result, "partial: %+v", got)
+	assert.Equal(t, []Finding{{settlements.SeverityError, settlements.IssueUnknownDocument}}, got.Findings, "partial: %+v", got)
+	got = PreviewSummary(settlements.PreviewResponse{Files: []settlements.PreviewFileDTO{previewFile([]settlements.Issue{issue(settlements.IssueMatch, settlements.SeverityError)}, nil)}})
+	assert.Equal(t, RunFailure, got.Result, "failure: %+v", got)
 }
 
 func TestImportSummary(t *testing.T) {
+	t.Parallel()
 	got := ImportSummary(ImportRun{
 		Response: settlements.ImportResponse{Success: true, Files: []settlements.ImportFileDTO{importedFile(true)}},
 		Writes:   []Write{{settlements.DocumentAnnual, stats}},
 	})
 	want := []RecordCount{{"annual_settlement", "created", 1}, {"annual_settlement", "updated", 0}, {"annual_settlement", "unchanged", 2}}
-	if got.Result != RunSuccess || !reflect.DeepEqual(got.Records, want) {
-		t.Errorf("success: %+v", got)
-	}
+	assert.Equal(t, RunSuccess, got.Result, "success: %+v", got)
+	assert.Equal(t, want, got.Records, "success: %+v", got)
 	got = ImportSummary(ImportRun{
 		Response: settlements.ImportResponse{Files: []settlements.ImportFileDTO{importedFile(true), importedFile(false, issue(settlements.IssueConfirmation, settlements.SeverityError))}},
 		Writes:   []Write{{settlements.DocumentUtility, stats}},
 	})
-	if got.Result != RunPartial || !reflect.DeepEqual(got.Findings, []Finding{{settlements.SeverityError, settlements.IssueConfirmation}}) {
-		t.Errorf("partial: %+v", got)
-	}
+	assert.Equal(t, RunPartial, got.Result, "partial: %+v", got)
+	assert.Equal(t, []Finding{{settlements.SeverityError, settlements.IssueConfirmation}}, got.Findings, "partial: %+v", got)
 	got = ImportSummary(ImportRun{Response: settlements.ImportResponse{Files: []settlements.ImportFileDTO{importedFile(false, issue(settlements.IssueDatabase, settlements.SeverityError))}}})
-	if got.Result != RunFailure || len(got.Records) != 0 || got.Records == nil || !reflect.DeepEqual(got.Findings, []Finding{{settlements.SeverityError, settlements.IssueDatabase}}) {
-		t.Errorf("failure: %+v", got)
-	}
+	assert.Equal(t, RunFailure, got.Result, "failure: %+v", got)
+	assert.Equal(t, 0, len(got.Records), "failure: %+v", got)
+	assert.NotNil(t, got.Records, "failure: %+v", got)
+	assert.Equal(t, []Finding{{settlements.SeverityError, settlements.IssueDatabase}}, got.Findings, "failure: %+v", got)
 	got = ImportSummary(ImportRun{Response: settlements.ImportResponse{Success: true}, Removed: &Removed{Utility: 3, Annual: 1}})
-	if !reflect.DeepEqual(got.Records, []RecordCount{{"utility_settlement", "deleted", 3}, {"annual_settlement", "deleted", 1}}) {
-		t.Errorf("removed: %+v", got.Records)
-	}
+	assert.Equal(t, []RecordCount{{"utility_settlement", "deleted", 3}, {"annual_settlement", "deleted", 1}}, got.Records, "removed: %+v", got.Records)
 }

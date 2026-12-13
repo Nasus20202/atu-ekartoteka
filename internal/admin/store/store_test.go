@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/admin"
 	adminstore "github.com/nasus20202/atu-ekartoteka/internal/admin/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
@@ -16,9 +19,8 @@ func TestDashboardAndAssociationStats(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt")
 		VALUES ('stats-hoa-1', 'stats-ext-1', 'Stats HOA', now())`)
@@ -42,62 +44,49 @@ func TestDashboardAndAssociationStats(t *testing.T) {
 
 	s := adminstore.NewStats(db)
 	summary, err := s.DashboardStats(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if summary.Hoa.Count != 1 || summary.Users.Count != 1 {
-		t.Errorf("counts hoa/users = %+v %+v", summary.Hoa, summary.Users)
-	}
-	if summary.Apartments.Count != 2 || summary.Apartments.Active != 1 {
-		t.Errorf("apartments = %+v", summary.Apartments)
-	}
-	if summary.Charges.Count != 2 || summary.Charges.RangeFrom == nil || *summary.Charges.RangeFrom != "2025-01-01T00:00:00.000Z" ||
-		summary.Charges.RangeTo == nil || *summary.Charges.RangeTo != "2025-03-01T00:00:00.000Z" {
-		t.Errorf("charges = %+v", summary.Charges)
-	}
-	if summary.Notifications.Count != 1 || summary.Payments.Count != 1 ||
-		summary.UtilitySettlements.Count != 1 || summary.MeterReadings.Count != 1 ||
-		summary.AnnualSettlements.Count != 1 {
-		t.Errorf("summary = %+v", summary)
-	}
-	if summary.MeterReadings.LastChangedAt != nil {
-		t.Errorf("meter readings have no last change: %+v", summary.MeterReadings)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 1, summary.Hoa.Count, "counts hoa/users = %+v %+v", summary.Hoa, summary.Users)
+	assert.Equal(t, 1, summary.Users.Count, "counts hoa/users = %+v %+v", summary.Hoa, summary.Users)
+	assert.Equal(t, 2, summary.Apartments.Count, "apartments = %+v", summary.Apartments)
+	assert.Equal(t, 1, summary.Apartments.Active, "apartments = %+v", summary.Apartments)
+	assert.Equal(t, 2, summary.Charges.Count, "charges = %+v", summary.Charges)
+	assert.NotNil(t, summary.Charges.RangeFrom, "charges = %+v", summary.Charges)
+	assert.Equal(t, "2025-01-01T00:00:00.000Z", *summary.Charges.RangeFrom, "charges = %+v", summary.Charges)
+	assert.NotNil(t, summary.Charges.RangeTo, "charges = %+v", summary.Charges)
+	assert.Equal(t, "2025-03-01T00:00:00.000Z", *summary.Charges.RangeTo, "charges = %+v", summary.Charges)
+	assert.Equal(t, 1, summary.Notifications.Count, "summary = %+v", summary)
+	assert.Equal(t, 1, summary.Payments.Count, "summary = %+v", summary)
+	assert.Equal(t, 1, summary.UtilitySettlements.Count, "summary = %+v", summary)
+	assert.Equal(t, 1, summary.MeterReadings.Count, "summary = %+v", summary)
+	assert.Equal(t, 1, summary.AnnualSettlements.Count, "summary = %+v", summary)
+	assert.Nil(t, summary.MeterReadings.LastChangedAt, "meter readings have no last change: %+v", summary.MeterReadings)
 
 	source, err := s.AssociationStatsSource(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	rows := admin.BuildAssociationStatsRows(source)
 	var found bool
 	for _, row := range rows {
 		if row.ID == "stats-hoa-1" {
 			found = true
-			if row.Apartments != 2 || row.Charges != 2 || row.Notifications != 1 ||
-				row.Payments != 1 || row.UtilitySettlements != 1 || row.AnnualSettlements != 1 {
-				t.Errorf("association row = %+v", row)
-			}
-			if row.LastChargePeriod == nil || *row.LastChargePeriod != "2025-03-01T00:00:00.000Z" {
-				t.Errorf("last charge period = %+v", row.LastChargePeriod)
-			}
+			assert.Equal(t, 2, row.Apartments, "association row = %+v", row)
+			assert.Equal(t, 2, row.Charges, "association row = %+v", row)
+			assert.Equal(t, 1, row.Notifications, "association row = %+v", row)
+			assert.Equal(t, 1, row.Payments, "association row = %+v", row)
+			assert.Equal(t, 1, row.UtilitySettlements, "association row = %+v", row)
+			assert.Equal(t, 1, row.AnnualSettlements, "association row = %+v", row)
+			assert.NotNil(t, row.LastChargePeriod, "last charge period = %+v", row.LastChargePeriod)
+			assert.Equal(t, "2025-03-01T00:00:00.000Z", *row.LastChargePeriod, "last charge period = %+v", row.LastChargePeriod)
 		}
 	}
-	if !found {
-		t.Errorf("stats hoa not in %+v", rows)
-	}
+	assert.True(t, found, "stats hoa not in %+v", rows)
 }
 
 func TestDashboardStatsOnEmptyDatabase(t *testing.T) {
 	db := dbtest.New(t).DB
 	s := adminstore.NewStats(db)
 	stats, err := s.DashboardStats(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stats.Hoa.Count != 0 || stats.Users.Count != 0 {
-		t.Errorf("empty stats = %+v, want zero counts", stats)
-	}
-	if stats.Hoa.LastChangedAt != nil {
-		t.Errorf("last changed = %v, want nil on an empty database", stats.Hoa.LastChangedAt)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 0, stats.Hoa.Count, "empty stats = %+v, want zero counts", stats)
+	assert.Equal(t, 0, stats.Users.Count, "empty stats = %+v, want zero counts", stats)
+	assert.Nil(t, stats.Hoa.LastChangedAt, "last changed = %v, want nil on an empty database", stats.Hoa.LastChangedAt)
 }

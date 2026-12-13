@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/settings"
 )
 
@@ -35,26 +38,29 @@ func newService(store *fakeStore) *Service {
 }
 
 func TestAllAndPrivacy(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	policy := "Polityka"
 	svc := newService(&fakeStore{all: settings.All{TenantHistoryYearsBack: 5, PrivacyPolicy: &policy}})
 
 	result := svc.All(ctx)
-	if !result.OK || result.Data.TenantHistoryYearsBack != 5 || result.Data.PrivacyPolicy == nil || *result.Data.PrivacyPolicy != policy {
-		t.Fatalf("all: %+v", result)
-	}
+	require.True(t, result.OK, "all: %+v", result)
+	require.Equal(t, 5, result.Data.TenantHistoryYearsBack, "all: %+v", result)
+	require.NotNil(t, result.Data.PrivacyPolicy, "all: %+v", result)
+	require.Equal(t, policy, *result.Data.PrivacyPolicy, "all: %+v", result)
 	result2 := svc.PrivacyPolicy(ctx)
-	if !result2.OK || result2.Data == nil || *result2.Data != policy {
-		t.Fatalf("privacy: %+v", result2)
-	}
+	require.True(t, result2.OK, "privacy: %+v", result2)
+	require.NotNil(t, result2.Data, "privacy: %+v", result2)
+	require.Equal(t, policy, *result2.Data, "privacy: %+v", result2)
 
 	svc = newService(&fakeStore{err: errFake})
-	if result := svc.All(ctx); result.OK || result.Message != LoadFailedMessage {
-		t.Errorf("load failure: %+v, want %q", result, LoadFailedMessage)
-	}
+	result = svc.All(ctx)
+	assert.False(t, result.OK, "load failure: %+v, want %q", result, LoadFailedMessage)
+	assert.Equal(t, LoadFailedMessage, result.Message, "load failure: %+v, want %q", result, LoadFailedMessage)
 }
 
 func TestUpdateValidation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	store := &fakeStore{}
 	svc := newService(store)
@@ -75,40 +81,34 @@ func TestUpdateValidation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		result := svc.Update(ctx, json.RawMessage(tc.body))
-		if result.OK || result.Message != tc.want {
-			t.Errorf("%s: got %+v, want %q", tc.name, result, tc.want)
-		}
+		assert.False(t, result.OK, "%s: got %+v, want %q", tc.name, result, tc.want)
+		assert.Equal(t, tc.want, result.Message, "%s: got %+v, want %q", tc.name, result, tc.want)
 	}
 }
 
 func TestUpdateStoresPartialValues(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	store := &fakeStore{}
 	svc := newService(store)
 
 	result := svc.Update(ctx, json.RawMessage(`{"tenantHistoryYearsBack":3,"privacyPolicy":"  Tekst  "}`))
-	if !result.OK {
-		t.Fatalf("update: %+v", result)
-	}
-	if store.updated.TenantHistoryYearsBack == nil || *store.updated.TenantHistoryYearsBack != 3 {
-		t.Errorf("years = %v, want 3", store.updated.TenantHistoryYearsBack)
-	}
-	if !store.updated.HasPrivacyPolicy || store.updated.PrivacyPolicy == nil || *store.updated.PrivacyPolicy != "Tekst" {
-		t.Errorf("policy = %v, want trimmed Tekst", store.updated.PrivacyPolicy)
-	}
+	require.True(t, result.OK, "update: %+v", result)
+	assert.NotNil(t, store.updated.TenantHistoryYearsBack, "years = %v, want 3", store.updated.TenantHistoryYearsBack)
+	assert.Equal(t, 3, *store.updated.TenantHistoryYearsBack, "years = %v, want 3", store.updated.TenantHistoryYearsBack)
+	assert.True(t, store.updated.HasPrivacyPolicy, "policy = %v, want trimmed Tekst", store.updated.PrivacyPolicy)
+	assert.NotNil(t, store.updated.PrivacyPolicy, "policy = %v, want trimmed Tekst", store.updated.PrivacyPolicy)
+	assert.Equal(t, "Tekst", *store.updated.PrivacyPolicy, "policy = %v, want trimmed Tekst", store.updated.PrivacyPolicy)
 
 	// An empty policy unpublishes: stored as nil but marked as set.
 	result = svc.Update(ctx, json.RawMessage(`{"privacyPolicy":"  "}`))
-	if !result.OK || !store.updated.HasPrivacyPolicy || store.updated.PrivacyPolicy != nil {
-		t.Fatalf("unpublish: %+v policy=%v", result, store.updated.PrivacyPolicy)
-	}
-	if store.updated.TenantHistoryYearsBack != nil {
-		t.Errorf("years must stay unset, got %v", store.updated.TenantHistoryYearsBack)
-	}
+	require.True(t, result.OK, "unpublish: %+v policy=%v", result, store.updated.PrivacyPolicy)
+	require.True(t, store.updated.HasPrivacyPolicy, "unpublish: %+v policy=%v", result, store.updated.PrivacyPolicy)
+	require.Nil(t, store.updated.PrivacyPolicy, "unpublish: %+v policy=%v", result, store.updated.PrivacyPolicy)
+	assert.Nil(t, store.updated.TenantHistoryYearsBack, "years must stay unset, got %v", store.updated.TenantHistoryYearsBack)
 
 	store.err = errFake
 	result = svc.Update(ctx, json.RawMessage(`{"tenantHistoryYearsBack":1}`))
-	if result.OK || result.Message != SaveFailedMessage {
-		t.Errorf("save failure: %+v, want %q", result, SaveFailedMessage)
-	}
+	assert.False(t, result.OK, "save failure: %+v, want %q", result, SaveFailedMessage)
+	assert.Equal(t, SaveFailedMessage, result.Message, "save failure: %+v, want %q", result, SaveFailedMessage)
 }

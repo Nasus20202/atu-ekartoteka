@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
@@ -37,32 +39,25 @@ func (m nestedArrayMarshaler) MarshalLogArray(enc zapcore.ArrayEncoder) error {
 }
 
 func TestRecordingArrayNestedValues(t *testing.T) {
+	t.Parallel()
 	array := &recordingArray{}
-	if err := array.AppendArray(nestedArrayMarshaler{}); err != nil {
-		t.Fatal(err)
-	}
-	if len(array.values) != 1 {
-		t.Fatalf("values = %+v", array.values)
-	}
+	err := array.AppendArray(nestedArrayMarshaler{})
+	require.NoError(t, err)
+	require.Equal(t, 1, len(array.values), "values = %+v", array.values)
 	nested, ok := array.values[0].([]any)
-	if !ok || len(nested) != 9 {
-		t.Fatalf("nested = %+v", array.values[0])
-	}
+	require.True(t, ok, "nested = %+v", array.values[0])
+	require.Equal(t, 9, len(nested), "nested = %+v", array.values[0])
 	object, ok := nested[2].(map[string]any)
-	if !ok || object["k"] != "v" {
-		t.Errorf("object = %+v", nested[2])
-	}
-	if nested[4] != "plain" || nested[5] != true {
-		t.Errorf("scalars = %+v", nested)
-	}
+	assert.True(t, ok, "object = %+v", nested[2])
+	assert.Equal(t, "v", object["k"], "object = %+v", nested[2])
+	assert.Equal(t, "plain", nested[4], "scalars = %+v", nested)
+	assert.Equal(t, true, nested[5], "scalars = %+v", nested)
 
 	boom := errors.New("boom")
-	if err := (&recordingArray{}).AppendArray(nestedArrayMarshaler{err: boom}); !errors.Is(err, boom) {
-		t.Errorf("AppendArray err = %v", err)
-	}
-	if err := (&recordingArray{}).AppendObject(fakeObjectMarshaler{err: boom}); !errors.Is(err, boom) {
-		t.Errorf("AppendObject err = %v", err)
-	}
+	err = (&recordingArray{}).AppendArray(nestedArrayMarshaler{err: boom})
+	assert.True(t, errors.Is(err, boom), "AppendArray err = %v", err)
+	err = (&recordingArray{}).AppendObject(fakeObjectMarshaler{err: boom})
+	assert.True(t, errors.Is(err, boom), "AppendObject err = %v", err)
 }
 
 type richObjectMarshaler struct{}
@@ -87,99 +82,81 @@ func (richObjectMarshaler) MarshalLogObject(enc zapcore.ObjectEncoder) error {
 }
 
 func TestRawFieldValueBranches(t *testing.T) {
+	t.Parallel()
 	array := &recordingArray{}
-	if err := array.AppendObject(richObjectMarshaler{}); err != nil {
-		t.Fatal(err)
-	}
+	err := array.AppendObject(richObjectMarshaler{})
+	require.NoError(t, err)
 	group, ok := array.values[0].(map[string]any)
-	if !ok {
-		t.Fatalf("group = %+v", array.values[0])
-	}
+	require.True(t, ok, "group = %+v", array.values[0])
 	checks := map[string]any{
 		"s": "text", "bs": "", "bt": true, "bf": false,
 		"f64": 1.5, "u64": uint64(7), "u32": uint64(8), "u16": uint64(9), "u8": uint64(10), "up": uint64(11),
 		"i64": int64(-3), "dur": int64(1000000000), "ref": "reflected",
 	}
 	for key, want := range checks {
-		if group[key] != want {
-			t.Errorf("%s = %v (%T), want %v", key, group[key], group[key], want)
-		}
+		assert.Equal(t, want, group[key], "%s = %v (%T), want %v", key, group[key], group[key], want)
 	}
-	if f32, ok := group["f32"].(float32); !ok || f32 != 2.5 {
-		t.Errorf("f32 = %v", group["f32"])
-	}
+	f32, ok := group["f32"].(float32)
+	assert.True(t, ok, "f32 = %v", group["f32"])
+	assert.Equal(t, float32(2.5), f32, "f32 = %v", group["f32"])
 	inner, ok := group["inner"].(map[string]any)
-	if !ok || inner["k"] != "v" {
-		t.Errorf("inner = %+v", group["inner"])
-	}
+	assert.True(t, ok, "inner = %+v", group["inner"])
+	assert.Equal(t, "v", inner["k"], "inner = %+v", group["inner"])
 
 	// A marshaler that fails inside rawFieldValue yields nil for that field.
 	failing := zapcore.Field{
 		Key: "bad", Type: zapcore.ObjectMarshalerType,
 		Interface: fakeObjectMarshaler{err: errors.New("boom")},
 	}
-	if got := rawFieldValue(failing); got != nil {
-		t.Errorf("failing object = %v, want nil", got)
-	}
+	got := rawFieldValue(failing)
+	assert.Nil(t, got, "failing object = %v, want nil", got)
 	zeroInt := zapcore.Field{Key: "z", Type: zapcore.Int64Type}
-	if got := rawFieldValue(zeroInt); got != nil {
-		t.Errorf("zero int default = %v, want the nil interface", got)
-	}
+	got = rawFieldValue(zeroInt)
+	assert.Nil(t, got, "zero int default = %v, want the nil interface", got)
 	floatField := zap.Float64("f", math.Pi)
-	if got, ok := rawFieldValue(floatField).(float64); !ok || got != math.Pi {
-		t.Errorf("float field = %v", rawFieldValue(floatField))
-	}
+	got, ok = rawFieldValue(floatField).(float64)
+	assert.True(t, ok, "float field = %v", rawFieldValue(floatField))
+	assert.Equal(t, math.Pi, got, "float field = %v", rawFieldValue(floatField))
 }
 
 func TestRootCoreEnabledCheckAndSync(t *testing.T) {
+	t.Parallel()
 	sh := newShared(func(string) string { return "" })
 	extraCore, observed := observer.New(zapcore.DebugLevel)
 	sh.extras = append(sh.extras, extraCore)
 	core := &rootCore{shared: sh}
 
-	if !core.Enabled(zapcore.InfoLevel) {
-		t.Error("info must be enabled")
-	}
+	assert.True(t, core.Enabled(zapcore.InfoLevel), "info must be enabled")
 	logger := zap.New(core)
 	logger.Info("through the root core")
-	if observed.Len() != 1 {
-		t.Errorf("extra core entries = %d, want 1", observed.Len())
-	}
+	assert.Equal(t, 1, observed.Len(), "extra core entries = %d, want 1", observed.Len())
 	checked := core.Check(zapcore.Entry{Level: zapcore.InfoLevel}, &zapcore.CheckedEntry{})
-	if checked == nil {
-		t.Error("enabled entry must be checked with the core attached")
-	}
+	assert.NotNil(t, checked, "enabled entry must be checked with the core attached")
 
 	disabled := zap.NewAtomicLevelAt(zapcore.ErrorLevel)
 	quiet := &rootCore{shared: &shared{level: disabled, jsonCore: zapcore.NewNopCore(), sink: &dynamicWriter{}}}
-	if quiet.Enabled(zapcore.DebugLevel) {
-		t.Error("debug must be disabled on an error-level quiet core")
-	}
+	assert.False(t, quiet.Enabled(zapcore.DebugLevel), "debug must be disabled on an error-level quiet core")
 	zap.New(quiet).Debug("never written")
 	if err := core.Sync(); err != nil {
 		t.Logf("sync over the test sink: %v (only panics matter here)", err)
 	}
-	if err := quiet.Sync(); err != nil {
-		t.Errorf("quiet sync = %v", err)
-	}
+	err := quiet.Sync()
+	assert.NoError(t, err, "quiet sync = %v", err)
 }
 
 func TestLevelFromEnvBranches(t *testing.T) {
+	t.Parallel()
 	get := func(env map[string]string) func(string) string {
 		return func(key string) string { return env[key] }
 	}
-	if got := levelFromEnv(get(map[string]string{logLevelEnv: "WARN"})); got != zapcore.WarnLevel {
-		t.Errorf("warn = %v", got)
-	}
-	if got := levelFromEnv(get(map[string]string{nodeEnv: development})); got != zapcore.DebugLevel {
-		t.Errorf("development = %v", got)
-	}
-	if got := levelFromEnv(get(map[string]string{})); got != zapcore.InfoLevel {
-		t.Errorf("default = %v", got)
-	}
-	if got := levelFromEnv(get(map[string]string{logLevelEnv: "bogus", nodeEnv: development})); got != zapcore.DebugLevel {
-		t.Errorf("bogus falls back to development = %v", got)
-	}
+	got := levelFromEnv(get(map[string]string{logLevelEnv: "WARN"}))
+	assert.Equal(t, zapcore.WarnLevel, got, "warn = %v", got)
+	got = levelFromEnv(get(map[string]string{nodeEnv: development}))
+	assert.Equal(t, zapcore.DebugLevel, got, "development = %v", got)
+	got = levelFromEnv(get(map[string]string{}))
+	assert.Equal(t, zapcore.InfoLevel, got, "default = %v", got)
+	got = levelFromEnv(get(map[string]string{logLevelEnv: "bogus", nodeEnv: development}))
+	assert.Equal(t, zapcore.DebugLevel, got, "bogus falls back to development = %v", got)
 }
 
 type syncWriter struct{ synced *bool }
@@ -200,15 +177,15 @@ func (c failingCore) Write(zapcore.Entry, []zapcore.Field) error { return c.err 
 func (c failingCore) Sync() error                                { return c.err }
 
 func TestRootCoreExtraBranchesAndDynamicWriterSync(t *testing.T) {
+	t.Parallel()
 	synced := false
 	writer := &dynamicWriter{w: syncWriter{synced: &synced}}
-	if err := writer.Sync(); err != nil || !synced {
-		t.Errorf("sync = %v synced=%v", err, synced)
-	}
+	err := writer.Sync()
+	assert.NoError(t, err, "sync = %v synced=%v", err, synced)
+	assert.True(t, synced, "sync = %v synced=%v", err, synced)
 	plain := &dynamicWriter{w: discardWriter{}}
-	if err := plain.Sync(); err != nil {
-		t.Errorf("plain sync = %v", err)
-	}
+	err = plain.Sync()
+	assert.NoError(t, err, "plain sync = %v", err)
 
 	// Only the extra core enables the level.
 	sh := newShared(func(string) string { return "" })
@@ -216,31 +193,24 @@ func TestRootCoreExtraBranchesAndDynamicWriterSync(t *testing.T) {
 	observedCore, _ := observer.New(zapcore.DebugLevel)
 	sh.extras = append(sh.extras, observedCore)
 	core := &rootCore{shared: sh}
-	if !core.Enabled(zapcore.InfoLevel) {
-		t.Error("extra core must enable info below the json level")
-	}
+	assert.True(t, core.Enabled(zapcore.InfoLevel), "extra core must enable info below the json level")
 	checked := core.Check(zapcore.Entry{Level: zapcore.InfoLevel}, &zapcore.CheckedEntry{})
-	if checked == nil {
-		t.Error("checked entry expected")
-	}
+	assert.NotNil(t, checked, "checked entry expected")
 
 	// A disabled core returns the entry unchanged.
 	quiet := &rootCore{shared: &shared{level: zap.NewAtomicLevelAt(zapcore.ErrorLevel), jsonCore: zapcore.NewNopCore(), sink: &dynamicWriter{}}}
 	ce := &zapcore.CheckedEntry{}
-	if got := quiet.Check(zapcore.Entry{Level: zapcore.DebugLevel}, ce); got != ce {
-		t.Error("disabled check must return the entry unchanged")
-	}
+	got := quiet.Check(zapcore.Entry{Level: zapcore.DebugLevel}, ce)
+	assert.Equal(t, ce, got, "disabled check must return the entry unchanged")
 	// A disabled extra core is skipped on write; a failing one joins its error.
 	disabledCore, _ := observer.New(zapcore.PanicLevel)
 	quiet.shared.extras = append(quiet.shared.extras, disabledCore)
 	enabled := &rootCore{shared: sh}
 	enabled.shared.extras = append(enabled.shared.extras, failingCore{err: errors.New("extra down")})
-	if err := enabled.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil); err == nil {
-		t.Error("failing extra core must surface its error")
-	}
-	if err := quiet.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil); err != nil {
-		t.Errorf("disabled extra must be skipped: %v", err)
-	}
+	err = enabled.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil)
+	assert.NotNil(t, err, "failing extra core must surface its error")
+	err = quiet.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil)
+	assert.NoError(t, err, "disabled extra must be skipped: %v", err)
 }
 
 type discardWriter struct{}

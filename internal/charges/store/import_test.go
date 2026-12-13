@@ -7,6 +7,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/charges"
 	"github.com/nasus20202/atu-ekartoteka/internal/charges/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
@@ -17,9 +20,8 @@ func TestImportChargeQueries(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	cleanup := func() {
 		exec(`DELETE FROM "Apartment" WHERE "externalApartmentId" LIKE 'import-chg-%'`)
@@ -42,47 +44,38 @@ func TestImportChargeQueries(t *testing.T) {
 			Description: "Media", Quantity: decimal.NewFromInt(2), Unit: "szt",
 			UnitPrice: decimal.NewFromInt(5), TotalAmount: decimal.NewFromInt(10)},
 	}
-	if err := s.CreateImportCharges(ctx, db.Writer(), rows); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.CreateImportCharges(ctx, db.Writer(), rows); err != nil {
-		t.Fatal(err)
-	}
+	err := s.CreateImportCharges(ctx, db.Writer(), rows)
+	require.NoError(t, err)
+	err = s.CreateImportCharges(ctx, db.Writer(), rows)
+	require.NoError(t, err)
 	list, err := s.ListImportCharges(ctx, db.Writer(), []string{"import-apt-chg"}, []string{"202501"}, []int32{1, 2})
-	if err != nil || len(list) != 2 {
-		t.Fatalf("list = %+v err = %v, want two charges (duplicate skipped)", list, err)
-	}
+	require.NoError(t, err, "list = %+v err = %v, want two charges (duplicate skipped)", list, err)
+	require.Equal(t, 2, len(list), "list = %+v err = %v, want two charges (duplicate skipped)", list, err)
 
 	list[0].Description = "Czynsz poprawiony"
-	if err := s.UpdateImportCharge(ctx, db.Writer(), list[0]); err != nil {
-		t.Fatal(err)
-	}
+	err = s.UpdateImportCharge(ctx, db.Writer(), list[0])
+	require.NoError(t, err)
 	pairs, err := s.ListChargesForPairs(ctx, db.Writer(), []string{"import-apt-chg"}, []string{"202501"})
-	if err != nil || len(pairs) != 2 {
-		t.Fatalf("pairs = %+v err = %v, want two charges", pairs, err)
-	}
-	if pairs[0].Description != "Czynsz poprawiony" && pairs[1].Description != "Czynsz poprawiony" {
-		t.Errorf("update not stored: %+v", pairs)
-	}
+	require.NoError(t, err, "pairs = %+v err = %v, want two charges", pairs, err)
+	require.Equal(t, 2, len(pairs), "pairs = %+v err = %v, want two charges", pairs, err)
+	assert.False(t, pairs[0].Description != "Czynsz poprawiony" && pairs[1].Description != "Czynsz poprawiony", "update not stored: %+v", pairs)
 
 	stored, err := s.ListStoredChargesByHoa(ctx, "import-hoa-chg-id")
-	if err != nil || len(stored) != 2 || stored[0].ExternalOwnerID != "W1" || stored[0].ExternalApartmentID != "import-chg-1" {
-		t.Errorf("stored = %+v err = %v, want legacy keys", stored, err)
-	}
+	assert.NoError(t, err, "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Equal(t, 2, len(stored), "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Equal(t, "W1", stored[0].ExternalOwnerID, "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Equal(t, "import-chg-1", stored[0].ExternalApartmentID, "stored = %+v err = %v, want legacy keys", stored, err)
 
 	notification := charges.Notification{LineNo: 1, ApartmentID: "import-apt-chg", Description: "Oplata",
 		Quantity: decimal.NewFromInt(1), Unit: "szt", UnitPrice: decimal.NewFromInt(25), TotalAmount: decimal.NewFromInt(25)}
-	if err := s.CreateImportNotifications(ctx, db.Writer(), []charges.Notification{notification}); err != nil {
-		t.Fatal(err)
-	}
+	err = s.CreateImportNotifications(ctx, db.Writer(), []charges.Notification{notification})
+	require.NoError(t, err)
 	notifications, err := s.ListImportNotifications(ctx, db.Writer(), "import-hoa-chg-id")
-	if err != nil || len(notifications) != 1 {
-		t.Fatalf("notifications = %+v err = %v", notifications, err)
-	}
-	if _, err := s.DeleteNotificationsByIDs(ctx, db.Writer(), []string{notifications[0].ID}); err != nil {
-		t.Fatal(err)
-	}
-	if count, err := s.DeleteHoaCharges(ctx, db.Writer(), "import-hoa-chg-id"); err != nil || count != 2 {
-		t.Errorf("delete hoa charges = %d err = %v, want 2", count, err)
-	}
+	require.NoError(t, err, "notifications = %+v err = %v", notifications, err)
+	require.Equal(t, 1, len(notifications), "notifications = %+v err = %v", notifications, err)
+	_, err = s.DeleteNotificationsByIDs(ctx, db.Writer(), []string{notifications[0].ID})
+	require.NoError(t, err)
+	count, err := s.DeleteHoaCharges(ctx, db.Writer(), "import-hoa-chg-id")
+	assert.NoError(t, err, "delete hoa charges = %d err = %v, want 2", count, err)
+	assert.Equal(t, int64(2), count, "delete hoa charges = %d err = %v, want 2", count, err)
 }

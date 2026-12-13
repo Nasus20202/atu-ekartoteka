@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/labels"
 )
 
@@ -38,21 +41,23 @@ func with(base map[string]any, key string, value any) map[string]any {
 const missing = "\x00missing"
 
 func TestParseInput(t *testing.T) {
+	t.Parallel()
 	result := ParseInput(validInput())
-	if result.Failed {
-		t.Fatal(result.Message)
-	}
+	require.False(t, result.Failed)
 	value := result.Value
-	if value.HoaID != "hoa-1" || value.Title != "Remont dachu" || *value.Description != "Opis" ||
-		!value.EndsAt.Equal(time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)) || !value.AllowAbstain ||
-		len(value.Questions) != 2 || value.Questions[0].Text != "Czy zgadzasz się?" || value.Questions[1].Text != "Drugie" {
-		t.Errorf("got %+v", value)
-	}
+	assert.Equal(t, "hoa-1", value.HoaID, "got %+v", value)
+	assert.Equal(t, "Remont dachu", value.Title, "got %+v", value)
+	assert.Equal(t, "Opis", *value.Description, "got %+v", value)
+	assert.True(t, value.EndsAt.Equal(time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)), "got %+v", value)
+	assert.True(t, value.AllowAbstain, "got %+v", value)
+	assert.Equal(t, 2, len(value.Questions), "got %+v", value)
+	assert.Equal(t, "Czy zgadzasz się?", value.Questions[0].Text, "got %+v", value)
+	assert.Equal(t, "Drugie", value.Questions[1].Text, "got %+v", value)
 
 	empty := ParseInput(with(with(validInput(), "description", " "), "endsAt", ""))
-	if empty.Failed || empty.Value.Description != nil || empty.Value.EndsAt != nil {
-		t.Errorf("empty description and deadline: %+v", empty)
-	}
+	assert.False(t, empty.Failed, "empty description and deadline: %+v", empty)
+	assert.Nil(t, empty.Value.Description, "empty description and deadline: %+v", empty)
+	assert.Nil(t, empty.Value.EndsAt, "empty description and deadline: %+v", empty)
 
 	cases := []struct {
 		name    string
@@ -80,13 +85,12 @@ func TestParseInput(t *testing.T) {
 		{"deadline checked before questions", with(with(validInput(), "endsAt", "jutro"), "questions", []any{}), "Invalid voting deadline"},
 	}
 	for _, c := range cases {
-		if got := ParseInput(c.input); !got.Failed || got.Message != c.message {
-			t.Errorf("%s: %+v", c.name, got)
-		}
+		got := ParseInput(c.input)
+		assert.True(t, got.Failed, "%s: %+v", c.name, got)
+		assert.Equal(t, c.message, got.Message, "%s: %+v", c.name, got)
 	}
-	if got := ParseInput(with(validInput(), "questions", manyQuestions(20))); got.Failed {
-		t.Error("twenty questions are allowed")
-	}
+	got := ParseInput(with(validInput(), "questions", manyQuestions(20)))
+	assert.False(t, got.Failed, "twenty questions are allowed")
 }
 
 func manyQuestions(count int) []any {
@@ -98,51 +102,49 @@ func manyQuestions(count int) []any {
 }
 
 func TestAbstainBlockedOnlyOnRequest(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		value any
 		want  bool
 	}{{missing, true}, {true, true}, {"false", true}, {nil, true}, {float64(0), true}, {false, false}} {
 		parsed := ParseInput(with(validInput(), "allowAbstain", c.value))
-		if parsed.Failed || parsed.Value.AllowAbstain != c.want {
-			t.Errorf("allowAbstain %v: %+v", c.value, parsed)
-		}
+		assert.False(t, parsed.Failed, "allowAbstain %v: %+v", c.value, parsed)
+		assert.Equal(t, c.want, parsed.Value.AllowAbstain, "allowAbstain %v: %+v", c.value, parsed)
 	}
 }
 
 func TestParseAnswers(t *testing.T) {
+	t.Parallel()
 	ids := []string{"q1", "q2"}
 	good := ParseAnswers(decode(t, `{"q1":"FOR","q2":"ABSTAIN"}`), ids, AcceptedChoices(true))
-	if good.Failed || good.Value["q1"] != ChoiceFor || good.Value["q2"] != ChoiceAbstain || len(good.Value) != 2 {
-		t.Errorf("got %+v", good)
-	}
+	assert.False(t, good.Failed, "got %+v", good)
+	assert.Equal(t, ChoiceFor, good.Value["q1"], "got %+v", good)
+	assert.Equal(t, ChoiceAbstain, good.Value["q2"], "got %+v", good)
+	assert.Equal(t, 2, len(good.Value), "got %+v", good)
 	for _, input := range []string{
 		`{"q1":"FOR"}`, `{"q1":"FOR","q2":"MAYBE"}`, `{"q1":"FOR","q2":"AGAINST","q3":"FOR"}`,
 		`{"q1":"FOR","other":"FOR"}`, `"FOR"`, `null`, `{"q1":"FOR","q2":1}`, `{"q1":"FOR","q2":null}`,
 		`["FOR","FOR"]`, `{"q1":"for","q2":"FOR"}`,
 	} {
-		if got := ParseAnswers(decode(t, input), ids, AcceptedChoices(true)); !got.Failed || got.Message != MsgAnswerAll {
-			t.Errorf("%s: %+v", input, got)
-		}
+		got := ParseAnswers(decode(t, input), ids, AcceptedChoices(true))
+		assert.True(t, got.Failed, "%s: %+v", input, got)
+		assert.Equal(t, MsgAnswerAll, got.Message, "%s: %+v", input, got)
 	}
 	blocked := ParseAnswers(decode(t, `{"q1":"FOR","q2":"ABSTAIN"}`), ids, AcceptedChoices(false))
-	if !blocked.Failed || blocked.Message != MsgAnswerAll {
-		t.Error("abstaining is blocked")
-	}
-	if ParseAnswers(decode(t, `{"q1":"FOR","q2":"AGAINST"}`), ids, AcceptedChoices(false)).Failed {
-		t.Error("for and against are accepted")
-	}
-	if ParseAnswers(decode(t, `{}`), nil, AcceptedChoices(true)).Failed {
-		t.Error("no questions, no answers")
-	}
+	assert.True(t, blocked.Failed, "abstaining is blocked")
+	assert.Equal(t, MsgAnswerAll, blocked.Message, "abstaining is blocked")
+	assert.False(t, ParseAnswers(decode(t, `{"q1":"FOR","q2":"AGAINST"}`), ids, AcceptedChoices(false)).Failed, "for and against are accepted")
+	assert.False(t, ParseAnswers(decode(t, `{}`), nil, AcceptedChoices(true)).Failed, "no questions, no answers")
 }
 
 func TestParseBallotAnswers(t *testing.T) {
+	t.Parallel()
 	ids, questions := []string{"a1", "a2"}, []string{"q1"}
 	choices := AcceptedChoices(true)
 	good := ParseBallotAnswers([]byte(`{"a2":{"q1":"FOR"}}`), ids, questions, choices)
-	if good.Failed || good.Value["a2"]["q1"] != ChoiceFor || len(good.Value) != 1 {
-		t.Errorf("got %+v", good)
-	}
+	assert.False(t, good.Failed, "got %+v", good)
+	assert.Equal(t, ChoiceFor, good.Value["a2"]["q1"], "got %+v", good)
+	assert.Equal(t, 1, len(good.Value), "got %+v", good)
 	cases := map[string]string{
 		`{}`: MsgAnswerOneApartment, `null`: MsgAnswerOneApartment, `"x"`: MsgAnswerOneApartment, `[]`: MsgAnswerOneApartment,
 		`{"a3":{"q1":"FOR"}}`:                 MsgApartmentNotAllowed,
@@ -153,17 +155,14 @@ func TestParseBallotAnswers(t *testing.T) {
 		`{"a1":{"q1":"FOR"},"a2":"FOR"}`:      MsgAnswerAll,
 	}
 	for input, message := range cases {
-		if got := ParseBallotAnswers([]byte(input), ids, questions, choices); !got.Failed || got.Message != message {
-			t.Errorf("%s: %+v", input, got)
-		}
+		got := ParseBallotAnswers([]byte(input), ids, questions, choices)
+		assert.True(t, got.Failed, "%s: %+v", input, got)
+		assert.Equal(t, message, got.Message, "%s: %+v", input, got)
 	}
 	// Object.entries lists integer-like keys first, so "0" is checked before "zzz".
 	order := ParseBallotAnswers([]byte(`{"zzz":{"q1":"FOR"},"0":{"q1":"X"}}`), []string{"0"}, questions, choices)
-	if !order.Failed || order.Message != MsgAnswerAll {
-		t.Errorf("integer keys first: %+v", order)
-	}
+	assert.True(t, order.Failed, "integer keys first: %+v", order)
+	assert.Equal(t, MsgAnswerAll, order.Message, "integer keys first: %+v", order)
 	last := ParseBallotAnswers([]byte(`{"a1":{"q1":"X"},"a1":{"q1":"FOR"}}`), ids, questions, choices)
-	if last.Failed {
-		t.Errorf("a repeated key keeps its last value: %+v", last)
-	}
+	assert.False(t, last.Failed, "a repeated key keeps its last value: %+v", last)
 }

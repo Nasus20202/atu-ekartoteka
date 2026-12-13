@@ -4,8 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -15,9 +19,8 @@ func TestUserApartmentsAndNotifications(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now()), ('other', 'o@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, header, footer, "updatedAt")
@@ -36,32 +39,28 @@ func TestUserApartmentsAndNotifications(t *testing.T) {
 
 	s := store.NewApartments(db)
 	list, err := s.ListUserApartments(ctx, "u")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 2 || list[0].Apartment.Number != "2" || list[1].Apartment.Number != "10" {
-		t.Fatalf("list = %+v, want numbers 2, 10 (numeric collation)", list)
-	}
-	if list[0].Hoa.Name != "HOA One" || list[0].Hoa.Header == nil || *list[0].Hoa.Header != "Head" {
-		t.Errorf("hoa = %+v", list[0].Hoa)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 2, len(list), "list = %+v, want numbers 2, 10 (numeric collation)", list)
+	require.Equal(t, "2", list[0].Apartment.Number, "list = %+v, want numbers 2, 10 (numeric collation)", list)
+	require.Equal(t, "10", list[1].Apartment.Number, "list = %+v, want numbers 2, 10 (numeric collation)", list)
+	assert.Equal(t, "HOA One", list[0].Hoa.Name, "hoa = %+v", list[0].Hoa)
+	assert.NotNil(t, list[0].Hoa.Header, "hoa = %+v", list[0].Hoa)
+	assert.Equal(t, "Head", *list[0].Hoa.Header, "hoa = %+v", list[0].Hoa)
 
 	owned, err := s.FindOwnedApartment(ctx, "a1", "u")
-	if err != nil || owned == nil || owned.Apartment.ID != "a1" {
-		t.Errorf("owned = %+v err = %v", owned, err)
-	}
+	assert.NoError(t, err, "owned = %+v err = %v", owned, err)
+	assert.NotNil(t, owned, "owned = %+v err = %v", owned, err)
+	assert.Equal(t, "a1", owned.Apartment.ID, "owned = %+v err = %v", owned, err)
 	foreign, err := s.FindOwnedApartment(ctx, "foreign", "u")
-	if err != nil || foreign != nil {
-		t.Errorf("foreign = %+v err = %v, want nil", foreign, err)
-	}
+	assert.NoError(t, err, "foreign = %+v err = %v, want nil", foreign, err)
+	assert.Nil(t, foreign, "foreign = %+v err = %v, want nil", foreign, err)
 
 	notes, err := s.ListUserChargeNotifications(ctx, "u")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(notes) != 3 || notes[0].ID != "n1" || notes[1].ID != "n2" || notes[2].ID != "n3" {
-		t.Errorf("notes = %+v, want a1 lines then a2", notes)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 3, len(notes), "notes = %+v, want a1 lines then a2", notes)
+	assert.Equal(t, "n1", notes[0].ID, "notes = %+v, want a1 lines then a2", notes)
+	assert.Equal(t, "n2", notes[1].ID, "notes = %+v, want a1 lines then a2", notes)
+	assert.Equal(t, "n3", notes[2].ID, "notes = %+v, want a1 lines then a2", notes)
 }
 
 func TestListUserApartmentOptions(t *testing.T) {
@@ -69,9 +68,8 @@ func TestListUserApartmentOptions(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA One', now())`)
@@ -80,16 +78,16 @@ func TestListUserApartmentOptions(t *testing.T) {
 
 	s := store.NewApartments(db)
 	options, err := s.ListUserApartmentOptions(ctx, "u")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(options) != 1 || options[0].ID != "a1" || options[0].Number != "7" || options[0].HoaName != "HOA One" {
-		t.Fatalf("options = %+v", options)
-	}
-	if options[0].Address == nil || *options[0].Address != "ul. Lipowa" || options[0].Owner == nil || *options[0].Owner != "Jan Kowalski" {
-		t.Errorf("option fields = %+v", options[0])
-	}
-	if none, err := s.ListUserApartmentOptions(ctx, "nobody"); err != nil || len(none) != 0 {
-		t.Errorf("nobody = %+v %v", none, err)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 1, len(options), "options = %+v", options)
+	require.Equal(t, "a1", options[0].ID, "options = %+v", options)
+	require.Equal(t, "7", options[0].Number, "options = %+v", options)
+	require.Equal(t, "HOA One", options[0].HoaName, "options = %+v", options)
+	assert.NotNil(t, options[0].Address, "option fields = %+v", options[0])
+	assert.Equal(t, "ul. Lipowa", *options[0].Address, "option fields = %+v", options[0])
+	assert.NotNil(t, options[0].Owner, "option fields = %+v", options[0])
+	assert.Equal(t, "Jan Kowalski", *options[0].Owner, "option fields = %+v", options[0])
+	none, err := s.ListUserApartmentOptions(ctx, "nobody")
+	assert.NoError(t, err, "nobody = %+v %v", none, err)
+	assert.Equal(t, 0, len(none), "nobody = %+v %v", none, err)
 }

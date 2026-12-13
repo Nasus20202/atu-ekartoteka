@@ -5,12 +5,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 )
 
 type attrs = map[string]string
 
 func TestAuthMetricsLogin(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	m := NewAuthMetrics(provider, nil)
 	ctx := context.Background()
@@ -19,15 +23,16 @@ func TestAuthMetricsLogin(t *testing.T) {
 	m.RecordLogin(ctx, ProviderGoogle, AuthSuccess, "")
 
 	got := points(t, reader, "ekartoteka.auth.login")
-	if v, ok := valueOf(got, attrs{"provider": "credentials", "result": "failure", "reason": "user_not_found"}); !ok || v != 1 {
-		t.Errorf("failure with reason: %v", got)
-	}
-	if v, ok := valueOf(got, attrs{"provider": "google", "result": "success"}); !ok || v != 1 {
-		t.Errorf("success without reason: %v", got)
-	}
+	v, ok := valueOf(got, attrs{"provider": "credentials", "result": "failure", "reason": "user_not_found"})
+	assert.True(t, ok, "failure with reason: %v", got)
+	assert.Equal(t, float64(1), v, "failure with reason: %v", got)
+	v, ok = valueOf(got, attrs{"provider": "google", "result": "success"})
+	assert.True(t, ok, "success without reason: %v", got)
+	assert.Equal(t, float64(1), v, "success without reason: %v", got)
 }
 
 func TestAuthMetricsRegistrationResetVerification(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	m := NewAuthMetrics(provider, nil)
 	ctx := context.Background()
@@ -45,13 +50,14 @@ func TestAuthMetricsRegistrationResetVerification(t *testing.T) {
 		{"ekartoteka.auth.email_verification", attrs{"result": "success"}},
 	}
 	for _, check := range checks {
-		if v, ok := valueOf(points(t, reader, check.name), check.attrs); !ok || v != 1 {
-			t.Errorf("%s %v missing", check.name, check.attrs)
-		}
+		v, ok := valueOf(points(t, reader, check.name), check.attrs)
+		assert.True(t, ok, "%s %v missing", check.name, check.attrs)
+		assert.Equal(t, float64(1), v, "%s %v missing", check.name, check.attrs)
 	}
 }
 
 func TestAuthMetricsInvitesCountEachResultAboveZero(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	NewAuthMetrics(provider, nil).RecordInvites(context.Background(), InviteCounts{Success: 3, EmailFailed: 1, Skipped: 0, Failure: 2})
 
@@ -61,72 +67,68 @@ func TestAuthMetricsInvitesCountEachResultAboveZero(t *testing.T) {
 		{attrs{"result": "failure"}, 2},
 		{attrs{"result": "success"}, 3},
 	}
-	if len(got) != len(want) {
-		t.Fatalf("got %v", got)
-	}
+	require.Equal(t, len(want), len(got), "got %v", got)
 	for i := range want {
-		if key(got[i].attributes) != key(want[i].attributes) || got[i].value != want[i].value {
-			t.Errorf("point %d: %v, want %v", i, got[i], want[i])
-		}
+		assert.Equal(t, key(want[i].attributes), key(got[i].attributes), "point %d: %v, want %v", i, got[i], want[i])
+		assert.Equal(t, want[i].value, got[i].value, "point %d: %v, want %v", i, got[i], want[i])
 	}
 }
 
 func TestAuthMetricsAccountChanges(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	m := NewAuthMetrics(provider, nil)
 	m.RecordAccountStatusChange(context.Background(), "APPROVED")
 	m.RecordAssignments(context.Background(), AssignmentCounts{Success: 2, Skipped: 0, Failure: 1})
 
-	if v, ok := valueOf(points(t, reader, "ekartoteka.auth.account_status"), attrs{"status": "approved"}); !ok || v != 1 {
-		t.Error("status change by label")
-	}
+	v, ok := valueOf(points(t, reader, "ekartoteka.auth.account_status"), attrs{"status": "approved"})
+	assert.True(t, ok, "status change by label")
+	assert.Equal(t, float64(1), v, "status change by label")
 	assignments := points(t, reader, "ekartoteka.auth.assignment")
-	if len(assignments) != 2 {
-		t.Errorf("assignments %v", assignments)
-	}
-	if v, _ := valueOf(assignments, attrs{"result": "success"}); v != 2 {
-		t.Errorf("success %v", v)
-	}
-	if v, _ := valueOf(assignments, attrs{"result": "failure"}); v != 1 {
-		t.Errorf("failure %v", v)
-	}
+	assert.Equal(t, 2, len(assignments), "assignments %v", assignments)
+	v, _ = valueOf(assignments, attrs{"result": "success"})
+	assert.Equal(t, float64(2), v, "success %v", v)
+	v, _ = valueOf(assignments, attrs{"result": "failure"})
+	assert.Equal(t, float64(1), v, "failure %v", v)
 }
 
 func TestEmailMetrics(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	NewEmailMetrics(provider).RecordEmailSent(context.Background(), "verification", "skipped")
 
-	if v, ok := valueOf(points(t, reader, "ekartoteka.email.sent"), attrs{"type": "verification", "result": "skipped"}); !ok || v != 1 {
-		t.Error("email sent")
-	}
+	v, ok := valueOf(points(t, reader, "ekartoteka.email.sent"), attrs{"type": "verification", "result": "skipped"})
+	assert.True(t, ok, "email sent")
+	assert.Equal(t, float64(1), v, "email sent")
 }
 
 func TestCounterDescriptions(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	NewAuthMetrics(provider, nil).RecordLogin(context.Background(), ProviderGoogle, AuthSuccess, "")
 	NewEmailMetrics(provider).RecordEmailSent(context.Background(), "other", "success")
 
 	metrics := collect(t, reader)
-	if got := metrics["ekartoteka.auth.login"].Description; got != "Number of login attempts" {
-		t.Errorf("login description %q", got)
-	}
-	if got := metrics["ekartoteka.email.sent"].Description; got != "Number of emails sent" {
-		t.Errorf("email description %q", got)
-	}
+	got := metrics["ekartoteka.auth.login"].Description
+	assert.Equal(t, "Number of login attempts", got, "login description %q", got)
+	got = metrics["ekartoteka.email.sent"].Description
+	assert.Equal(t, "Number of emails sent", got, "email description %q", got)
 }
 
 func TestEmailRecorderAdapter(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	var recorder email.Recorder = NewRecorders(provider, nil).EmailRecorder()
 	recorder.RecordSent(email.TypeVoteConfirmation, email.OutcomeFailure)
 
-	if v, ok := valueOf(points(t, reader, "ekartoteka.email.sent"), attrs{"type": "vote_confirmation", "result": "failure"}); !ok || v != 1 {
-		t.Error("adapter did not record")
-	}
+	v, ok := valueOf(points(t, reader, "ekartoteka.email.sent"), attrs{"type": "vote_confirmation", "result": "failure"})
+	assert.True(t, ok, "adapter did not record")
+	assert.Equal(t, float64(1), v, "adapter did not record")
 }
 
 // The old recorder added a point without any attribute for an unknown status.
 func TestUnknownStatusesAreRecordedAsUnknownAndWarnedOnce(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	logger, buf := bufferLogger()
 	recorders := NewRecorders(provider, logger)
@@ -136,25 +138,22 @@ func TestUnknownStatusesAreRecordedAsUnknownAndWarnedOnce(t *testing.T) {
 	recorders.Auth.RecordAccountStatusChange(ctx, "SUSPENDED")
 	recorders.Voting.RecordStatusChange(ctx, "PAUSED")
 
-	if v, ok := valueOf(points(t, reader, "ekartoteka.auth.account_status"), attrs{"status": "unknown"}); !ok || v != 2 {
-		t.Errorf("account status unknown = %v", v)
-	}
-	if v, ok := valueOf(points(t, reader, "ekartoteka.voting.status_change"), attrs{"status": "unknown"}); !ok || v != 1 {
-		t.Errorf("voting status unknown = %v", v)
-	}
-	if got := strings.Count(buf.String(), `"msg":"Unknown status recorded as unknown"`); got != 2 {
-		t.Errorf("warnings %d: %s", got, buf.String())
-	}
-	if !strings.Contains(buf.String(), `"metric":"ekartoteka.auth.account_status","status":"SUSPENDED"`) {
-		t.Errorf("warning fields: %s", buf.String())
-	}
+	v, ok := valueOf(points(t, reader, "ekartoteka.auth.account_status"), attrs{"status": "unknown"})
+	assert.True(t, ok, "account status unknown = %v", v)
+	assert.Equal(t, float64(2), v, "account status unknown = %v", v)
+	v, ok = valueOf(points(t, reader, "ekartoteka.voting.status_change"), attrs{"status": "unknown"})
+	assert.True(t, ok, "voting status unknown = %v", v)
+	assert.Equal(t, float64(1), v, "voting status unknown = %v", v)
+	got := strings.Count(buf.String(), `"msg":"Unknown status recorded as unknown"`)
+	assert.Equal(t, 2, got, "warnings %d: %s", got, buf.String())
+	assert.True(t, strings.Contains(buf.String(), `"metric":"ekartoteka.auth.account_status","status":"SUSPENDED"`), "warning fields: %s", buf.String())
 }
 
 func TestPasswordResetDescription(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	NewAuthMetrics(provider, nil).RecordPasswordReset(context.Background(), AuthSuccess)
 
-	if got := collect(t, reader)["ekartoteka.auth.password_reset"].Description; got != "Number of password resets completed or failed" {
-		t.Errorf("description %q", got)
-	}
+	got := collect(t, reader)["ekartoteka.auth.password_reset"].Description
+	assert.Equal(t, "Number of password resets completed or failed", got, "description %q", got)
 }

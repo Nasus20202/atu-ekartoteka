@@ -16,6 +16,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	chargesstore "github.com/nasus20202/atu-ekartoteka/internal/charges/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/dataimport/usecase"
@@ -48,18 +51,13 @@ func lokBody() string {
 
 func TestDecodeFilesStrict(t *testing.T) {
 	files, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: gzip64(lokBody())}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if files[0].Name != "HOA1/lok.txt" || string(files[0].Content) != lokBody() {
-		t.Errorf("files = %+v, want the path as name and the raw content", files)
-	}
-	if _, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: "not!base64"}}); err == nil {
-		t.Errorf("invalid base64 decoded without an error")
-	}
-	if _, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: base64.StdEncoding.EncodeToString([]byte("plain"))}}); err == nil {
-		t.Errorf("non-gzip content decoded without an error")
-	}
+	require.NoError(t, err)
+	assert.Equal(t, "HOA1/lok.txt", files[0].Name, "files = %+v, want the path as name and the raw content", files)
+	assert.Equal(t, lokBody(), string(files[0].Content), "files = %+v, want the path as name and the raw content", files)
+	_, err = decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: "not!base64"}})
+	assert.NotNil(t, err, "invalid base64 decoded without an error")
+	_, err = decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: base64.StdEncoding.EncodeToString([]byte("plain"))}})
+	assert.NotNil(t, err, "non-gzip content decoded without an error")
 }
 
 func TestImportHandlerNoFiles(t *testing.T) {
@@ -68,9 +66,8 @@ func TestImportHandlerNoFiles(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"message":"No files were sent"`) {
-		t.Errorf("status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), `"message":"No files were sent"`), "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
 }
 
 func TestImportHandlerUnreadable(t *testing.T) {
@@ -80,9 +77,8 @@ func TestImportHandlerUnreadable(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Could not read the uploaded files") {
-		t.Errorf("status = %d body = %s, want 400 unreadable", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "status = %d body = %s, want 400 unreadable", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), "Could not read the uploaded files"), "status = %d body = %s, want 400 unreadable", rec.Code, rec.Body.String())
 }
 
 func TestImportHandlerMultipartNoFiles(t *testing.T) {
@@ -94,9 +90,8 @@ func TestImportHandlerMultipartNoFiles(t *testing.T) {
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"message":"No files were sent"`) {
-		t.Errorf("status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), `"message":"No files were sent"`), "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
 }
 
 func TestValidateHandlerWithFiles(t *testing.T) {
@@ -106,30 +101,23 @@ func TestValidateHandlerWithFiles(t *testing.T) {
 			{"path": "HOA1/lok.txt", "name": "lok.txt", "content": gzip64(lokBody())},
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import/validate", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.validate(contextFor(rec, req))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d body = %s, want 200", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "status = %d body = %s, want 200", rec.Code, rec.Body.String())
 	var decoded struct {
 		Success               bool             `json:"success"`
 		FullValidationSkipped bool             `json:"fullValidationSkipped"`
 		Results               []map[string]any `json:"results"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &decoded); err != nil {
-		t.Fatal(err)
-	}
-	if !decoded.Success || decoded.FullValidationSkipped || len(decoded.Results) != 1 {
-		t.Errorf("body = %s, want success with one result and not skipped", rec.Body.String())
-	}
-	if !strings.Contains(rec.Body.String(), `"fullValidationSkipped":false`) {
-		t.Errorf("body = %s, want fullValidationSkipped present", rec.Body.String())
-	}
+	err = json.Unmarshal(rec.Body.Bytes(), &decoded)
+	require.NoError(t, err)
+	assert.True(t, decoded.Success, "body = %s, want success with one result and not skipped", rec.Body.String())
+	assert.False(t, decoded.FullValidationSkipped, "body = %s, want success with one result and not skipped", rec.Body.String())
+	assert.Equal(t, 1, len(decoded.Results), "body = %s, want success with one result and not skipped", rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), `"fullValidationSkipped":false`), "body = %s, want fullValidationSkipped present", rec.Body.String())
 }
 
 func setupImportHandlers(t *testing.T) *handlers {
@@ -156,19 +144,13 @@ func TestImportHandlerJSONHappyPath(t *testing.T) {
 			{"path": "HOA1/lok.txt", "name": "lok.txt", "content": gzip64(lokBody())},
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("import: status %d body %s", rec.Code, rec.Body.String())
-	}
-	if !strings.Contains(rec.Body.String(), `"success":true`) {
-		t.Errorf("import body = %s, want success", rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "import: status %d body %s", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), `"success":true`), "import body = %s, want success", rec.Body.String())
 }
 
 func TestImportHandlerMultipartHappyPath(t *testing.T) {
@@ -176,22 +158,16 @@ func TestImportHandlerMultipartHappyPath(t *testing.T) {
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	part, err := writer.CreateFormFile("files", "HOA1/lok.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := part.Write([]byte(lokBody())); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	_, err = part.Write([]byte(lokBody()))
+	require.NoError(t, err)
+	err = writer.Close()
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import", &buf)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("multipart import: status %d body %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "multipart import: status %d body %s", rec.Code, rec.Body.String())
 }
 
 func TestValidateHandlerStoredDatabasePaths(t *testing.T) {
@@ -208,12 +184,8 @@ func TestValidateHandlerStoredDatabasePaths(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		h.validate(contextFor(rec, req))
-		if rec.Code != http.StatusOK {
-			t.Fatalf("validate %s: status %d body %s", tc.body, rec.Code, rec.Body.String())
-		}
-		if !strings.Contains(rec.Body.String(), tc.skipped) {
-			t.Errorf("validate %s: body %s lacks %s", tc.body, rec.Body.String(), tc.skipped)
-		}
+		require.Equal(t, http.StatusOK, rec.Code, "validate %s: status %d body %s", tc.body, rec.Code, rec.Body.String())
+		assert.True(t, strings.Contains(rec.Body.String(), tc.skipped), "validate %s: body %s lacks %s", tc.body, rec.Body.String(), tc.skipped)
 	}
 }
 
@@ -222,22 +194,16 @@ func TestValidateHandlerMultipartWithFiles(t *testing.T) {
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	part, err := writer.CreateFormFile("files", "HOA1/lok.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := part.Write([]byte(lokBody())); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	_, err = part.Write([]byte(lokBody()))
+	require.NoError(t, err)
+	err = writer.Close()
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import/validate", &buf)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()
 	h.validate(contextFor(rec, req))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("multipart validate: status %d body %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "multipart validate: status %d body %s", rec.Code, rec.Body.String())
 }
 
 func TestValidateHandlerMalformedJSON(t *testing.T) {
@@ -246,9 +212,7 @@ func TestValidateHandlerMalformedJSON(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.validate(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("malformed validate: status %d, want 400", rec.Code)
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "malformed validate: status %d, want 400", rec.Code)
 }
 
 type importAdminAuth struct{}
@@ -272,16 +236,12 @@ func TestRegisterThroughRouter(t *testing.T) {
 			{"path": "HOA1/lok.txt", "name": "lok.txt", "content": gzip64(lokBody())},
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("routed import: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "routed import: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestWriteBodyErrorShapes(t *testing.T) {
@@ -289,15 +249,11 @@ func TestWriteBodyErrorShapes(t *testing.T) {
 	rec := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(rec)
 	writeBodyError(ctx, &http.MaxBytesError{Limit: 10})
-	if rec.Code != http.StatusRequestEntityTooLarge {
-		t.Errorf("max-bytes status = %d, want 413", rec.Code)
-	}
+	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, "max-bytes status = %d, want 413", rec.Code)
 	rec = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(rec)
 	writeBodyError(ctx, errors.New("boom"))
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("generic status = %d, want 400", rec.Code)
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "generic status = %d, want 400", rec.Code)
 }
 
 func TestImportHandlerMalformedTransports(t *testing.T) {
@@ -308,70 +264,55 @@ func TestImportHandlerMalformedTransports(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code == http.StatusOK {
-		t.Error("malformed JSON import must not succeed")
-	}
+	assert.NotEqual(t, http.StatusOK, rec.Code, "malformed JSON import must not succeed")
 
 	// Multipart content type without a boundary cannot be read.
 	req = httptest.NewRequest(http.MethodPost, "/api/admin/import", strings.NewReader("garbage"))
 	req.Header.Set("Content-Type", "multipart/form-data")
 	rec = httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("boundary-less multipart: %d %s, want 400", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "boundary-less multipart: %d %s, want 400", rec.Code, rec.Body.String())
 
 	// Validate with a boundary-less multipart body fails the same way.
 	req = httptest.NewRequest(http.MethodPost, "/api/admin/import/validate", strings.NewReader("garbage"))
 	req.Header.Set("Content-Type", "multipart/form-data")
 	rec = httptest.NewRecorder()
 	h.validate(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("boundary-less validate: %d %s, want 400", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "boundary-less validate: %d %s, want 400", rec.Code, rec.Body.String())
 }
 
 func TestMultipartImportWithExtraField(t *testing.T) {
 	h := setupImportHandlers(t)
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
-	if err := writer.WriteField("note", "dodatkowe pole"); err != nil {
-		t.Fatal(err)
-	}
+	err := writer.WriteField("note", "dodatkowe pole")
+	require.NoError(t, err)
 	part, err := writer.CreateFormFile("files", "HOA1/lok.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := part.Write([]byte(lokBody())); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	_, err = part.Write([]byte(lokBody()))
+	require.NoError(t, err)
+	err = writer.Close()
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import", &buf)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("multipart with extra field: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "multipart with extra field: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestDecodeFilesCorruptGzip(t *testing.T) {
 	// Valid base64 that is not gzip.
 	notGzip := base64.StdEncoding.EncodeToString([]byte("plain bytes, not gzip"))
-	if _, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: notGzip}}); err == nil {
-		t.Error("non-gzip content must fail")
-	}
+	_, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: notGzip}})
+	assert.NotNil(t, err, "non-gzip content must fail")
 	// Gzip bytes truncated mid-stream fail while reading.
 	var buf bytes.Buffer
 	writer := gzip.NewWriter(&buf)
 	_, _ = writer.Write([]byte(lokBody()))
 	_ = writer.Close()
 	truncated := base64.StdEncoding.EncodeToString(buf.Bytes()[:len(buf.Bytes())-6])
-	if _, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: truncated}}); err == nil {
-		t.Error("truncated gzip must fail")
-	}
+	_, err = decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: truncated}})
+	assert.NotNil(t, err, "truncated gzip must fail")
 }
 
 func TestMultipartTruncatedAndValidateTextFieldOnly(t *testing.T) {
@@ -381,9 +322,7 @@ func TestMultipartTruncatedAndValidateTextFieldOnly(t *testing.T) {
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	part, err := writer.CreateFormFile("files", "HOA1/lok.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	_, _ = part.Write([]byte(lokBody()))
 	_ = writer.Close()
 	body := buf.Bytes()[:len(buf.Bytes())-12]
@@ -391,26 +330,20 @@ func TestMultipartTruncatedAndValidateTextFieldOnly(t *testing.T) {
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("truncated multipart import: %d %s, want 400", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "truncated multipart import: %d %s, want 400", rec.Code, rec.Body.String())
 
 	// Validate with only a text field falls back to the stored validation.
 	var buf2 bytes.Buffer
 	writer2 := multipart.NewWriter(&buf2)
-	if err := writer2.WriteField("note", "bez plików"); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer2.Close(); err != nil {
-		t.Fatal(err)
-	}
+	err = writer2.WriteField("note", "bez plików")
+	require.NoError(t, err)
+	err = writer2.Close()
+	require.NoError(t, err)
 	req = httptest.NewRequest(http.MethodPost, "/api/admin/import/validate", &buf2)
 	req.Header.Set("Content-Type", writer2.FormDataContentType())
 	rec = httptest.NewRecorder()
 	h.validate(contextFor(rec, req))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("text-only multipart validate: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "text-only multipart validate: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestImportAndValidateHandlersOnCancelledContext(t *testing.T) {
@@ -429,16 +362,13 @@ func TestImportAndValidateHandlersOnCancelledContext(t *testing.T) {
 			{"path": "HOA1/lok.txt", "name": "lok.txt", "content": gzip64(lokBody())},
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	c, rec := cancelled(req)
 	h.importFiles(c)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"success":false`) {
-		t.Errorf("import cancelled: %d %s, want 200 with success=false", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusOK, rec.Code, "import cancelled: %d %s, want 200 with success=false", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), `"success":false`), "import cancelled: %d %s, want 200 with success=false", rec.Code, rec.Body.String())
 
 	// Stored validation has no per-HOA batch to hide in: a dead database
 	// fails the request.
@@ -446,7 +376,5 @@ func TestImportAndValidateHandlersOnCancelledContext(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	c, rec = cancelled(req)
 	h.validate(c)
-	if rec.Code != http.StatusInternalServerError {
-		t.Errorf("validate stored cancelled: %d %s, want 500", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusInternalServerError, rec.Code, "validate stored cancelled: %d %s, want 500", rec.Code, rec.Body.String())
 }
