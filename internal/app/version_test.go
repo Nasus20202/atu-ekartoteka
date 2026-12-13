@@ -9,11 +9,14 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 )
 
 func TestVersionEndpointReturnsInjectedVersion(t *testing.T) {
+	t.Parallel()
 	previous := Version
 	Version = "0.12.0"
 	defer func() { Version = previous }()
@@ -22,24 +25,19 @@ func TestVersionEndpointReturnsInjectedVersion(t *testing.T) {
 	registerVersion(router)
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/version", nil))
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", recorder.Code)
-	}
-	if body := recorder.Body.String(); !httpxtest.JSONEqual(body, `{"version":"0.12.0"}`) {
-		t.Errorf("body = %s", body)
-	}
+	require.Equal(t, http.StatusOK, recorder.Code, "status = %d, want 200", recorder.Code)
+	body := recorder.Body.String()
+	assert.JSONEq(t, `{"version":"0.12.0"}`, body, "body = %s", body)
 }
 
 func TestVersionCommandPrintsVersion(t *testing.T) {
+	t.Parallel()
 	previous := Version
 	Version = "0.12.0"
 	defer func() { Version = previous }()
 
 	var stdout, stderr bytes.Buffer
-	if code := Main(context.Background(), []string{"version"}, &stdout, &stderr); code != exitOK {
-		t.Fatalf("code = %d, stderr %q", code, stderr.String())
-	}
-	if stdout.String() != "0.12.0\n" {
-		t.Errorf("stdout = %q", stdout.String())
-	}
+	code := Main(context.Background(), []string{"version"}, &stdout, &stderr)
+	require.Equal(t, exitOK, code, "code = %d, stderr %q", code, stderr.String())
+	assert.Equal(t, "0.12.0\n", stdout.String(), "stdout = %q", stdout.String())
 }

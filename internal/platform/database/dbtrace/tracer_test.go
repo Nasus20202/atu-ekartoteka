@@ -9,17 +9,20 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry/untraced"
 )
 
 func TestQueryTracerMakesStatementsChildSpans(t *testing.T) {
+	t.Parallel()
 	exporter := useTracing(t)
 	conn := connect(t)
 	ctx, parent := otel.Tracer("test").Start(context.Background(), "GET /login", trace.WithSpanKind(trace.SpanKindServer))
 	var one int
-	if err := conn.QueryRow(ctx, "select 1").Scan(&one); err != nil {
-		t.Fatal(err)
-	}
+	err := conn.QueryRow(ctx, "select 1").Scan(&one)
+	require.NoError(t, err)
 	parent.End()
 
 	spans := exporter.GetSpans()
@@ -29,9 +32,7 @@ func TestQueryTracerMakesStatementsChildSpans(t *testing.T) {
 			serverID = span.SpanContext.SpanID()
 		}
 	}
-	if !serverID.IsValid() {
-		t.Fatalf("server span missing: %v", spans)
-	}
+	require.True(t, serverID.IsValid(), "server span missing: %v", spans)
 	found := false
 	for _, span := range spans {
 		if span.Name != "SELECT" || span.Parent.SpanID() != serverID {
@@ -42,38 +43,30 @@ func TestQueryTracerMakesStatementsChildSpans(t *testing.T) {
 			continue
 		}
 		found = true
-		if span.SpanKind != trace.SpanKindClient {
-			t.Errorf("kind %v", span.SpanKind)
-		}
-		if attrs["db.system.name"] != "postgresql" {
-			t.Errorf("attributes %v", attrs)
-		}
+		assert.Equal(t, trace.SpanKindClient, span.SpanKind, "kind %v", span.SpanKind)
+		assert.Equal(t, "postgresql", attrs["db.system.name"], "attributes %v", attrs)
 	}
-	if !found {
-		t.Fatalf("query span missing: %v", spans)
-	}
+	require.True(t, found, "query span missing: %v", spans)
 }
 
 func TestQueryTracerSkipsUntracedContexts(t *testing.T) {
+	t.Parallel()
 	exporter := useTracing(t)
 	conn := connect(t)
 	var one int
-	if err := conn.QueryRow(untraced.Mark(context.Background()), "select 1").Scan(&one); err != nil {
-		t.Fatal(err)
-	}
-	if spans := exporter.GetSpans(); len(spans) != 0 {
-		t.Errorf("untraced query made spans %v", spans)
-	}
+	err := conn.QueryRow(untraced.Mark(context.Background()), "select 1").Scan(&one)
+	require.NoError(t, err)
+	spans := exporter.GetSpans()
+	assert.Equal(t, 0, len(spans), "untraced query made spans %v", spans)
 }
 
 func TestBatchAndCopyFromTracerBranches(t *testing.T) {
+	t.Parallel()
 	exporter := useTracing(t)
 	conn := connect(t)
 	ctx := context.Background()
 	tracer, ok := QueryTracer("writer").(tracer)
-	if !ok {
-		t.Fatal("QueryTracer must return the dbtrace tracer")
-	}
+	require.True(t, ok, "QueryTracer must return the dbtrace tracer")
 
 	// Untraced contexts pass straight through untouched.
 	marked := untraced.Mark(ctx)
@@ -85,12 +78,10 @@ func TestBatchAndCopyFromTracerBranches(t *testing.T) {
 	batch.Queue("SELECT 1")
 	results := conn.SendBatch(ctx, batch)
 	var one int
-	if err := results.QueryRow().Scan(&one); err != nil {
-		t.Fatal(err)
-	}
-	if err := results.Close(); err != nil {
-		t.Fatal(err)
-	}
+	err := results.QueryRow().Scan(&one)
+	require.NoError(t, err)
+	err = results.Close()
+	require.NoError(t, err)
 	if _, err := conn.CopyFrom(ctx, pgx.Identifier{"pg_type"}, []string{"typname"}, pgx.CopyFromRows([][]any{})); err != nil {
 		// An empty copy into a system catalog is refused by PostgreSQL; the
 		// tracer branch is what matters here.

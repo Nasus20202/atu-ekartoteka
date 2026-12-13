@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry/untraced"
 )
 
@@ -51,36 +54,33 @@ func (f *fakeRowCounter) rounds() int {
 }
 
 func TestDatabaseMetricsObserveEveryTable(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	logger, _ := bufferLogger()
 	stop, err := registerDatabaseMetrics(context.Background(), provider, newFakeRowCounter().count, logger, time.Hour)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer stop()
 
 	got := points(t, reader, "ekartoteka.db.size")
-	if len(got) != len(TrackedTables) {
-		t.Fatalf("got %v", got)
-	}
+	require.Equal(t, len(TrackedTables), len(got), "got %v", got)
 	for index, table := range TrackedTables {
-		if v, ok := valueOf(got, attrs{"table": table}); !ok || v != float64(index) {
-			t.Errorf("%s = %v", table, v)
-		}
+		v, ok := valueOf(got, attrs{"table": table})
+		assert.True(t, ok, "%s = %v", table, v)
+		assert.Equal(t, float64(index), v, "%s = %v", table, v)
 	}
-	if desc := collect(t, reader)["ekartoteka.db.size"].Description; desc != "Number of rows in database tables" {
-		t.Errorf("description %q", desc)
-	}
+	desc := collect(t, reader)["ekartoteka.db.size"].Description
+	assert.Equal(t, "Number of rows in database tables", desc, "description %q", desc)
 }
 
 func TestTrackedTablesOrder(t *testing.T) {
+	t.Parallel()
 	want := "homeownersAssociation,apartment,charge,chargeNotification,payment,utilitySettlement,meterReading,annualCostSettlement,user,voting,votingBallot,votingConfirmation"
-	if got := strings.Join(TrackedTables, ","); got != want {
-		t.Errorf("tables %s", got)
-	}
+	got := strings.Join(TrackedTables, ",")
+	assert.Equal(t, want, got, "tables %s", got)
 }
 
 func TestDatabaseMetricsRefreshPeriodically(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	counter := newFakeRowCounter()
 	logger, _ := bufferLogger()
@@ -89,12 +89,12 @@ func TestDatabaseMetricsRefreshPeriodically(t *testing.T) {
 
 	counter.set("user", 42)
 	waitForCalls(t, counter.rounds, 3)
-	if v, _ := valueOf(points(t, reader, "ekartoteka.db.size"), attrs{"table": "user"}); v != 42 {
-		t.Errorf("user = %v", v)
-	}
+	v, _ := valueOf(points(t, reader, "ekartoteka.db.size"), attrs{"table": "user"})
+	assert.Equal(t, float64(42), v, "user = %v", v)
 }
 
 func TestDatabaseMetricsLogFailedCountsAndKeepTheOthers(t *testing.T) {
+	t.Parallel()
 	reader, provider := newReader()
 	counter := newFakeRowCounter()
 	counter.fail["charge"] = errors.New("db down")
@@ -102,18 +102,18 @@ func TestDatabaseMetricsLogFailedCountsAndKeepTheOthers(t *testing.T) {
 	stop, _ := registerDatabaseMetrics(context.Background(), provider, counter.count, logger, time.Hour)
 	defer stop()
 
-	if !strings.Contains(buf.String(), `"msg":"Failed to update count for table charge"`) || !strings.Contains(buf.String(), `"error":"db down"`) {
-		t.Errorf("log %s", buf.String())
-	}
+	assert.True(t, strings.Contains(buf.String(), `"msg":"Failed to update count for table charge"`), "log %s", buf.String())
+	assert.True(t, strings.Contains(buf.String(), `"error":"db down"`), "log %s", buf.String())
 	got := points(t, reader, "ekartoteka.db.size")
-	if _, ok := valueOf(got, attrs{"table": "charge"}); ok || len(got) != 11 {
-		t.Errorf("got %v", got)
-	}
+	_, ok := valueOf(got, attrs{"table": "charge"})
+	assert.False(t, ok, "got %v", got)
+	assert.Equal(t, 11, len(got), "got %v", got)
 }
 
 // The old refresh ran its counts as traced work: 13 parentless spans every
 // 30 seconds.
 func TestGaugeRefreshesRunUntraced(t *testing.T) {
+	t.Parallel()
 	_, provider := newReader()
 	logger, _ := bufferLogger()
 	var mu sync.Mutex
@@ -149,9 +149,7 @@ func TestGaugeRefreshesRunUntraced(t *testing.T) {
 		if ticked {
 			break
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("gauge refresh loops did not tick")
-		}
+		require.False(t, time.Now().After(deadline), "gauge refresh loops did not tick")
 		time.Sleep(testInterval / 10)
 	}
 	stopRows()
@@ -159,7 +157,5 @@ func TestGaugeRefreshesRunUntraced(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	if len(traced) != 0 {
-		t.Errorf("traced counts: %v", traced)
-	}
+	assert.Equal(t, 0, len(traced), "traced counts: %v", traced)
 }

@@ -7,18 +7,19 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestCrossOrigin(t *testing.T) {
 	capture := logtest.Start(t)
 	protect, err := httpx.CrossOrigin(logging.New("http"), "https://ekartoteka.example.com")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(protect)
@@ -51,21 +52,18 @@ func TestCrossOrigin(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
-			if rec.Code != tc.want {
-				t.Fatalf("status = %d, want %d", rec.Code, tc.want)
-			}
-			if tc.want == http.StatusForbidden && !httpxtest.JSONEqual(rec.Body.String(), `{"code":"forbidden","message":"Forbidden"}`) {
-				t.Errorf("body = %s", rec.Body.String())
+			require.Equal(t, tc.want, rec.Code, "status = %d, want %d", rec.Code, tc.want)
+			if tc.want == http.StatusForbidden {
+				assert.JSONEq(t, `{"code":"forbidden","message":"Forbidden"}`, rec.Body.String())
 			}
 		})
 	}
 
 	refused := capture.Find(t, "Cross-origin request refused")
-	if len(refused) != 3 || refused[0]["path"] != "/api/account/profile" || refused[0]["level"] != "warn" {
-		t.Errorf("log: %s", capture.String())
-	}
+	assert.Equal(t, 3, len(refused), "log: %s", capture.String())
+	assert.Equal(t, "/api/account/profile", refused[0]["path"], "log: %s", capture.String())
+	assert.Equal(t, "warn", refused[0]["level"], "log: %s", capture.String())
 
-	if _, err := httpx.CrossOrigin(logging.New("http"), "not an origin"); err == nil {
-		t.Error("an invalid trusted origin was accepted")
-	}
+	_, err = httpx.CrossOrigin(logging.New("http"), "not an origin")
+	assert.NotNil(t, err, "an invalid trusted origin was accepted")
 }

@@ -8,6 +8,8 @@ import (
 
 	"github.com/go-co-op/gocron/v2"
 	"github.com/jonboulle/clockwork"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
@@ -20,13 +22,13 @@ func at(year int, month time.Month, day, hour, minute, second int) time.Time {
 func mustCron(t *testing.T, schedule string) gocron.Cron {
 	t.Helper()
 	parsed := gocron.NewDefaultCron(true)
-	if err := parsed.IsValid(schedule, time.UTC, at(2026, 11, 5, 0, 0, 0)); err != nil {
-		t.Fatalf("%q: %v", schedule, err)
-	}
+	err := parsed.IsValid(schedule, time.UTC, at(2026, 11, 5, 0, 0, 0))
+	require.NoError(t, err, "%q: %v", schedule, err)
 	return parsed
 }
 
 func TestLatestSlot(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		schedule string
@@ -44,51 +46,48 @@ func TestLatestSlot(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := latestSlot(mustCron(t, c.schedule), c.now)
-			if err != nil || !got.Equal(c.want) {
-				t.Errorf("latestSlot(%q, %v) = %v, %v; want %v", c.schedule, c.now, got, err, c.want)
-			}
+			assert.NoError(t, err, "latestSlot(%q, %v) = %v, %v; want %v", c.schedule, c.now, got, err, c.want)
+			assert.True(t, got.Equal(c.want), "latestSlot(%q, %v) = %v, %v; want %v", c.schedule, c.now, got, err, c.want)
 		})
 	}
 }
 
 func TestLockClaimsEachRunOnce(t *testing.T) {
+	t.Parallel()
 	store := newFakeRunStore()
 	clock := clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0))
 	ctx := context.Background()
 	locker := newRunLocker(store, mustCron(t, hourly), clock, zap.NewNop())
 	replica := newRunLocker(store, mustCron(t, hourly), clock, zap.NewNop())
 
-	if _, err := locker.Lock(ctx, "job"); err != nil {
-		t.Fatalf("first claim of the run: %v", err)
-	}
-	if _, err := replica.Lock(ctx, "job"); !errors.Is(err, errClaimedElsewhere) {
-		t.Errorf("another replica claimed the same run: %v", err)
-	}
-	if _, err := locker.Lock(ctx, "other-job"); err != nil {
-		t.Errorf("another job has its own run: %v", err)
-	}
+	_, err := locker.Lock(ctx, "job")
+	require.NoError(t, err, "first claim of the run: %v", err)
+	_, err = replica.Lock(ctx, "job")
+	assert.True(t, errors.Is(err, errClaimedElsewhere), "another replica claimed the same run: %v", err)
+	_, err = locker.Lock(ctx, "other-job")
+	assert.NoError(t, err, "another job has its own run: %v", err)
 
 	clock.Advance(time.Hour)
-	if _, err := replica.Lock(ctx, "job"); err != nil {
-		t.Errorf("the next tick is a new run: %v", err)
-	}
-	if got := store.countPrefix("job:"); got != 2 {
-		t.Errorf("claims for job = %d, want one per tick", got)
-	}
+	_, err = replica.Lock(ctx, "job")
+	assert.NoError(t, err, "the next tick is a new run: %v", err)
+	got := store.countPrefix("job:")
+	assert.Equal(t, 2, got, "claims for job = %d, want one per tick", got)
 }
 
 func TestLockFailsClosedWhenTheClaimFails(t *testing.T) {
+	t.Parallel()
 	store := newFakeRunStore()
 	store.claimErr = errors.New("database unavailable")
 	locker := newRunLocker(store, mustCron(t, hourly), clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0)), zap.NewNop())
 
 	lock, err := locker.Lock(context.Background(), "job")
-	if err == nil || errors.Is(err, errClaimedElsewhere) || lock != nil {
-		t.Errorf("a failed claim must be an error that is not a skip: %v", err)
-	}
+	assert.NotNil(t, err, "a failed claim must be an error that is not a skip: %v", err)
+	assert.False(t, errors.Is(err, errClaimedElsewhere), "a failed claim must be an error that is not a skip: %v", err)
+	assert.Nil(t, lock, "a failed claim must be an error that is not a skip: %v", err)
 }
 
 func TestLockPrunesClaimsPastRetentionOnlyWhenItWins(t *testing.T) {
+	t.Parallel()
 	store := newFakeRunStore()
 	clock := clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0))
 	store.rows["old:claim"] = clock.Now().Add(-RunRetention - time.Hour)
@@ -96,15 +95,12 @@ func TestLockPrunesClaimsPastRetentionOnlyWhenItWins(t *testing.T) {
 	locker := newRunLocker(store, mustCron(t, hourly), clock, zap.NewNop())
 	ctx := context.Background()
 
-	if _, err := locker.Lock(ctx, "job"); err != nil {
-		t.Fatal(err)
-	}
-	if _, kept := store.rows["old:claim"]; kept {
-		t.Error("the winning replica must prune the claim past retention")
-	}
-	if _, kept := store.rows["recent:claim"]; !kept {
-		t.Error("a claim inside retention must stay")
-	}
+	_, err := locker.Lock(ctx, "job")
+	require.NoError(t, err)
+	_, kept := store.rows["old:claim"]
+	assert.False(t, kept, "the winning replica must prune the claim past retention")
+	_, kept = store.rows["recent:claim"]
+	assert.True(t, kept, "a claim inside retention must stay")
 }
 
 type neverCron struct{}
@@ -114,21 +110,20 @@ func (neverCron) Next(time.Time) time.Time { return time.Time{} }
 func (neverCron) IsValid(string, *time.Location, time.Time) error { return nil }
 
 func TestLatestSlotFailsWhenScheduleNeverFires(t *testing.T) {
-	if _, err := latestSlot(neverCron{}, at(2026, 11, 5, 11, 0, 0)); !errors.Is(err, errNoSlot) {
-		t.Errorf("latestSlot = %v, want errNoSlot", err)
-	}
+	t.Parallel()
+	_, err := latestSlot(neverCron{}, at(2026, 11, 5, 11, 0, 0))
+	assert.True(t, errors.Is(err, errNoSlot), "latestSlot = %v, want errNoSlot", err)
 	locker := newRunLocker(newFakeRunStore(), neverCron{}, clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0)), zap.NewNop())
-	if _, err := locker.Lock(context.Background(), "job"); !errors.Is(err, errNoSlot) {
-		t.Errorf("Lock = %v, want errNoSlot", err)
-	}
+	_, err = locker.Lock(context.Background(), "job")
+	assert.True(t, errors.Is(err, errNoSlot), "Lock = %v, want errNoSlot", err)
 }
 
 func TestLockSucceedsWhenPruneFails(t *testing.T) {
+	t.Parallel()
 	store := newFakeRunStore()
 	store.pruneErr = errors.New("prune unavailable")
 	locker := newRunLocker(store, mustCron(t, hourly), clockwork.NewFakeClockAt(at(2026, 11, 5, 11, 0, 0)), zap.NewNop())
 	lock, err := locker.Lock(context.Background(), "job")
-	if err != nil || lock == nil {
-		t.Fatalf("lock with failing prune = %v %v, want the claim to stand", lock, err)
-	}
+	require.NoError(t, err, "lock with failing prune = %v %v, want the claim to stand", lock, err)
+	require.NotNil(t, lock, "lock with failing prune = %v %v, want the claim to stand", lock, err)
 }

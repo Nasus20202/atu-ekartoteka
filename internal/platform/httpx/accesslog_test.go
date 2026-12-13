@@ -8,6 +8,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
@@ -46,9 +49,9 @@ func TestAccessLogPageRoutePatternWithoutMethod(t *testing.T) {
 	accessCall(t, engine, http.MethodGet, "/login")
 
 	entries := capture.Find(t, "request")
-	if len(entries) != 1 || entries[0]["route"] != "/login" || entries[0]["method"] != "GET" {
-		t.Fatalf("entries: %s", capture.String())
-	}
+	require.Equal(t, 1, len(entries), "entries: %s", capture.String())
+	require.Equal(t, "/login", entries[0]["route"], "entries: %s", capture.String())
+	require.Equal(t, "GET", entries[0]["method"], "entries: %s", capture.String())
 }
 
 func accessCall(t *testing.T, engine *gin.Engine, method, target string) *httptest.ResponseRecorder {
@@ -64,23 +67,19 @@ func TestAccessLogInfoForSuccess(t *testing.T) {
 	accessCall(t, engine, http.MethodGet, "/api/things/123?secret=query")
 
 	entries := capture.Find(t, "request")
-	if len(entries) != 1 {
-		t.Fatalf("entries: %s", capture.String())
-	}
+	require.Equal(t, 1, len(entries), "entries: %s", capture.String())
 	entry := entries[0]
-	if entry["level"] != "info" || entry["logger"] != "http" || entry["method"] != "GET" ||
-		entry["route"] != "/api/things/:id" || entry["status"] != float64(200) {
-		t.Errorf("entry: %v", entry)
-	}
-	if _, ok := entry["duration_ms"]; !ok {
-		t.Errorf("no duration_ms: %v", entry)
-	}
-	if requestID, _ := entry["request_id"].(string); requestID == "" {
-		t.Errorf("no request_id: %v", entry)
-	}
-	if strings.Contains(entry["route"].(string), "123") || strings.Contains(entry["route"].(string), "secret") {
-		t.Errorf("route carries the raw path or query: %v", entry["route"])
-	}
+	assert.Equal(t, "info", entry["level"], "entry: %v", entry)
+	assert.Equal(t, "http", entry["logger"], "entry: %v", entry)
+	assert.Equal(t, "GET", entry["method"], "entry: %v", entry)
+	assert.Equal(t, "/api/things/:id", entry["route"], "entry: %v", entry)
+	assert.Equal(t, float64(200), entry["status"], "entry: %v", entry)
+	_, ok := entry["duration_ms"]
+	assert.True(t, ok, "no duration_ms: %v", entry)
+	requestID, _ := entry["request_id"].(string)
+	assert.NotEqual(t, "", requestID, "no request_id: %v", entry)
+	assert.False(t, strings.Contains(entry["route"].(string), "123"), "route carries the raw path or query: %v", entry["route"])
+	assert.False(t, strings.Contains(entry["route"].(string), "secret"), "route carries the raw path or query: %v", entry["route"])
 }
 
 func TestAccessLogLevels(t *testing.T) {
@@ -93,13 +92,9 @@ func TestAccessLogLevels(t *testing.T) {
 	accessCall(t, engine, http.MethodGet, "/assets/app.js")
 
 	entries := capture.Find(t, "request")
-	if len(entries) != 4 {
-		t.Fatalf("entries: %s", capture.String())
-	}
+	require.Equal(t, 4, len(entries), "entries: %s", capture.String())
 	want := []string{"warn", "error", "debug", "debug"}
 	for i, level := range want {
-		if entries[i]["level"] != level {
-			t.Errorf("entry %d level = %v, want %s (%v)", i, entries[i]["level"], level, entries[i])
-		}
+		assert.Equal(t, level, entries[i]["level"], "entry %d level = %v, want %s (%v)", i, entries[i]["level"], level, entries[i])
 	}
 }

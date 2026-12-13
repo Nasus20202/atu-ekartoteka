@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 )
 
@@ -24,31 +26,24 @@ func TestPreviewMessageEveryKind(t *testing.T) {
 	}
 	for _, tc := range cases {
 		content, err := email.PreviewMessage(tc.name, []byte(tc.args))
-		if err != nil {
-			t.Errorf("%s: %v", tc.name, err)
+		if !assert.NoError(t, err, "%s: %v", tc.name, err) {
 			continue
 		}
-		if content.Subject == "" || !strings.Contains(content.HTML+content.Text, tc.want) {
-			t.Errorf("%s = subject %q body %.120s, want %q", tc.name, content.Subject, content.HTML+content.Text, tc.want)
-		}
+		assert.NotEqual(t, "", content.Subject, "%s = subject %q body %.120s, want %q", tc.name, content.Subject, content.HTML+content.Text, tc.want)
+		assert.True(t, strings.Contains(content.HTML+content.Text, tc.want), "%s = subject %q body %.120s, want %q", tc.name, content.Subject, content.HTML+content.Text, tc.want)
 	}
 }
 
 func TestPreviewMessageErrorsAndDefaults(t *testing.T) {
-	if _, err := email.PreviewMessage("no-such", []byte(`{}`)); err == nil {
-		t.Error("unknown message must fail")
-	}
-	if _, err := email.PreviewMessage(email.PreviewVerification, []byte(`{`)); err == nil {
-		t.Error("malformed JSON must fail")
-	}
-	if _, err := email.PreviewMessage(email.PreviewVerification, nil); err != nil {
-		t.Errorf("empty arguments must be accepted: %v", err)
-	}
-	if _, err := email.BuildPreview("nope", email.PreviewArgs{}); err == nil {
-		t.Error("BuildPreview unknown must fail")
-	}
+	_, err := email.PreviewMessage("no-such", []byte(`{}`))
+	assert.NotNil(t, err, "unknown message must fail")
+	_, err = email.PreviewMessage(email.PreviewVerification, []byte(`{`))
+	assert.NotNil(t, err, "malformed JSON must fail")
+	_, err = email.PreviewMessage(email.PreviewVerification, nil)
+	assert.NoError(t, err, "empty arguments must be accepted: %v", err)
+	_, err = email.BuildPreview("nope", email.PreviewArgs{})
+	assert.NotNil(t, err, "BuildPreview unknown must fail")
 	var ballots []email.BallotSummary
-	if got := ballots; got != nil {
-		t.Errorf("zero ballots = %v", got)
-	}
+	got := ballots
+	assert.Nil(t, got, "zero ballots = %v", got)
 }

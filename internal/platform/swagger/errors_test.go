@@ -3,13 +3,15 @@ package swagger
 import (
 	"net/http"
 	"reflect"
-	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
 func TestEffectiveErrorCodesAddsRouterAnswers(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		route  httpx.Route
@@ -43,35 +45,31 @@ func TestEffectiveErrorCodesAddsRouterAnswers(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := effectiveErrorCodes(tc.route, tc.schema); !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("effectiveErrorCodes = %v, want %v", got, tc.want)
-			}
+			got := effectiveErrorCodes(tc.route, tc.schema)
+			assert.Equal(t, tc.want, got, "effectiveErrorCodes = %v, want %v", got, tc.want)
 		})
 	}
 }
 
 func TestEveryErrorCodeHasStatusesAndTheEnumIsRegistered(t *testing.T) {
+	t.Parallel()
 	for _, code := range httpx.ErrorCodes {
-		if _, ok := codeStatuses[code]; !ok {
-			t.Errorf("error code %q has no HTTP status", code)
-		}
+		_, ok := codeStatuses[code]
+		assert.True(t, ok, "error code %q has no HTTP status", code)
 	}
-	if !slices.Equal(httpx.EnumTypes[reflect.TypeOf(errorCode(""))], httpx.ErrorCodes) {
-		t.Error("the errorCode enum must list every stable error code")
-	}
+	assert.Equal(t, httpx.ErrorCodes, httpx.EnumTypes[reflect.TypeOf(errorCode(""))], "the errorCode enum must list every stable error code")
 }
 
 func TestRequestBodiesAddThePayloadTooLargeAnswer(t *testing.T) {
+	t.Parallel()
 	routes := []httpx.Route{{Method: http.MethodPost, Path: "/api/records/:id", Policy: "Public"}}
 	schemas := map[string]httpx.RouteSchema{
 		"POST /api/records/:id": {Params: recordPath{}, Request: recordBody{}},
 	}
 	doc := buildTestSpec(t, routes, schemas)
 	responses := doc.Paths["/api/records/{id}"]["post"]["responses"].(map[string]any)
-	if _, ok := responses["413"]; !ok {
-		t.Errorf("a request body must document 413, got %v", keys(responses))
-	}
-	if _, ok := responses["500"]; !ok {
-		t.Errorf("every operation must document 500, got %v", keys(responses))
-	}
+	_, ok := responses["413"]
+	assert.True(t, ok, "a request body must document 413, got %v", keys(responses))
+	_, ok = responses["500"]
+	assert.True(t, ok, "every operation must document 500, got %v", keys(responses))
 }

@@ -6,9 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 	votingstore "github.com/nasus20202/atu-ekartoteka/internal/voting/store"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func pendingConfirmation(owner string) *votingstore.Confirmation {
@@ -20,11 +24,10 @@ func pendingConfirmation(owner string) *votingstore.Confirmation {
 }
 
 func TestConfirmVoteOutcomes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	token, err := voting.GenerateConfirmationToken()
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	cases := []struct {
 		name    string
 		outcome votingstore.CastResult
@@ -40,75 +43,71 @@ func TestConfirmVoteOutcomes(t *testing.T) {
 		store := &fakeStore{tenant: openVoting(true), votable: votable(), pending: pendingConfirmation("u"), castCount: 1, castOutcome: tc.outcome}
 		svc, _ := service(store, true)
 		result := svc.ConfirmVote(ctx, "u", token, true, now)
-		if result.OK || result.Code != tc.code || result.Message != tc.message {
-			t.Errorf("%s: %+v, want %s %q", tc.name, result, tc.code, tc.message)
-		}
+		assert.False(t, result.OK, "%s: %+v, want %s %q", tc.name, result, tc.code, tc.message)
+		assert.Equal(t, tc.code, result.Code, "%s: %+v, want %s %q", tc.name, result, tc.code, tc.message)
+		assert.Equal(t, tc.message, result.Message, "%s: %+v, want %s %q", tc.name, result, tc.code, tc.message)
 	}
 
 	store := &fakeStore{tenant: openVoting(true), votable: votable(), pending: pendingConfirmation("u"), castErr: errors.New("store down")}
 	svc, _ := service(store, true)
-	if result := svc.ConfirmVote(ctx, "u", token, true, now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("cast error = %+v, want failed", result)
-	}
+	result := svc.ConfirmVote(ctx, "u", token, true, now)
+	assert.False(t, result.OK, "cast error = %+v, want failed", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "cast error = %+v, want failed", result)
 }
 
 func TestResolveLinkSuccessAndFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	token, err := voting.GenerateConfirmationToken()
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
 	// Happy path: the link view shows the voting and the voter's answers.
 	store := &fakeStore{tenant: openVoting(true), votable: votable(), pending: pendingConfirmation("u")}
 	svc, _ := service(store, true)
 	result := svc.ResolveLink(ctx, "u", token, now)
-	if !result.OK || result.Data.Voting.ID != "v1" || len(result.Data.Ballots) != 1 {
-		t.Fatalf("resolve = %+v", result)
-	}
+	require.True(t, result.OK, "resolve = %+v", result)
+	require.Equal(t, "v1", result.Data.Voting.ID, "resolve = %+v", result)
+	require.Equal(t, 1, len(result.Data.Ballots), "resolve = %+v", result)
 	ballot := result.Data.Ballots[0]
-	if ballot.ApartmentID != "a1" || ballot.Answers["q1"] != voting.ChoiceFor || ballot.Apartment == "" {
-		t.Errorf("ballot = %+v", ballot)
-	}
+	assert.Equal(t, "a1", ballot.ApartmentID, "ballot = %+v", ballot)
+	assert.Equal(t, voting.ChoiceFor, ballot.Answers["q1"], "ballot = %+v", ballot)
+	assert.NotEqual(t, "", ballot.Apartment, "ballot = %+v", ballot)
 
 	// Store failure reading the confirmation.
 	store = &fakeStore{pendingErr: errors.New("down")}
 	svc, _ = service(store, true)
-	if r := svc.ResolveLink(ctx, "u", token, now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("pending error = %+v", r)
-	}
+	r := svc.ResolveLink(ctx, "u", token, now)
+	assert.False(t, r.OK, "pending error = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "pending error = %+v", r)
 
 	// Unreadable stored answers refuse the link and drop it.
 	broken := pendingConfirmation("u")
 	broken.Answers = voting.BallotAnswers{"a1": {"q-unknown": voting.ChoiceFor}}
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), pending: broken}
 	svc, _ = service(store, true)
-	if r := svc.ResolveLink(ctx, "u", token, now); r.OK || len(store.deleted) != 1 {
-		t.Errorf("unreadable answers = %+v deleted=%v", r, store.deleted)
-	}
+	r = svc.ResolveLink(ctx, "u", token, now)
+	assert.False(t, r.OK, "unreadable answers = %+v deleted=%v", r, store.deleted)
+	assert.Equal(t, 1, len(store.deleted), "unreadable answers = %+v deleted=%v", r, store.deleted)
 
 	// Missing answers are unreadable too; a failing delete is only logged.
 	empty := pendingConfirmation("u")
 	empty.Answers = nil
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), pending: empty, deleteErr: errors.New("down")}
 	svc, _ = service(store, true)
-	if r := svc.ResolveLink(ctx, "u", token, now); r.OK {
-		t.Errorf("missing answers = %+v", r)
-	}
+	r = svc.ResolveLink(ctx, "u", token, now)
+	assert.False(t, r.OK, "missing answers = %+v", r)
 
 	// Owned-apartment lookup failure.
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), pending: pendingConfirmation("u"), ownedErr: errors.New("down")}
 	svc, _ = service(store, true)
-	if r := svc.ResolveLink(ctx, "u", token, now); r.OK {
-		t.Errorf("owned lookup failure = %+v", r)
-	}
+	r = svc.ResolveLink(ctx, "u", token, now)
+	assert.False(t, r.OK, "owned lookup failure = %+v", r)
 
 	// Expired link whose removal fails still refuses cleanly.
 	expired := pendingConfirmation("u")
 	expired.ExpiresAt = now.Add(-time.Minute)
 	store = &fakeStore{tenant: openVoting(true), votable: votable(), pending: expired, deleteErr: errors.New("down")}
 	svc, _ = service(store, true)
-	if r := svc.ResolveLink(ctx, "u", token, now); r.OK {
-		t.Errorf("expired with failing delete = %+v", r)
-	}
+	r = svc.ResolveLink(ctx, "u", token, now)
+	assert.False(t, r.OK, "expired with failing delete = %+v", r)
 }

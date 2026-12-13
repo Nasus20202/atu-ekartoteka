@@ -6,6 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"golang.org/x/text/encoding/charmap"
 )
@@ -16,9 +17,7 @@ var discard = zap.NewNop()
 func encode(t *testing.T, text string) []byte {
 	t.Helper()
 	out, err := charmap.ISO8859_2.NewEncoder().Bytes([]byte(text))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return out
 }
 

@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/isotime"
 	"github.com/nasus20202/atu-ekartoteka/internal/users"
@@ -13,6 +16,7 @@ import (
 func rawJSON(value string) json.RawMessage { return json.RawMessage(value) }
 
 func TestCreateDefaultsAndName(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	fake := &fakeUsers{byEmail: map[string]*users.User{}}
 	svc := newService(fake, &fakeApartments{}, &fakeMailer{}, &fakeMetrics{})
@@ -21,33 +25,34 @@ func TestCreateDefaultsAndName(t *testing.T) {
 		AdminID: "admin", Email: " Anna@Example.com ", Password: "password123",
 		Name: rawJSON(`""`),
 	})
-	if !result.OK {
-		t.Fatalf("create: %+v", result)
-	}
-	if got := result.Data; got.Email != "anna@example.com" || got.Name != nil ||
-		got.Role != users.RoleTenant || got.Status != users.StatusPending || got.CreatedAt != isotime.Time(testNow) {
-		t.Errorf("created = %+v", got)
-	}
+	require.True(t, result.OK, "create: %+v", result)
+	got := result.Data
+	assert.Equal(t, "anna@example.com", got.Email, "created = %+v", got)
+	assert.Nil(t, got.Name, "created = %+v", got)
+	assert.Equal(t, users.RoleTenant, got.Role, "created = %+v", got)
+	assert.Equal(t, users.StatusPending, got.Status, "created = %+v", got)
+	assert.Equal(t, isotime.Time(testNow), got.CreatedAt, "created = %+v", got)
 	account := fake.created[0]
-	if !account.MustChangePassword || account.EmailVerified || account.AuthMethod != users.AuthCredentials {
-		t.Errorf("account = %+v, want temporary password, unverified, credentials", account)
-	}
-	if account.PasswordHash == nil || *account.PasswordHash == "password123" {
-		t.Errorf("password must be hashed, got %v", account.PasswordHash)
-	}
+	assert.True(t, account.MustChangePassword, "account = %+v, want temporary password, unverified, credentials", account)
+	assert.False(t, account.EmailVerified, "account = %+v, want temporary password, unverified, credentials", account)
+	assert.Equal(t, users.AuthCredentials, account.AuthMethod, "account = %+v, want temporary password, unverified, credentials", account)
+	assert.NotNil(t, account.PasswordHash, "password must be hashed, got %v", account.PasswordHash)
+	assert.NotEqual(t, "password123", *account.PasswordHash, "password must be hashed, got %v", account.PasswordHash)
 
 	name := "Jan Kowalski"
 	result = svc.Create(ctx, CreateInput{
 		AdminID: "admin", Email: "jan@example.com", Password: "password123",
 		Name: rawJSON(`"Jan Kowalski"`), Role: rawJSON(`"ADMIN"`), Status: rawJSON(`"APPROVED"`),
 	})
-	if !result.OK || result.Data.Name == nil || *result.Data.Name != name ||
-		result.Data.Role != users.RoleAdmin || result.Data.Status != users.StatusApproved {
-		t.Fatalf("create admin: %+v", result)
-	}
+	require.True(t, result.OK, "create admin: %+v", result)
+	require.NotNil(t, result.Data.Name, "create admin: %+v", result)
+	require.Equal(t, name, *result.Data.Name, "create admin: %+v", result)
+	require.Equal(t, users.RoleAdmin, result.Data.Role, "create admin: %+v", result)
+	require.Equal(t, users.StatusApproved, result.Data.Status, "create admin: %+v", result)
 }
 
 func TestCreateValidationOrder(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	existing := &users.User{ID: "u1", Email: "taken@example.com"}
 	fake := &fakeUsers{byEmail: map[string]*users.User{"taken@example.com": existing}}
@@ -69,11 +74,9 @@ func TestCreateValidationOrder(t *testing.T) {
 	}
 	for _, tc := range cases {
 		result := svc.Create(ctx, tc.in)
-		if result.OK || result.Code != "invalid" || result.Message != tc.want {
-			t.Errorf("%s: got %+v, want invalid %q", tc.name, result, tc.want)
-		}
+		assert.False(t, result.OK, "%s: got %+v, want invalid %q", tc.name, result, tc.want)
+		assert.EqualValues(t, "invalid", result.Code, "%s: got %+v, want invalid %q", tc.name, result, tc.want)
+		assert.Equal(t, tc.want, result.Message, "%s: got %+v, want invalid %q", tc.name, result, tc.want)
 	}
-	if len(fake.created) != 0 {
-		t.Errorf("nothing may be created, got %d accounts", len(fake.created))
-	}
+	assert.Equal(t, 0, len(fake.created), "nothing may be created, got %d accounts", len(fake.created))
 }

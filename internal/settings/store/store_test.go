@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/settings"
 	"github.com/nasus20202/atu-ekartoteka/internal/settings/store"
@@ -16,18 +19,17 @@ func TestTenantHistoryYearsBack(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	s := store.NewSettings(db)
 	exec(`DELETE FROM "AppSettings"`)
 
-	if years, err := s.TenantHistoryYearsBack(ctx); err != nil || years != settings.DefaultTenantHistoryYearsBack {
-		t.Errorf("missing row: years = %d err = %v, want default", years, err)
-	}
+	years, err := s.TenantHistoryYearsBack(ctx)
+	assert.NoError(t, err, "missing row: years = %d err = %v, want default", years, err)
+	assert.Equal(t, settings.DefaultTenantHistoryYearsBack, years, "missing row: years = %d err = %v, want default", years, err)
 	exec(`INSERT INTO "AppSettings" (id, "tenantHistoryYearsBack", "updatedAt") VALUES (1, 5, now())`)
-	if years, err := s.TenantHistoryYearsBack(ctx); err != nil || years != 5 {
-		t.Errorf("stored: years = %d err = %v, want 5", years, err)
-	}
+	years, err = s.TenantHistoryYearsBack(ctx)
+	assert.NoError(t, err, "stored: years = %d err = %v, want 5", years, err)
+	assert.Equal(t, 5, years, "stored: years = %d err = %v, want 5", years, err)
 }

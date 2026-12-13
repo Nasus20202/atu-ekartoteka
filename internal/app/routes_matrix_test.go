@@ -13,6 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
@@ -34,9 +37,7 @@ func TestEveryRouteAnswers(t *testing.T) {
 	})
 	db := fresh.Open(t)
 	parts, err := buildParts(cfg, db, newShared())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	router := NewRouter(cfg, db, parts, Telemetry{})
 
 	seedMatrixData(t, db)
@@ -142,14 +143,12 @@ func TestEveryRouteAnswers(t *testing.T) {
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, req)
 		if c.wantStatus != 0 {
-			if recorder.Code != c.wantStatus {
-				t.Errorf("%s %s: status %d, want %d (body %s)", c.method, c.path, recorder.Code, c.wantStatus, recorder.Body.String())
-			}
+			assert.Equal(t, c.wantStatus, recorder.Code, "%s %s: status %d, want %d (body %s)", c.method, c.path, recorder.Code, c.wantStatus, recorder.Body.String())
 			continue
 		}
-		if recorder.Code == http.StatusNotFound || recorder.Code == http.StatusMethodNotAllowed || recorder.Code >= 500 {
-			t.Errorf("%s %s: status %d (body %s)", c.method, c.path, recorder.Code, recorder.Body.String())
-		}
+		assert.NotEqual(t, http.StatusNotFound, recorder.Code, "%s %s: status %d (body %s)", c.method, c.path, recorder.Code, recorder.Body.String())
+		assert.NotEqual(t, http.StatusMethodNotAllowed, recorder.Code, "%s %s: status %d (body %s)", c.method, c.path, recorder.Code, recorder.Body.String())
+		assert.Less(t, recorder.Code, 500, "%s %s: status %d (body %s)", c.method, c.path, recorder.Code, recorder.Body.String())
 	}
 
 	// Voting lifecycle and settlement import need created ids / files.
@@ -164,13 +163,9 @@ func loginMatrix(t *testing.T, router http.Handler, email string) string {
 	req.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("login %s: status %d body %s", email, recorder.Code, recorder.Body.String())
-	}
+	require.Equal(t, http.StatusOK, recorder.Code, "login %s: status %d body %s", email, recorder.Code, recorder.Body.String())
 	cookie := recorder.Header().Get("Set-Cookie")
-	if cookie == "" {
-		t.Fatalf("login %s: no session cookie", email)
-	}
+	require.NotEqual(t, "", cookie, "login %s: no session cookie", email)
 	return strings.SplitN(cookie, ";", 2)[0]
 }
 
@@ -178,14 +173,11 @@ func seedMatrixData(t *testing.T, db *database.DB) {
 	t.Helper()
 	ctx := context.Background()
 	hash, err := auth.HashPassword("AdminPassword123!")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	now := time.Now().UTC()
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed %q: %v", sql[:60], err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed %q: %v", sql[:60], err)
 	}
 	exec(`INSERT INTO public."AppSettings" (id, "tenantHistoryYearsBack", "updatedAt") VALUES (1, 2, $1) ON CONFLICT (id) DO NOTHING`, now)
 	exec(`INSERT INTO public."HomeownersAssociation" (id, "externalId", name, "createdAt", "updatedAt", header, footer)
@@ -283,15 +275,13 @@ func votingLifecycleMatrix(t *testing.T, router http.Handler, admin string) {
 	t.Helper()
 	created := doMatrix(t, router, http.MethodPost, "/api/admin/votings", admin,
 		`{"hoaId":"hoa-1","title":"Budżet 2027","questions":[{"text":"Czy budżet?"}]}`)
-	if created.Code != http.StatusOK {
-		t.Fatalf("create voting: %d %s", created.Code, created.Body.String())
-	}
+	require.Equal(t, http.StatusOK, created.Code, "create voting: %d %s", created.Code, created.Body.String())
 	var createdBody struct {
 		ID string `json:"id"`
 	}
-	if err := json.Unmarshal(created.Body.Bytes(), &createdBody); err != nil || createdBody.ID == "" {
-		t.Fatalf("create voting body: %s (%v)", created.Body.String(), err)
-	}
+	err := json.Unmarshal(created.Body.Bytes(), &createdBody)
+	require.NoError(t, err, "create voting body: %s (%v)", created.Body.String(), err)
+	require.NotEqual(t, "", createdBody.ID, "create voting body: %s (%v)", created.Body.String(), err)
 	id := createdBody.ID
 	steps := []struct{ method, path, body string }{
 		{http.MethodGet, "/api/admin/votings/" + id, ""},
@@ -304,42 +294,32 @@ func votingLifecycleMatrix(t *testing.T, router http.Handler, admin string) {
 	}
 	for _, step := range steps {
 		recorder := doMatrix(t, router, step.method, step.path, admin, step.body)
-		if recorder.Code >= 500 {
-			t.Errorf("%s %s: status %d body %s", step.method, step.path, recorder.Code, recorder.Body.String())
-		}
+		assert.Less(t, recorder.Code, 500, "%s %s: status %d body %s", step.method, step.path, recorder.Code, recorder.Body.String())
 	}
 }
 
 func settlementImportMatrix(t *testing.T, router http.Handler, admin string) {
 	t.Helper()
 	pdfBytes, err := os.ReadFile("../settlements/parse/testdata/printouts/utility-negative-total.pdf")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var gzipped bytes.Buffer
 	gz := gzip.NewWriter(&gzipped)
-	if _, err := gz.Write(pdfBytes); err != nil {
-		t.Fatal(err)
-	}
-	if err := gz.Close(); err != nil {
-		t.Fatal(err)
-	}
+	_, err = gz.Write(pdfBytes)
+	require.NoError(t, err)
+	err = gz.Close()
+	require.NoError(t, err)
 	body, err := json.Marshal(map[string]any{
 		"files": []map[string]string{{
 			"name":    "utility-negative-total.pdf",
 			"content": base64.StdEncoding.EncodeToString(gzipped.Bytes()),
 		}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, path := range []string{
 		"/api/admin/import/settlements/preview",
 		"/api/admin/import/settlements",
 	} {
 		recorder := doMatrix(t, router, http.MethodPost, path, admin, string(body))
-		if recorder.Code >= 500 {
-			t.Errorf("%s: status %d body %s", path, recorder.Code, recorder.Body.String())
-		}
+		assert.Less(t, recorder.Code, 500, "%s: status %d body %s", path, recorder.Code, recorder.Body.String())
 	}
 }

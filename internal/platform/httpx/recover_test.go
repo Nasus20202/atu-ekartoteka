@@ -12,6 +12,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
@@ -36,23 +39,18 @@ func TestRecoverLogsTheFailedRequest(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/dashboard/charges?month=202601", nil))
 
-	if recorder.Code != http.StatusInternalServerError {
-		t.Errorf("status %d", recorder.Code)
-	}
+	assert.Equal(t, http.StatusInternalServerError, recorder.Code, "status %d", recorder.Code)
 	entries := capture.Find(t, "Request failed")
-	if len(entries) != 1 {
-		t.Fatalf("log: %s", capture.String())
-	}
+	require.Equal(t, 1, len(entries), "log: %s", capture.String())
 	entry := entries[0]
-	if entry["level"] != "error" || entry["logger"] != "http.recover" || entry["path"] != "/dashboard/charges" || entry["trace_id"] != "trace-1" {
-		t.Errorf("entry: %v", entry)
-	}
-	if digest, _ := entry["digest"].(string); !regexp.MustCompile(`^[0-9a-f]{10}$`).MatchString(digest) {
-		t.Errorf("digest: %v", entry["digest"])
-	}
-	if message := entry["error"].(map[string]any)["message"]; message != "lookup of [redacted-email] failed" {
-		t.Errorf("error: %v", entry["error"])
-	}
+	assert.Equal(t, "error", entry["level"], "entry: %v", entry)
+	assert.Equal(t, "http.recover", entry["logger"], "entry: %v", entry)
+	assert.Equal(t, "/dashboard/charges", entry["path"], "entry: %v", entry)
+	assert.Equal(t, "trace-1", entry["trace_id"], "entry: %v", entry)
+	digest, _ := entry["digest"].(string)
+	assert.True(t, regexp.MustCompile(`^[0-9a-f]{10}$`).MatchString(digest), "digest: %v", entry["digest"])
+	message := entry["error"].(map[string]any)["message"]
+	assert.Equal(t, "lookup of [redacted-email] failed", message, "error: %v", entry["error"])
 }
 
 func TestRecoverWithoutTracingAndWithNonErrors(t *testing.T) {
@@ -65,9 +63,9 @@ func TestRecoverWithoutTracingAndWithNonErrors(t *testing.T) {
 	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/x", nil))
 
 	entry := capture.Find(t, "Request failed")[0]
-	if _, has := entry["trace_id"]; has || recorder.Code != http.StatusAccepted {
-		t.Errorf("entry %v, status %d", entry, recorder.Code)
-	}
+	_, has := entry["trace_id"]
+	assert.False(t, has, "entry %v, status %d", entry, recorder.Code)
+	assert.Equal(t, http.StatusAccepted, recorder.Code, "entry %v, status %d", entry, recorder.Code)
 }
 
 func TestRecoverAbortsSilentlyWhenTheClientGoesAway(t *testing.T) {
@@ -78,20 +76,16 @@ func TestRecoverAbortsSilentlyWhenTheClientGoesAway(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/x", nil))
 
-	if recorder.Code != http.StatusOK || recorder.Body.Len() != 0 {
-		t.Errorf("status %d, body %q; want nothing written", recorder.Code, recorder.Body.String())
-	}
-	if entries := capture.Find(t, "Request failed"); len(entries) != 0 {
-		t.Errorf("a client disconnect must not log a failure: %v", entries)
-	}
+	assert.Equal(t, http.StatusOK, recorder.Code, "status %d, body %q; want nothing written", recorder.Code, recorder.Body.String())
+	assert.Equal(t, 0, recorder.Body.Len(), "status %d, body %q; want nothing written", recorder.Code, recorder.Body.String())
+	entries := capture.Find(t, "Request failed")
+	assert.Equal(t, 0, len(entries), "a client disconnect must not log a failure: %v", entries)
 }
 
 func TestServeShutsDownGracefully(t *testing.T) {
 	logtest.Start(t)
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	started := make(chan struct{})
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -118,10 +112,8 @@ func TestServeShutsDownGracefully(t *testing.T) {
 
 	<-started
 	cancel()
-	if got := <-body; got != "done" {
-		t.Errorf("the request in flight must finish: %q", got)
-	}
-	if err := <-served; err != nil {
-		t.Errorf("Serve: %v", err)
-	}
+	got := <-body
+	assert.Equal(t, "done", got, "the request in flight must finish: %q", got)
+	err = <-served
+	assert.NoError(t, err, "Serve: %v", err)
 }

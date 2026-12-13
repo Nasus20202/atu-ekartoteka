@@ -3,7 +3,6 @@ package logging_test
 import (
 	"context"
 	"errors"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -11,18 +10,19 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestRedactEmails(t *testing.T) {
 	got := logging.RedactEmails(`to a.b+c@example.com, cc "o'neil@mail.example.org"`)
-	if got != `to [redacted-email], cc "[redacted-email]"` {
-		t.Errorf("got %q", got)
-	}
-	if got := logging.RedactEmails("connection refused"); got != "connection refused" {
-		t.Errorf("text without an address changed: %q", got)
-	}
+	assert.Equal(t, `to [redacted-email], cc "[redacted-email]"`, got, "got %q", got)
+	got = logging.RedactEmails("connection refused")
+	assert.Equal(t, "connection refused", got, "text without an address changed: %q", got)
 }
 
 type pgError struct{}
@@ -38,25 +38,18 @@ func (transportError) ErrorName() string { return "TransportError" }
 
 func TestSerializeError(t *testing.T) {
 	database := logging.SerializeError(pgError{})
-	if database != (logging.SerializedError{Name: "DatabaseError", Code: "23505", Message: "DatabaseError"}) {
-		t.Errorf("database error keeps only name and code: %+v", database)
-	}
+	assert.Equal(t, (logging.SerializedError{Name: "DatabaseError", Code: "23505", Message: "DatabaseError"}), database, "database error keeps only name and code: %+v", database)
 
 	transport := logging.SerializeError(transportError{"No recipients: canary@example.com"})
 	want := logging.SerializedError{Name: "TransportError", Code: "EENVELOPE", Message: "No recipients: [redacted-email]"}
-	if transport != want {
-		t.Errorf("transport error: %+v", transport)
-	}
+	assert.Equal(t, want, transport, "transport error: %+v", transport)
 
 	plain := logging.SerializeError(errors.New("boom"))
-	if plain != (logging.SerializedError{Name: "Error", Message: "boom"}) {
-		t.Errorf("plain error: %+v", plain)
-	}
+	assert.Equal(t, (logging.SerializedError{Name: "Error", Message: "boom"}), plain, "plain error: %+v", plain)
 
 	long := logging.SerializeError(errors.New(strings.Repeat("x", 500)))
-	if len([]rune(long.Message)) != 301 || !strings.HasSuffix(long.Message, "…") {
-		t.Errorf("long message has %d runes", len([]rune(long.Message)))
-	}
+	assert.Equal(t, 301, len([]rune(long.Message)), "long message has %d runes", len([]rune(long.Message)))
+	assert.True(t, strings.HasSuffix(long.Message, "…"), "long message has %d runes", len([]rune(long.Message)))
 }
 
 func TestLineShape(t *testing.T) {
@@ -64,24 +57,22 @@ func TestLineShape(t *testing.T) {
 	logging.New("test-context").Info("test message", zap.String("task", "cleanup"), zap.Int("duration", 12))
 
 	entry := capture.Entries(t)[0]
-	if entry["level"] != "info" || entry["msg"] != "test message" || entry["logger"] != "test-context" ||
-		entry["task"] != "cleanup" || entry["duration"] != float64(12) {
-		t.Errorf("entry: %v", entry)
-	}
-	if _, ok := entry["pid"]; ok {
-		t.Errorf("pid must not be logged: %v", entry)
-	}
-	if _, ok := entry["hostname"]; ok {
-		t.Errorf("hostname must not be logged: %v", entry)
-	}
-	if ts, ok := entry["ts"].(string); !ok {
-		t.Errorf("ts is not a string: %v", entry["ts"])
-	} else if _, err := time.Parse(time.RFC3339, ts); err != nil {
-		t.Errorf("ts is not RFC3339: %v", ts)
-	}
-	if caller, ok := entry["caller"].(string); !ok || !strings.Contains(caller, "logging_test.go") {
-		t.Errorf("caller: %v", entry["caller"])
-	}
+	assert.Equal(t, "info", entry["level"], "entry: %v", entry)
+	assert.Equal(t, "test message", entry["msg"], "entry: %v", entry)
+	assert.Equal(t, "test-context", entry["logger"], "entry: %v", entry)
+	assert.Equal(t, "cleanup", entry["task"], "entry: %v", entry)
+	assert.Equal(t, float64(12), entry["duration"], "entry: %v", entry)
+	_, ok := entry["pid"]
+	assert.False(t, ok, "pid must not be logged: %v", entry)
+	_, ok = entry["hostname"]
+	assert.False(t, ok, "hostname must not be logged: %v", entry)
+	ts, ok := entry["ts"].(string)
+	require.True(t, ok, "ts is not a string: %v", entry["ts"])
+	_, err := time.Parse(time.RFC3339, ts)
+	assert.NoError(t, err, "ts is not RFC3339: %v", ts)
+	caller, ok := entry["caller"].(string)
+	assert.True(t, ok, "caller: %v", entry["caller"])
+	assert.True(t, strings.Contains(caller, "logging_test.go"), "caller: %v", entry["caller"])
 }
 
 func TestLevels(t *testing.T) {
@@ -96,15 +87,12 @@ func TestLevels(t *testing.T) {
 	for _, entry := range capture.Entries(t) {
 		levels = append(levels, entry["level"])
 	}
-	if !reflect.DeepEqual(levels, []any{"debug", "warn", "error", "fatal"}) {
-		t.Errorf("levels: %v", levels)
-	}
+	assert.Equal(t, []any{"debug", "warn", "error", "fatal"}, levels, "levels: %v", levels)
 
 	restore := logging.SetLevel(zapcore.WarnLevel)
 	defer restore()
-	if logger.Core().Enabled(zapcore.InfoLevel) || !logger.Core().Enabled(zapcore.WarnLevel) {
-		t.Error("the minimum level is not honored")
-	}
+	assert.False(t, logger.Core().Enabled(zapcore.InfoLevel), "the minimum level is not honored")
+	assert.True(t, logger.Core().Enabled(zapcore.WarnLevel), "the minimum level is not honored")
 }
 
 func TestTraceLevel(t *testing.T) {
@@ -114,9 +102,8 @@ func TestTraceLevel(t *testing.T) {
 	logging.New("levels").Log(logging.LevelTrace, "t")
 
 	entries := capture.Entries(t)
-	if len(entries) != 1 || entries[0]["level"] != "trace" {
-		t.Errorf("trace entry: %v", entries)
-	}
+	assert.Equal(t, 1, len(entries), "trace entry: %v", entries)
+	assert.Equal(t, "trace", entries[0]["level"], "trace entry: %v", entries)
 }
 
 func TestCensorsPersonalFields(t *testing.T) {
@@ -129,20 +116,15 @@ func TestCensorsPersonalFields(t *testing.T) {
 	)
 
 	output := capture.String()
-	if strings.Contains(output, "canary") || !strings.Contains(output, "[redacted]") {
-		t.Errorf("personal data leaked: %s", output)
-	}
+	assert.False(t, strings.Contains(output, "canary"), "personal data leaked: %s", output)
+	assert.True(t, strings.Contains(output, "[redacted]"), "personal data leaked: %s", output)
 	entry := capture.Entries(t)[0]
 	nested := entry["nested"].(map[string]any)
-	if entry["email"] != "[redacted]" || nested["to"] != "[redacted]" || entry["user_id"] != "user-1" {
-		t.Errorf("entry: %v", entry)
-	}
-	if nested["deep"].(map[string]any)["token"] != "kept-two-levels-down" {
-		t.Errorf("only the top level and one level below are censored: %v", nested)
-	}
-	if entry["group"].(map[string]any)["password"] != "[redacted]" {
-		t.Errorf("group: %v", entry["group"])
-	}
+	assert.Equal(t, "[redacted]", entry["email"], "entry: %v", entry)
+	assert.Equal(t, "[redacted]", nested["to"], "entry: %v", entry)
+	assert.Equal(t, "user-1", entry["user_id"], "entry: %v", entry)
+	assert.Equal(t, "kept-two-levels-down", nested["deep"].(map[string]any)["token"], "only the top level and one level below are censored: %v", nested)
+	assert.Equal(t, "[redacted]", entry["group"].(map[string]any)["password"], "group: %v", entry["group"])
 }
 
 func TestSerializesErrors(t *testing.T) {
@@ -152,18 +134,13 @@ func TestSerializesErrors(t *testing.T) {
 	logger.Error("y", zap.String("error", "canary@example.com"))
 
 	output := capture.String()
-	if strings.Contains(output, "canary@example.com") || !strings.Contains(output, "[redacted-email]") {
-		t.Errorf("error message was not redacted: %s", output)
-	}
+	assert.False(t, strings.Contains(output, "canary@example.com"), "error message was not redacted: %s", output)
+	assert.True(t, strings.Contains(output, "[redacted-email]"), "error message was not redacted: %s", output)
 	entries := capture.Entries(t)
 	wantError := map[string]any{"name": "Error", "message": "send to [redacted-email] failed"}
-	if !reflect.DeepEqual(entries[0]["error"], wantError) {
-		t.Errorf("error: %v", entries[0]["error"])
-	}
+	assert.Equal(t, wantError, entries[0]["error"], "error: %v", entries[0]["error"])
 	wantNonError := map[string]any{"name": "NonError", "message": "string"}
-	if !reflect.DeepEqual(entries[1]["error"], wantNonError) {
-		t.Errorf("non-error: %v", entries[1]["error"])
-	}
+	assert.Equal(t, wantNonError, entries[1]["error"], "non-error: %v", entries[1]["error"])
 }
 
 func TestCensorsNameButKeepsErrorName(t *testing.T) {
@@ -175,17 +152,14 @@ func TestCensorsNameButKeepsErrorName(t *testing.T) {
 	)
 
 	output := capture.String()
-	if strings.Contains(output, "Jan Kowalski") || strings.Contains(output, "Anna Nowak") {
-		t.Errorf("a name leaked: %s", output)
-	}
+	assert.False(t, strings.Contains(output, "Jan Kowalski"), "a name leaked: %s", output)
+	assert.False(t, strings.Contains(output, "Anna Nowak"), "a name leaked: %s", output)
 	entry := capture.Entries(t)[0]
 	user := entry["user"].(map[string]any)
-	if entry["name"] != "[redacted]" || user["name"] != "[redacted]" || user["id"] != "u1" {
-		t.Errorf("name fields must stay redacted: %v", entry)
-	}
-	if entry["error"].(map[string]any)["name"] != "Error" {
-		t.Errorf("the error type name must be kept: %v", entry["error"])
-	}
+	assert.Equal(t, "[redacted]", entry["name"], "name fields must stay redacted: %v", entry)
+	assert.Equal(t, "[redacted]", user["name"], "name fields must stay redacted: %v", entry)
+	assert.Equal(t, "u1", user["id"], "name fields must stay redacted: %v", entry)
+	assert.Equal(t, "Error", entry["error"].(map[string]any)["name"], "the error type name must be kept: %v", entry["error"])
 }
 
 type recordingState struct {
@@ -224,27 +198,21 @@ func TestAddCoreReceivesSanitizedRecords(t *testing.T) {
 	logging.FromContext(context.Background(), earlier).Info("hello",
 		zap.String("email", "canary@example.com"), zap.Int("count", 2))
 
-	if len(extra.state.entries) != 1 || extra.state.entries[0].Message != "hello" {
-		t.Fatalf("entries: %+v", extra.state.entries)
-	}
+	require.Equal(t, 1, len(extra.state.entries), "entries: %+v", extra.state.entries)
+	require.Equal(t, "hello", extra.state.entries[0].Message, "entries: %+v", extra.state.entries)
 	got := map[string]zapcore.Field{}
 	for _, field := range extra.state.fields {
 		got[field.Key] = field
 	}
-	if extra.state.entries[0].LoggerName != "fan-out" || got["email"].String != "[redacted]" {
-		t.Errorf("fields: %v (logger %q)", got, extra.state.entries[0].LoggerName)
-	}
+	assert.Equal(t, "fan-out", extra.state.entries[0].LoggerName, "fields: %v (logger %q)", got, extra.state.entries[0].LoggerName)
+	assert.Equal(t, "[redacted]", got["email"].String, "fields: %v (logger %q)", got, extra.state.entries[0].LoggerName)
 	// The ported stdlib bridge records the same way through the core.
-	if got["count"].Integer != 2 {
-		t.Errorf("count: %v", got["count"])
-	}
+	assert.Equal(t, int64(2), got["count"].Integer, "count: %v", got["count"])
 	correlations := 0
 	for _, field := range extra.state.fields {
 		if _, isContext := field.Interface.(context.Context); isContext {
 			correlations++
 		}
 	}
-	if correlations != 1 {
-		t.Errorf("exactly one correlation context field must reach the extra core, got %d: %+v", correlations, extra.state.fields)
-	}
+	assert.Equal(t, 1, correlations, "exactly one correlation context field must reach the extra core, got %d: %+v", correlations, extra.state.fields)
 }

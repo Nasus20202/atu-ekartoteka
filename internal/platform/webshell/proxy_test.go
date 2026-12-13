@@ -4,10 +4,13 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
 func TestPasswordChangeDecision(t *testing.T) {
+	t.Parallel()
 	must := httpx.Identity{UserID: "u", MustChangePassword: true}
 	plain := httpx.Identity{UserID: "u"}
 	anonymous := httpx.Identity{}
@@ -65,13 +68,13 @@ func TestPasswordChangeDecision(t *testing.T) {
 	}
 	for _, c := range cases {
 		got, target := passwordChangeDecision(c.identity, c.signedIn, c.method, c.path)
-		if got != c.want || target != c.target {
-			t.Errorf("%s: got %v %q, want %v %q", c.name, got, target, c.want, c.target)
-		}
+		assert.Equal(t, c.want, got, "%s: got %v %q, want %v %q", c.name, got, target, c.want, c.target)
+		assert.Equal(t, c.target, target, "%s: got %v %q, want %v %q", c.name, got, target, c.want, c.target)
 	}
 }
 
 func TestUnauthenticatedTarget(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name                 string
 		signedIn             bool
@@ -91,8 +94,6 @@ func TestUnauthenticatedTarget(t *testing.T) {
 	}
 	for _, c := range cases {
 		got, _ := unauthenticatedTarget(c.signedIn, c.method, c.path, c.search)
-		if got != c.want {
-			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
-		}
+		assert.Equal(t, c.want, got, "%s: got %q, want %q", c.name, got, c.want)
 	}
 }

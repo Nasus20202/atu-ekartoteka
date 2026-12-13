@@ -2,9 +2,11 @@ package session
 
 import (
 	"errors"
-	"reflect"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type flow struct {
@@ -14,20 +16,17 @@ type flow struct {
 }
 
 func TestSealAndOpen(t *testing.T) {
+	t.Parallel()
 	m, now := newManager(t, testSecret, plainURL)
 	want := flow{State: "s", Verifier: "v", Path: "/dashboard?hoa=1"}
 	token, err := m.Seal("google-sign-in", want, 10*time.Minute)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var got flow
-	if err := m.Open("google-sign-in", token, &got); err != nil || !reflect.DeepEqual(got, want) {
-		t.Fatalf("Open = %+v, %v", got, err)
-	}
+	err = m.Open("google-sign-in", token, &got)
+	require.NoError(t, err, "Open = %+v, %v", got, err)
+	require.Equal(t, want, got, "Open = %+v, %v", got, err)
 	again, _ := m.Seal("google-sign-in", want, 10*time.Minute)
-	if again == token {
-		t.Error("two sealed values are identical")
-	}
+	assert.NotEqual(t, token, again, "two sealed values are identical")
 
 	other, _ := newManager(t, "another-secret-with-at-least-32-bytes!!", plainURL)
 	_, session, _ := signIn(t, m, Identity{UserID: "user-1"})
@@ -63,18 +62,18 @@ func TestSealAndOpen(t *testing.T) {
 			*now = testNow.Add(c.after)
 			defer func() { *now = testNow }()
 			var out flow
-			if err := c.manager.Open(c.purpose, c.token, &out); !errors.Is(err, ErrInvalidToken) || out != (flow{}) {
-				t.Errorf("Open = %+v, %v", out, err)
-			}
+			err := c.manager.Open(c.purpose, c.token, &out)
+			assert.True(t, errors.Is(err, ErrInvalidToken), "Open = %+v, %v", out, err)
+			assert.Equal(t, (flow{}), out, "Open = %+v, %v", out, err)
 		})
 	}
 	*now = testNow.Add(10*time.Minute - time.Second)
-	if err := m.Open("google-sign-in", token, &got); err != nil {
-		t.Errorf("the last second: %v", err)
-	}
+	err = m.Open("google-sign-in", token, &got)
+	assert.NoError(t, err, "the last second: %v", err)
 }
 
 func TestSealChecksItsArguments(t *testing.T) {
+	t.Parallel()
 	m, _ := newManager(t, testSecret, plainURL)
 	for name, call := range map[string]func() (string, error){
 		"no purpose":             func() (string, error) { return m.Seal("", "x", time.Minute) },
@@ -82,52 +81,41 @@ func TestSealChecksItsArguments(t *testing.T) {
 		"negative lifetime":      func() (string, error) { return m.Seal("p", "x", -time.Second) },
 		"value that is not JSON": func() (string, error) { return m.Seal("p", make(chan int), time.Minute) },
 	} {
-		if token, err := call(); err == nil || token != "" {
-			t.Errorf("%s: %q, %v", name, token, err)
-		}
+		token, err := call()
+		assert.NotNil(t, err, "%s: %q, %v", name, token, err)
+		assert.Equal(t, "", token, "%s: %q, %v", name, token, err)
 	}
 	valid, _ := m.Seal("p", "x", time.Minute)
 	var text string
-	if err := m.Open("p", valid, text); err == nil || errors.Is(err, ErrInvalidToken) {
-		t.Errorf("a target that is not a pointer: %v", err)
-	}
-	if err := m.Open("p", valid, &text); err != nil || text != "x" {
-		t.Errorf("Open = %q, %v", text, err)
-	}
+	err := m.Open("p", valid, text)
+	assert.NotNil(t, err, "a target that is not a pointer: %v", err)
+	assert.False(t, errors.Is(err, ErrInvalidToken), "a target that is not a pointer: %v", err)
+	err = m.Open("p", valid, &text)
+	assert.NoError(t, err, "Open = %q, %v", text, err)
+	assert.Equal(t, "x", text, "Open = %q, %v", text, err)
 	token, err := m.Seal("empty", struct{}{}, time.Minute)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := m.Open("empty", token, &struct{}{}); err != nil {
-		t.Errorf("a value that carries nothing: %v", err)
-	}
+	require.NoError(t, err)
+	err = m.Open("empty", token, &struct{}{})
+	assert.NoError(t, err, "a value that carries nothing: %v", err)
 }
 
 func TestSealRejectsBadArgumentsAndValues(t *testing.T) {
+	t.Parallel()
 	manager, err := New(Config{Secret: testSecret, PublicURL: plainURL})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := manager.Seal("", "x", time.Minute); err == nil {
-		t.Error("empty purpose must fail")
-	}
-	if _, err := manager.Seal("purpose", "x", 0); err == nil {
-		t.Error("non-positive ttl must fail")
-	}
-	if _, err := manager.Seal("purpose", make(chan int), time.Minute); err == nil {
-		t.Error("an unmarshalable value must fail")
-	}
+	require.NoError(t, err)
+	_, err = manager.Seal("", "x", time.Minute)
+	assert.NotNil(t, err, "empty purpose must fail")
+	_, err = manager.Seal("purpose", "x", 0)
+	assert.NotNil(t, err, "non-positive ttl must fail")
+	_, err = manager.Seal("purpose", make(chan int), time.Minute)
+	assert.NotNil(t, err, "an unmarshalable value must fail")
 }
 
 func TestSignSessionWithBrokenKey(t *testing.T) {
+	t.Parallel()
 	manager := &Manager{}
-	if _, err := manager.signSession(Session{UserID: "u1"}); err == nil {
-		t.Error("signing with an empty key must fail")
-	}
-	if singleJSONPayload("a.%%%$.c") {
-		t.Error("undecodable payload must not read as one JSON document")
-	}
-	if singleJSONPayload("a.aGVsbG8.c") { // "hello", not an object
-		t.Error("non-object payload must not read as one JSON document")
-	}
+	_, err := manager.signSession(Session{UserID: "u1"})
+	assert.NotNil(t, err, "signing with an empty key must fail")
+	assert.False(t, singleJSONPayload("a.%%%$.c"), "undecodable payload must not read as one JSON document")
+	assert.False(t, singleJSONPayload("a.aGVsbG8.c"), "non-object payload must not read as one JSON document") // "hello", not an object
 }

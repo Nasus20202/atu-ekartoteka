@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/store"
 )
@@ -18,9 +21,8 @@ func TestCountAwaiting(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	for _, user := range []string{"u", "other"} {
 		exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ($1, $1 || '@example.com', now())`, user)
@@ -53,13 +55,10 @@ func TestCountAwaiting(t *testing.T) {
 
 	s := store.NewVotings(db)
 	count, err := s.CountAwaiting(ctx, "u", now.Add(500*time.Microsecond))
-	if err != nil || count != 2 {
-		t.Errorf("count = %d %v, want 2 (open, due)", count, err)
-	}
-	if count, _ := s.CountAwaiting(ctx, "other", now); count != 1 {
-		t.Errorf("other = %d, want 1 (foreign)", count)
-	}
-	if count, _ := s.CountAwaiting(ctx, "nobody", now); count != 0 {
-		t.Errorf("nobody = %d", count)
-	}
+	assert.NoError(t, err, "count = %d %v, want 2 (open, due)", count, err)
+	assert.Equal(t, 2, count, "count = %d %v, want 2 (open, due)", count, err)
+	count, _ = s.CountAwaiting(ctx, "other", now)
+	assert.Equal(t, 1, count, "other = %d, want 1 (foreign)", count)
+	count, _ = s.CountAwaiting(ctx, "nobody", now)
+	assert.Equal(t, 0, count, "nobody = %d", count)
 }

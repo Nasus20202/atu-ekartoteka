@@ -3,8 +3,10 @@ package dataimport
 import (
 	"encoding/json"
 	"math"
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func keptAtMaxShare(removed int) int {
@@ -12,15 +14,15 @@ func keptAtMaxShare(removed int) int {
 }
 
 func TestChargeRemovalShare(t *testing.T) {
-	if got := ChargeRemovalShare(ChargeRemoval{Removed: 1, Kept: 3}); got != 0.25 {
-		t.Errorf("share = %v", got)
-	}
-	if got := ChargeRemovalShare(ChargeRemoval{}); got != 0 {
-		t.Errorf("empty share = %v", got)
-	}
+	t.Parallel()
+	got := ChargeRemovalShare(ChargeRemoval{Removed: 1, Kept: 3})
+	assert.Equal(t, 0.25, got, "share = %v", got)
+	got = ChargeRemovalShare(ChargeRemoval{})
+	assert.Equal(t, float64(0), got, "empty share = %v", got)
 }
 
 func TestNeedsChargeRemovalConfirmation(t *testing.T) {
+	t.Parallel()
 	m := ChargeRemovalMinCount
 	cases := []struct {
 		name      string
@@ -39,45 +41,37 @@ func TestNeedsChargeRemovalConfirmation(t *testing.T) {
 		{"removal grew past the confirmation", ChargeRemoval{Removed: m + 6, Kept: 0}, m + 5, true},
 	}
 	for _, c := range cases {
-		if got := NeedsChargeRemovalConfirmation(c.removal, c.confirmed); got != c.want {
-			t.Errorf("%s: got %v", c.name, got)
-		}
+		got := NeedsChargeRemovalConfirmation(c.removal, c.confirmed)
+		assert.Equal(t, c.want, got, "%s: got %v", c.name, got)
 	}
 }
 
 func TestCreateEmptyStats(t *testing.T) {
+	t.Parallel()
 	a, b := CreateEmptyStats(), CreateEmptyStats()
 	a.Created = 5
 	out, _ := json.Marshal(b)
-	if string(out) != `{"created":0,"updated":0,"skipped":0,"deleted":0,"total":0}` {
-		t.Errorf("stats = %s", out)
-	}
+	assert.Equal(t, `{"created":0,"updated":0,"skipped":0,"deleted":0,"total":0}`, string(out), "stats = %s", out)
 }
 
 func TestMapWithConcurrencyKeepsOrder(t *testing.T) {
+	t.Parallel()
 	double := func(value, _ int) int { return value * 2 }
-	if got := MapWithConcurrency([]int{}, 2, double); len(got) != 0 {
-		t.Errorf("empty: %v", got)
-	}
+	got := MapWithConcurrency([]int{}, 2, double)
+	assert.Equal(t, 0, len(got), "empty: %v", got)
 	for _, concurrency := range []int{0, -1, 2, 10} {
-		if got := MapWithConcurrency([]int{1, 2, 3}, concurrency, double); !reflect.DeepEqual(got, []int{2, 4, 6}) {
-			t.Errorf("concurrency %d: %v", concurrency, got)
-		}
+		got := MapWithConcurrency([]int{1, 2, 3}, concurrency, double)
+		assert.Equal(t, []int{2, 4, 6}, got, "concurrency %d: %v", concurrency, got)
 	}
 }
 
 func TestHOAImportResultJSON(t *testing.T) {
+	t.Parallel()
 	out, err := json.Marshal(NewHOAImportResult("HOA1"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	want := `{"hoaId":"HOA1","apartments":{"created":0,"updated":0,"skipped":0,"deleted":0,"total":0},"errors":[],"warnings":[]}`
-	if string(out) != want {
-		t.Errorf("got %s", out)
-	}
+	assert.Equal(t, want, string(out), "got %s", out)
 	record := YearRecord{ApartmentLabel: "a", Status: RecordLast}
 	out, _ = json.Marshal(record)
-	if string(out) != `{"apartmentLabel":"a","ownerId":"","opening":"","closing":"","nextOpening":null,"difference":null,"status":"last","isNew":false}` {
-		t.Errorf("record: %s", out)
-	}
+	assert.Equal(t, `{"apartmentLabel":"a","ownerId":"","opening":"","closing":"","nextOpening":null,"difference":null,"status":"last","isNew":false}`, string(out), "record: %s", out)
 }

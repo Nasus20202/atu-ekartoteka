@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 )
@@ -21,41 +24,34 @@ func TestURLParametersReachTheServer(t *testing.T) {
 		URL:      shared.URL + "?search_path=public",
 		MaxConns: 2,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
 	var searchPath string
-	if err := db.Writer().QueryRow(ctx, `SHOW search_path`).Scan(&searchPath); err != nil || searchPath != "public" {
-		t.Errorf("search_path = %q (%v)", searchPath, err)
-	}
-	if health := db.Check(ctx); !health.OK() || len(health) != 1 || health[0].Pool != "writer" {
-		t.Errorf("health check on a migrated database: %+v", health)
-	}
+	err = db.Writer().QueryRow(ctx, `SHOW search_path`).Scan(&searchPath)
+	assert.NoError(t, err, "search_path = %q (%v)", searchPath, err)
+	assert.Equal(t, "public", searchPath, "search_path = %q (%v)", searchPath, err)
+	health := db.Check(ctx)
+	assert.True(t, health.OK(), "health check on a migrated database: %+v", health)
+	assert.Equal(t, 1, len(health), "health check on a migrated database: %+v", health)
+	assert.Equal(t, "writer", health[0].Pool, "health check on a migrated database: %+v", health)
 }
 
 func TestOpenRejectsBadConfigurationWithoutLeakingTheURL(t *testing.T) {
-	if _, err := database.Open(context.Background(), database.Config{}); err == nil {
-		t.Error("an empty URL must be refused")
-	}
-	_, err := database.Open(context.Background(), database.Config{URL: "postgresql://user:s3cret@host:notaport/db"})
-	if err == nil || strings.Contains(err.Error(), "s3cret") {
-		t.Errorf("error must not quote the password: %v", err)
-	}
+	_, err := database.Open(context.Background(), database.Config{})
+	assert.NotNil(t, err, "an empty URL must be refused")
+	_, err = database.Open(context.Background(), database.Config{URL: "postgresql://user:s3cret@host:notaport/db"})
+	assert.NotNil(t, err, "error must not quote the password: %v", err)
+	assert.False(t, strings.Contains(err.Error(), "s3cret"), "error must not quote the password: %v", err)
 }
 
 const unreachableURL = "postgresql://postgres:postgres@127.0.0.1:1/none?connect_timeout=1"
 
 func TestHealthCheckFailsWhenTheDatabaseIsUnreachable(t *testing.T) {
 	db, err := database.Open(context.Background(), database.Config{URL: unreachableURL, ConnectionTimeoutMS: 500})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
-	if db.Check(context.Background()).OK() {
-		t.Error("an unreachable database must not be healthy")
-	}
+	assert.False(t, db.Check(context.Background()).OK(), "an unreachable database must not be healthy")
 }
 
 // The old check was a read, which the replica extension sent to a replica: a
@@ -65,16 +61,17 @@ func TestHealthCheckSeesADeadWriterBehindAHealthyReader(t *testing.T) {
 	db, err := database.Open(context.Background(), database.Config{
 		URL: unreachableURL, ReplicaURLs: []string{shared.URL}, MaxConns: 2, ConnectionTimeoutMS: 500,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
 	health := db.Check(context.Background())
 	failed := health.Failed()
-	if health.OK() || len(health) != 2 || len(failed) != 1 || failed[0].Pool != "writer" || health[1].Pool != "reader-0" || health[1].Err != nil {
-		t.Errorf("health: %+v", health)
-	}
+	assert.False(t, health.OK(), "health: %+v", health)
+	assert.Equal(t, 2, len(health), "health: %+v", health)
+	assert.Equal(t, 1, len(failed), "health: %+v", health)
+	assert.Equal(t, "writer", failed[0].Pool, "health: %+v", health)
+	assert.Equal(t, "reader-0", health[1].Pool, "health: %+v", health)
+	assert.Nil(t, health[1].Err, "health: %+v", health)
 }
 
 func TestHealthCheckSeesADeadReader(t *testing.T) {
@@ -82,19 +79,15 @@ func TestHealthCheckSeesADeadReader(t *testing.T) {
 	db, err := database.Open(context.Background(), database.Config{
 		URL: shared.URL, ReplicaURLs: []string{shared.URL, unreachableURL}, MaxConns: 2, ConnectionTimeoutMS: 500,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
 	health := db.Check(context.Background())
 	failed := health.Failed()
-	if len(failed) != 1 || failed[0].Pool != "reader-1" {
-		t.Errorf("failed pools: %+v", failed)
-	}
-	if !health.OK() || !health.Degraded() {
-		t.Errorf("a dead reader must degrade, not fail: %+v", health)
-	}
+	assert.Equal(t, 1, len(failed), "failed pools: %+v", failed)
+	assert.Equal(t, "reader-1", failed[0].Pool, "failed pools: %+v", failed)
+	assert.True(t, health.OK(), "a dead reader must degrade, not fail: %+v", health)
+	assert.True(t, health.Degraded(), "a dead reader must degrade, not fail: %+v", health)
 }
 
 func TestReadersRotateAndFallBackToTheWriter(t *testing.T) {
@@ -102,22 +95,16 @@ func TestReadersRotateAndFallBackToTheWriter(t *testing.T) {
 	ctx := context.Background()
 
 	single := shared.DB
-	if single.Reader(ctx) != single.Writer() {
-		t.Error("without replicas the reader is the writer")
-	}
+	assert.Equal(t, single.Writer(), single.Reader(ctx), "without replicas the reader is the writer")
 
 	db, err := database.Open(ctx, database.Config{URL: shared.URL, ReplicaURLs: []string{shared.URL, shared.URL}, MaxConns: 2})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 	first, second, third := db.Reader(ctx), db.Reader(ctx), db.Reader(ctx)
-	if first == second || first != third || first == db.Writer() {
-		t.Error("readers must rotate round robin and differ from the writer")
-	}
-	if db.Reader(database.WithStickyWriter(ctx)) != db.Writer() {
-		t.Error("a sticky context must read from the writer")
-	}
+	assert.NotEqual(t, second, first, "readers must rotate round robin and differ from the writer")
+	assert.Equal(t, third, first, "readers must rotate round robin and differ from the writer")
+	assert.NotEqual(t, db.Writer(), first, "readers must rotate round robin and differ from the writer")
+	assert.Equal(t, db.Writer(), db.Reader(database.WithStickyWriter(ctx)), "a sticky context must read from the writer")
 }
 
 func TestInTxCommitsAndRollsBack(t *testing.T) {
@@ -136,18 +123,16 @@ func TestInTxCommitsAndRollsBack(t *testing.T) {
 		var seen int
 		return tx.QueryRow(ctx, `SELECT count(*) FROM "CronRun" WHERE "key" = 'tx-commit'`).Scan(&seen)
 	})
-	if err != nil || count("tx-commit") != 1 {
-		t.Errorf("commit: %v", err)
-	}
+	assert.NoError(t, err, "commit: %v", err)
+	assert.Equal(t, 1, count("tx-commit"), "commit: %v", err)
 
 	boom := errors.New("boom")
 	err = db.InTx(ctx, func(ctx context.Context, tx database.Querier) error {
 		_, _ = tx.Exec(ctx, insert, "tx-rollback")
 		return boom
 	})
-	if !errors.Is(err, boom) || count("tx-rollback") != 0 {
-		t.Errorf("rollback on error: %v", err)
-	}
+	assert.True(t, errors.Is(err, boom), "rollback on error: %v", err)
+	assert.Equal(t, 0, count("tx-rollback"), "rollback on error: %v", err)
 
 	func() {
 		defer func() { _ = recover() }()
@@ -156,9 +141,7 @@ func TestInTxCommitsAndRollsBack(t *testing.T) {
 			panic("stop")
 		})
 	}()
-	if count("tx-panic") != 0 {
-		t.Error("a panic must roll back")
-	}
+	assert.Equal(t, 0, count("tx-panic"), "a panic must roll back")
 }
 
 func TestTimestampsAreStoredInUTC(t *testing.T) {
@@ -167,24 +150,21 @@ func TestTimestampsAreStoredInUTC(t *testing.T) {
 	warsaw := time.FixedZone("CET", 3600)
 	local := time.Date(2026, 11, 5, 11, 0, 0, 0, warsaw) // 10:00 UTC
 
-	if _, err := db.Writer().Exec(ctx, `INSERT INTO "CronRun" ("key", "claimedAt") VALUES ('utc', $1)`, local); err != nil {
-		t.Fatal(err)
-	}
+	_, err := db.Writer().Exec(ctx, `INSERT INTO "CronRun" ("key", "claimedAt") VALUES ('utc', $1)`, local)
+	require.NoError(t, err)
 	var text string
 	var back time.Time
-	err := db.Writer().QueryRow(ctx, `SELECT "claimedAt"::text, "claimedAt" FROM "CronRun" WHERE "key" = 'utc'`).Scan(&text, &back)
-	if err != nil || text != "2026-11-05 10:00:00" || !back.Equal(local) {
-		t.Errorf("stored %q, read %v (%v)", text, back, err)
-	}
+	err = db.Writer().QueryRow(ctx, `SELECT "claimedAt"::text, "claimedAt" FROM "CronRun" WHERE "key" = 'utc'`).Scan(&text, &back)
+	assert.NoError(t, err, "stored %q, read %v (%v)", text, back, err)
+	assert.Equal(t, "2026-11-05 10:00:00", text, "stored %q, read %v (%v)", text, back, err)
+	assert.True(t, back.Equal(local), "stored %q, read %v (%v)", text, back, err)
 }
 
 func TestAcquireTimeoutFailsFast(t *testing.T) {
 	shared := dbtest.Shared(t)
 	ctx := context.Background()
 	db, err := database.Open(ctx, database.Config{URL: shared.URL, MaxConns: 1, ConnectionTimeoutMS: 200})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
 	started := time.Now()
@@ -192,17 +172,15 @@ func TestAcquireTimeoutFailsFast(t *testing.T) {
 		_, inner := db.Writer().Exec(ctx, `SELECT 1`)
 		return inner
 	})
-	if !errors.Is(err, context.DeadlineExceeded) || time.Since(started) > 5*time.Second {
-		t.Errorf("a busy pool must fail after the connection timeout: %v after %v", err, time.Since(started))
-	}
+	assert.True(t, errors.Is(err, context.DeadlineExceeded), "a busy pool must fail after the connection timeout: %v after %v", err, time.Since(started))
+	assert.LessOrEqual(t, time.Since(started), 5*time.Second, "a busy pool must fail after the connection timeout: %v after %v", err, time.Since(started))
 }
 
 func databaseName(ctx context.Context, t *testing.T, db *database.DB) string {
 	t.Helper()
 	var name string
-	if err := db.Reader(ctx).QueryRow(ctx, `SELECT current_database()`).Scan(&name); err != nil {
-		t.Fatal(err)
-	}
+	err := db.Reader(ctx).QueryRow(ctx, `SELECT current_database()`).Scan(&name)
+	require.NoError(t, err)
 	return name
 }
 
@@ -213,25 +191,19 @@ func TestReaderHitsReplicaAndStickyWriterHitsWriter(t *testing.T) {
 	replica := dbtest.NewEmpty(t)
 	ctx := context.Background()
 	db, err := database.Open(ctx, database.Config{URL: writer.URL, ReplicaURLs: []string{replica.URL}, MaxConns: 2})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
-	if got := databaseName(ctx, t, db); got != replicaName(t, replica.URL) {
-		t.Errorf("plain read answered by %q, want the replica database", got)
-	}
-	if got := databaseName(database.WithStickyWriter(ctx), t, db); got != replicaName(t, writer.URL) {
-		t.Errorf("sticky read answered by %q, want the writer database", got)
-	}
+	got := databaseName(ctx, t, db)
+	assert.Equal(t, replicaName(t, replica.URL), got, "plain read answered by %q, want the replica database", got)
+	got = databaseName(database.WithStickyWriter(ctx), t, db)
+	assert.Equal(t, replicaName(t, writer.URL), got, "sticky read answered by %q, want the writer database", got)
 }
 
 func replicaName(t *testing.T, rawURL string) string {
 	t.Helper()
 	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return strings.TrimPrefix(parsed.Path, "/")
 }
 
@@ -241,12 +213,9 @@ func TestReaderFallsBackToWriterWhenReplicaIsUnreachable(t *testing.T) {
 	db, err := database.Open(ctx, database.Config{
 		URL: writer.URL, ReplicaURLs: []string{unreachableURL}, MaxConns: 2, ConnectionTimeoutMS: 500,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
-	if got := databaseName(ctx, t, db); got != replicaName(t, writer.URL) {
-		t.Errorf("fallback read answered by %q, want the writer database", got)
-	}
+	got := databaseName(ctx, t, db)
+	assert.Equal(t, replicaName(t, writer.URL), got, "fallback read answered by %q, want the writer database", got)
 }

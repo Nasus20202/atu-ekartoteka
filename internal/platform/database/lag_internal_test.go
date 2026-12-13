@@ -5,55 +5,44 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLagSecondsOnPrimaryAndCache(t *testing.T) {
+	t.Parallel()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	db, err := Open(context.Background(), Config{URL: url})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
 	lag, err := db.writer.lagSeconds(context.Background())
-	if err != nil {
-		t.Fatalf("lag: %v", err)
-	}
-	if lag != 0 {
-		t.Errorf("primary lag = %v, want 0 (null timestamp)", lag)
-	}
+	require.NoError(t, err, "lag: %v", err)
+	assert.Equal(t, float64(0), lag, "primary lag = %v, want 0 (null timestamp)", lag)
 	lag2, err := db.writer.lagSeconds(context.Background())
-	if err != nil || lag2 != lag {
-		t.Errorf("cached lag = %v %v", lag2, err)
-	}
-	if db.writer.lagExceeded(context.Background(), 0) {
-		t.Error("zero max lag must never report exceeded")
-	}
-	if db.writer.lagExceeded(context.Background(), time.Hour) {
-		t.Error("zero lag must not exceed one hour")
-	}
+	assert.NoError(t, err, "cached lag = %v %v", lag2, err)
+	assert.Equal(t, lag, lag2, "cached lag = %v %v", lag2, err)
+	assert.False(t, db.writer.lagExceeded(context.Background(), 0), "zero max lag must never report exceeded")
+	assert.False(t, db.writer.lagExceeded(context.Background(), time.Hour), "zero lag must not exceed one hour")
 }
 
 func TestLagSecondsErrorPath(t *testing.T) {
+	t.Parallel()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	db, err := Open(context.Background(), Config{URL: url})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := db.writer.lagSeconds(ctx); err == nil {
-		t.Error("cancelled context must fail the lag query")
-	}
-	if !db.writer.lagExceeded(ctx, time.Second) {
-		t.Error("a failed lag query must report exceeded")
-	}
+	_, err = db.writer.lagSeconds(ctx)
+	assert.NotNil(t, err, "cancelled context must fail the lag query")
+	assert.True(t, db.writer.lagExceeded(ctx, time.Second), "a failed lag query must report exceeded")
 }

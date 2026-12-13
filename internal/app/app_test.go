@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
@@ -97,30 +100,22 @@ GET     /swagger/*rest                                             Admin
 // static files are served by the shell, never as routes.
 func TestNoMutationsOutsideAPI(t *testing.T) {
 	routes, err := Routes(context.Background(), config.FromEnv(func(string) string { return "" }))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, route := range routes {
 		switch route.Method {
 		case "POST", "PUT", "PATCH", "DELETE":
-			if !strings.HasPrefix(route.Path, "/api/") {
-				t.Errorf("mutation outside /api/: %s %s", route.Method, route.Path)
-			}
+			assert.True(t, strings.HasPrefix(route.Path, "/api/"), "mutation outside /api/: %s %s", route.Method, route.Path)
 		}
-		if route.Path == "/favicon.ico" || route.Path == "/robots.txt" {
-			t.Errorf("static file registered as a route: %s", route.Path)
-		}
+		assert.NotEqual(t, "/favicon.ico", route.Path, "static file registered as a route: %s", route.Path)
+		assert.NotEqual(t, "/robots.txt", route.Path, "static file registered as a route: %s", route.Path)
 	}
 }
 
 func TestRoutesListing(t *testing.T) {
 	var out bytes.Buffer
-	if err := PrintRoutes(context.Background(), config.FromEnv(func(string) string { return "" }), &out); err != nil {
-		t.Fatal(err)
-	}
-	if out.String() != wantRoutes {
-		t.Errorf("routes changed:\n%s", out.String())
-	}
+	err := PrintRoutes(context.Background(), config.FromEnv(func(string) string { return "" }), &out)
+	require.NoError(t, err)
+	assert.Equal(t, wantRoutes, out.String(), "routes changed:\n%s", out.String())
 }
 
 func TestInvalidPoolSettingsAreReportedOnce(t *testing.T) {
@@ -131,20 +126,19 @@ func TestInvalidPoolSettingsAreReportedOnce(t *testing.T) {
 	warnIgnoredSettings(cfg, logging.New("config"))
 
 	entries := capture.Entries(t)
-	if len(entries) != 1 || entries[0]["level"] != "warn" || entries[0]["variable"] != "DATABASE_POOL_MAX" || entries[0]["default"] != float64(0) {
-		t.Errorf("warnings: %s", capture.String())
-	}
-	if strings.Contains(capture.String(), "1e1") {
-		t.Error("the rejected value is not logged")
-	}
+	assert.Equal(t, 1, len(entries), "warnings: %s", capture.String())
+	assert.Equal(t, "warn", entries[0]["level"], "warnings: %s", capture.String())
+	assert.Equal(t, "DATABASE_POOL_MAX", entries[0]["variable"], "warnings: %s", capture.String())
+	assert.Equal(t, float64(0), entries[0]["default"], "warnings: %s", capture.String())
+	assert.False(t, strings.Contains(capture.String(), "1e1"), "the rejected value is not logged")
 }
 
 func TestMainUsage(t *testing.T) {
 	for _, args := range [][]string{{}, {"unknown"}, {"serve", "extra"}, {"migrate", "down"}, {"status"}} {
 		var stdout, stderr bytes.Buffer
-		if code := Main(context.Background(), args, &stdout, &stderr); code != exitUsage || !strings.Contains(stderr.String(), "Usage: ekartoteka") {
-			t.Errorf("%v: code %d, stderr %q", args, code, stderr.String())
-		}
+		code := Main(context.Background(), args, &stdout, &stderr)
+		assert.Equal(t, exitUsage, code, "%v: code %d, stderr %q", args, code, stderr.String())
+		assert.True(t, strings.Contains(stderr.String(), "Usage: ekartoteka"), "%v: code %d, stderr %q", args, code, stderr.String())
 	}
 }
 
@@ -156,31 +150,26 @@ func TestMigrateCommand(t *testing.T) {
 	})
 
 	var pending bytes.Buffer
-	if err := MigrationStatus(context.Background(), cfg, &pending); err != nil {
-		t.Fatal(err)
-	}
-	if !regexp.MustCompile(`(?m)^20261213000000_baseline\s+pending$`).MatchString(pending.String()) {
-		t.Errorf("status before: %s", pending.String())
-	}
+	err := MigrationStatus(context.Background(), cfg, &pending)
+	require.NoError(t, err)
+	assert.True(t, regexp.MustCompile(`(?m)^20261213000000_baseline\s+pending$`).MatchString(pending.String()), "status before: %s", pending.String())
 
 	var first bytes.Buffer
-	if err := Migrate(context.Background(), cfg, &first); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(first.String(), "Applied migration 20261213000000_baseline") || !strings.Contains(first.String(), "All migrations have been successfully applied.") {
-		t.Errorf("first run: %s", first.String())
-	}
+	err = Migrate(context.Background(), cfg, &first)
+	require.NoError(t, err)
+	assert.True(t, strings.Contains(first.String(), "Applied migration 20261213000000_baseline"), "first run: %s", first.String())
+	assert.True(t, strings.Contains(first.String(), "All migrations have been successfully applied."), "first run: %s", first.String())
 
 	var second bytes.Buffer
-	if err := Migrate(context.Background(), cfg, &second); err != nil || !strings.Contains(second.String(), "No pending migrations to apply.") {
-		t.Errorf("second run: %v %s", err, second.String())
-	}
+	err = Migrate(context.Background(), cfg, &second)
+	assert.NoError(t, err, "second run: %v %s", err, second.String())
+	assert.True(t, strings.Contains(second.String(), "No pending migrations to apply."), "second run: %v %s", err, second.String())
 
 	var applied bytes.Buffer
-	if err := MigrationStatus(context.Background(), cfg, &applied); err != nil || strings.Contains(applied.String(), "pending") ||
-		!regexp.MustCompile(`(?m)^20261213000000_baseline\s+\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$`).MatchString(applied.String()) {
-		t.Errorf("status after: %v %s", err, applied.String())
-	}
+	err = MigrationStatus(context.Background(), cfg, &applied)
+	require.NoError(t, err, "status after: %v %s", err, applied.String())
+	assert.False(t, strings.Contains(applied.String(), "pending"), "status after: %v %s", err, applied.String())
+	assert.Regexp(t, `(?m)^20261213000000_baseline\s+\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$`, applied.String(), "status after: %v %s", err, applied.String())
 }
 
 // The server with the stand-ins, for a caller without a session.
@@ -196,9 +185,7 @@ func TestServerWithStandIns(t *testing.T) {
 		}[key]
 	})
 	parts, err := buildParts(cfg, shared.DB, newShared())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	router := NewRouter(cfg, shared.DB, parts, Telemetry{})
 
 	cases := []struct {
@@ -220,11 +207,10 @@ func TestServerWithStandIns(t *testing.T) {
 	for _, c := range cases {
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, c.path, nil))
-		if recorder.Code != c.status || recorder.Header().Get("Location") != c.location || !strings.Contains(recorder.Body.String(), c.contains) {
-			t.Errorf("%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
-		}
-		if recorder.Header().Get("X-Frame-Options") != "DENY" || recorder.Header().Get("Content-Security-Policy") == "" {
-			t.Errorf("%s: security headers missing", c.path)
-		}
+		assert.Equal(t, c.status, recorder.Code, "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
+		assert.Equal(t, c.location, recorder.Header().Get("Location"), "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
+		assert.True(t, strings.Contains(recorder.Body.String(), c.contains), "%s: %d %q %s", c.path, recorder.Code, recorder.Header().Get("Location"), recorder.Body.String())
+		assert.Equal(t, "DENY", recorder.Header().Get("X-Frame-Options"), "%s: security headers missing", c.path)
+		assert.NotEqual(t, "", recorder.Header().Get("Content-Security-Policy"), "%s: security headers missing", c.path)
 	}
 }

@@ -12,6 +12,10 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
@@ -160,9 +164,7 @@ func (e *env) addUser(t *testing.T, email, password, role, method string, mustCh
 	var hash *string
 	if password != "" {
 		h, err := auth.HashPassword(password)
-		if err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, err)
 		hash = &h
 	}
 	id := "u-" + strings.NewReplacer("@", "-", ".", "-").Replace(email)
@@ -170,26 +172,21 @@ func (e *env) addUser(t *testing.T, email, password, role, method string, mustCh
 		`INSERT INTO "User" (id, email, password, role, status, "authMethod", "mustChangePassword", "updatedAt")
 		 VALUES ($1, $2, $3, $4::"UserRole", 'APPROVED', $5::"AuthMethod", $6, now())`,
 		id, email, hash, role, method, mustChange)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return id
 }
 
 func (e *env) column(t *testing.T, sql string, args ...any) any {
 	t.Helper()
 	var value any
-	if err := e.db.Writer().QueryRow(context.Background(), sql, args...).Scan(&value); err != nil {
-		t.Fatal(err)
-	}
+	err := e.db.Writer().QueryRow(context.Background(), sql, args...).Scan(&value)
+	require.NoError(t, err)
 	return value
 }
 
 func (e *env) assertLogsOmit(t *testing.T, secrets ...string) {
 	t.Helper()
 	for _, secret := range secrets {
-		if secret != "" && strings.Contains(e.logs.String(), secret) {
-			t.Errorf("the logs contain %q", secret)
-		}
+		assert.False(t, secret != "" && strings.Contains(e.logs.String(), secret), "the logs contain %q", secret)
 	}
 }

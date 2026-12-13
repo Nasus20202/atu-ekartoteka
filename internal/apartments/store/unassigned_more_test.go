@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 )
@@ -13,9 +16,8 @@ func TestUnassignedListingsAndMissingNotices(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u1', 'taken@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA One', now()), ('h2', 'h2', 'HOA Two', now())`)
@@ -30,43 +32,42 @@ func TestUnassignedListingsAndMissingNotices(t *testing.T) {
 
 	// Assignable mode: unassigned apartments whose email has an account.
 	rows, err := s.ListUnassignedApartments(ctx, []string{"h1"}, []string{"taken@example.com"}, true)
-	if err != nil || len(rows) != 1 || rows[0].ID != "free-taken" {
-		t.Fatalf("assignable = %+v err=%v", rows, err)
-	}
+	require.NoError(t, err, "assignable = %+v err=%v", rows, err)
+	require.Equal(t, 1, len(rows), "assignable = %+v err=%v", rows, err)
+	require.Equal(t, "free-taken", rows[0].ID, "assignable = %+v err=%v", rows, err)
 	// Creatable mode: unassigned apartments whose email has no account.
 	rows, err = s.ListUnassignedApartments(ctx, []string{"h1"}, []string{"taken@example.com"}, false)
-	if err != nil || len(rows) != 1 || rows[0].ID != "free-new" {
-		t.Fatalf("creatable = %+v err=%v", rows, err)
-	}
+	require.NoError(t, err, "creatable = %+v err=%v", rows, err)
+	require.Equal(t, 1, len(rows), "creatable = %+v err=%v", rows, err)
+	require.Equal(t, "free-new", rows[0].ID, "creatable = %+v err=%v", rows, err)
 	// Nil slices are treated as empty, not as a SQL error.
-	if rows, err := s.ListUnassignedApartments(ctx, nil, nil, true); err != nil || len(rows) != 0 {
-		t.Errorf("nil lists = %+v %v", rows, err)
-	}
+	rows, err = s.ListUnassignedApartments(ctx, nil, nil, true)
+	assert.NoError(t, err, "nil lists = %+v %v", rows, err)
+	assert.Equal(t, 0, len(rows), "nil lists = %+v %v", rows, err)
 
 	ids, total, err := s.HoaIDsWithUnassigned(ctx, []string{"taken@example.com"}, true, 1, 0)
-	if err != nil || total != 1 || len(ids) != 1 || ids[0] != "h1" {
-		t.Errorf("hoa ids assignable = %v total=%d err=%v", ids, total, err)
-	}
+	assert.NoError(t, err, "hoa ids assignable = %v total=%d err=%v", ids, total, err)
+	assert.Equal(t, int64(1), total, "hoa ids assignable = %v total=%d err=%v", ids, total, err)
+	assert.Equal(t, 1, len(ids), "hoa ids assignable = %v total=%d err=%v", ids, total, err)
+	assert.Equal(t, "h1", ids[0], "hoa ids assignable = %v total=%d err=%v", ids, total, err)
 	ids, total, err = s.HoaIDsWithUnassigned(ctx, nil, false, 1, 1)
-	if err != nil || total != 2 || len(ids) != 1 {
-		t.Errorf("hoa ids page 2 = %v total=%d err=%v, want the second HOA", ids, total, err)
-	}
+	assert.NoError(t, err, "hoa ids page 2 = %v total=%d err=%v, want the second HOA", ids, total, err)
+	assert.Equal(t, int64(2), total, "hoa ids page 2 = %v total=%d err=%v, want the second HOA", ids, total, err)
+	assert.Equal(t, 1, len(ids), "hoa ids page 2 = %v total=%d err=%v, want the second HOA", ids, total, err)
 
 	keys, err := s.AssignedAddressKeysOf(ctx, []string{"h1"})
-	if err != nil || len(keys) != 1 || keys[0].HoaID != "h1" {
-		t.Errorf("address keys = %+v err=%v", keys, err)
-	}
-	if keys, err := s.AssignedAddressKeysOf(ctx, nil); err != nil || len(keys) != 0 {
-		t.Errorf("nil hoa keys = %+v %v", keys, err)
-	}
+	assert.NoError(t, err, "address keys = %+v err=%v", keys, err)
+	assert.Equal(t, 1, len(keys), "address keys = %+v err=%v", keys, err)
+	assert.Equal(t, "h1", keys[0].HoaID, "address keys = %+v err=%v", keys, err)
+	keys, err = s.AssignedAddressKeysOf(ctx, nil)
+	assert.NoError(t, err, "nil hoa keys = %+v %v", keys, err)
+	assert.Equal(t, 0, len(keys), "nil hoa keys = %+v %v", keys, err)
 
 	// Missing records read as nil, not errors.
 	notice, err := s.FindHoaNotice(ctx, "missing")
-	if err != nil || notice != nil {
-		t.Errorf("missing notice = %+v %v", notice, err)
-	}
+	assert.NoError(t, err, "missing notice = %+v %v", notice, err)
+	assert.Nil(t, notice, "missing notice = %+v %v", notice, err)
 	found, err := s.FindAdminApartment(ctx, "missing")
-	if err != nil || found != nil {
-		t.Errorf("missing apartment = %+v %v", found, err)
-	}
+	assert.NoError(t, err, "missing apartment = %+v %v", found, err)
+	assert.Nil(t, found, "missing apartment = %+v %v", found, err)
 }

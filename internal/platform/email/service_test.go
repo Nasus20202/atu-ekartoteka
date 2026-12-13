@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -51,22 +53,17 @@ func localConfig(port int) Config {
 func parseCaptured(t *testing.T, data string) (header mail.Header, text, html string) {
 	t.Helper()
 	msg, err := mail.ReadMessage(strings.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	mediaType, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
-	if err != nil || mediaType != "multipart/alternative" {
-		t.Fatalf("content type = %q, %v", mediaType, err)
-	}
+	require.NoError(t, err, "content type = %q, %v", mediaType, err)
+	require.Equal(t, "multipart/alternative", mediaType, "content type = %q, %v", mediaType, err)
 	reader := multipart.NewReader(msg.Body, params["boundary"])
 	for {
 		part, err := reader.NextPart()
 		if err == io.EOF {
 			break
 		}
-		if err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, err)
 		// The transfer encoding is the sender library's choice; decode by
 		// header, as a mail reader does.
 		var decoded io.Reader = part
@@ -88,6 +85,7 @@ func parseCaptured(t *testing.T, data string) (header mail.Header, text, html st
 }
 
 func TestSendDeliversMultipartMessage(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(*fakeServer) {})
 	cfg := localConfig(srv.port())
 	cfg.FromName = "ATU Ekartoteka"
@@ -96,89 +94,78 @@ func TestSendDeliversMultipartMessage(t *testing.T) {
 
 	got := svc.Send(context.Background(), Message{Type: TypeVerification, To: "Anna@Example.com", Content: content})
 
-	if got != (Result{OK: true, Delivery: DeliverySent}) {
-		t.Fatalf("result = %+v", got)
-	}
+	require.Equal(t, (Result{OK: true, Delivery: DeliverySent}), got, "result = %+v", got)
 	mails := srv.received()
-	if len(mails) != 1 {
-		t.Fatalf("got %d mails", len(mails))
-	}
+	require.Equal(t, 1, len(mails), "got %d mails", len(mails))
 	header, text, html := parseCaptured(t, mails[0].Data)
 	decoded, _ := new(mime.WordDecoder).DecodeHeader(header.Get("Subject"))
-	if decoded != content.Subject || header.Get("From") != `"ATU Ekartoteka" <noreply@ekartoteka.test>` || header.Get("To") != "<Anna@Example.com>" {
-		t.Errorf("headers: subject=%q from=%q to=%q", decoded, header.Get("From"), header.Get("To"))
-	}
-	if text != content.Text || html != content.HTML {
-		t.Errorf("parts: text=%q html=%q", text, html)
-	}
-	if mails[0].AuthLine != "AUTH PLAIN "+plainCredentials("user", "pass") {
-		t.Errorf("auth = %q", mails[0].AuthLine)
-	}
-	if want := []sentRecord{{TypeVerification, OutcomeSuccess}}; len(rec.calls) != 1 || rec.calls[0] != want[0] {
-		t.Errorf("metrics = %+v", rec.calls)
-	}
-	if out := logs.String(); !strings.Contains(out, `"msg":"Email sent"`) || !strings.Contains(out, `"messageId":"<`) ||
-		strings.Contains(out, "example.com") || strings.Contains(out, "Zażółć") {
-		t.Errorf("log = %s", out)
-	}
+	assert.Equal(t, content.Subject, decoded, "headers: subject=%q from=%q to=%q", decoded, header.Get("From"), header.Get("To"))
+	assert.Equal(t, `"ATU Ekartoteka" <noreply@ekartoteka.test>`, header.Get("From"), "headers: subject=%q from=%q to=%q", decoded, header.Get("From"), header.Get("To"))
+	assert.Equal(t, "<Anna@Example.com>", header.Get("To"), "headers: subject=%q from=%q to=%q", decoded, header.Get("From"), header.Get("To"))
+	assert.Equal(t, content.Text, text, "parts: text=%q html=%q", text, html)
+	assert.Equal(t, content.HTML, html, "parts: text=%q html=%q", text, html)
+	assert.Equal(t, "AUTH PLAIN "+plainCredentials("user", "pass"), mails[0].AuthLine, "auth = %q", mails[0].AuthLine)
+	want := []sentRecord{{TypeVerification, OutcomeSuccess}}
+	assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+	assert.Equal(t, want[0], rec.calls[0], "metrics = %+v", rec.calls)
+	out := logs.String()
+	assert.Contains(t, out, `"msg":"Email sent"`, "log = %s", out)
+	assert.Contains(t, out, `"messageId":"<`, "log = %s", out)
+	assert.NotContains(t, out, "example.com", "log = %s", out)
+	assert.NotContains(t, out, "Zażółć", "log = %s", out)
 }
 
 func TestSendSkippedWithoutHost(t *testing.T) {
+	t.Parallel()
 	for _, development := range []bool{false, true} {
 		svc, rec, logs := testService(Config{Development: development})
 		got := svc.Send(context.Background(), Message{Type: TypePasswordReset, To: "a@b.c", Content: Content{Text: "secret body"}})
-		if got != (Result{OK: true, Delivery: DeliverySkipped}) {
-			t.Fatalf("result = %+v", got)
-		}
-		if len(rec.calls) != 1 || rec.calls[0] != (sentRecord{TypePasswordReset, OutcomeSkipped}) {
-			t.Errorf("metrics = %+v", rec.calls)
-		}
+		require.Equal(t, (Result{OK: true, Delivery: DeliverySkipped}), got, "result = %+v", got)
+		assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+		assert.Equal(t, (sentRecord{TypePasswordReset, OutcomeSkipped}), rec.calls[0], "metrics = %+v", rec.calls)
 		out := logs.String()
-		if !strings.Contains(out, "SMTP_HOST not configured - emails will be skipped") || !strings.Contains(out, "Email skipped (SMTP not configured)") {
-			t.Errorf("log = %s", out)
-		}
-		if strings.Contains(out, "secret body") != development {
-			t.Errorf("development=%v logs text: %s", development, out)
-		}
+		assert.True(t, strings.Contains(out, "SMTP_HOST not configured - emails will be skipped"), "log = %s", out)
+		assert.True(t, strings.Contains(out, "Email skipped (SMTP not configured)"), "log = %s", out)
+		assert.Equal(t, development, strings.Contains(out, "secret body"), "development=%v logs text: %s", development, out)
 	}
 }
 
 func TestSendFailureIsAValue(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(s *fakeServer) { s.rejectRcp = true })
 	svc, rec, logs := testService(localConfig(srv.port()))
 
 	got := svc.Send(context.Background(), Message{Type: TypeOther, To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}})
 
-	if got != (Result{Reason: ReasonSendFailed}) {
-		t.Fatalf("result = %+v", got)
-	}
-	if len(rec.calls) != 1 || rec.calls[0] != (sentRecord{TypeOther, OutcomeFailure}) {
-		t.Errorf("metrics = %+v", rec.calls)
-	}
+	require.Equal(t, (Result{Reason: ReasonSendFailed}), got, "result = %+v", got)
+	assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+	assert.Equal(t, (sentRecord{TypeOther, OutcomeFailure}), rec.calls[0], "metrics = %+v", rec.calls)
 	out := logs.String()
-	if !strings.Contains(out, `"msg":"Email failed"`) || !strings.Contains(out, `"level":"ERROR"`) || strings.Contains(out, "a@example.com") && !strings.Contains(out, "550") {
-		t.Errorf("log = %s", out)
-	}
+	assert.Contains(t, out, `"msg":"Email failed"`, "log = %s", out)
+	assert.Contains(t, out, `"level":"ERROR"`, "log = %s", out)
+	assert.False(t, strings.Contains(out, "a@example.com") && !strings.Contains(out, "550"), "log = %s", out)
 }
 
 func TestSendFailsWhenServerUnreachable(t *testing.T) {
+	t.Parallel()
 	svc, rec, _ := testService(localConfig(1))
 	got := svc.Send(context.Background(), Message{Type: TypeVerification, To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}})
-	if got.OK || got.Reason != ReasonSendFailed || rec.calls[0].Result != OutcomeFailure {
-		t.Errorf("result = %+v metrics = %+v", got, rec.calls)
-	}
+	assert.False(t, got.OK, "result = %+v metrics = %+v", got, rec.calls)
+	assert.Equal(t, ReasonSendFailed, got.Reason, "result = %+v metrics = %+v", got, rec.calls)
+	assert.Equal(t, OutcomeFailure, rec.calls[0].Result, "result = %+v metrics = %+v", got, rec.calls)
 }
 
 func TestSendRejectsInvalidRecipient(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(*fakeServer) {})
 	svc, _, _ := testService(localConfig(srv.port()))
 	got := svc.Send(context.Background(), Message{To: "not an address", Content: Content{Subject: "s", HTML: "h"}})
-	if got.OK || len(srv.received()) != 0 {
-		t.Errorf("result = %+v, mails = %d", got, len(srv.received()))
-	}
+	assert.False(t, got.OK, "result = %+v, mails = %d", got, len(srv.received()))
+	assert.Equal(t, 0, len(srv.received()), "result = %+v, mails = %d", got, len(srv.received()))
 }
 
 func TestSecureUsesImplicitTLS(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(s *fakeServer) { s.implicit = true })
 	cfg := localConfig(srv.port())
 	cfg.Secure = true
@@ -186,81 +173,78 @@ func TestSecureUsesImplicitTLS(t *testing.T) {
 
 	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}})
 
-	if !got.OK || len(srv.received()) != 1 {
-		t.Fatalf("result = %+v mails = %d", got, len(srv.received()))
-	}
+	require.True(t, got.OK, "result = %+v mails = %d", got, len(srv.received()))
+	require.Equal(t, 1, len(srv.received()), "result = %+v mails = %d", got, len(srv.received()))
 }
 
 func TestSecureFalseUsesSTARTTLSWhenOffered(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(s *fakeServer) { s.starttls = true })
 	svc, _, _ := testService(localConfig(srv.port()))
 
 	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}})
 
-	if !got.OK || !srv.seen("STARTTLS") {
-		t.Fatalf("result = %+v, starttls seen = %v", got, srv.seen("STARTTLS"))
-	}
+	require.True(t, got.OK, "result = %+v, starttls seen = %v", got, srv.seen("STARTTLS"))
+	require.True(t, srv.seen("STARTTLS"), "result = %+v, starttls seen = %v", got, srv.seen("STARTTLS"))
 }
 
 func TestSecureFalseSendsPlainWhenNotOffered(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(*fakeServer) {})
 	svc, _, _ := testService(localConfig(srv.port()))
-	if got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}}); !got.OK || srv.seen("STARTTLS") {
-		t.Fatalf("result = %+v", got)
-	}
+	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}})
+	require.True(t, got.OK, "result = %+v", got)
+	require.False(t, srv.seen("STARTTLS"), "result = %+v", got)
 }
 
 func TestCertificatesVerifiedInProduction(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(s *fakeServer) { s.implicit = true })
 	cfg := localConfig(srv.port())
 	cfg.Secure = true
 	cfg.VerifyCertificates = true
 	svc, _, _ := testService(cfg)
-	if got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}}); got.OK {
-		t.Fatal("self-signed certificate was accepted")
-	}
+	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}})
+	require.False(t, got.OK, "self-signed certificate was accepted")
 }
 
 func TestAuthLoginWhenPlainNotOffered(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(s *fakeServer) { s.advertise = "AUTH LOGIN" })
 	svc, _, _ := testService(localConfig(srv.port()))
-	if got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}}); !got.OK {
-		t.Fatalf("result = %+v", got)
-	}
-	if !srv.seen("AUTH LOGIN") {
-		t.Error("AUTH LOGIN not used")
-	}
+	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}})
+	require.True(t, got.OK, "result = %+v", got)
+	assert.True(t, srv.seen("AUTH LOGIN"), "AUTH LOGIN not used")
 }
 
 // Credentials are configured but the server offers no AUTH: go-mail fails
 // the delivery instead of silently sending unauthenticated mail (the old
 // stack sent it plain). Without credentials the send stays unauthenticated.
 func TestFailsWhenServerDoesNotAdvertiseConfiguredAuth(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(s *fakeServer) { s.advertise = "" })
 	svc, _, _ := testService(localConfig(srv.port()))
-	if got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}}); got.OK || srv.seen("AUTH") {
-		t.Fatalf("result = %+v", got)
-	}
+	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}})
+	require.False(t, got.OK, "result = %+v", got)
+	require.False(t, srv.seen("AUTH"), "result = %+v", got)
 	cfg := localConfig(srv.port())
 	cfg.User, cfg.Pass = "", ""
 	svc, _, _ = testService(cfg)
-	if got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}}); !got.OK || srv.seen("AUTH") {
-		t.Fatalf("unauthenticated result = %+v", got)
-	}
+	got = svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h"}})
+	require.True(t, got.OK, "unauthenticated result = %+v", got)
+	require.False(t, srv.seen("AUTH"), "unauthenticated result = %+v", got)
 }
 
 func TestVerifyConnection(t *testing.T) {
+	t.Parallel()
 	srv := startFakeServer(t, func(*fakeServer) {})
 	svc, _, logs := testService(localConfig(srv.port()))
-	if !svc.Verify(context.Background()) || !strings.Contains(logs.String(), "SMTP connection verified successfully") {
-		t.Errorf("verify failed: %s", logs.String())
-	}
+	assert.True(t, svc.Verify(context.Background()), "verify failed: %s", logs.String())
+	assert.True(t, strings.Contains(logs.String(), "SMTP connection verified successfully"), "verify failed: %s", logs.String())
 	down, _, logs := testService(localConfig(1))
-	if down.Verify(context.Background()) || !strings.Contains(logs.String(), "SMTP connection verification failed") {
-		t.Errorf("verify on a closed port: %s", logs.String())
-	}
+	assert.False(t, down.Verify(context.Background()), "verify on a closed port: %s", logs.String())
+	assert.True(t, strings.Contains(logs.String(), "SMTP connection verification failed"), "verify on a closed port: %s", logs.String())
 	off, _, logs := testService(Config{})
-	if !off.Verify(context.Background()) || !strings.Contains(logs.String(), "SMTP connection verification skipped (SMTP not configured)") {
-		t.Errorf("verify unconfigured: %s", logs.String())
-	}
+	assert.True(t, off.Verify(context.Background()), "verify unconfigured: %s", logs.String())
+	assert.True(t, strings.Contains(logs.String(), "SMTP connection verification skipped (SMTP not configured)"), "verify unconfigured: %s", logs.String())
 }

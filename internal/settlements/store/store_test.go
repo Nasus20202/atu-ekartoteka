@@ -5,10 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -20,9 +24,8 @@ func TestTenantSettlements(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now()), ('other', 'o@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, header, footer, "updatedAt")
@@ -73,99 +76,90 @@ func TestTenantSettlements(t *testing.T) {
 
 	// Apartment options are ordered by address, number, id.
 	options, err := apartmentsstore.NewApartments(db).ListUserApartmentOptions(ctx, "u")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(options) != 3 || options[0].ID != "a0" || options[1].ID != "a1" || options[2].ID != "a2" {
-		t.Fatalf("options = %+v, want Adama first, then Lipowa by number", options)
-	}
-	if options[1].HoaName != "HOA One" || options[1].Address == nil || *options[1].Address != "Lipowa" {
-		t.Errorf("option = %+v", options[1])
-	}
+	require.NoError(t, err)
+	require.Equal(t, 3, len(options), "options = %+v, want Adama first, then Lipowa by number", options)
+	require.Equal(t, "a0", options[0].ID, "options = %+v, want Adama first, then Lipowa by number", options)
+	require.Equal(t, "a1", options[1].ID, "options = %+v, want Adama first, then Lipowa by number", options)
+	require.Equal(t, "a2", options[2].ID, "options = %+v, want Adama first, then Lipowa by number", options)
+	assert.Equal(t, "HOA One", options[1].HoaName, "option = %+v", options[1])
+	assert.NotNil(t, options[1].Address, "option = %+v", options[1])
+	assert.Equal(t, "Lipowa", *options[1].Address, "option = %+v", options[1])
 
 	periods, err := s.ListUtilityPeriods(ctx, "u", "a1", from)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(periods) != 2 || periods[0].ID != "u2" || periods[1].ID != "u1" {
-		t.Fatalf("utility periods = %+v, want u2, u1 in the window", periods)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 2, len(periods), "utility periods = %+v, want u2, u1 in the window", periods)
+	require.Equal(t, "u2", periods[0].ID, "utility periods = %+v, want u2, u1 in the window", periods)
+	require.Equal(t, "u1", periods[1].ID, "utility periods = %+v, want u2, u1 in the window", periods)
 	foreignPeriods, err := s.ListUtilityPeriods(ctx, "u", "foreign", from)
-	if err != nil || len(foreignPeriods) != 0 {
-		t.Errorf("foreign periods = %+v err = %v, want none", foreignPeriods, err)
-	}
+	assert.NoError(t, err, "foreign periods = %+v err = %v, want none", foreignPeriods, err)
+	assert.Equal(t, 0, len(foreignPeriods), "foreign periods = %+v err = %v, want none", foreignPeriods, err)
 	annualPeriods, err := s.ListAnnualPeriods(ctx, "u", "a1", from)
-	if err != nil || len(annualPeriods) != 1 || annualPeriods[0].ID != "r1" {
-		t.Fatalf("annual periods = %+v err = %v", annualPeriods, err)
-	}
+	require.NoError(t, err, "annual periods = %+v err = %v", annualPeriods, err)
+	require.Equal(t, 1, len(annualPeriods), "annual periods = %+v err = %v", annualPeriods, err)
+	require.Equal(t, "r1", annualPeriods[0].ID, "annual periods = %+v err = %v", annualPeriods, err)
 
 	row, err := s.FindUtilitySettlement(ctx, "u", "a1", "u1", from)
-	if err != nil || row == nil {
-		t.Fatalf("utility = %+v err = %v", row, err)
-	}
-	if row.Settlement.TotalAmount.String() != "100.5" || row.Settlement.PrintedOwner != "Jan Kowalski" {
-		t.Errorf("settlement = %+v", row.Settlement)
-	}
-	if len(row.Lines) != 2 || row.Lines[0].ID != "l1" || row.Lines[1].ID != "l2" {
-		t.Errorf("lines = %+v, want lineNo order", row.Lines)
-	}
-	if len(row.Readings) != 3 || row.Readings[0].ID != "m1" {
-		t.Errorf("readings = %+v, want lineNo order", row.Readings)
-	}
-	if len(row.CodeSums) != 2 || row.CodeSums[0].Code != "ZW" || row.CodeSums[1].Code != "CW" ||
-		row.CodeSums[1].Consumption.String() != "12" || row.CodeSums[1].Amount.String() != "60" {
-		t.Errorf("code sums = %+v, want ZW then CW summed", row.CodeSums)
-	}
-	if row.KindSums.AdvanceAmount.String() != "50" || row.KindSums.ConsumptionAmount.String() != "7" {
-		t.Errorf("kind sums = %+v", row.KindSums)
-	}
+	require.NoError(t, err, "utility = %+v err = %v", row, err)
+	require.NotNil(t, row, "utility = %+v err = %v", row, err)
+	assert.Equal(t, "100.5", row.Settlement.TotalAmount.String(), "settlement = %+v", row.Settlement)
+	assert.Equal(t, "Jan Kowalski", row.Settlement.PrintedOwner, "settlement = %+v", row.Settlement)
+	assert.Equal(t, 2, len(row.Lines), "lines = %+v, want lineNo order", row.Lines)
+	assert.Equal(t, "l1", row.Lines[0].ID, "lines = %+v, want lineNo order", row.Lines)
+	assert.Equal(t, "l2", row.Lines[1].ID, "lines = %+v, want lineNo order", row.Lines)
+	assert.Equal(t, 3, len(row.Readings), "readings = %+v, want lineNo order", row.Readings)
+	assert.Equal(t, "m1", row.Readings[0].ID, "readings = %+v, want lineNo order", row.Readings)
+	assert.Equal(t, 2, len(row.CodeSums), "code sums = %+v, want ZW then CW summed", row.CodeSums)
+	assert.Equal(t, "ZW", row.CodeSums[0].Code, "code sums = %+v, want ZW then CW summed", row.CodeSums)
+	assert.Equal(t, "CW", row.CodeSums[1].Code, "code sums = %+v, want ZW then CW summed", row.CodeSums)
+	assert.Equal(t, "12", row.CodeSums[1].Consumption.String(), "code sums = %+v, want ZW then CW summed", row.CodeSums)
+	assert.Equal(t, "60", row.CodeSums[1].Amount.String(), "code sums = %+v, want ZW then CW summed", row.CodeSums)
+	assert.Equal(t, "50", row.KindSums.AdvanceAmount.String(), "kind sums = %+v", row.KindSums)
+	assert.Equal(t, "7", row.KindSums.ConsumptionAmount.String(), "kind sums = %+v", row.KindSums)
 	dto := settlements.ToUtilityDTO(row.Settlement, row.Lines, row.Readings, row.CodeSums, row.KindSums)
-	if len(dto.Utilities) != 2 || dto.Utilities[0].Code != "ZW" || dto.Utilities[1].Code != "CW" ||
-		len(dto.Utilities[1].Lines) != 2 || len(dto.Utilities[1].Meters) != 2 {
-		t.Errorf("dto utilities = %+v", dto.Utilities)
-	}
+	assert.Equal(t, 2, len(dto.Utilities), "dto utilities = %+v", dto.Utilities)
+	assert.Equal(t, "ZW", dto.Utilities[0].Code, "dto utilities = %+v", dto.Utilities)
+	assert.Equal(t, "CW", dto.Utilities[1].Code, "dto utilities = %+v", dto.Utilities)
+	assert.Equal(t, 2, len(dto.Utilities[1].Lines), "dto utilities = %+v", dto.Utilities)
+	assert.Equal(t, 2, len(dto.Utilities[1].Meters), "dto utilities = %+v", dto.Utilities)
 
 	outside, err := s.FindUtilitySettlement(ctx, "u", "a1", "u-old", from)
-	if err != nil || outside != nil {
-		t.Errorf("out of window = %+v err = %v, want nil", outside, err)
-	}
+	assert.NoError(t, err, "out of window = %+v err = %v, want nil", outside, err)
+	assert.Nil(t, outside, "out of window = %+v err = %v, want nil", outside, err)
 	foreign, err := s.FindUtilitySettlement(ctx, "u", "a1", "u-foreign", from)
-	if err != nil || foreign != nil {
-		t.Errorf("foreign settlement = %+v err = %v, want nil", foreign, err)
-	}
+	assert.NoError(t, err, "foreign settlement = %+v err = %v, want nil", foreign, err)
+	assert.Nil(t, foreign, "foreign settlement = %+v err = %v, want nil", foreign, err)
 
 	annualRow, err := s.FindAnnualSettlement(ctx, "u", "a1", "r1", from)
-	if err != nil || annualRow == nil || len(annualRow.Items) != 2 ||
-		annualRow.Items[0].ID != "i1" || annualRow.Items[1].ID != "i2" {
-		t.Errorf("annual = %+v err = %v, want items in lineNo order", annualRow, err)
-	}
+	assert.NoError(t, err, "annual = %+v err = %v, want items in lineNo order", annualRow, err)
+	assert.NotNil(t, annualRow, "annual = %+v err = %v, want items in lineNo order", annualRow, err)
+	assert.Equal(t, 2, len(annualRow.Items), "annual = %+v err = %v, want items in lineNo order", annualRow, err)
+	assert.Equal(t, "i1", annualRow.Items[0].ID, "annual = %+v err = %v, want items in lineNo order", annualRow, err)
+	assert.Equal(t, "i2", annualRow.Items[1].ID, "annual = %+v err = %v, want items in lineNo order", annualRow, err)
 
 	// Readings: default endDate desc, then device asc tie-break (m1 before m3).
 	readings, err := s.ListMeterReadings(ctx, "u", "a1", from, settlements.AllReadings)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(readings) != 3 || readings[0].Reading.ID != "m1" || readings[1].Reading.ID != "m3" || readings[2].Reading.ID != "m2" {
-		t.Fatalf("readings = %+v, want m1, m3, m2", readings)
-	}
-	if len(readings[0].Codes) != 3 || readings[0].Codes[0] != "ZW" {
-		t.Errorf("codes = %+v, want summary codes in lineNo order", readings[0].Codes)
-	}
+	require.NoError(t, err)
+	require.Equal(t, 3, len(readings), "readings = %+v, want m1, m3, m2", readings)
+	require.Equal(t, "m1", readings[0].Reading.ID, "readings = %+v, want m1, m3, m2", readings)
+	require.Equal(t, "m3", readings[1].Reading.ID, "readings = %+v, want m1, m3, m2", readings)
+	require.Equal(t, "m2", readings[2].Reading.ID, "readings = %+v, want m1, m3, m2", readings)
+	assert.Equal(t, 3, len(readings[0].Codes), "codes = %+v, want summary codes in lineNo order", readings[0].Codes)
+	assert.Equal(t, "ZW", readings[0].Codes[0], "codes = %+v, want summary codes in lineNo order", readings[0].Codes)
 
 	meter := "CW 01"
 	asc := settlements.ToReadingsQuery(&meter, strp("consumption"), strp("asc"))
 	filtered, err := s.ListMeterReadings(ctx, "u", "a1", from, asc)
-	if err != nil || len(filtered) != 2 || filtered[0].Reading.ID != "m2" || filtered[1].Reading.ID != "m1" {
-		t.Errorf("filtered = %+v err = %v, want m2, m1 by consumption asc", filtered, err)
-	}
+	assert.NoError(t, err, "filtered = %+v err = %v, want m2, m1 by consumption asc", filtered, err)
+	assert.Equal(t, 2, len(filtered), "filtered = %+v err = %v, want m2, m1 by consumption asc", filtered, err)
+	assert.Equal(t, "m2", filtered[0].Reading.ID, "filtered = %+v err = %v, want m2, m1 by consumption asc", filtered, err)
+	assert.Equal(t, "m1", filtered[1].Reading.ID, "filtered = %+v err = %v, want m2, m1 by consumption asc", filtered, err)
 
 	meters, err := s.ListMeterOptions(ctx, "u", "a1", from)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(meters) != 2 || meters[0].Device != "CW 01" || meters[0].Label != "CW 01 B" || meters[1].Device != "ZW 01" {
-		t.Errorf("meters = %+v, want CW 01 with max label then ZW 01", meters)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, 2, len(meters), "meters = %+v, want CW 01 with max label then ZW 01", meters)
+	assert.Equal(t, "CW 01", meters[0].Device, "meters = %+v, want CW 01 with max label then ZW 01", meters)
+	assert.Equal(t, "CW 01 B", meters[0].Label, "meters = %+v, want CW 01 with max label then ZW 01", meters)
+	assert.Equal(t, "ZW 01", meters[1].Device, "meters = %+v, want CW 01 with max label then ZW 01", meters)
 }
 
 func strp(v string) *string { return &v }

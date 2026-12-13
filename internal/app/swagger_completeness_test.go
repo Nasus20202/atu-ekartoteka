@@ -11,6 +11,9 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
@@ -18,18 +21,15 @@ import (
 // The documented spec must be complete: every operation summarized,
 // described and typed, or the test names what is missing.
 func TestOpenAPISpecIsComplete(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
-	if err := PrintOpenAPI(context.Background(), config.FromEnv(func(string) string { return "" }), &buf); err != nil {
-		t.Fatal(err)
-	}
+	err := PrintOpenAPI(context.Background(), config.FromEnv(func(string) string { return "" }), &buf)
+	require.NoError(t, err)
 	var spec map[string]any
-	if err := json.Unmarshal(buf.Bytes(), &spec); err != nil {
-		t.Fatal(err)
-	}
+	err = json.Unmarshal(buf.Bytes(), &spec)
+	require.NoError(t, err)
 	paths, _ := spec["paths"].(map[string]any)
-	if len(paths) == 0 {
-		t.Fatal("no paths in spec")
-	}
+	require.NotEqual(t, 0, len(paths), "no paths in spec")
 	bodyless := map[string]bool{
 		"POST /api/auth/session":         true,
 		"POST /api/auth/logout":          true,
@@ -37,18 +37,15 @@ func TestOpenAPISpecIsComplete(t *testing.T) {
 	}
 	seenIDs := map[string]string{}
 	for path, rawItem := range paths {
-		if !strings.HasPrefix(path, "/api/") {
-			t.Errorf("documented path outside /api/: %s", path)
-		}
+		assert.True(t, strings.HasPrefix(path, "/api/"), "documented path outside /api/: %s", path)
 		item, _ := rawItem.(map[string]any)
 		for method, rawOp := range item {
 			op, _ := rawOp.(map[string]any)
 			where := strings.ToUpper(method) + " " + path
 			checkOperation(t, where, method, path, op, bodyless)
 			if id, _ := op["operationId"].(string); id != "" {
-				if other, dup := seenIDs[id]; dup {
-					t.Errorf("%s: operationId %q also used by %s", where, id, other)
-				}
+				other, dup := seenIDs[id]
+				assert.False(t, dup, "%s: operationId %q also used by %s", where, id, other)
 				seenIDs[id] = where
 			}
 		}
@@ -61,9 +58,7 @@ func TestOpenAPISpecIsComplete(t *testing.T) {
 	checkExamples(t, schemas)
 	checkExamplesValidate(t, buf.Bytes(), schemas)
 	errorSchema, _ := schemas["Error"].(map[string]any)
-	if errorSchema == nil {
-		t.Fatal("no Error component schema")
-	}
+	require.NotNil(t, errorSchema, "no Error component schema")
 	codes := enumValues(errorSchema)
 	for _, want := range httpx.ErrorCodes {
 		found := false
@@ -72,53 +67,41 @@ func TestOpenAPISpecIsComplete(t *testing.T) {
 				found = true
 			}
 		}
-		if !found {
-			t.Errorf("Error.code enum misses %q", want)
-		}
+		assert.True(t, found, "Error.code enum misses %q", want)
 	}
 }
 
 func checkOperation(t *testing.T, where, method, path string, op map[string]any, bodyless map[string]bool) {
 	t.Helper()
 	summary, _ := op["summary"].(string)
-	if summary == "" {
-		t.Errorf("%s: missing summary", where)
-	} else if derived := derivedSummary(method, path); summary == derived {
-		t.Errorf("%s: summary is derived from the path (%q)", where, summary)
-	}
-	if id, _ := op["operationId"].(string); id == "" {
-		t.Errorf("%s: missing operationId", where)
-	}
-	if description, _ := op["description"].(string); description == "" {
-		t.Errorf("%s: missing description", where)
-	} else {
-		if sentences := countSentences(description); sentences < 2 {
-			t.Errorf("%s: description has %d sentence(s), want at least 2: %q", where, sentences, description)
-		}
+	assert.NotEmpty(t, summary, "%s: missing summary", where)
+	assert.NotEqual(t, derivedSummary(method, path), summary, "%s: summary is derived from the path (%q)", where, summary)
+	id, _ := op["operationId"].(string)
+	assert.NotEqual(t, "", id, "%s: missing operationId", where)
+	description, _ := op["description"].(string)
+	assert.NotEmpty(t, description, "%s: missing description", where)
+	if description != "" {
+		sentences := countSentences(description)
+		assert.GreaterOrEqual(t, sentences, 2, "%s: description has %d sentence(s), want at least 2: %q", where, sentences, description)
 		for _, fragment := range []string{"Admin. ", "User. ", "Public. "} {
-			if strings.HasPrefix(description, fragment) {
-				t.Errorf("%s: description starts with the policy fragment %q; write prose", where, fragment)
-			}
+			assert.False(t, strings.HasPrefix(description, fragment), "%s: description starts with the policy fragment %q; write prose", where, fragment)
 		}
 	}
 	checkErrorConsistency(t, where, op)
 	responses, _ := op["responses"].(map[string]any)
 	success := findSuccess(responses)
-	if success == nil {
-		t.Errorf("%s: no 2xx response", where)
-	} else if schema := responseSchema(success); schema == nil && !isNoContent(success) {
-		t.Errorf("%s: 2xx response without a schema", where)
+	assert.NotNil(t, success, "%s: no 2xx response", where)
+	if success != nil {
+		schema := responseSchema(success)
+		assert.False(t, schema == nil && !isNoContent(success), "%s: 2xx response without a schema", where)
 	}
 	for _, code := range []string{"500"} {
-		if responses[code] == nil {
-			t.Errorf("%s: missing %s error response", where, code)
-		}
+		assert.NotNil(t, responses[code], "%s: missing %s error response", where, code)
 	}
 	for code, raw := range responses {
 		if code >= "400" {
-			if schema := responseSchema(raw.(map[string]any)); !isErrorRef(schema) {
-				t.Errorf("%s: response %s does not reference the Error schema: %v", where, code, schema)
-			}
+			schema := responseSchema(raw.(map[string]any))
+			assert.True(t, isErrorRef(schema), "%s: response %s does not reference the Error schema: %v", where, code, schema)
 		}
 	}
 	isMutation := map[string]bool{"post": true, "put": true, "patch": true}[method]
@@ -126,18 +109,19 @@ func checkOperation(t *testing.T, where, method, path string, op map[string]any,
 		body, _ := op["requestBody"].(map[string]any)
 		content, _ := body["content"].(map[string]any)
 		jsonBody, _ := content["application/json"].(map[string]any)
-		if jsonBody == nil || jsonBody["schema"] == nil {
-			t.Errorf("%s: mutation without a request body schema", where)
-		}
+		assert.NotNil(t, jsonBody, "%s: mutation without a request body schema", where)
+		assert.NotNil(t, jsonBody["schema"], "%s: mutation without a request body schema", where)
 	}
 	if params, _ := op["parameters"].([]any); params != nil {
 		for _, raw := range params {
 			param, _ := raw.(map[string]any)
-			if param["description"] == nil || param["description"] == "" {
-				t.Errorf("%s: parameter %v without a description", where, param["name"])
-			}
-			if schema, _ := param["schema"].(map[string]any); schema == nil || (schema["type"] == nil && schema["anyOf"] == nil && schema["allOf"] == nil && schema["$ref"] == nil) {
-				t.Errorf("%s: parameter %v without a typed schema", where, param["name"])
+			assert.NotNil(t, param["description"], "%s: parameter %v without a description", where, param["name"])
+			assert.NotEqual(t, "", param["description"], "%s: parameter %v without a description", where, param["name"])
+			schema, _ := param["schema"].(map[string]any)
+			if schema == nil {
+				assert.Fail(t, "%s: parameter %v without a typed schema", where, param["name"])
+			} else {
+				assert.False(t, schema["type"] == nil && schema["anyOf"] == nil && schema["allOf"] == nil && schema["$ref"] == nil, "%s: parameter %v without a typed schema", where, param["name"])
 			}
 		}
 	}
@@ -192,14 +176,11 @@ func checkNoPlaceholders(t *testing.T, node any, at string) {
 	t.Helper()
 	switch value := node.(type) {
 	case map[string]any:
-		if len(value) == 0 {
-			t.Errorf("%s: empty schema object", at)
+		if !assert.NotEmpty(t, value, "%s: empty schema object", at) {
 			return
 		}
 		for key, item := range value {
-			if key == "additionalProperties" && item == true {
-				t.Errorf("%s: additionalProperties: true placeholder", at)
-			}
+			assert.False(t, key == "additionalProperties" && item == true, "%s: additionalProperties: true placeholder", at)
 			checkNoPlaceholders(t, item, at+"."+key)
 		}
 	case []any:
@@ -243,8 +224,7 @@ func checkErrorConsistency(t *testing.T, where string, op map[string]any) {
 	}
 	want := map[string]bool{}
 	rawCodes, _ := op["x-error-codes"].([]any)
-	if len(rawCodes) == 0 {
-		t.Errorf("%s: no x-error-codes", where)
+	if !assert.NotEmpty(t, rawCodes, "%s: no x-error-codes", where) {
 		return
 	}
 	for _, raw := range rawCodes {
@@ -252,19 +232,14 @@ func checkErrorConsistency(t *testing.T, where string, op map[string]any) {
 		for _, status := range codeToStatuses[code] {
 			want[status] = true
 		}
-		if _, known := codeToStatuses[code]; !known {
-			t.Errorf("%s: unknown error code %q", where, code)
-		}
+		_, known := codeToStatuses[code]
+		assert.True(t, known, "%s: unknown error code %q", where, code)
 	}
 	for status := range documented {
-		if !want[status] {
-			t.Errorf("%s: response %s documented but no listed code produces it (codes %v)", where, status, rawCodes)
-		}
+		assert.True(t, want[status], "%s: response %s documented but no listed code produces it (codes %v)", where, status, rawCodes)
 	}
 	for status := range want {
-		if !documented[status] {
-			t.Errorf("%s: code produces status %s but it is not documented (codes %v)", where, status, rawCodes)
-		}
+		assert.True(t, documented[status], "%s: code produces status %s but it is not documented (codes %v)", where, status, rawCodes)
 	}
 	if responses["413"] != nil {
 		hasFailed := false
@@ -273,21 +248,18 @@ func checkErrorConsistency(t *testing.T, where string, op map[string]any) {
 				hasFailed = true
 			}
 		}
-		if !hasFailed {
-			t.Errorf("%s: 413 documented without the failed code", where)
-		}
+		assert.True(t, hasFailed, "%s: 413 documented without the failed code", where)
 	}
 }
 
 func checkSchemaNames(t *testing.T, schemas map[string]any) {
 	t.Helper()
 	for name := range schemas {
-		if name == "" || name[0] < 'A' || name[0] > 'Z' {
-			t.Errorf("component %q is not a public PascalCase name", name)
-		}
-		if strings.HasSuffix(name, "Dto") || strings.HasSuffix(name, "DTO") {
-			t.Errorf("component %q keeps the internal Dto suffix", name)
-		}
+		assert.NotEqual(t, "", name, "component %q is not a public PascalCase name", name)
+		assert.GreaterOrEqual(t, name[0], byte('A'), "component %q is not a public PascalCase name", name)
+		assert.LessOrEqual(t, name[0], byte('Z'), "component %q is not a public PascalCase name", name)
+		assert.False(t, strings.HasSuffix(name, "Dto"), "component %q keeps the internal Dto suffix", name)
+		assert.False(t, strings.HasSuffix(name, "DTO"), "component %q keeps the internal Dto suffix", name)
 	}
 }
 
@@ -301,14 +273,12 @@ func checkExamplesValidate(t *testing.T, specBytes []byte, schemas map[string]an
 	decoder := json.NewDecoder(bytes.NewReader(specBytes))
 	decoder.UseNumber()
 	var root any
-	if err := decoder.Decode(&root); err != nil {
-		t.Fatal(err)
-	}
+	err := decoder.Decode(&root)
+	require.NoError(t, err)
 	compiler := jsonschema.NewCompiler()
 	compiler.AssertFormat()
-	if err := compiler.AddResource("spec.json", root); err != nil {
-		t.Fatal(err)
-	}
+	err = compiler.AddResource("spec.json", root)
+	require.NoError(t, err)
 	for name, raw := range schemas {
 		schema, _ := raw.(map[string]any)
 		properties, _ := schema["properties"].(map[string]any)
@@ -320,14 +290,12 @@ func checkExamplesValidate(t *testing.T, specBytes []byte, schemas map[string]an
 			}
 			where := "spec.json#/components/schemas/" + name + "/properties/" + field
 			compiled, err := compiler.Compile(where)
-			if err != nil {
-				t.Errorf("%s does not compile as a schema: %v", where, err)
+			if !assert.NoError(t, err, "%s does not compile as a schema: %v", where, err) {
 				continue
 			}
 			for _, example := range examples {
-				if err := compiled.Validate(example); err != nil {
-					t.Errorf("%s example %v does not validate against its schema: %v", where, example, err)
-				}
+				err := compiled.Validate(example)
+				assert.NoError(t, err, "%s example %v does not validate against its schema: %v", where, example, err)
 			}
 		}
 		checkAmountExamples(t, name, schema)
@@ -346,9 +314,7 @@ func checkAmountExamples(t *testing.T, schemaName string, schema map[string]any)
 		examples, _ := property["examples"].([]any)
 		for _, raw := range examples {
 			example, _ := raw.(string)
-			if !decimalExamplePattern.MatchString(example) {
-				t.Errorf("component %s property %q amount example %q is not a plain decimal string", schemaName, field, example)
-			}
+			assert.True(t, decimalExamplePattern.MatchString(example), "component %s property %q amount example %q is not a plain decimal string", schemaName, field, example)
 		}
 	}
 }
@@ -376,16 +342,14 @@ func checkExamples(t *testing.T, schemas map[string]any) {
 				if _, isArray := property["items"]; isArray {
 					continue
 				}
-				t.Errorf("component %s property %q has no example", name, field)
+				assert.Fail(t, "component %s property %q has no example", name, field)
 				continue
 			}
 			for _, example := range examples {
-				if text, isText := example.(string); isText && (text == "string" || text == "") {
-					t.Errorf("component %s property %q example is a filler %q", name, field, text)
-				}
-				if number, isNumber := example.(float64); isNumber && number == 0 {
-					t.Errorf("component %s property %q example is 0", name, field)
-				}
+				text, isText := example.(string)
+				assert.False(t, isText && (text == "string" || text == ""), "component %s property %q example is a filler %q", name, field, text)
+				number, isNumber := example.(float64)
+				assert.False(t, isNumber && number == 0, "component %s property %q example is 0", name, field)
 			}
 		}
 	}
@@ -434,18 +398,13 @@ func checkPropertiesDescribed(t *testing.T, schemas map[string]any) {
 		for field, rawProperty := range properties {
 			property, _ := rawProperty.(map[string]any)
 			description, _ := property["description"].(string)
-			if description == "" {
-				t.Errorf("component %s property %q has no description", name, field)
+			if !assert.NotEmpty(t, description, "component %s property %q has no description", name, field) {
 				continue
 			}
-			if len(strings.Fields(description)) < 4 {
-				t.Errorf("component %s property %q description too short to document meaning: %q", name, field, description)
-			}
+			assert.GreaterOrEqual(t, len(strings.Fields(description)), 4, "component %s property %q description too short to document meaning: %q", name, field, description)
 			normalised := normaliseWords(description)
 			normalised = strings.TrimPrefix(normalised, "the ")
-			if normalised == humanisedField(field) {
-				t.Errorf("component %s property %q description only restates the field name: %q", name, field, description)
-			}
+			assert.NotEqual(t, humanisedField(field), normalised, "component %s property %q description only restates the field name: %q", name, field, description)
 		}
 	}
 }

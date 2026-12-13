@@ -10,6 +10,10 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
+
 	hoaapi "github.com/nasus20202/atu-ekartoteka/internal/hoa/httpapi"
 	hoastore "github.com/nasus20202/atu-ekartoteka/internal/hoa/store"
 	hoausecase "github.com/nasus20202/atu-ekartoteka/internal/hoa/usecase"
@@ -33,11 +37,10 @@ func TestHoaHandlers(t *testing.T) {
 	db := fresh.Open(t)
 	ctx := context.Background()
 	now := time.Now().UTC()
-	if _, err := db.Writer().Exec(ctx,
+	_, err := db.Writer().Exec(ctx,
 		`INSERT INTO public."HomeownersAssociation" (id, "externalId", name, "createdAt", "updatedAt", header, footer)
-		 VALUES ('hoa-1', 'TEST01', 'Wspólnota Lipowa', $1, $1, 'Nagłówek', 'Stopka')`, now); err != nil {
-		t.Fatal(err)
-	}
+		 VALUES ('hoa-1', 'TEST01', 'Wspólnota Lipowa', $1, $1, 'Nagłówek', 'Stopka')`, now)
+	require.NoError(t, err)
 	router := httpx.NewRouter(fixedAuth{"admin-1"}, allowAdmin{}, zap.NewNop())
 	hoaapi.Register(router, hoaapi.Deps{Service: &hoausecase.Service{
 		Hoas: hoastore.NewHoas(db), Logger: logging.New,
@@ -61,12 +64,8 @@ func TestHoaHandlers(t *testing.T) {
 		}
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, req)
-		if c.want != 0 && recorder.Code != c.want {
-			t.Errorf("%s %s: status %d, want %d (body %s)", c.method, c.path, recorder.Code, c.want, recorder.Body.String())
-		}
-		if c.want == 0 && recorder.Code >= 500 {
-			t.Errorf("%s %s: status %d", c.method, c.path, recorder.Code)
-		}
+		assert.False(t, c.want != 0 && recorder.Code != c.want, "%s %s: status %d, want %d (body %s)", c.method, c.path, recorder.Code, c.want, recorder.Body.String())
+		assert.False(t, c.want == 0 && recorder.Code >= 500, "%s %s: status %d", c.method, c.path, recorder.Code)
 	}
 }
 
@@ -89,12 +88,10 @@ func TestHoaHandlerStoreFailures(t *testing.T) {
 	}
 
 	// Notices answer the failed result as a 500.
-	if rec := cancelled("/api/admin/hoa/notices"); rec.Code != http.StatusInternalServerError {
-		t.Errorf("notices cancelled: %d %s, want 500", rec.Code, rec.Body.String())
-	}
+	rec := cancelled("/api/admin/hoa/notices")
+	assert.Equal(t, http.StatusInternalServerError, rec.Code, "notices cancelled: %d %s, want 500", rec.Code, rec.Body.String())
 	// The list panics on the store error; recovery aborts silently for a
 	// cancelled client instead of answering a body.
-	if rec := cancelled("/api/admin/hoa"); strings.Contains(rec.Body.String(), "homeownersAssociations") {
-		t.Errorf("list cancelled answered a list: %d %s", rec.Code, rec.Body.String())
-	}
+	rec = cancelled("/api/admin/hoa")
+	assert.False(t, strings.Contains(rec.Body.String(), "homeownersAssociations"), "list cancelled answered a list: %d %s", rec.Code, rec.Body.String())
 }

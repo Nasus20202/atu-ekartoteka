@@ -9,9 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/system"
@@ -59,9 +60,7 @@ const isoTimestamp = `"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z"`
 
 func matches(t *testing.T, name, body, pattern string) {
 	t.Helper()
-	if !regexp.MustCompile("^" + pattern + "$").MatchString(body) {
-		t.Errorf("%s: body %s does not match %s", name, body, pattern)
-	}
+	assert.True(t, regexp.MustCompile("^"+pattern+"$").MatchString(body), "%s: body %s does not match %s", name, body, pattern)
 }
 
 func TestHealthEndpoints(t *testing.T) {
@@ -81,32 +80,26 @@ func TestHealthEndpoints(t *testing.T) {
 	for _, c := range cases {
 		fake := &fakeDeps{databaseOK: c.databaseOK}
 		response := get(server(fake, system.Settings{}), c.path)
-		if response.Code != c.status {
-			t.Errorf("%s: status %d", c.name, response.Code)
-		}
+		assert.Equal(t, c.status, response.Code, "%s: status %d", c.name, response.Code)
 		matches(t, c.name, response.Body.String(), c.body)
-		if !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
-			t.Errorf("%s: content type %q", c.name, response.Header().Get("Content-Type"))
-		}
+		assert.True(t, strings.HasPrefix(response.Header().Get("Content-Type"), "application/json"), "%s: content type %q", c.name, response.Header().Get("Content-Type"))
 		wantCalls := 1
 		if c.name == "alive" {
 			wantCalls = 0 // liveness does not check external dependencies
 		}
-		if fake.healthCalls != wantCalls {
-			t.Errorf("%s: %d database checks", c.name, fake.healthCalls)
-		}
+		assert.Equal(t, wantCalls, fake.healthCalls, "%s: %d database checks", c.name, fake.healthCalls)
 	}
 
 	health := capture.Find(t, "Database health check failed")
 	readiness := capture.Find(t, "Database readiness check failed")
-	if len(health) != 1 || health[0]["logger"] != "api.health" || health[0]["level"] != "error" ||
-		len(readiness) != 1 || readiness[0]["logger"] != "api.health.readiness" {
-		t.Errorf("logs: %s", capture.String())
-	}
+	assert.Equal(t, 1, len(health), "logs: %s", capture.String())
+	assert.Equal(t, "api.health", health[0]["logger"], "logs: %s", capture.String())
+	assert.Equal(t, "error", health[0]["level"], "logs: %s", capture.String())
+	assert.Equal(t, 1, len(readiness), "logs: %s", capture.String())
+	assert.Equal(t, "api.health.readiness", readiness[0]["logger"], "logs: %s", capture.String())
 	// Which pool failed is in the log only.
-	if readiness[0]["pool"] != "writer" || readiness[0]["error"].(map[string]any)["message"] != "writer is down" {
-		t.Errorf("pool detail: %v", readiness[0])
-	}
+	assert.Equal(t, "writer", readiness[0]["pool"], "pool detail: %v", readiness[0])
+	assert.Equal(t, "writer is down", readiness[0]["error"].(map[string]any)["message"], "pool detail: %v", readiness[0])
 }
 
 // A reader that is down degrades readiness but does not fail it: reads
@@ -114,30 +107,24 @@ func TestHealthEndpoints(t *testing.T) {
 func TestAFailingReaderDegradesReadiness(t *testing.T) {
 	capture := logtest.Start(t)
 	response := get(server(&fakeDeps{databaseOK: true, readerDown: true}, system.Settings{}), "/api/health/readiness")
-	if response.Code != http.StatusOK {
-		t.Errorf("status %d", response.Code)
-	}
+	assert.Equal(t, http.StatusOK, response.Code, "status %d", response.Code)
 	matches(t, "reader down", response.Body.String(), `\{"status":"degraded","timestamp":`+isoTimestamp+`,"checks":\{"database":true\}\}`)
 	failed := capture.Find(t, "Database readiness check failed")
-	if len(failed) != 1 || failed[0]["pool"] != "reader-0" {
-		t.Errorf("log: %s", capture.String())
-	}
+	assert.Equal(t, 1, len(failed), "log: %s", capture.String())
+	assert.Equal(t, "reader-0", failed[0]["pool"], "log: %s", capture.String())
 }
 
 func TestTracking(t *testing.T) {
 	logtest.Start(t)
 	response := get(server(&fakeDeps{}, system.Settings{TrackingScript: "window.tracked = true;"}), "/api/tracking")
-	if response.Code != 200 || response.Body.String() != "window.tracked = true;" {
-		t.Errorf("snippet: %d %q", response.Code, response.Body.String())
-	}
-	if response.Header().Get("Content-Type") != "text/javascript; charset=utf-8" || response.Header().Get("Cache-Control") != "public, max-age=3600" {
-		t.Errorf("headers: %v", response.Header())
-	}
+	assert.Equal(t, 200, response.Code, "snippet: %d %q", response.Code, response.Body.String())
+	assert.Equal(t, "window.tracked = true;", response.Body.String(), "snippet: %d %q", response.Code, response.Body.String())
+	assert.Equal(t, "text/javascript; charset=utf-8", response.Header().Get("Content-Type"), "headers: %v", response.Header())
+	assert.Equal(t, "public, max-age=3600", response.Header().Get("Cache-Control"), "headers: %v", response.Header())
 
 	empty := get(server(&fakeDeps{}, system.Settings{}), "/api/tracking")
-	if empty.Code != 200 || empty.Body.Len() != 0 {
-		t.Errorf("unset TRACKING_SCRIPT: %d %q", empty.Code, empty.Body.String())
-	}
+	assert.Equal(t, 200, empty.Code, "unset TRACKING_SCRIPT: %d %q", empty.Code, empty.Body.String())
+	assert.Equal(t, 0, empty.Body.Len(), "unset TRACKING_SCRIPT: %d %q", empty.Code, empty.Body.String())
 }
 
 func TestConfigEndpoints(t *testing.T) {
@@ -157,12 +144,9 @@ func TestConfigEndpoints(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := get(server(&fakeDeps{}, c.settings), c.path)
-		if response.Code != 200 || !httpxtest.JSONEqual(response.Body.String(), c.body) {
-			t.Errorf("%s: %d %s", c.name, response.Code, response.Body.String())
-		}
-		if response.Header().Get("Cache-Control") != "public, max-age=300" {
-			t.Errorf("%s: cache control %q", c.name, response.Header().Get("Cache-Control"))
-		}
+		assert.Equal(t, 200, response.Code, "%s: %d %s", c.name, response.Code, response.Body.String())
+		assert.JSONEq(t, c.body, response.Body.String(), "%s: %d %s", c.name, response.Code, response.Body.String())
+		assert.Equal(t, "public, max-age=300", response.Header().Get("Cache-Control"), "%s: cache control %q", c.name, response.Header().Get("Cache-Control"))
 	}
 }
 
@@ -171,28 +155,27 @@ func TestSetupCheck(t *testing.T) {
 
 	none := &fakeDeps{}
 	response := get(server(none, system.Settings{}), "/api/setup/check")
-	if response.Code != 200 || !httpxtest.JSONEqual(response.Body.String(), `{"needsSetup":true,"hasAdmin":false}`) || none.adminLookups != 1 {
-		t.Errorf("no admin: %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, 200, response.Code, "no admin: %d %s", response.Code, response.Body.String())
+	assert.JSONEq(t, `{"needsSetup":true,"hasAdmin":false}`, response.Body.String(), "no admin: %d %s", response.Code, response.Body.String())
+	assert.Equal(t, 1, none.adminLookups, "no admin: %d %s", response.Code, response.Body.String())
 
 	response = get(server(&fakeDeps{adminExists: true}, system.Settings{}), "/api/setup/check")
-	if response.Code != 200 || !httpxtest.JSONEqual(response.Body.String(), `{"needsSetup":false,"hasAdmin":true}`) {
-		t.Errorf("admin exists: %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, 200, response.Code, "admin exists: %d %s", response.Code, response.Body.String())
+	assert.JSONEq(t, `{"needsSetup":false,"hasAdmin":true}`, response.Body.String(), "admin exists: %d %s", response.Code, response.Body.String())
 
 	checked := capture.Find(t, "Checked if admin user exists")
-	if len(checked) != 2 || checked[0]["adminExists"] != false || checked[1]["adminExists"] != true || checked[0]["logger"] != "api.setup-check" {
-		t.Errorf("info logs: %s", capture.String())
-	}
+	assert.Equal(t, 2, len(checked), "info logs: %s", capture.String())
+	assert.Equal(t, false, checked[0]["adminExists"], "info logs: %s", capture.String())
+	assert.Equal(t, true, checked[1]["adminExists"], "info logs: %s", capture.String())
+	assert.Equal(t, "api.setup-check", checked[0]["logger"], "info logs: %s", capture.String())
 
 	response = get(server(&fakeDeps{adminErr: errors.New("Connection timeout")}, system.Settings{}), "/api/setup/check")
-	if response.Code != 500 || !httpxtest.JSONEqual(response.Body.String(), `{"code":"failed","message":"Failed to check the setup state"}`) {
-		t.Errorf("database error: %d %s", response.Code, response.Body.String())
-	}
+	assert.Equal(t, 500, response.Code, "database error: %d %s", response.Code, response.Body.String())
+	assert.JSONEq(t, `{"code":"failed","message":"Failed to check the setup state"}`, response.Body.String(), "database error: %d %s", response.Code, response.Body.String())
 	failed := capture.Find(t, "Failed to check admin existence")
-	if len(failed) != 1 || failed[0]["level"] != "error" || failed[0]["error"].(map[string]any)["message"] != "Connection timeout" {
-		t.Errorf("error log: %s", capture.String())
-	}
+	assert.Equal(t, 1, len(failed), "error log: %s", capture.String())
+	assert.Equal(t, "error", failed[0]["level"], "error log: %s", capture.String())
+	assert.Equal(t, "Connection timeout", failed[0]["error"].(map[string]any)["message"], "error log: %s", capture.String())
 }
 
 func TestMethods(t *testing.T) {
@@ -200,7 +183,5 @@ func TestMethods(t *testing.T) {
 	handler := server(&fakeDeps{databaseOK: true}, system.Settings{})
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/api/health", nil))
-	if recorder.Code != http.StatusMethodNotAllowed {
-		t.Errorf("POST /api/health: %d", recorder.Code)
-	}
+	assert.Equal(t, http.StatusMethodNotAllowed, recorder.Code, "POST /api/health: %d", recorder.Code)
 }

@@ -3,6 +3,8 @@ package validate
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/dataimport"
 )
 
@@ -25,31 +27,20 @@ func flags(rows []dataimport.YearBalanceSummary) []yearFlag {
 	return result
 }
 
-func equalFlags(a, b []yearFlag) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 func TestBuildYearBalanceRows(t *testing.T) {
+	t.Parallel()
 	rows := BuildYearBalanceRows([]BalancePaymentSource{source("apt-1", 2025, 100), source("apt-2", 2025, 50)}, nil)
-	if len(rows) != 1 || rows[0].Year != 2025 || rows[0].OpeningBalance != "150.00" || rows[0].CalculatedClosing != "150.00" || rows[0].ClosingMismatch {
-		t.Errorf("sums: %+v", rows)
-	}
+	assert.Equal(t, 1, len(rows), "sums: %+v", rows)
+	assert.Equal(t, 2025, rows[0].Year, "sums: %+v", rows)
+	assert.Equal(t, "150.00", rows[0].OpeningBalance, "sums: %+v", rows)
+	assert.Equal(t, "150.00", rows[0].CalculatedClosing, "sums: %+v", rows)
+	assert.False(t, rows[0].ClosingMismatch, "sums: %+v", rows)
 	charges := MonthlyChargeSums{"apt-1": {"202501": d(100)}}
 	rows = BuildYearBalanceRows([]BalancePaymentSource{source("apt-1", 2025, 0, 300)}, charges)
-	if rows[0].OpeningBalance != "0.00" || rows[0].CalculatedClosing != "200.00" {
-		t.Errorf("derived: %+v", rows[0])
-	}
-	if rows := BuildYearBalanceRows(nil, nil); len(rows) != 0 {
-		t.Errorf("empty: %+v", rows)
-	}
+	assert.Equal(t, "0.00", rows[0].OpeningBalance, "derived: %+v", rows[0])
+	assert.Equal(t, "200.00", rows[0].CalculatedClosing, "derived: %+v", rows[0])
+	rows = BuildYearBalanceRows(nil, nil)
+	assert.Equal(t, 0, len(rows), "empty: %+v", rows)
 
 	cases := []struct {
 		name     string
@@ -66,28 +57,32 @@ func TestBuildYearBalanceRows(t *testing.T) {
 		{"unsorted input", []BalancePaymentSource{source("apt-1", 2025, 150), source("apt-1", 2024, 100)}, []yearFlag{{2024, true}, {2025, false}}},
 	}
 	for _, c := range cases {
-		if got := flags(BuildYearBalanceRows(c.payments, nil)); !equalFlags(got, c.want) {
-			t.Errorf("%s: %+v", c.name, got)
-		}
+		got := flags(BuildYearBalanceRows(c.payments, nil))
+		assert.Equal(t, c.want, got, "%s: %+v", c.name, got)
 	}
 }
 
 func TestBuildYearBalanceRecords(t *testing.T) {
+	t.Parallel()
 	rows := BuildYearBalanceRows([]BalancePaymentSource{source("apt-1", 2025, 100), source("apt-1", 2026, 250), source("apt-2", 2025, 50)}, nil)
 	r := rows[0].Records
-	if len(r) != 2 || r[0].ApartmentLabel != "apt-1" || r[0].Status != dataimport.RecordMismatch || deref(r[0].Difference) != "-150.00" ||
-		r[1].ApartmentLabel != "apt-2" || r[1].Status != dataimport.RecordEnded || r[1].NextOpening != nil {
-		t.Errorf("records: %+v", r)
-	}
-	if r := rows[1].Records; len(r) != 1 || r[0].Status != dataimport.RecordLast || r[0].IsNew {
-		t.Errorf("last: %+v", r)
-	}
+	assert.Equal(t, 2, len(r), "records: %+v", r)
+	assert.Equal(t, "apt-1", r[0].ApartmentLabel, "records: %+v", r)
+	assert.Equal(t, dataimport.RecordMismatch, r[0].Status, "records: %+v", r)
+	assert.Equal(t, "-150.00", deref(r[0].Difference), "records: %+v", r)
+	assert.Equal(t, "apt-2", r[1].ApartmentLabel, "records: %+v", r)
+	assert.Equal(t, dataimport.RecordEnded, r[1].Status, "records: %+v", r)
+	assert.Nil(t, r[1].NextOpening, "records: %+v", r)
+	r = rows[1].Records
+	assert.Equal(t, 1, len(r), "last: %+v", r)
+	assert.Equal(t, dataimport.RecordLast, r[0].Status, "last: %+v", r)
+	assert.False(t, r[0].IsNew, "last: %+v", r)
 
 	rows = BuildYearBalanceRows([]BalancePaymentSource{source("apt-1", 2025, 100), source("apt-1", 2026, 100), source("apt-2", 2026, 1182.77)}, nil)
-	if rows[0].NewRecordsOpening != "0.00" || rows[1].NewRecordsOpening != "1182.77" {
-		t.Errorf("new opening: %+v", rows)
-	}
-	if r := rows[1].Records[1]; r.ApartmentLabel != "apt-2" || !r.IsNew || r.Status != dataimport.RecordLast {
-		t.Errorf("new record: %+v", r)
-	}
+	assert.Equal(t, "0.00", rows[0].NewRecordsOpening, "new opening: %+v", rows)
+	assert.Equal(t, "1182.77", rows[1].NewRecordsOpening, "new opening: %+v", rows)
+	r2 := rows[1].Records[1]
+	assert.Equal(t, "apt-2", r2.ApartmentLabel, "new record: %+v", r2)
+	assert.True(t, r2.IsNew, "new record: %+v", r2)
+	assert.Equal(t, dataimport.RecordLast, r2.Status, "new record: %+v", r2)
 }

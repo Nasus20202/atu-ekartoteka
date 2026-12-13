@@ -7,9 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"go.opentelemetry.io/otel/attribute"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+
+	"github.com/stretchr/testify/require"
 )
 
 // The attributes a server span carries for GET /verify-email?token=abc123
@@ -37,18 +40,17 @@ func dump(attributes []attribute.KeyValue) string {
 }
 
 func TestSanitizeRemovesQueryAndAddresses(t *testing.T) {
+	t.Parallel()
 	got := sanitizeSpanAttributes(serverSpanAttributes())
 	for _, secret := range []string{"abc123", "203.0.113.7", "10.0.0.5"} {
-		if strings.Contains(dump(got), secret) {
-			t.Errorf("%s leaked: %v", secret, got)
-		}
+		assert.False(t, strings.Contains(dump(got), secret), "%s leaked: %v", secret, got)
 	}
-	if value := attributeMap(attribute.NewSet(got...))["url.full"]; value != "http://app.example/verify-email" {
-		t.Errorf("url.full = %q", value)
-	}
+	value := attributeMap(attribute.NewSet(got...))["url.full"]
+	assert.Equal(t, "http://app.example/verify-email", value, "url.full = %q", value)
 }
 
 func TestSanitizeOlderAttributesAndHeaders(t *testing.T) {
+	t.Parallel()
 	got := sanitizeSpanAttributes([]attribute.KeyValue{
 		attribute.String("http.url", "http://app.example/a?token=x"),
 		attribute.String("http.target", "/a?token=x"),
@@ -56,21 +58,18 @@ func TestSanitizeOlderAttributesAndHeaders(t *testing.T) {
 		attribute.StringSlice("http.request.header.cookie", []string{"session=1"}),
 	})
 	want := map[string]string{"http.url": "http://app.example/a", "http.target": "/a"}
-	if key(attributeMap(attribute.NewSet(got...))) != key(want) {
-		t.Errorf("got %v", got)
-	}
+	assert.Equal(t, key(want), key(attributeMap(attribute.NewSet(got...))), "got %v", got)
 }
 
 func TestSanitizeKeepsAttributesWithoutPersonalData(t *testing.T) {
+	t.Parallel()
 	var keys []string
 	for _, kv := range sanitizeSpanAttributes(serverSpanAttributes()) {
 		keys = append(keys, string(kv.Key))
 	}
 	sort.Strings(keys)
 	want := "http.request.method,http.response.status_code,http.route,network.peer.port,network.protocol.version,server.address,url.full,url.path,url.scheme,user_agent.original"
-	if strings.Join(keys, ",") != want {
-		t.Errorf("kept %v", keys)
-	}
+	assert.Equal(t, want, strings.Join(keys, ","), "kept %v", keys)
 }
 
 func exportThrough(t *testing.T, name string, attributes []attribute.KeyValue) tracetest.SpanStubs {
@@ -84,13 +83,11 @@ func exportThrough(t *testing.T, name string, attributes []attribute.KeyValue) t
 }
 
 func TestSanitizingExporterDoesNotTouchTheName(t *testing.T) {
+	t.Parallel()
 	spans := exportThrough(t, "GET /verify-email", serverSpanAttributes())
-	if len(spans) != 1 || spans[0].Name != "GET /verify-email" {
-		t.Fatalf("spans %v", spans)
-	}
-	if strings.Contains(dump(spans[0].Attributes), "abc123") {
-		t.Errorf("exported %v", spans[0].Attributes)
-	}
+	require.Equal(t, 1, len(spans), "spans %v", spans)
+	require.Equal(t, "GET /verify-email", spans[0].Name, "spans %v", spans)
+	assert.False(t, strings.Contains(dump(spans[0].Attributes), "abc123"), "exported %v", spans[0].Attributes)
 }
 
 type shutdownRecorder struct {
@@ -104,8 +101,9 @@ func (s *shutdownRecorder) Shutdown(context.Context) error {
 }
 
 func TestSanitizingExporterDelegatesShutdown(t *testing.T) {
+	t.Parallel()
 	inner := &shutdownRecorder{}
-	if err := NewSanitizingExporter(inner).Shutdown(context.Background()); err != nil || !inner.shutdown {
-		t.Errorf("shutdown not delegated: %v", err)
-	}
+	err := NewSanitizingExporter(inner).Shutdown(context.Background())
+	assert.NoError(t, err, "shutdown not delegated: %v", err)
+	assert.True(t, inner.shutdown, "shutdown not delegated: %v", err)
 }

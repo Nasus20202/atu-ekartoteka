@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/charges"
 	"github.com/nasus20202/atu-ekartoteka/internal/payments"
@@ -15,6 +18,7 @@ import (
 var errBoom = errors.New("boom")
 
 func TestPaymentsOverviewPaths(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	approved := newService(approvedUser(),
@@ -22,40 +26,41 @@ func TestPaymentsOverviewPaths(t *testing.T) {
 		&fakeCharges{},
 		fakePayments{list: nil})
 	// Empty apartment list still answers OK with an empty overview.
-	if result := approved.PaymentsOverview(ctx, "u1", now); !result.OK || len(result.Data.Apartments) != 0 {
-		t.Errorf("empty overview = %+v", result)
-	}
+	result := approved.PaymentsOverview(ctx, "u1", now)
+	assert.True(t, result.OK, "empty overview = %+v", result)
+	assert.Equal(t, 0, len(result.Data.Apartments), "empty overview = %+v", result)
 
 	pendingUser := &users.User{ID: "u2", Role: users.RoleTenant, Status: users.StatusPending}
 	pending := newService(pendingUser, fakeApartments{}, &fakeCharges{}, fakePayments{})
-	if result := pending.PaymentsOverview(ctx, "u2", now); result.OK || result.Code != CodeForbidden {
-		t.Errorf("pending overview = %+v", result)
-	}
+	result = pending.PaymentsOverview(ctx, "u2", now)
+	assert.False(t, result.OK, "pending overview = %+v", result)
+	assert.Equal(t, CodeForbidden, result.Code, "pending overview = %+v", result)
 
 	brokenUsers := newService(nil, fakeApartments{}, &fakeCharges{}, fakePayments{})
 	brokenUsers.Users = fakeUsers{err: errBoom}
-	if result := brokenUsers.PaymentsOverview(ctx, "u1", now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("broken users overview = %+v", result)
-	}
+	result = brokenUsers.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, result.OK, "broken users overview = %+v", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "broken users overview = %+v", result)
 
 	brokenSettings := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
 	brokenSettings.Settings = fakeSettings{err: errBoom}
-	if result := brokenSettings.PaymentsOverview(ctx, "u1", now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("broken settings overview = %+v", result)
-	}
+	result = brokenSettings.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, result.OK, "broken settings overview = %+v", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "broken settings overview = %+v", result)
 
 	brokenApts := newService(approvedUser(), fakeApartments{err: errBoom}, &fakeCharges{}, fakePayments{})
-	if result := brokenApts.PaymentsOverview(ctx, "u1", now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("broken apartments overview = %+v", result)
-	}
+	result = brokenApts.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, result.OK, "broken apartments overview = %+v", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "broken apartments overview = %+v", result)
 
 	brokenPays := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{err: errBoom})
-	if result := brokenPays.PaymentsOverview(ctx, "u1", now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("broken payments overview = %+v", result)
-	}
+	result = brokenPays.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, result.OK, "broken payments overview = %+v", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "broken payments overview = %+v", result)
 }
 
 func TestPaymentDetailsPaths(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	owned := tenant("a1", "1")
 	payment := payment2025()
@@ -65,37 +70,38 @@ func TestPaymentDetailsPaths(t *testing.T) {
 		&fakeCharges{sums: sums2025()},
 		fakePayments{byYear: &payment, years: []int{2025}})
 	result := happy.PaymentDetails(ctx, "u1", "a1", "2025", now)
-	if !result.OK || result.Data.Apartment.ID != "a1" || len(result.Data.PaymentYears) != 1 {
-		t.Fatalf("details = %+v", result)
-	}
+	require.True(t, result.OK, "details = %+v", result)
+	require.Equal(t, "a1", result.Data.Apartment.ID, "details = %+v", result)
+	require.Equal(t, 1, len(result.Data.PaymentYears), "details = %+v", result)
 
-	if result := happy.PaymentDetails(ctx, "u1", "a1", "not-a-year", now); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("bad year = %+v", result)
-	}
-	if result := happy.PaymentDetails(ctx, "u1", "a1", "2010", now); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("year before window = %+v", result)
-	}
+	result = happy.PaymentDetails(ctx, "u1", "a1", "not-a-year", now)
+	assert.False(t, result.OK, "bad year = %+v", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "bad year = %+v", result)
+	result = happy.PaymentDetails(ctx, "u1", "a1", "2010", now)
+	assert.False(t, result.OK, "year before window = %+v", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "year before window = %+v", result)
 
 	noTenant := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{byYear: &payment})
-	if result := noTenant.PaymentDetails(ctx, "u1", "a1", "2025", now); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("unowned = %+v", result)
-	}
+	result = noTenant.PaymentDetails(ctx, "u1", "a1", "2025", now)
+	assert.False(t, result.OK, "unowned = %+v", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "unowned = %+v", result)
 
 	noPayment := newService(approvedUser(), fakeApartments{owned: &owned}, &fakeCharges{}, fakePayments{})
-	if result := noPayment.PaymentDetails(ctx, "u1", "a1", "2025", now); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing payment = %+v", result)
-	}
+	result = noPayment.PaymentDetails(ctx, "u1", "a1", "2025", now)
+	assert.False(t, result.OK, "missing payment = %+v", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "missing payment = %+v", result)
 
 	brokenCharges := newService(approvedUser(),
 		fakeApartments{owned: &owned},
 		&fakeCharges{err: errBoom},
 		fakePayments{byYear: &payment, years: []int{2025}})
-	if result := brokenCharges.PaymentDetails(ctx, "u1", "a1", "2025", now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("broken sums = %+v", result)
-	}
+	result = brokenCharges.PaymentDetails(ctx, "u1", "a1", "2025", now)
+	assert.False(t, result.OK, "broken sums = %+v", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "broken sums = %+v", result)
 }
 
 func TestChargesOverviewAndApartmentChargesPaths(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	owned := tenant("a1", "1")
 	charge := charges.Charge{ID: "c1", ApartmentID: "a1", Period: "202506"}
@@ -104,87 +110,87 @@ func TestChargesOverviewAndApartmentChargesPaths(t *testing.T) {
 		fakeApartments{list: nil},
 		&fakeCharges{userCharges: []charges.Charge{charge}},
 		fakePayments{})
-	if result := overview.ChargesOverview(ctx, "u1", now); !result.OK {
-		t.Errorf("charges overview = %+v", result)
-	}
+	result := overview.ChargesOverview(ctx, "u1", now)
+	assert.True(t, result.OK, "charges overview = %+v", result)
 
 	brokenCharges := newService(approvedUser(),
 		fakeApartments{},
 		&fakeCharges{err: errBoom},
 		fakePayments{})
-	if result := brokenCharges.ChargesOverview(ctx, "u1", now); result.OK || result.Code != sharedusecase.CodeFailed {
-		t.Errorf("broken charges overview = %+v", result)
-	}
+	result = brokenCharges.ChargesOverview(ctx, "u1", now)
+	assert.False(t, result.OK, "broken charges overview = %+v", result)
+	assert.Equal(t, sharedusecase.CodeFailed, result.Code, "broken charges overview = %+v", result)
 
 	detail := newService(approvedUser(),
 		fakeApartments{owned: &owned},
 		&fakeCharges{aptCharges: []charges.Charge{charge}},
 		fakePayments{})
-	if result := detail.ApartmentCharges(ctx, "u1", "a1", now); !result.OK || len(result.Data.Charges) != 1 {
-		t.Errorf("apartment charges = %+v", result)
-	}
+	result2 := detail.ApartmentCharges(ctx, "u1", "a1", now)
+	assert.True(t, result2.OK, "apartment charges = %+v", result2)
+	assert.Equal(t, 1, len(result2.Data.Charges), "apartment charges = %+v", result2)
 
 	unowned := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
-	if result := unowned.ApartmentCharges(ctx, "u1", "apt-404", now); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("unowned charges = %+v", result)
-	}
+	result22 := unowned.ApartmentCharges(ctx, "u1", "apt-404", now)
+	assert.False(t, result22.OK, "unowned charges = %+v", result22)
+	assert.Equal(t, sharedusecase.CodeNotFound, result22.Code, "unowned charges = %+v", result22)
 
 	pendingUser := &users.User{ID: "u2", Role: users.RoleTenant, Status: users.StatusPending}
 	pending := newService(pendingUser, fakeApartments{owned: &owned}, &fakeCharges{}, fakePayments{})
-	if result := pending.ApartmentCharges(ctx, "u2", "a1", now); result.OK || result.Code != CodeForbidden {
-		t.Errorf("pending charges = %+v", result)
-	}
+	result222 := pending.ApartmentCharges(ctx, "u2", "a1", now)
+	assert.False(t, result222.OK, "pending charges = %+v", result222)
+	assert.Equal(t, CodeForbidden, result222.Code, "pending charges = %+v", result222)
 }
 
 func TestContextAndChargeTotalsFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	brokenSettings := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
 	brokenSettings.Settings = fakeSettings{err: errBoom}
-	if r := brokenSettings.Context(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("context = %+v", r)
-	}
-	if r := brokenSettings.ChargeTotals(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("charge totals settings = %+v", r)
-	}
+	r := brokenSettings.Context(ctx, "u1", now)
+	assert.False(t, r.OK, "context = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "context = %+v", r)
+	r2 := brokenSettings.ChargeTotals(ctx, "u1", now)
+	assert.False(t, r2.OK, "charge totals settings = %+v", r2)
+	assert.Equal(t, sharedusecase.CodeFailed, r2.Code, "charge totals settings = %+v", r2)
 
 	brokenTotals := newService(approvedUser(), fakeApartments{}, &fakeCharges{err: errBoom}, fakePayments{})
-	if r := brokenTotals.ChargeTotals(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("charge totals = %+v", r)
-	}
+	r22 := brokenTotals.ChargeTotals(ctx, "u1", now)
+	assert.False(t, r22.OK, "charge totals = %+v", r22)
+	assert.Equal(t, sharedusecase.CodeFailed, r22.Code, "charge totals = %+v", r22)
 
 	okService := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
-	if r := okService.Context(ctx, "u1", now); !r.OK || r.Data.UserID != "u1" {
-		t.Errorf("context ok = %+v", r)
-	}
-	if r := okService.ChargeTotals(ctx, "u1", now); !r.OK {
-		t.Errorf("charge totals ok = %+v", r)
-	}
+	r = okService.Context(ctx, "u1", now)
+	assert.True(t, r.OK, "context ok = %+v", r)
+	assert.Equal(t, "u1", r.Data.UserID, "context ok = %+v", r)
+	r222 := okService.ChargeTotals(ctx, "u1", now)
+	assert.True(t, r222.OK, "charge totals ok = %+v", r222)
 }
 
 func TestPaymentsOverviewAndDetailsFailureStages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	owned := tenant("a1", "1")
 	payment := payment2025()
 
 	// Apartments listing fails inside the concurrent fetch.
 	svc := newService(approvedUser(), fakeApartments{err: errBoom}, &fakeCharges{}, fakePayments{})
-	if r := svc.PaymentsOverview(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("apartments failure = %+v", r)
-	}
+	r := svc.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, r.OK, "apartments failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "apartments failure = %+v", r)
 	// Payments listing fails the same way.
 	svc = newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{err: errBoom})
-	if r := svc.PaymentsOverview(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("payments failure = %+v", r)
-	}
+	r = svc.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, r.OK, "payments failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "payments failure = %+v", r)
 	// Derivation sums fail after the fetch.
 	svc = newService(approvedUser(),
 		fakeApartments{list: []apartmentsstore.TenantApartment{tenant("a1", "1")}},
 		&fakeCharges{err: errBoom},
 		fakePayments{list: []payments.Payment{payment}})
-	if r := svc.PaymentsOverview(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("derive failure = %+v", r)
-	}
+	r = svc.PaymentsOverview(ctx, "u1", now)
+	assert.False(t, r.OK, "derive failure = %+v", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "derive failure = %+v", r)
 
 	// PaymentDetails stages.
 	detailCases := map[string]func(*Service){
@@ -197,9 +203,9 @@ func TestPaymentsOverviewAndDetailsFailureStages(t *testing.T) {
 	// A pending account is forbidden (not failed) here too.
 	pendingSvc := newService(&users.User{ID: "u2", Role: users.RoleTenant, Status: users.StatusPending},
 		fakeApartments{owned: &owned}, &fakeCharges{}, fakePayments{})
-	if r := pendingSvc.PaymentDetails(ctx, "u2", "a1", "2025", now); r.OK || r.Code != CodeForbidden {
-		t.Errorf("pending details = %+v", r)
-	}
+	r2222 := pendingSvc.PaymentDetails(ctx, "u2", "a1", "2025", now)
+	assert.False(t, r2222.OK, "pending details = %+v", r2222)
+	assert.Equal(t, CodeForbidden, r2222.Code, "pending details = %+v", r2222)
 
 	for name, mutate := range detailCases {
 		svc := newService(approvedUser(),
@@ -207,13 +213,14 @@ func TestPaymentsOverviewAndDetailsFailureStages(t *testing.T) {
 			&fakeCharges{sums: sums2025()},
 			fakePayments{byYear: &payment, years: []int{2025}})
 		mutate(svc)
-		if r := svc.PaymentDetails(ctx, "u1", "a1", "2025", now); r.OK || r.Code != sharedusecase.CodeFailed {
-			t.Errorf("%s: %+v, want failed", name, r)
-		}
+		r := svc.PaymentDetails(ctx, "u1", "a1", "2025", now)
+		assert.False(t, r.OK, "%s: %+v, want failed", name, r)
+		assert.Equal(t, sharedusecase.CodeFailed, r.Code, "%s: %+v, want failed", name, r)
 	}
 }
 
 func TestChargesOverviewAndApartmentChargesStages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	owned := tenant("a1", "1")
 	charge := charges.Charge{ID: "c1", ApartmentID: "a1", Period: "202506"}
@@ -227,33 +234,34 @@ func TestChargesOverviewAndApartmentChargesStages(t *testing.T) {
 	for name, mutate := range cases {
 		svc := newService(approvedUser(), fakeApartments{owned: &owned}, &fakeCharges{}, fakePayments{})
 		mutate(svc)
-		if r := svc.ChargesOverview(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-			t.Errorf("overview %s: %+v, want failed", name, r)
-		}
-		if r := svc.ApartmentCharges(ctx, "u1", "a1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-			t.Errorf("apartment charges %s: %+v, want failed", name, r)
-		}
+		r := svc.ChargesOverview(ctx, "u1", now)
+		assert.False(t, r.OK, "overview %s: %+v, want failed", name, r)
+		assert.Equal(t, sharedusecase.CodeFailed, r.Code, "overview %s: %+v, want failed", name, r)
+		r22222 := svc.ApartmentCharges(ctx, "u1", "a1", now)
+		assert.False(t, r22222.OK, "apartment charges %s: %+v, want failed", name, r22222)
+		assert.Equal(t, sharedusecase.CodeFailed, r22222.Code, "apartment charges %s: %+v, want failed", name, r22222)
 	}
 
 	// Pending accounts are forbidden on both flows.
 	pendingSvc := newService(&users.User{ID: "u2", Role: users.RoleTenant, Status: users.StatusPending},
 		fakeApartments{owned: &owned}, &fakeCharges{}, fakePayments{})
-	if r := pendingSvc.ChargesOverview(ctx, "u2", now); r.OK || r.Code != CodeForbidden {
-		t.Errorf("pending overview = %+v", r)
-	}
-	if r := pendingSvc.ApartmentCharges(ctx, "u2", "a1", now); r.OK || r.Code != CodeForbidden {
-		t.Errorf("pending apartment charges = %+v", r)
-	}
+	r := pendingSvc.ChargesOverview(ctx, "u2", now)
+	assert.False(t, r.OK, "pending overview = %+v", r)
+	assert.Equal(t, CodeForbidden, r.Code, "pending overview = %+v", r)
+	r222222 := pendingSvc.ApartmentCharges(ctx, "u2", "a1", now)
+	assert.False(t, r222222.OK, "pending apartment charges = %+v", r222222)
+	assert.Equal(t, CodeForbidden, r222222.Code, "pending apartment charges = %+v", r222222)
 
 	// The apartment charges listing itself fails.
 	svc := newService(approvedUser(), fakeApartments{owned: &owned}, &fakeCharges{err: errBoom}, fakePayments{})
-	if r := svc.ApartmentCharges(ctx, "u1", "a1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("charges listing = %+v", r)
-	}
+	r2222222 := svc.ApartmentCharges(ctx, "u1", "a1", now)
+	assert.False(t, r2222222.OK, "charges listing = %+v", r2222222)
+	assert.Equal(t, sharedusecase.CodeFailed, r2222222.Code, "charges listing = %+v", r2222222)
 	_ = charge
 }
 
 func TestMonthlyChargesAndDashboardUserStages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	cases := map[string]func(*Service){
@@ -264,16 +272,16 @@ func TestMonthlyChargesAndDashboardUserStages(t *testing.T) {
 	for name, mutate := range cases {
 		svc := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
 		mutate(svc)
-		if r := svc.MonthlyCharges(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-			t.Errorf("monthly %s: %+v, want failed", name, r)
-		}
+		r := svc.MonthlyCharges(ctx, "u1", now)
+		assert.False(t, r.OK, "monthly %s: %+v, want failed", name, r)
+		assert.Equal(t, sharedusecase.CodeFailed, r.Code, "monthly %s: %+v, want failed", name, r)
 		// DashboardUser reads through the same fakes in parallel; the
 		// settings failure surfaces from contextOf, the rest from RunAll.
 		// (Its derive step needs a payment present, covered below.)
 		if name != "sums" {
-			if r := svc.DashboardUser(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-				t.Errorf("dashboard user %s: %+v, want failed", name, r)
-			}
+			r := svc.DashboardUser(ctx, "u1", now)
+			assert.False(t, r.OK, "dashboard user %s: %+v, want failed", name, r)
+			assert.Equal(t, sharedusecase.CodeFailed, r.Code, "dashboard user %s: %+v, want failed", name, r)
 		}
 	}
 
@@ -283,7 +291,7 @@ func TestMonthlyChargesAndDashboardUserStages(t *testing.T) {
 		fakeApartments{list: []apartmentsstore.TenantApartment{tenant("a1", "1")}},
 		&fakeCharges{err: errBoom},
 		fakePayments{list: []payments.Payment{payment2025()}})
-	if r := svc.DashboardUser(ctx, "u1", now); r.OK || r.Code != sharedusecase.CodeFailed {
-		t.Errorf("dashboard user derive = %+v, want failed", r)
-	}
+	r := svc.DashboardUser(ctx, "u1", now)
+	assert.False(t, r.OK, "dashboard user derive = %+v, want failed", r)
+	assert.Equal(t, sharedusecase.CodeFailed, r.Code, "dashboard user derive = %+v, want failed", r)
 }

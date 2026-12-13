@@ -6,7 +6,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -14,13 +18,11 @@ func TestMain(m *testing.M) { dbtest.Main(m) }
 func run(t *testing.T, args ...string) map[string]any {
 	t.Helper()
 	var out bytes.Buffer
-	if err := Run(args, &out); err != nil {
-		t.Fatalf("%v: %v", args, err)
-	}
+	err := Run(args, &out)
+	require.NoError(t, err, "%v: %v", args, err)
 	var result map[string]any
-	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
-		t.Fatal(err)
-	}
+	err = json.Unmarshal(out.Bytes(), &result)
+	require.NoError(t, err)
 	return result
 }
 
@@ -35,29 +37,22 @@ func TestCommands(t *testing.T) {
 			wins++
 		}
 	}
-	if len(claimed) != 5 || wins != 1 {
-		t.Errorf("claimed = %v", claimed)
-	}
-	if run(t, "should-run", "k")["allowed"] != false || run(t, "should-run", "fresh")["allowed"] != true {
-		t.Error("should-run")
-	}
-	if run(t, "retention")["retentionMs"] != float64(7*24*60*60*1000) {
-		t.Error("retention")
-	}
+	assert.Equal(t, 5, len(claimed), "claimed = %v", claimed)
+	assert.Equal(t, 1, wins, "claimed = %v", claimed)
+	assert.Equal(t, false, run(t, "should-run", "k")["allowed"], "should-run")
+	assert.Equal(t, true, run(t, "should-run", "fresh")["allowed"], "should-run")
+	assert.Equal(t, float64(7*24*60*60*1000), run(t, "retention")["retentionMs"], "retention")
 
 	executions := run(t, "schedule", "job", "2", "1500")["executions"].(float64)
 	var stored int
-	if err := db.DB.Writer().QueryRow(context.Background(), `SELECT count(*) FROM "CronRun" WHERE "key" LIKE 'job:%'`).Scan(&stored); err != nil {
-		t.Fatal(err)
-	}
-	if executions < 1 || int(executions) != stored {
-		t.Errorf("executions=%v stored=%d", executions, stored)
-	}
+	err := db.DB.Writer().QueryRow(context.Background(), `SELECT count(*) FROM "CronRun" WHERE "key" LIKE 'job:%'`).Scan(&stored)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, executions, float64(1), "executions=%v stored=%d", executions, stored)
+	assert.Equal(t, stored, int(executions), "executions=%v stored=%d", executions, stored)
 
 	for _, args := range [][]string{{}, {"claim", "k"}, {"claim", "k", "x"}, {"schedule", "j", "1", "0"}, {"nope"}} {
-		if err := Run(args, &bytes.Buffer{}); err == nil {
-			t.Errorf("%v was accepted", args)
-		}
+		err := Run(args, &bytes.Buffer{})
+		assert.NotNil(t, err, "%v was accepted", args)
 	}
 }
 
@@ -78,8 +73,7 @@ func TestUsageErrors(t *testing.T) {
 		{"should-run"},
 	} {
 		out.Reset()
-		if err := Run(args, &out); err == nil {
-			t.Errorf("Run(%v) succeeded, want usage error", args)
-		}
+		err := Run(args, &out)
+		assert.NotNil(t, err, "Run(%v) succeeded, want usage error", args)
 	}
 }

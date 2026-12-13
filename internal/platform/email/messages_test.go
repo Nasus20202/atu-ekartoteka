@@ -4,6 +4,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -93,40 +96,22 @@ func TestEveryMessageCarriesItsContent(t *testing.T) {
 	for _, tc := range messageCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			content, err := tc.build()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if content.Subject != tc.subject {
-				t.Errorf("subject = %q, want %q", content.Subject, tc.subject)
-			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.subject, content.Subject, "subject = %q, want %q", content.Subject, tc.subject)
 			for part, body := range map[string]string{"html": content.HTML, "text": content.Text} {
 				for _, phrase := range tc.phrases {
-					if !strings.Contains(body, phrase) {
-						t.Errorf("%s lacks %q", part, phrase)
-					}
+					assert.True(t, strings.Contains(body, phrase), "%s lacks %q", part, phrase)
 				}
-				if !strings.Contains(body, testPrivacyURL) {
-					t.Errorf("%s lacks the privacy URL", part)
-				}
-				if strings.Contains(body, "{{") {
-					t.Errorf("%s has template syntax left", part)
-				}
+				assert.True(t, strings.Contains(body, testPrivacyURL), "%s lacks the privacy URL", part)
+				assert.NotContains(t, body, "{{", "%s has template syntax left", part)
 			}
-			if !strings.Contains(content.HTML, `href="`+tc.link+`"`) {
-				t.Errorf("html lacks the action link %q", tc.link)
-			}
-			if !strings.Contains(content.Text, tc.link) {
-				t.Errorf("text lacks the action link %q", tc.link)
-			}
-			if tagPattern.MatchString(content.Text) {
-				t.Errorf("text part contains HTML tags")
-			}
-			if strings.Count(content.Text, testPrivacyURL) != 1 || strings.Count(content.HTML, `href="`+testPrivacyURL+`"`) != 1 {
-				t.Errorf("privacy link should appear once per part")
-			}
-			if !strings.HasPrefix(content.HTML, "<!DOCTYPE html>") || !strings.Contains(content.HTML, `lang="pl"`) {
-				t.Errorf("html is not a Polish document")
-			}
+			assert.True(t, strings.Contains(content.HTML, `href="`+tc.link+`"`), "html lacks the action link %q", tc.link)
+			assert.True(t, strings.Contains(content.Text, tc.link), "text lacks the action link %q", tc.link)
+			assert.False(t, tagPattern.MatchString(content.Text), "text part contains HTML tags")
+			assert.Equal(t, 1, strings.Count(content.Text, testPrivacyURL), "privacy link should appear once per part")
+			assert.Equal(t, 1, strings.Count(content.HTML, `href="`+testPrivacyURL+`"`), "privacy link should appear once per part")
+			assert.True(t, strings.HasPrefix(content.HTML, "<!DOCTYPE html>"), "html is not a Polish document")
+			assert.True(t, strings.Contains(content.HTML, `lang="pl"`), "html is not a Polish document")
 		})
 	}
 }
@@ -140,9 +125,7 @@ func TestEveryMessageSharesTheLayout(t *testing.T) {
 	for _, tc := range messageCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			content, err := tc.build()
-			if err != nil {
-				t.Fatal(err)
-			}
+			require.NoError(t, err)
 			html := content.HTML
 			for _, want := range []string{
 				`class="preheader"`,
@@ -153,15 +136,12 @@ func TestEveryMessageSharesTheLayout(t *testing.T) {
 				`role="presentation"`,
 				`background-color:#2563eb`,
 			} {
-				if !strings.Contains(html, want) {
-					t.Errorf("%s: HTML lacks %q", tc.name, want)
-				}
+				assert.True(t, strings.Contains(html, want), "%s: HTML lacks %q", tc.name, want)
 			}
 			// The stylesheet's own rules are gone from the style block
 			// (inlined per element); only the media queries remain.
-			if strings.Contains(html, `.btn {`) || strings.Contains(html, `.p {`) {
-				t.Errorf("%s: layout styles were not inlined by the CSS inliner", tc.name)
-			}
+			assert.NotContains(t, html, `.btn {`, "%s: layout styles were not inlined by the CSS inliner", tc.name)
+			assert.NotContains(t, html, `.p {`, "%s: layout styles were not inlined by the CSS inliner", tc.name)
 		})
 	}
 }
@@ -169,9 +149,7 @@ func TestEveryMessageSharesTheLayout(t *testing.T) {
 func TestVerificationTextPart(t *testing.T) {
 	t.Setenv("APP_URL", testAppURL)
 	content, err := VerificationMessage("tok-1", "Anna")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	want := strings.Join([]string{
 		"Potwierdź swój adres email",
 		"Witaj Anna!",
@@ -181,7 +159,5 @@ func TestVerificationTextPart(t *testing.T) {
 		"Jeśli nie rejestrowałeś się w naszym serwisie, zignoruj tę wiadomość.",
 		"ATU Ekartoteka\nPolityka prywatności: " + testPrivacyURL,
 	}, "\n\n")
-	if content.Text != want {
-		t.Errorf("text = %q\nwant %q", content.Text, want)
-	}
+	assert.Equal(t, want, content.Text, "text = %q\nwant %q", content.Text, want)
 }

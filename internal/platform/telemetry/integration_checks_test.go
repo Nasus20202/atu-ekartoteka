@@ -3,6 +3,9 @@ package telemetry
 import (
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const testServiceName = "atu-ekartoteka"
@@ -17,25 +20,16 @@ func checkTraces(t *testing.T, endpoint, runID string) {
 		if span.scope == HTTPScopeName && span.name == "GET /login" && span.serviceName == testServiceName {
 			login = &spans[i]
 		}
-		if span.scope == HTTPScopeName && strings.Contains(span.name, "/api/health/readiness") {
-			t.Errorf("readiness traced: %v", span)
-		}
-		if span.attributes["db.query.text"] == "select 2" {
-			t.Errorf("readiness query traced: %v", span)
-		}
+		assert.False(t, span.scope == HTTPScopeName && strings.Contains(span.name, "/api/health/readiness"), "readiness traced: %v", span)
+		assert.NotEqual(t, "select 2", span.attributes["db.query.text"], "readiness query traced: %v", span)
 	}
-	if login == nil {
-		t.Fatalf("no GET /login server span among %d spans", len(spans))
-	}
-	if login.kind != serverSpanKind || !traceIDPattern.MatchString(login.traceID) {
-		t.Errorf("login span %+v", *login)
-	}
-	if login.attributes["http.route"] != "/login" || login.attributes["http.request.method"] != "GET" {
-		t.Errorf("login attributes %v", login.attributes)
-	}
-	if login.resource["service.version"] != "test" || login.resource["k8s.namespace.name"] != "e2e" {
-		t.Errorf("resource %v", login.resource)
-	}
+	require.NotNil(t, login, "no GET /login server span among %d spans", len(spans))
+	assert.Equal(t, serverSpanKind, login.kind, "login span %+v", *login)
+	assert.True(t, traceIDPattern.MatchString(login.traceID), "login span %+v", *login)
+	assert.Equal(t, "/login", login.attributes["http.route"], "login attributes %v", login.attributes)
+	assert.Equal(t, "GET", login.attributes["http.request.method"], "login attributes %v", login.attributes)
+	assert.Equal(t, "test", login.resource["service.version"], "resource %v", login.resource)
+	assert.Equal(t, "e2e", login.resource["k8s.namespace.name"], "resource %v", login.resource)
 
 	found := false
 	for _, query := range spans {
@@ -52,9 +46,7 @@ func checkTraces(t *testing.T, endpoint, runID string) {
 			}
 		}
 	}
-	if !found {
-		t.Error("no postgres span whose parent is a SERVER span in the same trace")
-	}
+	assert.True(t, found, "no postgres span whose parent is a SERVER span in the same trace")
 }
 
 // checkLogs mirrors the failed login case of opentelemetry-logs.spec.ts.
@@ -67,21 +59,18 @@ func checkLogs(t *testing.T, endpoint, runID, userID string) {
 			log = &logs[i]
 		}
 	}
-	if log == nil {
-		t.Fatalf("no failed login log among %d records", len(logs))
-	}
-	if log.severity != "WARN" || log.serviceName != testServiceName || !traceIDPattern.MatchString(log.traceID) {
-		t.Errorf("log %+v", *log)
-	}
-	if log.scope != "auth.providers" || log.attributes["user_id"] != userID {
-		t.Errorf("scope %q attributes %v", log.scope, log.attributes)
-	}
+	require.NotNil(t, log, "no failed login log among %d records", len(logs))
+	assert.Equal(t, "WARN", log.severity, "log %+v", *log)
+	assert.Equal(t, testServiceName, log.serviceName, "log %+v", *log)
+	assert.True(t, traceIDPattern.MatchString(log.traceID), "log %+v", *log)
+	assert.Equal(t, "auth.providers", log.scope, "scope %q attributes %v", log.scope, log.attributes)
+	assert.Equal(t, userID, log.attributes["user_id"], "scope %q attributes %v", log.scope, log.attributes)
 	for _, span := range capturedSpans(t, endpoint, runID) {
 		if span.traceID == log.traceID && span.kind == serverSpanKind {
 			return
 		}
 	}
-	t.Error("no SERVER span in the trace of the log")
+	assert.Fail(t, "no SERVER span in the trace of the log")
 }
 
 // checkMetrics mirrors the matching of the metrics specs.
@@ -97,45 +86,31 @@ func checkMetrics(t *testing.T, endpoint, runID string) {
 		{"ekartoteka.voting.count", attrs{"status": "active"}},
 	}
 	for _, e := range expected {
-		if !hasPoint(metrics, e.name, e.attrs) {
-			t.Errorf("missing %s %v", e.name, e.attrs)
-		}
+		assert.True(t, hasPoint(metrics, e.name, e.attrs), "missing %s %v", e.name, e.attrs)
 	}
 	for _, table := range TrackedTables {
-		if !hasPoint(metrics, "ekartoteka.db.size", attrs{"table": table}) {
-			t.Errorf("db.size has no %s", table)
-		}
+		assert.True(t, hasPoint(metrics, "ekartoteka.db.size", attrs{"table": table}), "db.size has no %s", table)
 	}
 	for _, status := range []string{"draft", "active", "closed", "archived"} {
 		found := false
 		for _, p := range metrics["ekartoteka.voting.count"] {
 			found = found || p.attributes["status"] == status
 		}
-		if !found {
-			t.Errorf("voting.count has no %s", status)
-		}
+		assert.True(t, found, "voting.count has no %s", status)
 	}
-	if len(metrics["http.server.request.duration"]) == 0 {
-		t.Error("no http.server.request.duration")
-	}
-	if !hasRuntimeMetric(metrics) {
-		t.Error("no Go runtime metric")
-	}
+	assert.NotEqual(t, 0, len(metrics["http.server.request.duration"]), "no http.server.request.duration")
+	assert.True(t, hasRuntimeMetric(metrics), "no Go runtime metric")
 	for _, name := range []string{
 		"go.memory.used", "go.goroutine.count", "go.memory.gc.goal", "go.schedule.duration",
 		"go.memory.gc.cycles", "go.memory.gc.pause.duration",
 	} {
-		if len(metrics[name]) == 0 {
-			t.Errorf("runtime metric %s missing (dashboard)", name)
-		}
+		assert.NotEqual(t, 0, len(metrics[name]), "runtime metric %s missing (dashboard)", name)
 	}
 	routed := false
 	for _, p := range metrics["http.server.request.duration"] {
 		routed = routed || p.attributes["http.route"] == "/login"
 	}
-	if !routed {
-		t.Error("http.server.request.duration has no http.route=/login (dashboard groups by it)")
-	}
+	assert.True(t, routed, "http.server.request.duration has no http.route=/login (dashboard groups by it)")
 }
 
 func hasRuntimeMetric(metrics map[string][]point) bool {

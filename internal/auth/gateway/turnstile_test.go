@@ -14,6 +14,9 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/gateway"
 )
 
@@ -42,9 +45,8 @@ func records(t *testing.T, buf *bytes.Buffer) []record {
 			continue
 		}
 		var r record
-		if err := json.Unmarshal([]byte(line), &r); err != nil {
-			t.Fatal(err)
-		}
+		err := json.Unmarshal([]byte(line), &r)
+		require.NoError(t, err)
 		out = append(out, r)
 	}
 	return out
@@ -73,26 +75,24 @@ func TestEnabled(t *testing.T) {
 	}{{"site", "secret", true}, {"site", "", false}, {"", "secret", false}, {"", "", false}}
 	for _, c := range cases {
 		g, _ := newGateway(gateway.Config{SiteKey: c.site, SecretKey: c.secret})
-		if g.Enabled() != c.want || g.Config().Enabled != c.want {
-			t.Errorf("%+v: enabled = %v", c, g.Enabled())
-		}
+		assert.Equal(t, c.want, g.Enabled(), "%+v: enabled = %v", c, g.Enabled())
+		assert.Equal(t, c.want, g.Config().Enabled, "%+v: enabled = %v", c, g.Enabled())
 	}
 	g, _ := newGateway(gateway.Config{SiteKey: "site", SecretKey: "secret"})
-	if cfg := g.Config(); cfg.SiteKey == nil || *cfg.SiteKey != "site" {
-		t.Errorf("config = %+v", cfg)
-	}
+	cfg := g.Config()
+	assert.NotNil(t, cfg.SiteKey, "config = %+v", cfg)
+	assert.Equal(t, "site", *cfg.SiteKey, "config = %+v", cfg)
 	g, _ = newGateway(gateway.Config{})
-	if raw, _ := json.Marshal(g.Config()); string(raw) != `{"siteKey":null,"enabled":false}` {
-		t.Errorf("disabled config JSON = %s", raw)
-	}
+	raw, _ := json.Marshal(g.Config())
+	assert.Equal(t, `{"siteKey":null,"enabled":false}`, string(raw), "disabled config JSON = %s", raw)
 }
 
 func TestConfigFromEnv(t *testing.T) {
 	env := map[string]string{"TURNSTILE_SITE_KEY": "s", "TURNSTILE_SECRET_KEY": "k", "TURNSTILE_VERIFY_URL": "http://x"}
 	cfg := gateway.ConfigFromEnv(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
-	if cfg.SiteKey != "s" || cfg.SecretKey != "k" || cfg.VerifyURL != "http://x" {
-		t.Errorf("cfg = %+v", cfg)
-	}
+	assert.Equal(t, "s", cfg.SiteKey, "cfg = %+v", cfg)
+	assert.Equal(t, "k", cfg.SecretKey, "cfg = %+v", cfg)
+	assert.Equal(t, "http://x", cfg.VerifyURL, "cfg = %+v", cfg)
 }
 
 func TestVerify(t *testing.T) {
@@ -110,52 +110,37 @@ func TestVerify(t *testing.T) {
 		var form url.Values
 		var method string
 		g, buf := newGateway(gateway.Config{SiteKey: "site", SecretKey: "se cret&", VerifyURL: server(t, c.body, &form, &method)})
-		if got := g.Verify(context.Background(), "token value+"); got != c.want {
-			t.Errorf("%s: got %v", c.name, got)
-		}
-		if form.Get("secret") != "se cret&" || form.Get("response") != "token value+" || method != "POST application/x-www-form-urlencoded" {
-			t.Errorf("%s: request = %v %s", c.name, form, method)
-		}
+		got := g.Verify(context.Background(), "token value+")
+		assert.Equal(t, c.want, got, "%s: got %v", c.name, got)
+		assert.Equal(t, "se cret&", form.Get("secret"), "%s: request = %v %s", c.name, form, method)
+		assert.Equal(t, "token value+", form.Get("response"), "%s: request = %v %s", c.name, form, method)
+		assert.Equal(t, "POST application/x-www-form-urlencoded", method, "%s: request = %v %s", c.name, form, method)
 		recs := records(t, buf)
-		if c.want && len(recs) != 0 {
-			t.Errorf("%s: unexpected logs %v", c.name, recs)
+		assert.False(t, c.want && len(recs) != 0, "%s: unexpected logs %v", c.name, recs)
+		assert.False(t, !c.want && (len(recs) != 1 || recs[0].Msg != "Turnstile verification failed" || recs[0].Level != "WARN"), "%s: logs = %+v", c.name, recs)
+		if !c.want && len(recs) == 1 {
+			assert.Equal(t, c.codes, recs[0].Codes, "%s: codes = %v", c.name, recs[0].Codes)
 		}
-		if !c.want && (len(recs) != 1 || recs[0].Msg != "Turnstile verification failed" || recs[0].Level != "WARN") {
-			t.Errorf("%s: logs = %+v", c.name, recs)
-		}
-		if !c.want && len(recs) == 1 && !equalJSON(recs[0].Codes, c.codes) {
-			t.Errorf("%s: codes = %v", c.name, recs[0].Codes)
-		}
-		if strings.Contains(buf.String(), "token value") {
-			t.Errorf("%s: token logged", c.name)
-		}
+		assert.False(t, strings.Contains(buf.String(), "token value"), "%s: token logged", c.name)
 	}
-}
-
-func equalJSON(a, b any) bool {
-	x, _ := json.Marshal(a)
-	y, _ := json.Marshal(b)
-	return bytes.Equal(x, y)
 }
 
 func TestVerifyDisabledSkips(t *testing.T) {
 	g, buf := newGateway(gateway.Config{SiteKey: "site"})
-	if !g.Verify(context.Background(), "token") {
-		t.Error("a disabled gateway must accept")
-	}
-	if r := records(t, buf); len(r) != 1 || r[0].Msg != "Turnstile is not configured; skipping verification" || r[0].Level != "INFO" {
-		t.Errorf("logs = %+v", r)
-	}
+	assert.True(t, g.Verify(context.Background(), "token"), "a disabled gateway must accept")
+	r := records(t, buf)
+	assert.Equal(t, 1, len(r), "logs = %+v", r)
+	assert.Equal(t, "Turnstile is not configured; skipping verification", r[0].Msg, "logs = %+v", r)
+	assert.Equal(t, "INFO", r[0].Level, "logs = %+v", r)
 }
 
 func TestVerifyMissingToken(t *testing.T) {
 	g, buf := newGateway(gateway.Config{SiteKey: "site", SecretKey: "secret", VerifyURL: "http://127.0.0.1:1"})
-	if g.Verify(context.Background(), "") {
-		t.Error("missing token must fail")
-	}
-	if r := records(t, buf); len(r) != 1 || r[0].Msg != "No turnstile token provided" || r[0].Level != "WARN" {
-		t.Errorf("logs = %+v", r)
-	}
+	assert.False(t, g.Verify(context.Background(), ""), "missing token must fail")
+	r := records(t, buf)
+	assert.Equal(t, 1, len(r), "logs = %+v", r)
+	assert.Equal(t, "No turnstile token provided", r[0].Msg, "logs = %+v", r)
+	assert.Equal(t, "WARN", r[0].Level, "logs = %+v", r)
 }
 
 func TestVerifyFailsClosed(t *testing.T) {
@@ -176,12 +161,12 @@ func TestVerifyFailsClosed(t *testing.T) {
 	cases := []struct{ name, url string }{{"not JSON", notJSON}, {"null body", null}, {"unreachable", refusedURL}, {"timeout", slow.URL}, {"bad URL", "://bad"}}
 	for _, c := range cases {
 		g, buf := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", VerifyURL: c.url, Client: &http.Client{Timeout: 100 * time.Millisecond}})
-		if g.Verify(context.Background(), "token") {
-			t.Errorf("%s: must fail closed", c.name)
-		}
-		if r := records(t, buf); len(r) != 1 || r[0].Msg != "Error while verifying turnstile token" || r[0].Level != "ERROR" || r[0].Err == nil {
-			t.Errorf("%s: logs = %+v", c.name, r)
-		}
+		assert.False(t, g.Verify(context.Background(), "token"), "%s: must fail closed", c.name)
+		r := records(t, buf)
+		assert.Equal(t, 1, len(r), "%s: logs = %+v", c.name, r)
+		assert.Equal(t, "Error while verifying turnstile token", r[0].Msg, "%s: logs = %+v", c.name, r)
+		assert.Equal(t, "ERROR", r[0].Level, "%s: logs = %+v", c.name, r)
+		assert.NotNil(t, r[0].Err, "%s: logs = %+v", c.name, r)
 	}
 }
 
@@ -192,12 +177,10 @@ func TestVerifyNon2xxFailsClosed(t *testing.T) {
 			_, _ = w.Write([]byte(`{"success":true}`))
 		}))
 		g, buf := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", VerifyURL: srv.URL, Client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}})
-		if g.Verify(context.Background(), "token") {
-			t.Errorf("status %d with success:true must fail closed", status)
-		}
-		if r := records(t, buf); len(r) != 1 || r[0].Level != "ERROR" {
-			t.Errorf("status %d: logs = %+v", status, r)
-		}
+		assert.False(t, g.Verify(context.Background(), "token"), "status %d with success:true must fail closed", status)
+		r := records(t, buf)
+		assert.Equal(t, 1, len(r), "status %d: logs = %+v", status, r)
+		assert.Equal(t, "ERROR", r[0].Level, "status %d: logs = %+v", status, r)
 		srv.Close()
 	}
 }
@@ -206,9 +189,7 @@ func TestVerifyContextCancelled(t *testing.T) {
 	g, _ := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", VerifyURL: server(t, `{"success":true}`, nil, nil)})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if g.Verify(ctx, "token") {
-		t.Error("a cancelled request must fail closed")
-	}
+	assert.False(t, g.Verify(ctx, "token"), "a cancelled request must fail closed")
 }
 
 func TestDefaultVerifyURL(t *testing.T) {
@@ -219,9 +200,7 @@ func TestDefaultVerifyURL(t *testing.T) {
 	})
 	g, _ := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", Client: &http.Client{Transport: rt}})
 	g.Verify(context.Background(), "token")
-	if got != "https://challenges.cloudflare.com/turnstile/v0/siteverify" {
-		t.Errorf("posted to %q", got)
-	}
+	assert.Equal(t, "https://challenges.cloudflare.com/turnstile/v0/siteverify", got, "posted to %q", got)
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -236,34 +215,25 @@ func TestLocalMock(t *testing.T) {
 	_ = res.Body.Close()
 	g, _ := newGateway(gateway.Config{SiteKey: "s", SecretKey: "k", VerifyURL: mockURL})
 	for token, want := range map[string]bool{"mock-valid-token": true, "XXXX.DUMMY.TOKEN.XXXX": true, "mock-invalid-token": false, "other": false} {
-		if got := g.Verify(context.Background(), token); got != want {
-			t.Errorf("%s: got %v", token, got)
-		}
+		got := g.Verify(context.Background(), token)
+		assert.Equal(t, want, got, "%s: got %v", token, got)
 	}
 }
 
 func TestVerifyRejectsNonBooleanSuccess(t *testing.T) {
 	for _, body := range []string{`{"success":1}`, `{"success":"no"}`, `[]`} {
 		g, _ := newGateway(gateway.Config{SiteKey: "site", SecretKey: "secret", VerifyURL: server(t, body, &url.Values{}, new(string))})
-		if g.Verify(context.Background(), "token") {
-			t.Errorf("body %s: non-boolean success must not pass", body)
-		}
+		assert.False(t, g.Verify(context.Background(), "token"), "body %s: non-boolean success must not pass", body)
 	}
 }
 
 func TestNewTurnstileDefaults(t *testing.T) {
 	client := gateway.NewTurnstile(gateway.Config{}, nil)
-	if client == nil {
-		t.Fatal("gateway must be built")
-	}
-	if client.Enabled() {
-		t.Error("empty config must be disabled")
-	}
-	if client.Config().Enabled {
-		t.Error("disabled gateway must not advertise a widget")
-	}
+	require.NotNil(t, client, "gateway must be built")
+	assert.False(t, client.Enabled(), "empty config must be disabled")
+	assert.False(t, client.Config().Enabled, "disabled gateway must not advertise a widget")
 	configured := gateway.NewTurnstile(gateway.Config{SiteKey: "site", SecretKey: "secret"}, zap.NewNop())
-	if !configured.Enabled() || configured.Config().SiteKey == nil || *configured.Config().SiteKey != "site" {
-		t.Errorf("configured = %+v", configured.Config())
-	}
+	assert.True(t, configured.Enabled(), "configured = %+v", configured.Config())
+	assert.NotNil(t, configured.Config().SiteKey, "configured = %+v", configured.Config())
+	assert.Equal(t, "site", *configured.Config().SiteKey, "configured = %+v", configured.Config())
 }

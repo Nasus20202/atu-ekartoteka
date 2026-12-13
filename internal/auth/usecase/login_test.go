@@ -4,12 +4,17 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
 	"github.com/nasus20202/atu-ekartoteka/internal/users"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestLogin(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name      string
 		turnstile bool
@@ -32,87 +37,76 @@ func TestLogin(t *testing.T) {
 			id := e.addUser(t, "user@example.com", password, "TENANT", "CREDENTIALS", true)
 			e.addUser(t, "g@example.com", "", "TENANT", "GOOGLE", false)
 			identity, ok, err := e.Login(context.Background(), c.in)
-			if err != nil || ok != c.ok {
-				t.Fatalf("ok = %v, err = %v", ok, err)
-			}
-			if ok && (identity.UserID != id || !identity.MustChangePassword) {
-				t.Errorf("identity = %+v", identity)
-			}
-			if got := e.metrics.String(); got != c.metric {
-				t.Errorf("metrics = %q, want %q", got, c.metric)
-			}
+			require.NoError(t, err, "ok = %v, err = %v", ok, err)
+			require.Equal(t, c.ok, ok, "ok = %v, err = %v", ok, err)
+			assert.False(t, ok && (identity.UserID != id || !identity.MustChangePassword), "identity = %+v", identity)
+			got := e.metrics.String()
+			assert.Equal(t, c.metric, got, "metrics = %q, want %q", got, c.metric)
 			e.assertLogsOmit(t, "user@example.com", "who@example.com", password)
 		})
 	}
 }
 
 func TestSessionRefreshAndAdminAccess(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	ctx := context.Background()
 	tenant := e.addUser(t, "t@example.com", password, "TENANT", "CREDENTIALS", true)
 	admin := e.addUser(t, "a@example.com", password, "ADMIN", "CREDENTIALS", false)
 
 	identity, ok, err := e.RefreshSession(ctx, tenant)
-	if !ok || err != nil || !identity.MustChangePassword {
-		t.Errorf("refresh = %+v %v %v", identity, ok, err)
-	}
-	if _, ok, _ := e.RefreshSession(ctx, "deleted"); ok {
-		t.Error("a deleted account kept its session")
-	}
-	if yes, _ := e.HasAdminAccess(ctx, admin); !yes {
-		t.Error("an approved admin was refused")
-	}
-	if yes, _ := e.HasAdminAccess(ctx, tenant); yes {
-		t.Error("a tenant was let in")
-	}
+	assert.True(t, ok, "refresh = %+v %v %v", identity, ok, err)
+	assert.NoError(t, err, "refresh = %+v %v %v", identity, ok, err)
+	assert.True(t, identity.MustChangePassword, "refresh = %+v %v %v", identity, ok, err)
+	_, ok, _ = e.RefreshSession(ctx, "deleted")
+	assert.False(t, ok, "a deleted account kept its session")
+	yes, _ := e.HasAdminAccess(ctx, admin)
+	assert.True(t, yes, "an approved admin was refused")
+	yes, _ = e.HasAdminAccess(ctx, tenant)
+	assert.False(t, yes, "a tenant was let in")
 	_, _ = e.db.Writer().Exec(ctx, `UPDATE "User" SET status = 'PENDING' WHERE id = $1`, admin)
-	if yes, _ := e.HasAdminAccess(ctx, admin); yes {
-		t.Error("a pending admin was let in")
-	}
-	if yes, err := e.HasAdminAccess(ctx, "deleted"); yes || err != nil {
-		t.Errorf("deleted account: %v %v", yes, err)
-	}
+	yes, _ = e.HasAdminAccess(ctx, admin)
+	assert.False(t, yes, "a pending admin was let in")
+	yes, err = e.HasAdminAccess(ctx, "deleted")
+	assert.False(t, yes, "deleted account: %v %v", yes, err)
+	assert.NoError(t, err, "deleted account: %v %v", yes, err)
 
 	me, _ := e.FindMe(ctx, tenant)
-	if me == nil || me.Email != "t@example.com" || me.Role != "TENANT" || !me.MustChangePassword {
-		t.Errorf("me = %+v", me)
-	}
+	assert.NotNil(t, me, "me = %+v", me)
+	assert.Equal(t, "t@example.com", me.Email, "me = %+v", me)
+	assert.EqualValues(t, "TENANT", me.Role, "me = %+v", me)
+	assert.True(t, me.MustChangePassword, "me = %+v", me)
 	_, _ = e.db.Writer().Exec(ctx, `UPDATE "User" SET "authMethod" = NULL WHERE id = $1`, admin)
-	if me, _ := e.FindMe(ctx, admin); me == nil || me.AuthMethod != users.AuthCredentials {
-		t.Errorf("an account without a method signs in with credentials: %+v", me)
-	}
-	if gone, err := e.FindMe(ctx, "deleted"); gone != nil || err != nil {
-		t.Errorf("deleted me = %+v %v", gone, err)
-	}
+	me, _ = e.FindMe(ctx, admin)
+	assert.NotNil(t, me, "an account without a method signs in with credentials: %+v", me)
+	assert.Equal(t, users.AuthCredentials, me.AuthMethod, "an account without a method signs in with credentials: %+v", me)
+	gone, err := e.FindMe(ctx, "deleted")
+	assert.Nil(t, gone, "deleted me = %+v %v", gone, err)
+	assert.NoError(t, err, "deleted me = %+v %v", gone, err)
 }
 
 func TestGoogleSignIn(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, false)
 	ctx := context.Background()
 	e.addUser(t, "admin@example.com", password, "ADMIN", "CREDENTIALS", false)
 	existing := e.addUser(t, "old@example.com", password, "TENANT", "CREDENTIALS", false)
 	no, yes := false, true
 
-	if _, ok := e.SignInWithGoogle(ctx, auth.GoogleIdentity{Email: "x@example.com", EmailVerified: &no}); ok {
-		t.Fatal("an unverified Google email was signed in")
-	}
+	_, ok := e.SignInWithGoogle(ctx, auth.GoogleIdentity{Email: "x@example.com", EmailVerified: &no})
+	require.False(t, ok, "an unverified Google email was signed in")
 	identity, ok := e.SignInWithGoogle(ctx, auth.GoogleIdentity{Email: "Old@Example.com", EmailVerified: &yes})
-	if !ok || identity.UserID != existing {
-		t.Errorf("existing = %+v %v", identity, ok)
-	}
+	assert.True(t, ok, "existing = %+v %v", identity, ok)
+	assert.Equal(t, existing, identity.UserID, "existing = %+v %v", identity, ok)
 	created, ok := e.SignInWithGoogle(ctx, auth.GoogleIdentity{Email: "new@example.com"})
-	if !ok || created.UserID == "" {
-		t.Fatalf("new = %+v %v", created, ok)
-	}
+	require.True(t, ok, "new = %+v %v", created, ok)
+	require.NotEqual(t, "", created.UserID, "new = %+v %v", created, ok)
 	row := e.column(t, `SELECT role || ' ' || status || ' ' || "emailVerified" || ' ' || "authMethod" || ' ' || (password IS NULL) FROM "User" WHERE id = $1`, created.UserID)
-	if row != "TENANT PENDING true GOOGLE true" {
-		t.Errorf("stored = %v", row)
-	}
-	if notices := e.mail.of("admin"); len(notices) != 1 || notices[0].name != "Nie podano imienia" {
-		t.Errorf("notices = %+v", notices)
-	}
+	assert.Equal(t, "TENANT PENDING true GOOGLE true", row, "stored = %v", row)
+	notices := e.mail.of("admin")
+	assert.Equal(t, 1, len(notices), "notices = %+v", notices)
+	assert.Equal(t, "Nie podano imienia", notices[0].name, "notices = %+v", notices)
 	want := "login google failure google_email_unverified; login google success ; registration google success; login google success "
-	if got := e.metrics.String(); got != want {
-		t.Errorf("metrics = %q", got)
-	}
+	got := e.metrics.String()
+	assert.Equal(t, want, got, "metrics = %q", got)
 }

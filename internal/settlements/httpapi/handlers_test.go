@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
@@ -19,6 +21,8 @@ import (
 	settlementsstore "github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements/usecase"
 	userstore "github.com/nasus20202/atu-ekartoteka/internal/users/store"
+
+	"github.com/stretchr/testify/require"
 )
 
 type tenantAuth struct{}
@@ -36,9 +40,8 @@ func setupTenantSettlements(t *testing.T) http.Handler {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO "User" (id, email, role, status, "updatedAt") VALUES ('tenant-1', 't@example.com', 'TENANT', 'APPROVED', $1)`, now)
 	exec(`INSERT INTO "User" (id, email, role, status, "updatedAt") VALUES ('pending-1', 'p@example.com', 'TENANT', 'PENDING', $1)`, now)
@@ -73,44 +76,30 @@ func TestTenantSettlementHandlers(t *testing.T) {
 	handler := setupTenantSettlements(t)
 
 	rec := getSettlements(t, handler, "/api/settlements/default-apartment", "tenant-1")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "apt-1") {
-		t.Fatalf("default apartment: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "default apartment: %d %s", rec.Code, rec.Body.String())
+	require.True(t, strings.Contains(rec.Body.String(), "apt-1"), "default apartment: %d %s", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/default-apartment", "pending-1")
-	if rec.Code != http.StatusForbidden {
-		t.Errorf("pending default: %d %s, want 403", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusForbidden, rec.Code, "pending default: %d %s, want 403", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/apartments/apt-1", "tenant-1")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "apt-1") {
-		t.Fatalf("apartment settlements: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "apartment settlements: %d %s", rec.Code, rec.Body.String())
+	require.True(t, strings.Contains(rec.Body.String(), "apt-1"), "apartment settlements: %d %s", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler,
 		"/api/settlements/apartments/apt-1?meter=MW1&readingSort=startDate&readingOrder=desc", "tenant-1")
-	if rec.Code != http.StatusOK {
-		t.Errorf("selection query: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusOK, rec.Code, "selection query: %d %s", rec.Code, rec.Body.String())
 
 	// A selected record that does not exist is outside the scope: 404.
 	rec = getSettlements(t, handler, "/api/settlements/apartments/apt-1?period=missing", "tenant-1")
-	if rec.Code != http.StatusNotFound {
-		t.Errorf("missing selection: %d %s, want 404", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusNotFound, rec.Code, "missing selection: %d %s, want 404", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/apartments/foreign", "tenant-1")
-	if rec.Code != http.StatusNotFound {
-		t.Errorf("foreign apartment: %d %s, want 404", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusNotFound, rec.Code, "foreign apartment: %d %s, want 404", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/apartments/apt-1", "pending-1")
-	if rec.Code != http.StatusForbidden {
-		t.Errorf("pending settlements: %d %s, want 403", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusForbidden, rec.Code, "pending settlements: %d %s, want 403", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/default-apartment", "")
-	if rec.Code != http.StatusUnauthorized {
-		t.Errorf("anonymous: %d, want 401", rec.Code)
-	}
+	assert.Equal(t, http.StatusUnauthorized, rec.Code, "anonymous: %d, want 401", rec.Code)
 }

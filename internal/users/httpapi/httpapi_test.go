@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
@@ -61,9 +64,8 @@ func newEnv(t *testing.T) *env {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO "User" (id, email, role, status, "updatedAt")
 		VALUES ('admin-1', 'admin@example.com', 'ADMIN', 'APPROVED', now()),
@@ -104,32 +106,26 @@ func (e *env) call(t *testing.T, method, path, user, body string) *httptest.Resp
 func decodeBody[T any](t *testing.T, recorder *httptest.ResponseRecorder) T {
 	t.Helper()
 	var out T
-	if err := json.Unmarshal(recorder.Body.Bytes(), &out); err != nil {
-		t.Fatalf("body %q does not decode: %v", recorder.Body.String(), err)
-	}
+	err := json.Unmarshal(recorder.Body.Bytes(), &out)
+	require.NoError(t, err, "body %q does not decode: %v", recorder.Body.String(), err)
 	return out
 }
 
 func TestAdminUserEndpoints(t *testing.T) {
 	e := newEnv(t)
 
-	if rec := e.call(t, "GET", "/api/admin/users", "tenant-1", ""); rec.Code != http.StatusForbidden {
-		t.Errorf("tenant list: %d %s, want 403", rec.Code, rec.Body.String())
-	}
-	if rec := e.call(t, "GET", "/api/admin/users", "", ""); rec.Code != http.StatusUnauthorized {
-		t.Errorf("anonymous list: %d, want 401", rec.Code)
-	}
+	rec := e.call(t, "GET", "/api/admin/users", "tenant-1", "")
+	assert.Equal(t, http.StatusForbidden, rec.Code, "tenant list: %d %s, want 403", rec.Code, rec.Body.String())
+	rec = e.call(t, "GET", "/api/admin/users", "", "")
+	assert.Equal(t, http.StatusUnauthorized, rec.Code, "anonymous list: %d, want 401", rec.Code)
 
 	// The list route keeps its old bare error body.
-	rec := e.call(t, "GET", "/api/admin/users?role=BOSS", "admin-1", "")
-	if rec.Code != http.StatusBadRequest || rec.Body.String() != `{"code":"invalid","message":"Invalid role"}` {
-		t.Errorf("bad role: %d %s", rec.Code, rec.Body.String())
-	}
+	rec = e.call(t, "GET", "/api/admin/users?role=BOSS", "admin-1", "")
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "bad role: %d %s", rec.Code, rec.Body.String())
+	assert.Equal(t, `{"code":"invalid","message":"Invalid role"}`, rec.Body.String(), "bad role: %d %s", rec.Code, rec.Body.String())
 
 	rec = e.call(t, "GET", "/api/admin/users?status=PENDING", "admin-1", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("list: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "list: %d %s", rec.Code, rec.Body.String())
 	var list struct {
 		Users []struct {
 			ID   string `json:"id"`
@@ -139,41 +135,36 @@ func TestAdminUserEndpoints(t *testing.T) {
 			Total int64 `json:"total"`
 		} `json:"pagination"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || list.Pagination.Total != 1 ||
-		len(list.Users) != 1 || list.Users[0].ID != "tenant-1" {
-		t.Fatalf("list body: %s err=%v", rec.Body.String(), err)
-	}
+	err := json.Unmarshal(rec.Body.Bytes(), &list)
+	require.NoError(t, err, "list body: %s err=%v", rec.Body.String(), err)
+	require.Equal(t, int64(1), list.Pagination.Total, "list body: %s err=%v", rec.Body.String(), err)
+	require.Equal(t, 1, len(list.Users), "list body: %s err=%v", rec.Body.String(), err)
+	require.Equal(t, "tenant-1", list.Users[0].ID, "list body: %s err=%v", rec.Body.String(), err)
 
 	// Create answers with the CreatedUser shape.
 	rec = e.call(t, "POST", "/api/admin/users", "admin-1",
 		`{"email":"Made@Example.com","password":"password123","name":"Made"}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "create: %d %s", rec.Code, rec.Body.String())
 	created := decodeBody[map[string]any](t, rec)
-	if created["email"] != "made@example.com" || created["role"] != "TENANT" || created["status"] != "PENDING" {
-		t.Errorf("created = %v", created)
-	}
-	if _, present := created["mustChangePassword"]; present {
-		t.Errorf("created = %v, want no mustChangePassword field", created)
-	}
+	assert.Equal(t, "made@example.com", created["email"], "created = %v", created)
+	assert.Equal(t, "TENANT", created["role"], "created = %v", created)
+	assert.Equal(t, "PENDING", created["status"], "created = %v", created)
+	_, present := created["mustChangePassword"]
+	assert.False(t, present, "created = %v, want no mustChangePassword field", created)
 	stored, err := e.users.FindByEmail(context.Background(), "made@example.com")
-	if err != nil || stored == nil || !stored.MustChangePassword {
-		t.Fatalf("stored: %+v err=%v, want mustChangePassword", stored, err)
-	}
+	require.NoError(t, err, "stored: %+v err=%v, want mustChangePassword", stored, err)
+	require.NotNil(t, stored, "stored: %+v err=%v, want mustChangePassword", stored, err)
+	require.True(t, stored.MustChangePassword, "stored: %+v err=%v, want mustChangePassword", stored, err)
 
 	rec = e.call(t, "POST", "/api/admin/users", "admin-1",
 		`{"email":"made@example.com","password":"password123"}`)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"code":"invalid"`) {
-		t.Errorf("duplicate: %d %s, want 400 invalid", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "duplicate: %d %s, want 400 invalid", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), `"code":"invalid"`), "duplicate: %d %s, want 400 invalid", rec.Code, rec.Body.String())
 
 	// Approving with an apartment assigns it and mails the tenant once.
 	rec = e.call(t, "PATCH", "/api/admin/users", "admin-1",
 		`{"userId":"tenant-1","status":"APPROVED","apartmentIds":["apt-1"]}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("approve: %d %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "approve: %d %s", rec.Code, rec.Body.String())
 	var approved struct {
 		User struct {
 			Status     string `json:"status"`
@@ -182,33 +173,29 @@ func TestAdminUserEndpoints(t *testing.T) {
 			} `json:"apartments"`
 		} `json:"user"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &approved); err != nil || approved.User.Status != "APPROVED" ||
-		len(approved.User.Apartments) != 1 || approved.User.Apartments[0].ID != "apt-1" {
-		t.Fatalf("approve body: %s err=%v", rec.Body.String(), err)
-	}
-	if len(e.mail.approved) != 1 || e.mail.approved[0] != "tenant@example.com" {
-		t.Errorf("approval mail = %v", e.mail.approved)
-	}
+	err = json.Unmarshal(rec.Body.Bytes(), &approved)
+	require.NoError(t, err, "approve body: %s err=%v", rec.Body.String(), err)
+	require.Equal(t, "APPROVED", approved.User.Status, "approve body: %s err=%v", rec.Body.String(), err)
+	require.Equal(t, 1, len(approved.User.Apartments), "approve body: %s err=%v", rec.Body.String(), err)
+	require.Equal(t, "apt-1", approved.User.Apartments[0].ID, "approve body: %s err=%v", rec.Body.String(), err)
+	assert.Equal(t, 1, len(e.mail.approved), "approval mail = %v", e.mail.approved)
+	assert.Equal(t, "tenant@example.com", e.mail.approved[0], "approval mail = %v", e.mail.approved)
 
 	// The same apartment for the made user is occupied now.
 	rec = e.call(t, "PATCH", "/api/admin/users", "admin-1",
 		`{"userId":"`+stored.ID+`","status":"APPROVED","apartmentIds":["apt-1"]}`)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "already assigned") {
-		t.Errorf("occupied: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "occupied: %d %s", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), "already assigned"), "occupied: %d %s", rec.Code, rec.Body.String())
 
 	// Bulk create over the free apartment, then an empty selection is refused.
 	rec = e.call(t, "POST", "/api/admin/users/bulk-create", "admin-1", `{"apartmentIds":["apt-2"]}`)
-	if rec.Code != http.StatusOK || rec.Body.String() != `{"created":1,"skipped":0,"errors":0,"emailFailed":0}` {
-		t.Errorf("bulk create: %d %s", rec.Code, rec.Body.String())
-	}
-	if len(e.mail.activation) != 1 || e.mail.activation[0] != "new@example.com" {
-		t.Errorf("activation mail = %v", e.mail.activation)
-	}
+	assert.Equal(t, http.StatusOK, rec.Code, "bulk create: %d %s", rec.Code, rec.Body.String())
+	assert.Equal(t, `{"created":1,"skipped":0,"errors":0,"emailFailed":0}`, rec.Body.String(), "bulk create: %d %s", rec.Code, rec.Body.String())
+	assert.Equal(t, 1, len(e.mail.activation), "activation mail = %v", e.mail.activation)
+	assert.Equal(t, "new@example.com", e.mail.activation[0], "activation mail = %v", e.mail.activation)
 	rec = e.call(t, "POST", "/api/admin/users/bulk-assign", "admin-1", `{"apartmentIds":[]}`)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Select at least one apartment") {
-		t.Errorf("empty bulk assign: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "empty bulk assign: %d %s", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), "Select at least one apartment"), "empty bulk assign: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestAdminUserMalformedBodies(t *testing.T) {
@@ -228,8 +215,6 @@ func TestAdminUserMalformedBodies(t *testing.T) {
 	}
 	for _, tc := range cases {
 		rec := e.call(t, tc.method, tc.path, "admin-1", tc.body)
-		if rec.Code != tc.want {
-			t.Errorf("%s %s %s: %d %s, want %d", tc.method, tc.path, tc.body, rec.Code, rec.Body.String(), tc.want)
-		}
+		assert.Equal(t, tc.want, rec.Code, "%s %s %s: %d %s, want %d", tc.method, tc.path, tc.body, rec.Code, rec.Body.String(), tc.want)
 	}
 }

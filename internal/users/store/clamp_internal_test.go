@@ -3,19 +3,18 @@ package store
 import (
 	"math"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestClampOffset(t *testing.T) {
-	if got := clampOffset(-5); got != 0 {
-		t.Errorf("negative = %d", got)
-	}
-	if got := clampOffset(0); got != 0 {
-		t.Errorf("zero = %d", got)
-	}
-	if got := clampOffset(42); got != 42 {
-		t.Errorf("plain = %d", got)
-	}
-	if got := clampOffset(math.MaxInt64); got != math.MaxInt32 {
-		t.Errorf("overflow = %d", got)
-	}
+	t.Parallel()
+	got := clampOffset(-5)
+	assert.Equal(t, int32(0), got, "negative = %d", got)
+	got = clampOffset(0)
+	assert.Equal(t, int32(0), got, "zero = %d", got)
+	got = clampOffset(42)
+	assert.Equal(t, int32(42), got, "plain = %d", got)
+	got = clampOffset(math.MaxInt64)
+	assert.Equal(t, int32(math.MaxInt32), got, "overflow = %d", got)
 }

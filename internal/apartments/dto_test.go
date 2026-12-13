@@ -6,6 +6,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/charges"
 	"github.com/nasus20202/atu-ekartoteka/internal/hoa"
 	"github.com/nasus20202/atu-ekartoteka/internal/payments"
@@ -25,43 +27,50 @@ func testApartment() Apartment {
 }
 
 func TestDtoConverters(t *testing.T) {
+	t.Parallel()
 	apartment := testApartment()
 	summary := ToSummaryDto(apartment)
-	if summary.ID != "a1" || summary.Number != "1" || summary.ShareRatio == nil || *summary.ShareRatio != 0.25 || !summary.IsActive {
-		t.Errorf("summary = %+v", summary)
-	}
+	assert.Equal(t, "a1", summary.ID, "summary = %+v", summary)
+	assert.Equal(t, "1", summary.Number, "summary = %+v", summary)
+	assert.NotNil(t, summary.ShareRatio, "summary = %+v", summary)
+	assert.Equal(t, 0.25, *summary.ShareRatio, "summary = %+v", summary)
+	assert.True(t, summary.IsActive, "summary = %+v", summary)
 
 	association := hoa.HomeownersAssociation{ID: "h1", ExternalID: "EXT", Name: "Wspólnota", Header: strptr("H"), Footer: strptr("F")}
-	if got := ToHoaSummaryDto(association); got.ID != "h1" || got.ExternalID != "EXT" || got.Name != "Wspólnota" {
-		t.Errorf("hoa summary = %+v", got)
-	}
-	if got := ToHoaNoticeDto(association); got.Name != "Wspólnota" || got.Header == nil || *got.Header != "H" || got.Footer == nil || *got.Footer != "F" {
-		t.Errorf("hoa notice = %+v", got)
-	}
+	got := ToHoaSummaryDto(association)
+	assert.Equal(t, "h1", got.ID, "hoa summary = %+v", got)
+	assert.Equal(t, "EXT", got.ExternalID, "hoa summary = %+v", got)
+	assert.Equal(t, "Wspólnota", got.Name, "hoa summary = %+v", got)
+	got2 := ToHoaNoticeDto(association)
+	assert.Equal(t, "Wspólnota", got2.Name, "hoa notice = %+v", got2)
+	assert.NotNil(t, got2.Header, "hoa notice = %+v", got2)
+	assert.Equal(t, "H", *got2.Header, "hoa notice = %+v", got2)
+	assert.NotNil(t, got2.Footer, "hoa notice = %+v", got2)
+	assert.Equal(t, "F", *got2.Footer, "hoa notice = %+v", got2)
 
 	notification := charges.Notification{
 		ID: "n1", LineNo: 3, Description: "Woda", Quantity: decimal.NewFromInt(2),
 		Unit: "m3", UnitPrice: decimal.RequireFromString("4.85"), TotalAmount: decimal.RequireFromString("9.70"),
 		CreatedAt: time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), UpdatedAt: time.Date(2025, 6, 2, 0, 0, 0, 0, time.UTC),
 	}
-	if got := ToNotificationDto(notification); got.ID != "n1" || got.LineNo != 3 || got.TotalAmount.String() != "9.7" {
-		t.Errorf("notification = %+v", got)
-	}
+	got22 := ToNotificationDto(notification)
+	assert.Equal(t, "n1", got22.ID, "notification = %+v", got22)
+	assert.Equal(t, 3, got22.LineNo, "notification = %+v", got22)
+	assert.Equal(t, "9.7", got22.TotalAmount.String(), "notification = %+v", got22)
 
 	option := ApartmentOption{ID: "a1", Address: strptr("Lipowa"), Number: "1", Owner: strptr("Jan"), HoaName: "Wspólnota"}
 	single := ToOptionDto(option)
-	if single.ID != "a1" || single.HomeownersAssociation.Name != "Wspólnota" {
-		t.Errorf("option = %+v", single)
-	}
-	if got := ToOptionDtos([]ApartmentOption{option, option}); len(got) != 2 || got[1].ID != "a1" {
-		t.Errorf("options = %+v", got)
-	}
-	if got := ToOptionDtos(nil); len(got) != 0 {
-		t.Errorf("empty options = %+v", got)
-	}
+	assert.Equal(t, "a1", single.ID, "option = %+v", single)
+	assert.Equal(t, "Wspólnota", single.HomeownersAssociation.Name, "option = %+v", single)
+	got2222 := ToOptionDtos([]ApartmentOption{option, option})
+	assert.Equal(t, 2, len(got2222), "options = %+v", got2222)
+	assert.Equal(t, "a1", got2222[1].ID, "options = %+v", got2222)
+	got222 := ToOptionDtos(nil)
+	assert.Equal(t, 0, len(got222), "empty options = %+v", got222)
 }
 
 func TestToDetailDto(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	apartment := testApartment()
 	apartment.ValidFrom = &when
@@ -74,14 +83,18 @@ func TestToDetailDto(t *testing.T) {
 		Payments:              []payments.Payment{{ID: "p1", ApartmentID: "a1"}},
 	}
 	dto := ToDetailDto(source)
-	if dto.ID != "a1" || dto.HomeownersAssociation.ID != "h1" || dto.User == nil || dto.ValidFrom == nil || dto.ValidTo != nil {
-		t.Errorf("detail = %+v", dto)
-	}
-	if len(dto.Charges) != 1 || dto.Charges[0].ID != "c1" || len(dto.ChargeNotifications) != 1 || len(dto.Payments) != 1 || dto.Payments[0].ID != "p1" {
-		t.Errorf("detail lists = %+v", dto)
-	}
+	assert.Equal(t, "a1", dto.ID, "detail = %+v", dto)
+	assert.Equal(t, "h1", dto.HomeownersAssociation.ID, "detail = %+v", dto)
+	assert.NotNil(t, dto.User, "detail = %+v", dto)
+	assert.NotNil(t, dto.ValidFrom, "detail = %+v", dto)
+	assert.Nil(t, dto.ValidTo, "detail = %+v", dto)
+	assert.Equal(t, 1, len(dto.Charges), "detail lists = %+v", dto)
+	assert.Equal(t, "c1", dto.Charges[0].ID, "detail lists = %+v", dto)
+	assert.Equal(t, 1, len(dto.ChargeNotifications), "detail lists = %+v", dto)
+	assert.Equal(t, 1, len(dto.Payments), "detail lists = %+v", dto)
+	assert.Equal(t, "p1", dto.Payments[0].ID, "detail lists = %+v", dto)
 	empty := ToDetailDto(DetailSource{})
-	if len(empty.Charges) != 0 || len(empty.Payments) != 0 || len(empty.ChargeNotifications) != 0 {
-		t.Errorf("empty detail = %+v", empty)
-	}
+	assert.Equal(t, 0, len(empty.Charges), "empty detail = %+v", empty)
+	assert.Equal(t, 0, len(empty.Payments), "empty detail = %+v", empty)
+	assert.Equal(t, 0, len(empty.ChargeNotifications), "empty detail = %+v", empty)
 }

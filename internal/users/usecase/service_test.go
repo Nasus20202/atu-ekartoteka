@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/admin"
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
@@ -179,6 +182,7 @@ func newService(users *fakeUsers, apts *fakeApartments, mail *fakeMailer, metric
 }
 
 func TestListValidationAndPage(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	usersFake := &fakeUsers{total: 7}
 	svc := newService(usersFake, &fakeApartments{}, &fakeMailer{}, &fakeMetrics{})
@@ -190,35 +194,24 @@ func TestListValidationAndPage(t *testing.T) {
 		"order=sideways": InvalidSortingMessage,
 	} {
 		result := svc.List(ctx, parseQuery(t, params))
-		if result.OK || result.Message != want {
-			t.Errorf("%s: got %+v, want invalid %q", params, result, want)
-		}
+		assert.False(t, result.OK, "%s: got %+v, want invalid %q", params, result, want)
+		assert.Equal(t, want, result.Message, "%s: got %+v, want invalid %q", params, result, want)
 	}
 
 	// role=ADMIN ignores the status parameter, as the old route did.
 	result := svc.List(ctx, parseQuery(t, "role=ADMIN&status=NOPE&page=2&limit=3&search=%20anna%20"))
-	if !result.OK {
-		t.Fatalf("admin list: %+v", result)
-	}
-	if usersFake.listQuery.Role != users.RoleAdmin || usersFake.listQuery.Status != nil {
-		t.Errorf("query = %+v, want ADMIN without status", usersFake.listQuery)
-	}
-	if usersFake.listQuery.Search == nil || *usersFake.listQuery.Search != "anna" {
-		t.Errorf("search = %v, want trimmed anna", usersFake.listQuery.Search)
-	}
-	if result.Data.Pagination != (admin.Pagination{Page: 2, Limit: 3, Total: 7, TotalPages: 3}) {
-		t.Errorf("pagination = %+v", result.Data.Pagination)
-	}
-	if result.Data.Users == nil {
-		t.Error("users must be an empty list, not null")
-	}
+	require.True(t, result.OK, "admin list: %+v", result)
+	assert.Equal(t, users.RoleAdmin, usersFake.listQuery.Role, "query = %+v, want ADMIN without status", usersFake.listQuery)
+	assert.Nil(t, usersFake.listQuery.Status, "query = %+v, want ADMIN without status", usersFake.listQuery)
+	assert.NotNil(t, usersFake.listQuery.Search, "search = %v, want trimmed anna", usersFake.listQuery.Search)
+	assert.Equal(t, "anna", *usersFake.listQuery.Search, "search = %v, want trimmed anna", usersFake.listQuery.Search)
+	assert.Equal(t, (admin.Pagination{Page: 2, Limit: 3, Total: 7, TotalPages: 3}), result.Data.Pagination, "pagination = %+v", result.Data.Pagination)
+	assert.NotNil(t, result.Data.Users, "users must be an empty list, not null")
 }
 
 func parseQuery(t *testing.T, raw string) url.Values {
 	t.Helper()
 	values, err := url.ParseQuery(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return values
 }

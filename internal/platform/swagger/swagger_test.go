@@ -8,6 +8,9 @@ import (
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
@@ -36,13 +39,13 @@ type spec struct {
 func buildTestSpec(t *testing.T, routes []httpx.Route, schemas map[string]httpx.RouteSchema) spec {
 	t.Helper()
 	var doc spec
-	if err := json.Unmarshal(BuildSpec(routes, schemas, "test"), &doc); err != nil {
-		t.Fatalf("spec is not JSON: %v", err)
-	}
+	err := json.Unmarshal(BuildSpec(routes, schemas, "test"), &doc)
+	require.NoError(t, err, "spec is not JSON: %v", err)
 	return doc
 }
 
 func TestBuildSpecDocumentsAPIRoutes(t *testing.T) {
+	t.Parallel()
 	routes := []httpx.Route{
 		{Method: http.MethodGet, Path: "/api/health", Policy: "Public"},
 		{Method: http.MethodPost, Path: "/api/records/:id", Policy: "User"},
@@ -62,51 +65,34 @@ func TestBuildSpecDocumentsAPIRoutes(t *testing.T) {
 	}
 	doc := buildTestSpec(t, routes, schemas)
 
-	if doc.OpenAPI != "3.1.0" {
-		t.Errorf("openapi = %q, want 3.1.0", doc.OpenAPI)
-	}
-	if doc.Info["version"] != "test" {
-		t.Errorf("info.version = %v, want test", doc.Info["version"])
-	}
-	if _, documented := doc.Paths["/swagger/{rest}"]; documented {
-		t.Error("the documentation routes must not be part of the document")
-	}
+	assert.Equal(t, "3.1.0", doc.OpenAPI, "openapi = %q, want 3.1.0", doc.OpenAPI)
+	assert.Equal(t, "test", doc.Info["version"], "info.version = %v, want test", doc.Info["version"])
+	_, documented := doc.Paths["/swagger/{rest}"]
+	assert.False(t, documented, "the documentation routes must not be part of the document")
 	health := doc.Paths["/api/health"]["get"]
-	if health == nil {
-		t.Fatal("GET /api/health is not documented")
-	}
-	if _, secured := health["security"]; secured {
-		t.Error("a public operation must carry no security requirement")
-	}
+	require.NotNil(t, health, "GET /api/health is not documented")
+	_, secured := health["security"]
+	assert.False(t, secured, "a public operation must carry no security requirement")
 	save := doc.Paths["/api/records/{id}"]["post"]
-	if save == nil {
-		t.Fatal("POST /api/records/{id} is not documented; path parameters must use {} form")
-	}
-	if save["operationId"] != "saveRecord" || save["summary"] != "Save a record" {
-		t.Errorf("operation metadata = %v / %v", save["operationId"], save["summary"])
-	}
-	if tags, _ := save["tags"].([]any); len(tags) != 1 || tags[0] != tagSystem {
-		t.Errorf("tags = %v, want the System area tag", save["tags"])
-	}
+	require.NotNil(t, save, "POST /api/records/{id} is not documented; path parameters must use {} form")
+	assert.Equal(t, "saveRecord", save["operationId"], "operation metadata = %v / %v", save["operationId"], save["summary"])
+	assert.Equal(t, "Save a record", save["summary"], "operation metadata = %v / %v", save["operationId"], save["summary"])
+	tags, _ := save["tags"].([]any)
+	assert.Equal(t, 1, len(tags), "tags = %v, want the System area tag", save["tags"])
+	assert.Equal(t, tagSystem, tags[0], "tags = %v, want the System area tag", save["tags"])
 	security, _ := save["security"].([]any)
-	if len(security) != 1 {
-		t.Errorf("security = %v, want the session cookie scheme", save["security"])
-	}
-	if _, ok := doc.Components.SecuritySchemes[sessionScheme]; !ok {
-		t.Error("the session cookie security scheme is missing")
-	}
-	if doc.Components.SecuritySchemes[sessionScheme]["in"] != "cookie" {
-		t.Errorf("session scheme = %v, want a cookie", doc.Components.SecuritySchemes[sessionScheme])
-	}
-	if _, ok := doc.Components.Schemas["Error"]; !ok {
-		t.Error("the shared Error schema is missing")
-	}
-	if _, ok := doc.Components.Schemas["RecordBody"]; !ok {
-		t.Errorf("request/response schema is not a named component: %v", keys(doc.Components.Schemas))
-	}
+	assert.Equal(t, 1, len(security), "security = %v, want the session cookie scheme", save["security"])
+	_, ok := doc.Components.SecuritySchemes[sessionScheme]
+	assert.True(t, ok, "the session cookie security scheme is missing")
+	assert.Equal(t, "cookie", doc.Components.SecuritySchemes[sessionScheme]["in"], "session scheme = %v, want a cookie", doc.Components.SecuritySchemes[sessionScheme])
+	_, ok = doc.Components.Schemas["Error"]
+	assert.True(t, ok, "the shared Error schema is missing")
+	_, ok = doc.Components.Schemas["RecordBody"]
+	assert.True(t, ok, "request/response schema is not a named component: %v", keys(doc.Components.Schemas))
 }
 
 func TestBuildSpecMarksDecimalAmountsAndNonNullableCollections(t *testing.T) {
+	t.Parallel()
 	routes := []httpx.Route{{Method: http.MethodPost, Path: "/api/records/:id", Policy: "User"}}
 	schemas := map[string]httpx.RouteSchema{
 		"POST /api/records/:id": {Params: recordPath{}, Request: recordBody{}, Response: recordBody{}, ErrorCodes: []string{httpx.CodeInvalid}},
@@ -114,29 +100,24 @@ func TestBuildSpecMarksDecimalAmountsAndNonNullableCollections(t *testing.T) {
 	doc := buildTestSpec(t, routes, schemas)
 	properties, _ := doc.Components.Schemas["RecordBody"]["properties"].(map[string]any)
 	price, _ := properties["price"].(map[string]any)
-	if price["pattern"] != decimalPattern {
-		t.Errorf("price pattern = %v, want the decimal pattern", price["pattern"])
-	}
+	assert.Equal(t, decimalPattern, price["pattern"], "price pattern = %v, want the decimal pattern", price["pattern"])
 	tags, _ := properties["tags"].(map[string]any)
-	if tags["type"] != "array" {
-		t.Errorf("tags type = %v, want a non-nullable array", tags["type"])
-	}
-	if name, _ := properties["name"].(map[string]any); name["description"] != "Display name of the record." {
-		t.Errorf("name description = %v", name["description"])
-	}
+	assert.Equal(t, "array", tags["type"], "tags type = %v, want a non-nullable array", tags["type"])
+	name, _ := properties["name"].(map[string]any)
+	assert.Equal(t, "Display name of the record.", name["description"], "name description = %v", name["description"])
 }
 
 func TestBuildSpecPanicsOnUndescribableRoute(t *testing.T) {
+	t.Parallel()
 	routes := []httpx.Route{{Method: "NOT A METHOD", Path: "/api/broken", Policy: "Public"}}
 	defer func() {
-		if recover() == nil {
-			t.Fatal("BuildSpec must panic on a route it cannot describe")
-		}
+		require.NotNil(t, recover(), "BuildSpec must panic on a route it cannot describe")
 	}()
 	BuildSpec(routes, map[string]httpx.RouteSchema{}, "test")
 }
 
 func TestDocumentedSelectsAPIRoutes(t *testing.T) {
+	t.Parallel()
 	cases := map[string]bool{
 		"/api/health":  true,
 		"/api/":        true,
@@ -146,13 +127,13 @@ func TestDocumentedSelectsAPIRoutes(t *testing.T) {
 		"/apiary/list": false,
 	}
 	for path, want := range cases {
-		if got := documented(httpx.Route{Path: path}); got != want {
-			t.Errorf("documented(%q) = %v, want %v", path, got, want)
-		}
+		got := documented(httpx.Route{Path: path})
+		assert.Equal(t, want, got, "documented(%q) = %v, want %v", path, got, want)
 	}
 }
 
 func TestOpenAPIPathUsesTemplateSyntax(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"/api/votings/:votingId":       "/api/votings/{votingId}",
 		"/api/files/*rest":             "/api/files/{rest}",
@@ -161,9 +142,8 @@ func TestOpenAPIPathUsesTemplateSyntax(t *testing.T) {
 		"/api/admin/hoa/:hoaId/notice": "/api/admin/hoa/{hoaId}/notice",
 	}
 	for in, want := range cases {
-		if got := openAPIPath(in); got != want {
-			t.Errorf("openAPIPath(%q) = %q, want %q", in, got, want)
-		}
+		got := openAPIPath(in)
+		assert.Equal(t, want, got, "openAPIPath(%q) = %q, want %q", in, got, want)
 	}
 }
 
@@ -176,6 +156,7 @@ func keys[V any](m map[string]V) []string {
 }
 
 func TestRegisterMountsDocumentationBehindAdmin(t *testing.T) {
+	t.Parallel()
 	router := httpx.NewRouter(nil, nil, zap.NewNop())
 	Register(router, "test")
 	var found []httpx.Route
@@ -184,12 +165,8 @@ func TestRegisterMountsDocumentationBehindAdmin(t *testing.T) {
 			found = append(found, route)
 		}
 	}
-	if len(found) != 2 {
-		t.Fatalf("Register mounted %d documentation routes, want 2", len(found))
-	}
+	require.Equal(t, 2, len(found), "Register mounted %d documentation routes, want 2", len(found))
 	for _, route := range found {
-		if route.Policy != "Admin" {
-			t.Errorf("%s policy = %s, want Admin", route.Path, route.Policy)
-		}
+		assert.Equal(t, "Admin", route.Policy, "%s policy = %s, want Admin", route.Path, route.Policy)
 	}
 }

@@ -4,10 +4,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 )
 
 func TestIsValidEmail(t *testing.T) {
+	t.Parallel()
 	local64 := strings.Repeat("a", 64)
 	local65 := strings.Repeat("a", 65)
 	label63 := strings.Repeat("b", 63)
@@ -30,48 +33,41 @@ func TestIsValidEmail(t *testing.T) {
 		"a@" + strings.Repeat("b", 64) + ".pl",
 	}
 	for _, v := range accepted {
-		if !auth.IsValidEmail(v) {
-			t.Errorf("IsValidEmail(%q) = false, want true", v)
-		}
+		assert.True(t, auth.IsValidEmail(v), "IsValidEmail(%q) = false, want true", v)
 	}
 	for _, v := range rejected {
-		if auth.IsValidEmail(v) {
-			t.Errorf("IsValidEmail(%q) = true, want false", v)
-		}
+		assert.False(t, auth.IsValidEmail(v), "IsValidEmail(%q) = true, want false", v)
 	}
 }
 
 func TestIsValidEmailLengthLimits(t *testing.T) {
+	t.Parallel()
 	rest := "@" + strings.Repeat("b", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", 60) // 187 bytes
 	for _, c := range []struct {
 		local int
 		want  bool
 	}{{64, true}, {65, false}} {
-		if got := auth.IsValidEmail(strings.Repeat("a", c.local) + rest); got != c.want {
-			t.Errorf("local part of %d bytes: got %v", c.local, got)
-		}
+		got := auth.IsValidEmail(strings.Repeat("a", c.local) + rest)
+		assert.Equal(t, c.want, got, "local part of %d bytes: got %v", c.local, got)
 	}
 	// 64 + 190 = 254 total is the limit; 255 is over.
 	domain := func(n int) string {
 		return strings.Repeat("b", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", n)
 	}
 	at254 := strings.Repeat("a", 64) + "@" + domain(254-64-1-63-1-63-1)
-	if len(at254) != 254 || !auth.IsValidEmail(at254) {
-		t.Errorf("254 bytes: len %d valid %v", len(at254), auth.IsValidEmail(at254))
-	}
+	assert.Equal(t, 254, len(at254), "254 bytes: len %d valid %v", len(at254), auth.IsValidEmail(at254))
+	assert.True(t, auth.IsValidEmail(at254), "254 bytes: len %d valid %v", len(at254), auth.IsValidEmail(at254))
 	at255 := at254 + "c"
-	if len(at255) != 255 || auth.IsValidEmail(at255) {
-		t.Errorf("255 bytes: len %d valid %v", len(at255), auth.IsValidEmail(at255))
-	}
+	assert.Equal(t, 255, len(at255), "255 bytes: len %d valid %v", len(at255), auth.IsValidEmail(at255))
+	assert.False(t, auth.IsValidEmail(at255), "255 bytes: len %d valid %v", len(at255), auth.IsValidEmail(at255))
 }
 
 func TestValidateCredentialsEmailFormat(t *testing.T) {
+	t.Parallel()
 	for _, email := range []string{"a@b.c..d", "a@.b.pl", "a..b@c.pl", ".a@b.pl", "a@b", "a@-b.pl", "a@b.c", "a@b.123", "a b@c.pl", `"a b"@c.pl`} {
-		if got := auth.ValidateCredentials(email, "Secret123"); got != auth.InvalidEmailMessage {
-			t.Errorf("%q: got %q", email, got)
-		}
+		got := auth.ValidateCredentials(email, "Secret123")
+		assert.Equal(t, auth.InvalidEmailMessage, got, "%q: got %q", email, got)
 	}
-	if got := auth.ValidateCredentials(auth.NormalizeEmail("Jan.Żółć+Tag@Example.PL"), "Secret123"); got != "" {
-		t.Errorf("normalised uppercase address rejected: %q", got)
-	}
+	got := auth.ValidateCredentials(auth.NormalizeEmail("Jan.Żółć+Tag@Example.PL"), "Secret123")
+	assert.Equal(t, "", got, "normalised uppercase address rejected: %q", got)
 }

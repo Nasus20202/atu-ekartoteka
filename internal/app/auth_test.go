@@ -10,10 +10,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
+
+	"github.com/stretchr/testify/assert"
 )
 
 type client struct {
@@ -34,9 +37,7 @@ func newAuthServer(t *testing.T) (*client, *dbtest.Database) {
 		"AUTH_SECRET": testAuthSecret, "AUTH_URL": "http://localhost",
 	})
 	parts, err := buildParts(cfg, db.DB, newShared())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	server := httptest.NewServer(NewRouter(cfg, db.DB, parts, Telemetry{}))
 	t.Cleanup(server.Close)
 	jar, _ := cookiejar.New(nil)
@@ -50,9 +51,7 @@ func (c *client) do(method, path, body string) *client {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	res, err := c.http.Do(req)
-	if err != nil {
-		c.t.Fatal(err)
-	}
+	require.NoError(c.t, err)
 	defer func() { _ = res.Body.Close() }()
 	raw, _ := io.ReadAll(res.Body)
 	c.status, c.body = res.StatusCode, string(raw)
@@ -61,8 +60,9 @@ func (c *client) do(method, path, body string) *client {
 
 func (c *client) expect(status int, body string) {
 	c.t.Helper()
-	if c.status != status || (body != "" && !httpxtest.JSONEqual(c.body, body)) {
-		c.t.Errorf("got %d %s, want %d %s", c.status, c.body, status, body)
+	assert.Equal(c.t, status, c.status, "got %d %s, want %d %s", c.status, c.body, status, body)
+	if body != "" {
+		assert.JSONEq(c.t, body, c.body)
 	}
 }
 
@@ -83,13 +83,14 @@ func TestAuthFlowThroughTheServer(t *testing.T) {
 	c.do(http.MethodPost, "/api/auth/register", `{"email":"Boss@Example.com","password":"`+password+`","isFirstAdmin":true,"turnstileToken":null}`).
 		expect(http.StatusOK, `{"ok":true,"data":{"requiresVerification":false}}`)
 	c.do(http.MethodGet, "/api/account/me", "")
-	if c.status != http.StatusOK || c.field("email") != "boss@example.com" || c.field("role") != "ADMIN" {
-		t.Fatalf("me = %d %s", c.status, c.body)
-	}
+	require.Equal(t, http.StatusOK, c.status, "me = %d %s", c.status, c.body)
+	require.Equal(t, "boss@example.com", c.field("email"), "me = %d %s", c.status, c.body)
+	require.Equal(t, "ADMIN", c.field("role"), "me = %d %s", c.status, c.body)
 	c.do(http.MethodGet, "/api/auth/session", "")
-	if user, _ := c.field("user").(map[string]any); user == nil || user["mustChangePassword"] != false || c.field("expires") == nil {
-		t.Errorf("session = %s", c.body)
-	}
+	user, _ := c.field("user").(map[string]any)
+	assert.NotNil(t, user, "session = %s", c.body)
+	assert.Equal(t, false, user["mustChangePassword"], "session = %s", c.body)
+	assert.NotNil(t, c.field("expires"), "session = %s", c.body)
 
 	c.do(http.MethodPost, "/api/auth/logout", "").expect(http.StatusNoContent, "")
 	c.do(http.MethodGet, "/api/account/me", "").expect(http.StatusUnauthorized, "")
@@ -117,31 +118,26 @@ func TestForcedPasswordChangeThroughTheServer(t *testing.T) {
 	hash, _ := auth.HashPassword("Temporary1!")
 	_, err := db.DB.Writer().Exec(context.Background(),
 		`INSERT INTO "User" (id, email, password, "mustChangePassword", "updatedAt") VALUES ('u1', 'forced@example.com', $1, true, now())`, hash)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
 	c.do(http.MethodPost, "/api/auth/login", `{"email":"forced@example.com","password":"Temporary1!"}`)
-	if user, _ := c.field("user").(map[string]any); c.status != http.StatusOK || user["mustChangePassword"] != true {
-		t.Fatalf("login = %d %s", c.status, c.body)
-	}
+	user, _ := c.field("user").(map[string]any)
+	require.Equal(t, http.StatusOK, c.status, "login = %d %s", c.status, c.body)
+	require.Equal(t, true, user["mustChangePassword"], "login = %d %s", c.status, c.body)
 	c.do(http.MethodPost, "/api/account/verification", "").
 		expect(http.StatusForbidden, `{"code":"password-change-required","message":"Password change required"}`)
 	c.do(http.MethodGet, "/api/account/me", "").expect(http.StatusOK, "")
 
 	c.do(http.MethodPatch, "/api/account/profile", `{"newPassword":"NewPassword1!"}`)
-	if c.status != http.StatusOK || c.field("mustChangePassword") != false {
-		t.Fatalf("profile = %d %s", c.status, c.body)
-	}
+	require.Equal(t, http.StatusOK, c.status, "profile = %d %s", c.status, c.body)
+	require.Equal(t, false, c.field("mustChangePassword"), "profile = %d %s", c.status, c.body)
 	// The token still says so until the session is refreshed from the database.
 	c.do(http.MethodGet, "/api/auth/session", "")
-	if user, _ := c.field("user").(map[string]any); user["mustChangePassword"] != true {
-		t.Errorf("session before refresh = %s", c.body)
-	}
+	user, _ = c.field("user").(map[string]any)
+	assert.Equal(t, true, user["mustChangePassword"], "session before refresh = %s", c.body)
 	c.do(http.MethodPost, "/api/auth/session", "")
-	if user, _ := c.field("user").(map[string]any); user["mustChangePassword"] != false {
-		t.Fatalf("session after refresh = %s", c.body)
-	}
+	user, _ = c.field("user").(map[string]any)
+	require.Equal(t, false, user["mustChangePassword"], "session after refresh = %s", c.body)
 	c.do(http.MethodPost, "/api/account/verification", "").expect(http.StatusOK, "")
 
 	// A deleted account loses its session on the next refresh.
@@ -157,17 +153,13 @@ func TestCrossOriginRequestsAreRefused(t *testing.T) {
 		req.Header.Set("Sec-Fetch-Site", "cross-site")
 		req.Header.Set("Origin", origin)
 		res, err := c.http.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, err)
 		_ = res.Body.Close()
 		return res.StatusCode
 	}
-	if status := send("https://evil.example"); status != http.StatusForbidden {
-		t.Errorf("foreign origin = %d", status)
-	}
+	status := send("https://evil.example")
+	assert.Equal(t, http.StatusForbidden, status, "foreign origin = %d", status)
 	// AUTH_URL is the public origin, also when a proxy changes the Host.
-	if status := send("http://localhost"); status != http.StatusNoContent {
-		t.Errorf("public origin = %d", status)
-	}
+	status = send("http://localhost")
+	assert.Equal(t, http.StatusNoContent, status, "public origin = %d", status)
 }

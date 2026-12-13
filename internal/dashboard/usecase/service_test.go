@@ -7,6 +7,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	apartmentsstore "github.com/nasus20202/atu-ekartoteka/internal/apartments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/charges"
@@ -125,65 +128,65 @@ func sums2025() payments.MonthlyChargeSums {
 }
 
 func TestContext(t *testing.T) {
+	t.Parallel()
 	s := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
 	result := s.Context(context.Background(), "u1", now)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
 	want := "u1/2024/202603/202602/202603"
 	got := result.Data
-	if got.UserID != "u1" || got.StartYear != 2024 || got.CurrentPeriod != "202603" ||
-		got.PreviousPeriod != "202602" || got.CutoffPeriod != "202603" {
-		t.Errorf("context = %+v, want %s", got, want)
-	}
+	assert.Equal(t, "u1", got.UserID, "context = %+v, want %s", got, want)
+	assert.Equal(t, 2024, got.StartYear, "context = %+v, want %s", got, want)
+	assert.Equal(t, "202603", got.CurrentPeriod, "context = %+v, want %s", got, want)
+	assert.Equal(t, "202602", got.PreviousPeriod, "context = %+v, want %s", got, want)
+	assert.Equal(t, "202603", got.CutoffPeriod, "context = %+v, want %s", got, want)
 }
 
 func TestChargeTotals(t *testing.T) {
+	t.Parallel()
 	ch := &fakeCharges{totals: charges.TotalsByPeriod{
 		"202603": {Count: 3, Total: dec("123.4000")},
 	}}
 	s := newService(approvedUser(), fakeApartments{}, ch, fakePayments{})
 	result := s.ChargeTotals(context.Background(), "u1", now)
-	if !result.OK || result.Data.Current.Period != "202603" || result.Data.Current.Count != 3 ||
-		!result.Data.Current.Total.Equal(dec("123.4")) {
-		t.Errorf("current = %+v", result)
-	}
-	if result.Data.Previous.Period != "202602" || result.Data.Previous.Count != 0 || !result.Data.Previous.Total.IsZero() {
-		t.Errorf("previous = %+v, want zero total", result.Data.Previous)
-	}
+	assert.True(t, result.OK, "current = %+v", result)
+	assert.Equal(t, "202603", result.Data.Current.Period, "current = %+v", result)
+	assert.Equal(t, 3, result.Data.Current.Count, "current = %+v", result)
+	assert.True(t, result.Data.Current.Total.Equal(dec("123.4")), "current = %+v", result)
+	assert.Equal(t, "202602", result.Data.Previous.Period, "previous = %+v, want zero total", result.Data.Previous)
+	assert.Equal(t, 0, result.Data.Previous.Count, "previous = %+v, want zero total", result.Data.Previous)
+	assert.True(t, result.Data.Previous.Total.IsZero(), "previous = %+v, want zero total", result.Data.Previous)
 }
 
 func TestMonthlyCharges(t *testing.T) {
+	t.Parallel()
 	ch := &fakeCharges{sums: payments.MonthlyChargeSums{
 		"a1": {"202502": dec("10"), "202501": dec("30")},
 	}}
 	apts := fakeApartments{list: []apartmentsstore.TenantApartment{tenant("a1", "1"), tenant("a2", "2")}}
 	s := newService(approvedUser(), apts, ch, fakePayments{})
 	result := s.MonthlyCharges(context.Background(), "u1", now)
-	if !result.OK || len(result.Data) != 2 {
-		t.Fatalf("result = %+v", result)
-	}
-	if len(result.Data[0].Charges) != 2 || result.Data[0].Charges[0].Period != "202501" ||
-		!result.Data[0].Charges[0].TotalAmount.Equal(dec("30")) || result.Data[0].Charges[1].Period != "202502" {
-		t.Errorf("a1 charges = %+v, want sorted periods", result.Data[0].Charges)
-	}
-	if result.Data[1].Charges == nil || len(result.Data[1].Charges) != 0 {
-		t.Errorf("a2 charges = %+v, want empty non-nil", result.Data[1].Charges)
-	}
-	if ch.sumsFrom != "202401" || ch.sumsTo != nil {
-		t.Errorf("sums window = %q %v, want 202401 nil", ch.sumsFrom, ch.sumsTo)
-	}
+	require.True(t, result.OK, "result = %+v", result)
+	require.Equal(t, 2, len(result.Data), "result = %+v", result)
+	assert.Equal(t, 2, len(result.Data[0].Charges), "a1 charges = %+v, want sorted periods", result.Data[0].Charges)
+	assert.Equal(t, "202501", result.Data[0].Charges[0].Period, "a1 charges = %+v, want sorted periods", result.Data[0].Charges)
+	assert.True(t, result.Data[0].Charges[0].TotalAmount.Equal(dec("30")), "a1 charges = %+v, want sorted periods", result.Data[0].Charges)
+	assert.Equal(t, "202502", result.Data[0].Charges[1].Period, "a1 charges = %+v, want sorted periods", result.Data[0].Charges)
+	assert.NotNil(t, result.Data[1].Charges, "a2 charges = %+v, want empty non-nil", result.Data[1].Charges)
+	assert.Equal(t, 0, len(result.Data[1].Charges), "a2 charges = %+v, want empty non-nil", result.Data[1].Charges)
+	assert.Equal(t, "202401", ch.sumsFrom, "sums window = %q %v, want 202401 nil", ch.sumsFrom, ch.sumsTo)
+	assert.Nil(t, ch.sumsTo, "sums window = %q %v, want 202401 nil", ch.sumsFrom, ch.sumsTo)
 }
 
 func TestDashboardUserMissing(t *testing.T) {
+	t.Parallel()
 	s := newService(nil, fakeApartments{}, &fakeCharges{}, fakePayments{})
 	result := s.DashboardUser(context.Background(), "gone", now)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("result = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "result = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "result = %+v, want not-found", result)
 }
 
 func TestDashboardUserDerivesPayments(t *testing.T) {
+	t.Parallel()
 	ch := &fakeCharges{sums: sums2025()}
 	apts := fakeApartments{
 		list: []apartmentsstore.TenantApartment{tenant("a1", "1")},
@@ -193,39 +196,32 @@ func TestDashboardUserDerivesPayments(t *testing.T) {
 	}
 	s := newService(approvedUser(), apts, ch, fakePayments{list: []payments.Payment{payment2025()}})
 	result := s.DashboardUser(context.Background(), "u1", now)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
-	if len(result.Data.Apartments) != 1 || len(result.Data.Apartments[0].Payments) != 1 {
-		t.Fatalf("data = %+v", result.Data)
-	}
+	require.True(t, result.OK, "result = %+v", result)
+	require.Equal(t, 1, len(result.Data.Apartments), "data = %+v", result.Data)
+	require.Equal(t, 1, len(result.Data.Apartments[0].Payments), "data = %+v", result.Data)
 	payment := result.Data.Apartments[0].Payments[0]
-	if !payment.CalculatedClosingBalance.Equal(dec("110")) {
-		t.Errorf("closing = %s, want 110", payment.CalculatedClosingBalance)
-	}
-	if !payment.CalculatedCharges[0].Equal(dec("30")) || !payment.CalculatedCharges[1].Equal(dec("10")) {
-		t.Errorf("calculated charges = %v", payment.CalculatedCharges)
-	}
-	if len(result.Data.Apartments[0].ChargeNotifications) != 1 {
-		t.Errorf("notifications = %+v", result.Data.Apartments[0].ChargeNotifications)
-	}
-	if ch.sumsFrom != "202501" || ch.sumsTo == nil || *ch.sumsTo != "202603" {
-		t.Errorf("sums window = %q %v, want 202501..202603", ch.sumsFrom, ch.sumsTo)
-	}
+	assert.True(t, payment.CalculatedClosingBalance.Equal(dec("110")), "closing = %s, want 110", payment.CalculatedClosingBalance)
+	assert.True(t, payment.CalculatedCharges[0].Equal(dec("30")), "calculated charges = %v", payment.CalculatedCharges)
+	assert.True(t, payment.CalculatedCharges[1].Equal(dec("10")), "calculated charges = %v", payment.CalculatedCharges)
+	assert.Equal(t, 1, len(result.Data.Apartments[0].ChargeNotifications), "notifications = %+v", result.Data.Apartments[0].ChargeNotifications)
+	assert.Equal(t, "202501", ch.sumsFrom, "sums window = %q %v, want 202501..202603", ch.sumsFrom, ch.sumsTo)
+	assert.NotNil(t, ch.sumsTo, "sums window = %q %v, want 202501..202603", ch.sumsFrom, ch.sumsTo)
+	assert.Equal(t, "202603", *ch.sumsTo, "sums window = %q %v, want 202501..202603", ch.sumsFrom, ch.sumsTo)
 }
 
 func TestChargesOverviewForbidden(t *testing.T) {
+	t.Parallel()
 	pending := &users.User{ID: "u1", Role: users.RoleTenant, Status: users.StatusPending}
 	for name, user := range map[string]*users.User{"pending": pending, "missing": nil} {
 		s := newService(user, fakeApartments{}, &fakeCharges{}, fakePayments{})
 		result := s.ChargesOverview(context.Background(), "u1", now)
-		if result.OK || result.Code != CodeForbidden {
-			t.Errorf("%s: result = %+v, want forbidden", name, result)
-		}
+		assert.False(t, result.OK, "%s: result = %+v, want forbidden", name, result)
+		assert.Equal(t, CodeForbidden, result.Code, "%s: result = %+v, want forbidden", name, result)
 	}
 }
 
 func TestApartmentCharges(t *testing.T) {
+	t.Parallel()
 	owned := tenant("a1", "1")
 	apts := fakeApartments{owned: &owned}
 	ch := &fakeCharges{aptCharges: []charges.Charge{
@@ -233,27 +229,28 @@ func TestApartmentCharges(t *testing.T) {
 	}}
 	s := newService(approvedUser(), apts, ch, fakePayments{})
 	result := s.ApartmentCharges(context.Background(), "u1", "a1", now)
-	if !result.OK || result.Data.ID != "a1" || len(result.Data.Charges) != 1 ||
-		result.Data.Charges[0].Period != "202603" || result.Data.HomeownersAssociation.Name != "HOA One" {
-		t.Errorf("result = %+v", result)
-	}
+	assert.True(t, result.OK, "result = %+v", result)
+	assert.Equal(t, "a1", result.Data.ID, "result = %+v", result)
+	assert.Equal(t, 1, len(result.Data.Charges), "result = %+v", result)
+	assert.Equal(t, "202603", result.Data.Charges[0].Period, "result = %+v", result)
+	assert.Equal(t, "HOA One", result.Data.HomeownersAssociation.Name, "result = %+v", result)
 
 	s = newService(approvedUser(), fakeApartments{}, ch, fakePayments{})
 	result = s.ApartmentCharges(context.Background(), "u1", "foreign", now)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("not owned: result = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "not owned: result = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "not owned: result = %+v, want not-found", result)
 }
 
 func TestPaymentsOverviewForbidden(t *testing.T) {
+	t.Parallel()
 	s := newService(nil, fakeApartments{}, &fakeCharges{}, fakePayments{})
 	result := s.PaymentsOverview(context.Background(), "u1", now)
-	if result.OK || result.Code != CodeForbidden {
-		t.Errorf("result = %+v, want forbidden", result)
-	}
+	assert.False(t, result.OK, "result = %+v, want forbidden", result)
+	assert.Equal(t, CodeForbidden, result.Code, "result = %+v, want forbidden", result)
 }
 
 func TestPaymentDetails(t *testing.T) {
+	t.Parallel()
 	owned := tenant("a1", "1")
 	apts := fakeApartments{owned: &owned}
 	ch := &fakeCharges{sums: sums2025()}
@@ -261,31 +258,26 @@ func TestPaymentDetails(t *testing.T) {
 	s := newService(approvedUser(), apts, ch, fakePayments{byYear: &payment, years: []int{2025, 2024}})
 
 	result := s.PaymentDetails(context.Background(), "u1", "a1", "2025", now)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
-	if result.Data.Payment.Year != 2025 || !result.Data.Payment.CalculatedClosingBalance.Equal(dec("110")) ||
-		result.Data.CutoffPeriod != "202603" || len(result.Data.PaymentYears) != 2 ||
-		result.Data.Apartment.ID != "a1" {
-		t.Errorf("data = %+v", result.Data)
-	}
+	require.True(t, result.OK, "result = %+v", result)
+	assert.Equal(t, 2025, result.Data.Payment.Year, "data = %+v", result.Data)
+	assert.True(t, result.Data.Payment.CalculatedClosingBalance.Equal(dec("110")), "data = %+v", result.Data)
+	assert.Equal(t, "202603", result.Data.CutoffPeriod, "data = %+v", result.Data)
+	assert.Equal(t, 2, len(result.Data.PaymentYears), "data = %+v", result.Data)
+	assert.Equal(t, "a1", result.Data.Apartment.ID, "data = %+v", result.Data)
 
 	for name, year := range map[string]string{"invalid": "abc", "out of range": "1899", "before window": "2020"} {
 		result := s.PaymentDetails(context.Background(), "u1", "a1", year, now)
-		if result.OK || result.Code != sharedusecase.CodeNotFound {
-			t.Errorf("%s (%s): result = %+v, want not-found", name, year, result)
-		}
+		assert.False(t, result.OK, "%s (%s): result = %+v, want not-found", name, year, result)
+		assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "%s (%s): result = %+v, want not-found", name, year, result)
 	}
 
 	s = newService(approvedUser(), fakeApartments{}, ch, fakePayments{byYear: &payment})
 	result = s.PaymentDetails(context.Background(), "u1", "foreign", "2025", now)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("not owned: result = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "not owned: result = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "not owned: result = %+v, want not-found", result)
 
 	s = newService(approvedUser(), apts, ch, fakePayments{})
 	result = s.PaymentDetails(context.Background(), "u1", "a1", "2025", now)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("no payment: result = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "no payment: result = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "no payment: result = %+v, want not-found", result)
 }

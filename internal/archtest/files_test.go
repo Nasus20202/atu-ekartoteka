@@ -11,6 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
 )
 
 const (
@@ -33,17 +37,13 @@ type goFile struct {
 func repoRoot(t *testing.T) string {
 	t.Helper()
 	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			return dir
 		}
 		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatal("go.mod not found")
-		}
+		require.NotEqual(t, dir, parent, "go.mod not found")
 		dir = parent
 	}
 }
@@ -82,13 +82,9 @@ func loadFiles(t *testing.T) []goFile {
 			files = append(files, file)
 			return nil
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, err)
 	}
-	if len(files) == 0 {
-		t.Fatal("no Go files found")
-	}
+	require.NotEqual(t, 0, len(files), "no Go files found")
 	return files
 }
 
@@ -97,9 +93,7 @@ func loadFiles(t *testing.T) []goFile {
 func countCodeLines(t *testing.T, path string) int {
 	t.Helper()
 	file, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer file.Close()
 
 	lines, inBlock := 0, false
@@ -127,31 +121,29 @@ func countCodeLines(t *testing.T, path string) int {
 		}
 		lines++
 	}
-	if err := scanner.Err(); err != nil {
-		t.Fatal(err)
-	}
+	err = scanner.Err()
+	require.NoError(t, err)
 	return lines
 }
 
 func TestFilesStayUnderTheLineLimit(t *testing.T) {
+	t.Parallel()
 	root := repoRoot(t)
 	for _, file := range loadFiles(t) {
 		if file.generated || file.test {
 			continue
 		}
-		if lines := countCodeLines(t, filepath.Join(root, filepath.FromSlash(file.path))); lines > maxLines {
-			t.Errorf("%s has %d lines of code, the limit is %d: split it", file.path, lines, maxLines)
-		}
+		lines := countCodeLines(t, filepath.Join(root, filepath.FromSlash(file.path)))
+		assert.LessOrEqual(t, lines, maxLines, "%s has %d lines of code, the limit is %d: split it", file.path, lines, maxLines)
 	}
 }
 
 func TestCountCodeLines(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "sample.go")
 	source := "// Package sample.\npackage sample\n\n/* block\n   comment */\nvar a = 1 // trailing\n\n/* one line */ var b = 2\n"
-	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if got := countCodeLines(t, path); got != 3 {
-		t.Errorf("counted %d lines of code, want 3", got)
-	}
+	err := os.WriteFile(path, []byte(source), 0o600)
+	require.NoError(t, err)
+	got := countCodeLines(t, path)
+	assert.Equal(t, 3, got, "counted %d lines of code, want 3", got)
 }

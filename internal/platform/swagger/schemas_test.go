@@ -7,7 +7,11 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // Test-only types: their package is this one, so their component names
@@ -25,6 +29,7 @@ type (
 type testKind string
 
 func TestPublicNameStripsDtoSuffixesAndNamesPackageDtos(t *testing.T) {
+	t.Parallel()
 	cases := map[reflect.Type]string{
 		reflect.TypeOf(fooDto{}):          "Foo",
 		reflect.TypeOf(bareDTO{}):         "Bare",
@@ -37,54 +42,46 @@ func TestPublicNameStripsDtoSuffixesAndNamesPackageDtos(t *testing.T) {
 		reflect.TypeOf(struct{ A int }{}): "",
 	}
 	for typ, want := range cases {
-		if got := publicName(typ); got != want {
-			t.Errorf("publicName(%v) = %q, want %q", typ, got, want)
-		}
+		got := publicName(typ)
+		assert.Equal(t, want, got, "publicName(%v) = %q, want %q", typ, got, want)
 	}
 }
 
 func TestComponentNameQualifiesClashesAndAlwaysQualifiedNames(t *testing.T) {
+	t.Parallel()
 	name := componentName()
-	if got := name(reflect.TypeOf(Pagination{}), ""); got != "SwaggerPagination" {
-		t.Errorf("Pagination = %q, want the package-qualified name", got)
-	}
-	if got := name(reflect.TypeOf(decimal.Decimal{}), ""); got != "Decimal" {
-		t.Errorf("decimal.Decimal = %q, want the bare name", got)
-	}
-	if got := name(reflect.TypeOf(Decimal{}), ""); got != "SwaggerDecimal" {
-		t.Errorf("clashing Decimal = %q, want the package-qualified name", got)
-	}
-	if got := name(reflect.TypeOf(Decimal{}), ""); got != "SwaggerDecimal" {
-		t.Errorf("the same type named twice = %q, want a stable name", got)
-	}
+	got := name(reflect.TypeOf(Pagination{}), "")
+	assert.Equal(t, "SwaggerPagination", got, "Pagination = %q, want the package-qualified name", got)
+	got = name(reflect.TypeOf(decimal.Decimal{}), "")
+	assert.Equal(t, "Decimal", got, "decimal.Decimal = %q, want the bare name", got)
+	got = name(reflect.TypeOf(Decimal{}), "")
+	assert.Equal(t, "SwaggerDecimal", got, "clashing Decimal = %q, want the package-qualified name", got)
+	got = name(reflect.TypeOf(Decimal{}), "")
+	assert.Equal(t, "SwaggerDecimal", got, "the same type named twice = %q, want a stable name", got)
 	// A third type whose qualified name is already taken gets a number.
-	if got := name(reflect.TypeOf(SwaggerPage{}), ""); got != "SwaggerPage" {
-		t.Errorf("SwaggerPage = %q", got)
-	}
-	if got := name(reflect.TypeOf(Pagination{}), ""); got != "SwaggerPagination" {
-		t.Errorf("Pagination again = %q, want a stable name", got)
-	}
+	got = name(reflect.TypeOf(SwaggerPage{}), "")
+	assert.Equal(t, "SwaggerPage", got, "SwaggerPage = %q", got)
+	got = name(reflect.TypeOf(Pagination{}), "")
+	assert.Equal(t, "SwaggerPagination", got, "Pagination again = %q, want a stable name", got)
 }
 
 func TestStripDtoAndPascal(t *testing.T) {
+	t.Parallel()
 	stripCases := map[string]string{"UserDto": "User", "PaymentDTO": "Payment", "Dto": "Dto", "Plain": "Plain"}
 	for in, want := range stripCases {
-		if got := stripDto(in); got != want {
-			t.Errorf("stripDto(%q) = %q, want %q", in, got, want)
-		}
+		got := stripDto(in)
+		assert.Equal(t, want, got, "stripDto(%q) = %q, want %q", in, got, want)
 	}
-	if got := pascal("users"); got != "Users" {
-		t.Errorf("pascal(users) = %q", got)
-	}
-	if got := pascal(""); got != "" {
-		t.Errorf("pascal(empty) = %q", got)
-	}
-	if got := pkgName(reflect.TypeOf(decimal.Decimal{})); got != "decimal" {
-		t.Errorf("pkgName(decimal) = %q", got)
-	}
+	got := pascal("users")
+	assert.Equal(t, "Users", got, "pascal(users) = %q", got)
+	got = pascal("")
+	assert.Equal(t, "", got, "pascal(empty) = %q", got)
+	got = pkgName(reflect.TypeOf(decimal.Decimal{}))
+	assert.Equal(t, "decimal", got, "pkgName(decimal) = %q", got)
 }
 
 func TestEnumTypesAreInlinedWithTheirValues(t *testing.T) {
+	t.Parallel()
 	httpx.EnumTypes[reflect.TypeOf(testKind(""))] = []string{"alpha", "beta"}
 	defer delete(httpx.EnumTypes, reflect.TypeOf(testKind("")))
 
@@ -96,12 +93,10 @@ func TestEnumTypesAreInlinedWithTheirValues(t *testing.T) {
 	doc := buildTestSpec(t, routes, schemas)
 
 	response := doc.Paths["/api/kinds"]["get"]
-	if response == nil {
-		t.Fatal("GET /api/kinds is not documented")
-	}
+	require.NotNil(t, response, "GET /api/kinds is not documented")
 	kind, _ := doc.Components.Schemas["KindBody"]["properties"].(map[string]any)["kind"].(map[string]any)
 	enum, _ := kind["enum"].([]any)
-	if len(enum) != 2 || enum[0] != "alpha" || enum[1] != "beta" {
-		t.Errorf("kind enum = %v, want the registered values inline", kind["enum"])
-	}
+	assert.Equal(t, 2, len(enum), "kind enum = %v, want the registered values inline", kind["enum"])
+	assert.Equal(t, "alpha", enum[0], "kind enum = %v, want the registered values inline", kind["enum"])
+	assert.Equal(t, "beta", enum[1], "kind enum = %v, want the registered values inline", kind["enum"])
 }

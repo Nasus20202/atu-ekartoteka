@@ -11,6 +11,9 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
@@ -50,9 +53,8 @@ func setupAdminVotingHandlers(t *testing.T) http.Handler {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO public."HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA One', $1)`, now)
 	exec(`INSERT INTO public."User" (id, email, role, status, "updatedAt") VALUES ('admin-1', 'admin@handlers.test', 'ADMIN', 'APPROVED', $1)`, now)
@@ -95,15 +97,13 @@ func TestVotingAdminHandlersLifecycle(t *testing.T) {
 
 	created := callAdmin(t, server, http.MethodPost, "/api/admin/votings",
 		`{"hoaId":"h1","title":"Budżet 2027","questions":[{"text":"Czy budżet?"}]}`)
-	if created.Code != http.StatusOK {
-		t.Fatalf("create: %d %s", created.Code, created.Body.String())
-	}
+	require.Equal(t, http.StatusOK, created.Code, "create: %d %s", created.Code, created.Body.String())
 	var createdBody struct {
 		ID string `json:"id"`
 	}
-	if err := json.Unmarshal(created.Body.Bytes(), &createdBody); err != nil || createdBody.ID == "" {
-		t.Fatalf("create body = %s (%v)", created.Body.String(), err)
-	}
+	err := json.Unmarshal(created.Body.Bytes(), &createdBody)
+	require.NoError(t, err, "create body = %s (%v)", created.Body.String(), err)
+	require.NotEqual(t, "", createdBody.ID, "create body = %s (%v)", created.Body.String(), err)
 	id := createdBody.ID
 
 	steps := []struct {
@@ -125,12 +125,8 @@ func TestVotingAdminHandlersLifecycle(t *testing.T) {
 	}
 	for _, step := range steps {
 		rec := callAdmin(t, server, step.method, step.path, step.body)
-		if step.want != 0 && rec.Code != step.want {
-			t.Errorf("%s %s: status %d, want %d (body %s)", step.method, step.path, rec.Code, step.want, rec.Body.String())
-		}
-		if step.want == 0 && rec.Code >= 500 {
-			t.Errorf("%s %s: status %d body %s", step.method, step.path, rec.Code, rec.Body.String())
-		}
+		assert.False(t, step.want != 0 && rec.Code != step.want, "%s %s: status %d, want %d (body %s)", step.method, step.path, rec.Code, step.want, rec.Body.String())
+		assert.False(t, step.want == 0 && rec.Code >= 500, "%s %s: status %d body %s", step.method, step.path, rec.Code, rec.Body.String())
 	}
 
 	// A draft can be deleted; a second draft exercises the delete path.
@@ -140,9 +136,8 @@ func TestVotingAdminHandlersLifecycle(t *testing.T) {
 		ID string `json:"id"`
 	}
 	_ = json.Unmarshal(second.Body.Bytes(), &secondBody)
-	if rec := callAdmin(t, server, http.MethodDelete, "/api/admin/votings/"+secondBody.ID, ""); rec.Code != http.StatusOK {
-		t.Errorf("delete draft: %d %s", rec.Code, rec.Body.String())
-	}
+	rec := callAdmin(t, server, http.MethodDelete, "/api/admin/votings/"+secondBody.ID, "")
+	assert.Equal(t, http.StatusOK, rec.Code, "delete draft: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestVotingAdminMalformedBodies(t *testing.T) {
@@ -151,30 +146,20 @@ func TestVotingAdminMalformedBodies(t *testing.T) {
 	// A non-object JSON body reads as no fields: the status change is
 	// refused by the use case, never a 500.
 	rec := callAdmin(t, server, http.MethodPost, "/api/admin/votings/v1/status", `["ACTIVE"]`)
-	if rec.Code >= 500 {
-		t.Errorf("array status body: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.Less(t, rec.Code, 500, "array status body: %d %s", rec.Code, rec.Body.String())
 	// An empty body behaves the same.
 	rec = callAdmin(t, server, http.MethodPost, "/api/admin/votings/v1/status", "")
-	if rec.Code >= 500 {
-		t.Errorf("empty status body: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.Less(t, rec.Code, 500, "empty status body: %d %s", rec.Code, rec.Body.String())
 	// Meeting ballot without answers is refused by parsing.
 	rec = callAdmin(t, server, http.MethodPost, "/api/admin/votings/v1/meeting-ballots", `{"apartmentId":"apt-1"}`)
-	if rec.Code >= 500 {
-		t.Errorf("answerless meeting ballot: %d %s", rec.Code, rec.Body.String())
-	}
+	assert.Less(t, rec.Code, 500, "answerless meeting ballot: %d %s", rec.Code, rec.Body.String())
 	// Oversized bodies are refused by the transport.
 	big := `{"status":"` + strings.Repeat("x", 1<<20) + `"}`
 	rec = callAdmin(t, server, http.MethodPost, "/api/admin/votings/v1/status", big)
-	if rec.Code != http.StatusRequestEntityTooLarge {
-		t.Errorf("oversized status body: %d, want 413", rec.Code)
-	}
+	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, "oversized status body: %d, want 413", rec.Code)
 	// The apartments picker of a missing voting is a 404.
 	rec = callAdmin(t, server, http.MethodGet, "/api/admin/votings/missing/apartments", "")
-	if rec.Code != http.StatusNotFound {
-		t.Errorf("missing apartments: %d %s, want 404", rec.Code, rec.Body.String())
-	}
+	assert.Equal(t, http.StatusNotFound, rec.Code, "missing apartments: %d %s, want 404", rec.Code, rec.Body.String())
 }
 
 func TestVotingAdminOversizedAndMalformedFields(t *testing.T) {
@@ -182,15 +167,12 @@ func TestVotingAdminOversizedAndMalformedFields(t *testing.T) {
 
 	// Oversized bodies are refused by the fields reader before any flow.
 	big := `{"hoaId":"h1","title":"` + strings.Repeat("x", 1<<20) + `","questions":[{"text":"Czy?"}]}`
-	if rec := callAdmin(t, server, http.MethodPost, "/api/admin/votings", big); rec.Code != http.StatusRequestEntityTooLarge {
-		t.Errorf("oversized create: %d %s, want 413", rec.Code, rec.Body.String())
-	}
-	if rec := callAdmin(t, server, http.MethodPut, "/api/admin/votings/v1", big); rec.Code != http.StatusRequestEntityTooLarge {
-		t.Errorf("oversized update: %d %s, want 413", rec.Code, rec.Body.String())
-	}
+	rec := callAdmin(t, server, http.MethodPost, "/api/admin/votings", big)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, "oversized create: %d %s, want 413", rec.Code, rec.Body.String())
+	rec = callAdmin(t, server, http.MethodPut, "/api/admin/votings/v1", big)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, "oversized update: %d %s, want 413", rec.Code, rec.Body.String())
 
 	// A non-array userIds reads as no recipients, never a 500.
-	if rec := callAdmin(t, server, http.MethodPost, "/api/admin/votings/v1/notify", `{"userIds":"tenant-1"}`); rec.Code >= 500 {
-		t.Errorf("string userIds: %d %s", rec.Code, rec.Body.String())
-	}
+	rec = callAdmin(t, server, http.MethodPost, "/api/admin/votings/v1/notify", `{"userIds":"tenant-1"}`)
+	assert.Less(t, rec.Code, 500, "string userIds: %d %s", rec.Code, rec.Body.String())
 }

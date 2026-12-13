@@ -6,16 +6,20 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestOpenRejectsBadReplicaURL(t *testing.T) {
+	t.Parallel()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
-	if _, err := Open(context.Background(), Config{URL: url, ReplicaURLs: []string{"://bad url"}}); err == nil {
-		t.Error("a bad replica URL must fail Open")
-	}
+	_, err := Open(context.Background(), Config{URL: url, ReplicaURLs: []string{"://bad url"}})
+	assert.NotNil(t, err, "a bad replica URL must fail Open")
 }
 
 func TestReaderFailedToleratesMissingLoggerAndCounter(_ *testing.T) {
@@ -26,6 +30,7 @@ func TestReaderFailedToleratesMissingLoggerAndCounter(_ *testing.T) {
 }
 
 func TestPoolsAndLaggingReaderSelection(t *testing.T) {
+	t.Parallel()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
@@ -33,13 +38,10 @@ func TestPoolsAndLaggingReaderSelection(t *testing.T) {
 	db, err := Open(context.Background(), Config{
 		URL: url, ReplicaURLs: []string{url}, MaxReplicaLag: time.Hour,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
-	if pools := db.Pools(); len(pools) != 2 {
-		t.Fatalf("pools = %d, want writer + replica", len(pools))
-	}
+	pools := db.Pools()
+	require.Equal(t, 2, len(pools), "pools = %d, want writer + replica", len(pools))
 
 	// Force the replica's cached lag past the maximum: reads go to the writer.
 	reader := db.readers[0]
@@ -48,7 +50,6 @@ func TestPoolsAndLaggingReaderSelection(t *testing.T) {
 	reader.lagErr = nil
 	reader.lagCheckedAt = time.Now()
 	reader.lagMu.Unlock()
-	if got := db.Reader(context.Background()); got != Querier(db.writer) {
-		t.Error("a lagging replica must not serve reads")
-	}
+	got := db.Reader(context.Background())
+	assert.Equal(t, Querier(db.writer), got, "a lagging replica must not serve reads")
 }

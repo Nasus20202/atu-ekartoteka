@@ -11,6 +11,7 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
+	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/attribute"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -29,9 +30,8 @@ func newReader() (*sdkmetric.ManualReader, *sdkmetric.MeterProvider) {
 func collect(t *testing.T, reader *sdkmetric.ManualReader) map[string]metricdata.Metrics {
 	t.Helper()
 	var data metricdata.ResourceMetrics
-	if err := reader.Collect(context.Background(), &data); err != nil {
-		t.Fatalf("collect: %v", err)
-	}
+	err := reader.Collect(context.Background(), &data)
+	require.NoError(t, err, "collect: %v", err)
 	byName := map[string]metricdata.Metrics{}
 	for _, scope := range data.ScopeMetrics {
 		for _, m := range scope.Metrics {
@@ -75,7 +75,7 @@ func points(t *testing.T, reader *sdkmetric.ManualReader, name string) []point {
 			out = append(out, point{attributeMap(dp.Attributes), dp.Value})
 		}
 	default:
-		t.Fatalf("%s: unexpected data %T", name, m.Data)
+		require.Fail(t, "%s: unexpected data %T", name, m.Data)
 	}
 	sort.Slice(out, func(i, j int) bool { return key(out[i].attributes) < key(out[j].attributes) })
 	return out

@@ -7,9 +7,12 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRateLimitRefusesOverBudgetPerIP(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.POST("/login", RateLimit(60, 2, "email"), func(c *gin.Context) {
@@ -20,23 +23,18 @@ func TestRateLimitRefusesOverBudgetPerIP(t *testing.T) {
 		request := httptest.NewRequest("POST", "/login", strings.NewReader(`{"email":"a@example.pl"}`))
 		request.Header.Set("Content-Type", "application/json")
 		engine.ServeHTTP(recorder, request)
-		if recorder.Code != http.StatusOK {
-			t.Fatalf("request %d: status %d, want 200", i, recorder.Code)
-		}
+		require.Equal(t, http.StatusOK, recorder.Code, "request %d: status %d, want 200", i, recorder.Code)
 	}
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest("POST", "/login", strings.NewReader(`{"email":"a@example.pl"}`))
 	request.Header.Set("Content-Type", "application/json")
 	engine.ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusTooManyRequests {
-		t.Errorf("over-budget status = %d, want 429", recorder.Code)
-	}
-	if !strings.Contains(recorder.Body.String(), `"code":"failed"`) {
-		t.Errorf("body = %s, want the shared error shape", recorder.Body.String())
-	}
+	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "over-budget status = %d, want 429", recorder.Code)
+	assert.True(t, strings.Contains(recorder.Body.String(), `"code":"failed"`), "body = %s, want the shared error shape", recorder.Body.String())
 }
 
 func TestRateLimitPerAccountSurvivesIPChange(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.POST("/login", RateLimit(6000, 1, "email"), func(c *gin.Context) {
@@ -50,18 +48,16 @@ func TestRateLimitPerAccountSurvivesIPChange(t *testing.T) {
 		engine.ServeHTTP(recorder, request)
 		return recorder.Code
 	}
-	if code := send("203.0.113.1", "Jan@Example.pl"); code != http.StatusOK {
-		t.Fatalf("first status = %d", code)
-	}
-	if code := send("203.0.113.2", "jan@example.pl"); code != http.StatusTooManyRequests {
-		t.Errorf("same account from another IP: status = %d, want 429", code)
-	}
-	if code := send("203.0.113.3", "other@example.pl"); code != http.StatusOK {
-		t.Errorf("other account: status = %d, want 200", code)
-	}
+	code := send("203.0.113.1", "Jan@Example.pl")
+	require.Equal(t, http.StatusOK, code, "first status = %d", code)
+	code = send("203.0.113.2", "jan@example.pl")
+	assert.Equal(t, http.StatusTooManyRequests, code, "same account from another IP: status = %d, want 429", code)
+	code = send("203.0.113.3", "other@example.pl")
+	assert.Equal(t, http.StatusOK, code, "other account: status = %d, want 200", code)
 }
 
 func TestRateLimitRestoresBody(t *testing.T) {
+	t.Parallel()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.POST("/login", RateLimit(60, 5, "email"), func(c *gin.Context) {
@@ -76,7 +72,5 @@ func TestRateLimitRestoresBody(t *testing.T) {
 	request := httptest.NewRequest("POST", "/login", strings.NewReader(`{"email":"a@example.pl"}`))
 	request.Header.Set("Content-Type", "application/json")
 	engine.ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusOK {
-		t.Errorf("handler status = %d, want 200 (body must survive the peek)", recorder.Code)
-	}
+	assert.Equal(t, http.StatusOK, recorder.Code, "handler status = %d, want 200 (body must survive the peek)", recorder.Code)
 }

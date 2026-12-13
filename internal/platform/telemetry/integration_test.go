@@ -16,9 +16,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"go.opentelemetry.io/otel"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtrace"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestMain(m *testing.M) { dbtest.Main(m) }
@@ -72,9 +76,7 @@ func TestExportToTheMockCollector(t *testing.T) {
 			return map[string]int64{"ACTIVE": 1}, nil
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	conn := connectTraced(t)
 	appLogger := logging.New("auth.providers")
 	auth := NewAuthMetrics(nil, nil)
@@ -86,9 +88,8 @@ func TestExportToTheMockCollector(t *testing.T) {
 	engine.GET("/login", func(c *gin.Context) {
 		r := c.Request
 		var one int
-		if err := conn.QueryRow(r.Context(), "select 1").Scan(&one); err != nil {
-			t.Error(err)
-		}
+		err := conn.QueryRow(r.Context(), "select 1").Scan(&one)
+		assert.NoError(t, err)
 		logging.FromContext(r.Context(), appLogger).Warn("Failed login attempt: incorrect password", zap.String("user_id", userID))
 		auth.RecordLogin(r.Context(), ProviderCredentials, AuthFailure, ReasonInvalidCredentials)
 	})
@@ -101,16 +102,13 @@ func TestExportToTheMockCollector(t *testing.T) {
 
 	for _, path := range []string{"/api/health/readiness", "/login"} {
 		response, err := http.Get(server.URL + path)
-		if err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, err)
 		_ = response.Body.Close()
 	}
 	started := time.Now()
 	waitForMetrics(t, endpoint, runID, started)
-	if err := shutdown(ctx); err != nil {
-		t.Fatal(err)
-	}
+	err = shutdown(ctx)
+	require.NoError(t, err)
 
 	checkTraces(t, endpoint, runID)
 	checkLogs(t, endpoint, runID, userID)
@@ -129,33 +127,26 @@ func waitForMetrics(t *testing.T, endpoint, runID string, started time.Time) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	t.Fatal("no periodic metric export within the 2 s interval")
+	require.Fail(t, "no periodic metric export within the 2 s interval")
 }
 
 func fetchCaptured(t *testing.T, endpoint, signal string, into any) {
 	t.Helper()
 	response, err := http.Get(endpoint + "/captured/" + signal)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer func() { _ = response.Body.Close() }()
-	if err := json.NewDecoder(response.Body).Decode(into); err != nil {
-		t.Fatal(err)
-	}
+	err = json.NewDecoder(response.Body).Decode(into)
+	require.NoError(t, err)
 }
 
 // connectTraced opens a connection with the SQL tracer on a throwaway database.
 func connectTraced(t *testing.T) *pgx.Conn {
 	t.Helper()
 	config, err := pgx.ParseConfig(dbtest.Shared(t).URL)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	config.Tracer = dbtrace.QueryTracer("writer")
 	conn, err := pgx.ConnectConfig(context.Background(), config)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close(context.Background()) })
 	return conn
 }

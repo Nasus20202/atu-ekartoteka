@@ -5,9 +5,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 	settlementsstore "github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
 	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
+
+	"github.com/stretchr/testify/assert"
 )
 
 type fakeAdminStore struct {
@@ -57,6 +61,7 @@ func adminService(store *fakeAdminStore) *Service {
 }
 
 func TestAdminApartmentSettlementsHappyPath(t *testing.T) {
+	t.Parallel()
 	period := settlements.PeriodDTO{ID: "us-1", PeriodFrom: "2025-01-01", PeriodTo: "2025-01-31"}
 	store := &fakeAdminStore{
 		utilityPeriods: []settlements.PeriodDTO{period},
@@ -78,37 +83,33 @@ func TestAdminApartmentSettlementsHappyPath(t *testing.T) {
 	}
 
 	result := adminService(store).AdminApartmentSettlements(context.Background(), "apt-1", settlements.Selection{})
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
-	if result.Data.Utility == nil || result.Data.Utility.ID != "us-1" {
-		t.Errorf("utility = %+v", result.Data.Utility)
-	}
-	if result.Data.Annual == nil || result.Data.Annual.ID != "ac-1" {
-		t.Errorf("annual = %+v", result.Data.Annual)
-	}
-	if len(result.Data.Readings) != 1 || result.Data.ReadingMeters == nil {
-		t.Errorf("readings/meters = %+v", result.Data)
-	}
+	require.True(t, result.OK, "result = %+v", result)
+	assert.NotNil(t, result.Data.Utility, "utility = %+v", result.Data.Utility)
+	assert.Equal(t, "us-1", result.Data.Utility.ID, "utility = %+v", result.Data.Utility)
+	assert.NotNil(t, result.Data.Annual, "annual = %+v", result.Data.Annual)
+	assert.Equal(t, "ac-1", result.Data.Annual.ID, "annual = %+v", result.Data.Annual)
+	assert.Equal(t, 1, len(result.Data.Readings), "readings/meters = %+v", result.Data)
+	assert.NotNil(t, result.Data.ReadingMeters, "readings/meters = %+v", result.Data)
 }
 
 func TestAdminApartmentSettlementsNotFoundAndErrors(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	boom := errors.New("boom")
 
 	missingUtility := &fakeAdminStore{
 		utilityPeriods: []settlements.PeriodDTO{{ID: "us-1"}},
 	}
-	if result := adminService(missingUtility).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{}); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing utility = %+v", result)
-	}
+	result := adminService(missingUtility).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{})
+	assert.False(t, result.OK, "missing utility = %+v", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "missing utility = %+v", result)
 
 	missingAnnual := &fakeAdminStore{
 		annualPeriods: []settlements.PeriodDTO{{ID: "ac-1"}},
 	}
-	if result := adminService(missingAnnual).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{}); result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("missing annual = %+v", result)
-	}
+	result = adminService(missingAnnual).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{})
+	assert.False(t, result.OK, "missing annual = %+v", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "missing annual = %+v", result)
 
 	for _, stage := range []string{"utilityPeriods", "annualPeriods", "readings", "meters", "utility", "annual"} {
 		store := &fakeAdminStore{
@@ -124,8 +125,7 @@ func TestAdminApartmentSettlementsNotFoundAndErrors(t *testing.T) {
 			failAt: stage,
 		}
 		result := adminService(store).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{})
-		if result.OK || result.Code != sharedusecase.CodeFailed {
-			t.Errorf("stage %s = %+v, want failed", stage, result)
-		}
+		assert.False(t, result.OK, "stage %s = %+v, want failed", stage, result)
+		assert.Equal(t, sharedusecase.CodeFailed, result.Code, "stage %s = %+v, want failed", stage, result)
 	}
 }

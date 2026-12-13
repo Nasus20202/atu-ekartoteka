@@ -2,25 +2,21 @@ package session
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestSecureOriginAndSigningKeyAccessors(t *testing.T) {
+	t.Parallel()
 	secure, _ := New(Config{Secret: testSecret, PublicURL: secureURL})
-	if !secure.Secure() {
-		t.Error("https origin must mark cookies Secure")
-	}
-	if got := string(secure.SigningKey()); got != testSecret {
-		t.Errorf("signing key = %q", got)
-	}
-	if got := secure.Origin(); got != "https://ekartoteka.example.com" {
-		t.Errorf("origin = %q", got)
-	}
+	assert.True(t, secure.Secure(), "https origin must mark cookies Secure")
+	got := string(secure.SigningKey())
+	assert.Equal(t, testSecret, got, "signing key = %q", got)
+	got = secure.Origin()
+	assert.Equal(t, "https://ekartoteka.example.com", got, "origin = %q", got)
 
 	plain, _ := New(Config{Secret: testSecret, PublicURL: plainURL})
-	if plain.Secure() {
-		t.Error("http origin must not mark cookies Secure")
-	}
-	if got := string(plain.SigningKey()); got != testSecret {
-		t.Errorf("plain signing key = %q", got)
-	}
+	assert.False(t, plain.Secure(), "http origin must not mark cookies Secure")
+	got = string(plain.SigningKey())
+	assert.Equal(t, testSecret, got, "plain signing key = %q", got)
 }

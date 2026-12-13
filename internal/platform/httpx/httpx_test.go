@@ -5,14 +5,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
@@ -89,23 +90,16 @@ func TestPolicies(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := call(router, c.method, c.path, c.user)
-		if response.Code != c.status || !httpxtest.JSONEqual(response.Body.String(), c.body) {
-			t.Errorf("%s: %d %s", c.name, response.Code, response.Body.String())
-		}
-		if response.Code != 200 && !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
-			t.Errorf("%s: content type %q", c.name, response.Header().Get("Content-Type"))
-		}
+		assert.Equal(t, c.status, response.Code, "%s: %d %s", c.name, response.Code, response.Body.String())
+		assert.JSONEq(t, c.body, response.Body.String(), "%s: %d %s", c.name, response.Code, response.Body.String())
+		assert.False(t, response.Code != 200 && !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json"), "%s: content type %q", c.name, response.Header().Get("Content-Type"))
 	}
 
 	admins.calls = nil
 	call(router, "GET", "/api/admin", "-")
-	if len(admins.calls) != 0 {
-		t.Error("anonymous requests must be rejected without a database lookup")
-	}
+	assert.Equal(t, 0, len(admins.calls), "anonymous requests must be rejected without a database lookup")
 	call(router, "GET", "/api/admin", "user-id")
-	if !reflect.DeepEqual(admins.calls, []string{"user-id"}) {
-		t.Errorf("the role is always resolved from the database: %v", admins.calls)
-	}
+	assert.Equal(t, []string{"user-id"}, admins.calls, "the role is always resolved from the database: %v", admins.calls)
 }
 
 func TestAdminAttemptLog(t *testing.T) {
@@ -117,22 +111,17 @@ func TestAdminAttemptLog(t *testing.T) {
 	call(router, "GET", "/api/silent", "-")
 	call(router, "GET", "/api/silent", "tenant-id")
 	call(router, "GET", "/api/logged", "admin-id")
-	if len(capture.Entries(t)) != 0 {
-		t.Fatalf("nothing is logged without an attempt or for an admin: %s", capture.String())
-	}
+	require.Equal(t, 0, len(capture.Entries(t)), "nothing is logged without an attempt or for an admin: %s", capture.String())
 
 	call(router, "GET", "/api/logged", "-")
 	call(router, "GET", "/api/logged", "tenant-id")
 	entries := capture.Find(t, "attempt")
-	if len(entries) != 2 {
-		t.Fatalf("entries: %s", capture.String())
-	}
-	if _, has := entries[0]["user_id"]; has || entries[0]["level"] != "warn" || entries[0]["logger"] != "auth.admin-guard" {
-		t.Errorf("anonymous attempt: %v", entries[0])
-	}
-	if entries[1]["user_id"] != "tenant-id" {
-		t.Errorf("rejected user attempt: %v", entries[1])
-	}
+	require.Equal(t, 2, len(entries), "entries: %s", capture.String())
+	_, has := entries[0]["user_id"]
+	assert.False(t, has, "anonymous attempt: %v", entries[0])
+	assert.Equal(t, "warn", entries[0]["level"], "anonymous attempt: %v", entries[0])
+	assert.Equal(t, "auth.admin-guard", entries[0]["logger"], "anonymous attempt: %v", entries[0])
+	assert.Equal(t, "tenant-id", entries[1]["user_id"], "rejected user attempt: %v", entries[1])
 }
 
 func TestRegistrationRequiresAPolicy(t *testing.T) {
@@ -143,9 +132,7 @@ func TestRegistrationRequiresAPolicy(t *testing.T) {
 	} {
 		func() {
 			defer func() {
-				if recover() == nil {
-					t.Errorf("%s: registration must panic", name)
-				}
+				assert.NotNil(t, recover(), "%s: registration must panic", name)
 			}()
 			register()
 		}()
@@ -163,9 +150,8 @@ func TestRoutesListing(t *testing.T) {
 		{Method: "POST", Path: "/api/admin/import", Policy: "Admin", Attempt: "Unauthorized import attempt"},
 		{Method: "DELETE", Path: "/api/things/:id", Policy: "User"},
 	}
-	if got := router.Routes(); !reflect.DeepEqual(got, want) {
-		t.Errorf("routes: %+v", got)
-	}
+	got := router.Routes()
+	assert.Equal(t, want, got, "routes: %+v", got)
 }
 
 func TestDispatch(t *testing.T) {
@@ -183,31 +169,23 @@ func TestDispatch(t *testing.T) {
 		c.JSON(200, c.Param("name"))
 	})
 
-	if got := call(router, "HEAD", "/api/health", "-").Code; got != 200 {
-		t.Errorf("HEAD on a GET route: %d", got)
-	}
-	if got := call(router, "POST", "/api/health", "-"); got.Code != 405 || got.Body.Len() != 0 || got.Header().Get("Allow") != "GET, HEAD" {
-		t.Errorf("another method on a known path: %d %q Allow=%q", got.Code, got.Body.String(), got.Header().Get("Allow"))
-	}
-	if got := call(router, "GET", "/api/health/abc", "-").Header().Get("Allow"); got != "POST" {
-		t.Errorf("Allow of a POST-only path: %q", got)
-	}
+	got := call(router, "HEAD", "/api/health", "-").Code
+	assert.Equal(t, 200, got, "HEAD on a GET route: %d", got)
+	got2 := call(router, "POST", "/api/health", "-")
+	assert.Equal(t, 405, got2.Code, "another method on a known path: %d %q Allow=%q", got2.Code, got2.Body.String(), got2.Header().Get("Allow"))
+	assert.Equal(t, 0, got2.Body.Len(), "another method on a known path: %d %q Allow=%q", got2.Code, got2.Body.String(), got2.Header().Get("Allow"))
+	assert.Equal(t, "GET, HEAD", got2.Header().Get("Allow"), "another method on a known path: %d %q Allow=%q", got2.Code, got2.Body.String(), got2.Header().Get("Allow"))
+	got22 := call(router, "GET", "/api/health/abc", "-").Header().Get("Allow")
+	assert.Equal(t, "POST", got22, "Allow of a POST-only path: %q", got22)
 	router.Post(httpx.Public, "/register", ok)
-	if got := call(router, "GET", "/register", "-").Code; got != http.StatusTeapot {
-		t.Errorf("a page path with a POST route stays a page: %d", got)
-	}
-	if got := call(router, "POST", "/api/health/abc", "-").Body.String(); got != `"abc"` {
-		t.Errorf("path value: %s", got)
-	}
-	if got := call(router, "GET", "/api/nope", "-").Code; got != http.StatusTeapot {
-		t.Errorf("unknown path goes to the fallback: %d", got)
-	}
-	if !reflect.DeepEqual(order[:2], []string{"outer", "inner"}) {
-		t.Errorf("middleware order: %v", order)
-	}
-	if auth.calls != 0 {
-		t.Errorf("public routes must not decode the session: %d", auth.calls)
-	}
+	got = call(router, "GET", "/register", "-").Code
+	assert.Equal(t, http.StatusTeapot, got, "a page path with a POST route stays a page: %d", got)
+	got222 := call(router, "POST", "/api/health/abc", "-").Body.String()
+	assert.Equal(t, `"abc"`, got222, "path value: %s", got222)
+	got = call(router, "GET", "/api/nope", "-").Code
+	assert.Equal(t, http.StatusTeapot, got, "unknown path goes to the fallback: %d", got)
+	assert.Equal(t, []string{"outer", "inner"}, order[:2], "middleware order: %v", order)
+	assert.Equal(t, 0, auth.calls, "public routes must not decode the session: %d", auth.calls)
 }
 
 func TestWriteResult(t *testing.T) {
@@ -231,19 +209,13 @@ func TestWriteResult(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			ctx, _ := gin.CreateTestContext(recorder)
 			httpx.WriteResult(ctx, c.result)
-			if recorder.Code != c.status {
-				t.Fatalf("status = %d, want %d", recorder.Code, c.status)
-			}
-			if got := recorder.Header().Get("Content-Type"); !strings.HasPrefix(got, "application/json") {
-				t.Errorf("Content-Type = %q", got)
-			}
+			require.Equal(t, c.status, recorder.Code, "status = %d, want %d", recorder.Code, c.status)
+			contentType := recorder.Header().Get("Content-Type")
+			assert.True(t, strings.HasPrefix(contentType, "application/json"), "Content-Type = %q", contentType)
 			var got map[string]any
-			if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
-				t.Fatalf("body %q is not a JSON object: %v", recorder.Body.String(), err)
-			}
-			if !reflect.DeepEqual(got, c.body) {
-				t.Errorf("body = %v, want %v", got, c.body)
-			}
+			err := json.Unmarshal(recorder.Body.Bytes(), &got)
+			require.NoError(t, err, "body %q is not a JSON object: %v", recorder.Body.String(), err)
+			assert.Equal(t, c.body, got, "body = %v, want %v", got, c.body)
 		})
 	}
 }
@@ -263,46 +235,38 @@ func TestBindJSON(t *testing.T) {
 		Age   int    `json:"age" binding:"min=18"`
 	}
 	c, recorder := testContext(`{"email":"nope","age":3}`)
-	if httpx.BindJSON(c, &dst) {
-		t.Fatal("invalid body must be refused")
-	}
-	if recorder.Code != 422 {
-		t.Fatalf("status = %d, want 422 (body %s)", recorder.Code, recorder.Body.String())
-	}
-	if body := recorder.Body.String(); !strings.Contains(body, `"fields":`) || !strings.Contains(body, `"email":"email"`) || !strings.Contains(body, `"age":"min"`) {
-		t.Errorf("body = %s, want JSON-named fields for email and age", body)
-	}
+	require.False(t, httpx.BindJSON(c, &dst), "invalid body must be refused")
+	require.Equal(t, 422, recorder.Code, "status = %d, want 422 (body %s)", recorder.Code, recorder.Body.String())
+	body := recorder.Body.String()
+	assert.True(t, strings.Contains(body, `"fields":`), "body = %s, want JSON-named fields for email and age", body)
+	assert.True(t, strings.Contains(body, `"email":"email"`), "body = %s, want JSON-named fields for email and age", body)
+	assert.True(t, strings.Contains(body, `"age":"min"`), "body = %s, want JSON-named fields for email and age", body)
 
 	c, _ = testContext(`{"email":"a@example.pl","age":30}`)
-	if !httpx.BindJSON(c, &dst) || dst.Email != "a@example.pl" || dst.Age != 30 {
-		t.Errorf("valid body: %+v", dst)
-	}
+	assert.True(t, httpx.BindJSON(c, &dst), "valid body: %+v", dst)
+	assert.Equal(t, "a@example.pl", dst.Email, "valid body: %+v", dst)
+	assert.Equal(t, 30, dst.Age, "valid body: %+v", dst)
 
 	c, recorder = testContext(`{"email":3,"age":30}`)
-	if httpx.BindJSON(c, &dst) || recorder.Code != 422 {
-		t.Errorf("type error: ok/status = %d, want refused 422", recorder.Code)
-	}
+	assert.False(t, httpx.BindJSON(c, &dst), "type error: ok/status = %d, want refused 422", recorder.Code)
+	assert.Equal(t, 422, recorder.Code, "type error: ok/status = %d, want refused 422", recorder.Code)
 
 	c, recorder = testContext(`{`)
-	if httpx.BindJSON(c, &dst) || recorder.Code != 400 {
-		t.Errorf("malformed: status = %d, want 400", recorder.Code)
-	}
+	assert.False(t, httpx.BindJSON(c, &dst), "malformed: status = %d, want 400", recorder.Code)
+	assert.Equal(t, 400, recorder.Code, "malformed: status = %d, want 400", recorder.Code)
 }
 
 func TestSessionHelpers(t *testing.T) {
-	if _, signedIn := httpx.Session(context.Background()); signedIn {
-		t.Error("a bare context has no session")
-	}
+	_, signedIn := httpx.Session(context.Background())
+	assert.False(t, signedIn, "a bare context has no session")
 	identity, signedIn := httpx.Session(httpx.WithIdentity(context.Background(), httpx.Identity{UserID: "u", MustChangePassword: true}))
-	if !signedIn || identity.UserID != "u" || !identity.MustChangePassword {
-		t.Errorf("WithIdentity: %+v %v", identity, signedIn)
-	}
-	if _, signedIn := (httpx.AnonymousAuthenticator{}).Authenticate(nil); signedIn {
-		t.Error("the stand-in authenticator signs nobody in")
-	}
-	if allowed, _ := (httpx.DenyAdminChecker{}).HasAdminAccess(context.Background(), "x"); allowed {
-		t.Error("the stand-in admin checker allows nobody")
-	}
+	assert.True(t, signedIn, "WithIdentity: %+v %v", identity, signedIn)
+	assert.Equal(t, "u", identity.UserID, "WithIdentity: %+v %v", identity, signedIn)
+	assert.True(t, identity.MustChangePassword, "WithIdentity: %+v %v", identity, signedIn)
+	_, signedIn = (httpx.AnonymousAuthenticator{}).Authenticate(nil)
+	assert.False(t, signedIn, "the stand-in authenticator signs nobody in")
+	allowed, _ := (httpx.DenyAdminChecker{}).HasAdminAccess(context.Background(), "x")
+	assert.False(t, allowed, "the stand-in admin checker allows nobody")
 }
 
 func TestErrorCodesAreStable(t *testing.T) {
@@ -310,12 +274,8 @@ func TestErrorCodesAreStable(t *testing.T) {
 		"invalid", "not-found", "failed", "unauthenticated",
 		"forbidden", "password-change-required", "invalid-credentials", "validation",
 	}
-	if len(httpx.ErrorCodes) != len(want) {
-		t.Fatalf("codes = %v, want %v", httpx.ErrorCodes, want)
-	}
+	require.Equal(t, len(want), len(httpx.ErrorCodes), "codes = %v, want %v", httpx.ErrorCodes, want)
 	for i, code := range want {
-		if httpx.ErrorCodes[i] != code {
-			t.Errorf("code %d = %q, want %q", i, httpx.ErrorCodes[i], code)
-		}
+		assert.Equal(t, code, httpx.ErrorCodes[i], "code %d = %q, want %q", i, httpx.ErrorCodes[i], code)
 	}
 }

@@ -3,9 +3,12 @@ package httpapi
 import (
 	"net/url"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestReadSelection(t *testing.T) {
+	t.Parallel()
 	values := url.Values{
 		"view":         {"meters"},
 		"period":       {"u1"},
@@ -15,36 +18,28 @@ func TestReadSelection(t *testing.T) {
 		"readingOrder": {"asc"},
 	}
 	selection := readSelection(values)
-	if selection.UtilityID == nil || *selection.UtilityID != "u1" {
-		t.Errorf("utility = %v, want u1", selection.UtilityID)
-	}
-	if selection.AnnualID == nil || *selection.AnnualID != "r1" {
-		t.Errorf("annual = %v, want r1", selection.AnnualID)
-	}
-	if selection.Readings.Meter == nil || *selection.Readings.Meter != "CW 01" ||
-		selection.Readings.Sort.Key != "startValue" || string(selection.Readings.Sort.Direction) != "asc" {
-		t.Errorf("readings = %+v", selection.Readings)
-	}
+	assert.NotNil(t, selection.UtilityID, "utility = %v, want u1", selection.UtilityID)
+	assert.Equal(t, "u1", *selection.UtilityID, "utility = %v, want u1", selection.UtilityID)
+	assert.NotNil(t, selection.AnnualID, "annual = %v, want r1", selection.AnnualID)
+	assert.Equal(t, "r1", *selection.AnnualID, "annual = %v, want r1", selection.AnnualID)
+	assert.NotNil(t, selection.Readings.Meter, "readings = %+v", selection.Readings)
+	assert.Equal(t, "CW 01", *selection.Readings.Meter, "readings = %+v", selection.Readings)
+	assert.Equal(t, "startValue", selection.Readings.Sort.Key, "readings = %+v", selection.Readings)
+	assert.Equal(t, "asc", string(selection.Readings.Sort.Direction), "readings = %+v", selection.Readings)
 }
 
 func TestReadSelectionAbsentAndRepeated(t *testing.T) {
+	t.Parallel()
 	selection := readSelection(url.Values{"period": {""}, "year": {"r1", "r2"}})
-	if selection.UtilityID != nil {
-		t.Errorf("empty period = %v, want nil", selection.UtilityID)
-	}
-	if selection.AnnualID != nil {
-		t.Errorf("repeated year = %v, want nil", selection.AnnualID)
-	}
-	if selection.Readings.Meter != nil || selection.Readings.Sort.Key != "endDate" ||
-		string(selection.Readings.Sort.Direction) != "desc" {
-		t.Errorf("readings = %+v, want the default query", selection.Readings)
-	}
+	assert.Nil(t, selection.UtilityID, "empty period = %v, want nil", selection.UtilityID)
+	assert.Nil(t, selection.AnnualID, "repeated year = %v, want nil", selection.AnnualID)
+	assert.Nil(t, selection.Readings.Meter, "readings = %+v, want the default query", selection.Readings)
+	assert.Equal(t, "endDate", selection.Readings.Sort.Key, "readings = %+v, want the default query", selection.Readings)
+	assert.Equal(t, "desc", string(selection.Readings.Sort.Direction), "readings = %+v, want the default query", selection.Readings)
 
 	selection = readSelection(url.Values{"readingSort": {"consumption"}, "readingOrder": {"up"}})
-	if selection.Readings.Sort.Key != "endDate" {
-		t.Errorf("unknown direction: readings = %+v, want default sort", selection.Readings)
-	}
-	if got := readParam(url.Values{"meter": {"CW 01"}}, "meter"); got == nil || *got != "CW 01" {
-		t.Errorf("readParam meter = %v", got)
-	}
+	assert.Equal(t, "endDate", selection.Readings.Sort.Key, "unknown direction: readings = %+v, want default sort", selection.Readings)
+	got := readParam(url.Values{"meter": {"CW 01"}}, "meter")
+	assert.NotNil(t, got, "readParam meter = %v", got)
+	assert.Equal(t, "CW 01", *got, "readParam meter = %v", got)
 }

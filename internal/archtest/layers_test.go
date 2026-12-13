@@ -3,6 +3,8 @@ package archtest
 import (
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 const (
@@ -142,21 +144,22 @@ func domainViolation(from, to location) string {
 }
 
 func TestImportRules(t *testing.T) {
+	t.Parallel()
 	for _, file := range loadFiles(t) {
 		if file.test {
 			continue
 		}
 		from := locate(file.pkg)
 		for _, imported := range file.imports {
-			if reason := violation(from, locate(imported), imported); reason != "" {
-				t.Errorf("%s imports %s: %s", file.path, imported, reason)
-			}
+			reason := violation(from, locate(imported), imported)
+			assert.Equal(t, "", reason, "%s imports %s: %s", file.path, imported, reason)
 		}
 	}
 }
 
 // The rules themselves, on the package shapes the domains will have.
 func TestViolationRules(t *testing.T) {
+	t.Parallel()
 	internal := func(path string) string { return internalPrefix + path }
 	cases := []struct {
 		from, to string
@@ -215,8 +218,6 @@ func TestViolationRules(t *testing.T) {
 			to = internal(to)
 		}
 		reason := violation(locate(internal(c.from)), locate(to), to)
-		if (reason == "") != c.allowed {
-			t.Errorf("%s -> %s: allowed=%v, reason %q", c.from, c.to, reason == "", reason)
-		}
+		assert.Equal(t, c.allowed, (reason == ""), "%s -> %s: allowed=%v, reason %q", c.from, c.to, reason == "", reason)
 	}
 }

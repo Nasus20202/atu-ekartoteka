@@ -7,6 +7,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/apartments"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
 	settlementsstore "github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
@@ -155,82 +158,73 @@ func happyStore() *fakeSettlements {
 }
 
 func TestDefaultApartment(t *testing.T) {
+	t.Parallel()
 	apts := fakeApartments{options: []apartments.ApartmentOption{option("a1", "1"), option("a2", "2")}}
 	s := newService(approvedUser(), apts, happyStore())
 	result := s.DefaultApartment(context.Background(), "u1")
-	if !result.OK || result.Data.ApartmentID == nil || *result.Data.ApartmentID != "a1" {
-		t.Fatalf("result = %+v, want first option a1", result)
-	}
+	require.True(t, result.OK, "result = %+v, want first option a1", result)
+	require.NotNil(t, result.Data.ApartmentID, "result = %+v, want first option a1", result)
+	require.Equal(t, "a1", *result.Data.ApartmentID, "result = %+v, want first option a1", result)
 
 	s = newService(approvedUser(), fakeApartments{}, happyStore())
 	result = s.DefaultApartment(context.Background(), "u1")
-	if !result.OK || result.Data.ApartmentID != nil {
-		t.Fatalf("no apartments: result = %+v, want null id", result)
-	}
+	require.True(t, result.OK, "no apartments: result = %+v, want null id", result)
+	require.Nil(t, result.Data.ApartmentID, "no apartments: result = %+v, want null id", result)
 
 	pending := &users.User{ID: "u1", Role: users.RoleTenant, Status: users.StatusPending}
 	for name, user := range map[string]*users.User{"pending": pending, "missing": nil} {
 		s = newService(user, apts, happyStore())
 		result = s.DefaultApartment(context.Background(), "u1")
-		if result.OK || result.Code != CodeForbidden {
-			t.Errorf("%s: result = %+v, want forbidden", name, result)
-		}
+		assert.False(t, result.OK, "%s: result = %+v, want forbidden", name, result)
+		assert.Equal(t, CodeForbidden, result.Code, "%s: result = %+v, want forbidden", name, result)
 	}
 }
 
 func TestApartmentSettlements(t *testing.T) {
+	t.Parallel()
 	apts := fakeApartments{options: []apartments.ApartmentOption{option("a1", "1"), option("a2", "2")}}
 	st := happyStore()
 	s := newService(approvedUser(), apts, st)
 	meter := "CW 01"
 	selection := settlements.Selection{Readings: settlements.ToReadingsQuery(&meter, strp("consumption"), strp("asc"))}
 	result := s.ApartmentSettlements(context.Background(), "u1", "a1", selection, now)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
 	data := result.Data
-	if len(data.Apartments) != 2 || data.Apartment.ID != "a1" || data.Apartment.HomeownersAssociation.Name != "HOA One" {
-		t.Errorf("options = %+v apartment = %+v", data.Apartments, data.Apartment)
-	}
-	if st.utilityID != "u1" || st.annualID != "r1" {
-		t.Errorf("selected = %q %q, want newest u1 r1", st.utilityID, st.annualID)
-	}
-	if !st.from.Equal(time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)) {
-		t.Errorf("from = %v, want 2024-01-01 UTC", st.from)
-	}
-	if data.Data.Utility == nil || data.Data.Utility.Origin != nil || data.Data.Utility.TotalAmount != "100.5" {
-		t.Errorf("utility = %+v, want tenant origin null and total 100.5", data.Data.Utility)
-	}
-	if data.Data.Annual == nil || data.Data.Annual.Origin != nil || len(data.Data.Annual.Items) != 1 ||
-		data.Data.Annual.Items[0].Name != "Ciepła woda" {
-		t.Errorf("annual = %+v", data.Data.Annual)
-	}
-	if len(data.Data.Readings) != 1 || data.Data.Readings[0].UtilityName == nil ||
-		*data.Data.Readings[0].UtilityName != "Ciepła woda" {
-		t.Errorf("readings = %+v", data.Data.Readings)
-	}
-	if data.Data.ReadingsQuery.Meter == nil || *data.Data.ReadingsQuery.Meter != "CW 01" ||
-		data.Data.ReadingsQuery.Sort.Key != "consumption" || string(data.Data.ReadingsQuery.Sort.Direction) != "asc" {
-		t.Errorf("readingsQuery = %+v", data.Data.ReadingsQuery)
-	}
-	if st.query.Meter == nil || st.query.Sort.Key != "consumption" {
-		t.Errorf("store query = %+v", st.query)
-	}
+	assert.Equal(t, 2, len(data.Apartments), "options = %+v apartment = %+v", data.Apartments, data.Apartment)
+	assert.Equal(t, "a1", data.Apartment.ID, "options = %+v apartment = %+v", data.Apartments, data.Apartment)
+	assert.Equal(t, "HOA One", data.Apartment.HomeownersAssociation.Name, "options = %+v apartment = %+v", data.Apartments, data.Apartment)
+	assert.Equal(t, "u1", st.utilityID, "selected = %q %q, want newest u1 r1", st.utilityID, st.annualID)
+	assert.Equal(t, "r1", st.annualID, "selected = %q %q, want newest u1 r1", st.utilityID, st.annualID)
+	assert.True(t, st.from.Equal(time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)), "from = %v, want 2024-01-01 UTC", st.from)
+	assert.NotNil(t, data.Data.Utility, "utility = %+v, want tenant origin null and total 100.5", data.Data.Utility)
+	assert.Nil(t, data.Data.Utility.Origin, "utility = %+v, want tenant origin null and total 100.5", data.Data.Utility)
+	assert.Equal(t, "100.5", data.Data.Utility.TotalAmount, "utility = %+v, want tenant origin null and total 100.5", data.Data.Utility)
+	assert.NotNil(t, data.Data.Annual, "annual = %+v", data.Data.Annual)
+	assert.Nil(t, data.Data.Annual.Origin, "annual = %+v", data.Data.Annual)
+	assert.Equal(t, 1, len(data.Data.Annual.Items), "annual = %+v", data.Data.Annual)
+	assert.Equal(t, "Ciepła woda", data.Data.Annual.Items[0].Name, "annual = %+v", data.Data.Annual)
+	assert.Equal(t, 1, len(data.Data.Readings), "readings = %+v", data.Data.Readings)
+	assert.NotNil(t, data.Data.Readings[0].UtilityName, "readings = %+v", data.Data.Readings)
+	assert.Equal(t, "Ciepła woda", *data.Data.Readings[0].UtilityName, "readings = %+v", data.Data.Readings)
+	assert.NotNil(t, data.Data.ReadingsQuery.Meter, "readingsQuery = %+v", data.Data.ReadingsQuery)
+	assert.Equal(t, "CW 01", *data.Data.ReadingsQuery.Meter, "readingsQuery = %+v", data.Data.ReadingsQuery)
+	assert.Equal(t, "consumption", data.Data.ReadingsQuery.Sort.Key, "readingsQuery = %+v", data.Data.ReadingsQuery)
+	assert.Equal(t, "asc", string(data.Data.ReadingsQuery.Sort.Direction), "readingsQuery = %+v", data.Data.ReadingsQuery)
+	assert.NotNil(t, st.query.Meter, "store query = %+v", st.query)
+	assert.Equal(t, "consumption", st.query.Sort.Key, "store query = %+v", st.query)
 }
 
 func TestApartmentSettlementsNotFound(t *testing.T) {
+	t.Parallel()
 	apts := fakeApartments{options: []apartments.ApartmentOption{option("a1", "1")}}
 
 	// A foreign apartment is not found and nothing of it is read.
 	st := happyStore()
 	s := newService(approvedUser(), apts, st)
 	result := s.ApartmentSettlements(context.Background(), "u1", "foreign", settlements.Selection{Readings: settlements.AllReadings}, now)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("foreign: result = %+v, want not-found", result)
-	}
-	if !st.from.IsZero() {
-		t.Errorf("foreign apartment was read, from = %v", st.from)
-	}
+	assert.False(t, result.OK, "foreign: result = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "foreign: result = %+v, want not-found", result)
+	assert.True(t, st.from.IsZero(), "foreign apartment was read, from = %v", st.from)
 
 	// A selected record outside the scope is not found.
 	st = happyStore()
@@ -238,19 +232,18 @@ func TestApartmentSettlementsNotFound(t *testing.T) {
 	s = newService(approvedUser(), apts, st)
 	result = s.ApartmentSettlements(context.Background(), "u1", "a1",
 		settlements.Selection{UtilityID: strp("gone"), Readings: settlements.AllReadings}, now)
-	if result.OK || result.Code != sharedusecase.CodeNotFound {
-		t.Errorf("out of scope: result = %+v, want not-found", result)
-	}
+	assert.False(t, result.OK, "out of scope: result = %+v, want not-found", result)
+	assert.Equal(t, sharedusecase.CodeNotFound, result.Code, "out of scope: result = %+v, want not-found", result)
 
 	pending := &users.User{ID: "u1", Role: users.RoleTenant, Status: users.StatusPending}
 	s = newService(pending, apts, happyStore())
 	result = s.ApartmentSettlements(context.Background(), "u1", "a1", settlements.Selection{Readings: settlements.AllReadings}, now)
-	if result.OK || result.Code != CodeForbidden {
-		t.Errorf("pending: result = %+v, want forbidden", result)
-	}
+	assert.False(t, result.OK, "pending: result = %+v, want forbidden", result)
+	assert.Equal(t, CodeForbidden, result.Code, "pending: result = %+v, want forbidden", result)
 }
 
 func TestApartmentSettlementsEmpty(t *testing.T) {
+	t.Parallel()
 	apts := fakeApartments{options: []apartments.ApartmentOption{option("a1", "1")}}
 	st := &fakeSettlements{
 		utilityPeriods: []settlements.PeriodDTO{}, annualPeriods: []settlements.PeriodDTO{},
@@ -258,13 +251,13 @@ func TestApartmentSettlementsEmpty(t *testing.T) {
 	}
 	s := newService(approvedUser(), apts, st)
 	result := s.ApartmentSettlements(context.Background(), "u1", "a1", settlements.Selection{Readings: settlements.AllReadings}, now)
-	if !result.OK {
-		t.Fatalf("result = %+v", result)
-	}
+	require.True(t, result.OK, "result = %+v", result)
 	data := result.Data.Data
-	if data.Utility != nil || data.Annual != nil || data.UtilityPeriods == nil || data.Readings == nil || data.ReadingMeters == nil {
-		t.Errorf("data = %+v, want null records and empty non-nil lists", data)
-	}
+	assert.Nil(t, data.Utility, "data = %+v, want null records and empty non-nil lists", data)
+	assert.Nil(t, data.Annual, "data = %+v, want null records and empty non-nil lists", data)
+	assert.NotNil(t, data.UtilityPeriods, "data = %+v, want null records and empty non-nil lists", data)
+	assert.NotNil(t, data.Readings, "data = %+v, want null records and empty non-nil lists", data)
+	assert.NotNil(t, data.ReadingMeters, "data = %+v, want null records and empty non-nil lists", data)
 }
 
 func strp(v string) *string { return &v }

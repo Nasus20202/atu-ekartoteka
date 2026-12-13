@@ -10,10 +10,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/session"
@@ -35,9 +37,7 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 		"AUTH_SECRET": testAuthSecret, "AUTH_URL": "https://ekartoteka.example.com",
 	})
 	parts, err := buildParts(cfg, shared.DB, newShared())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	parts.Register = func(r *httpx.Router) {
 		r.Get(httpx.User, "/api/test/whoami", func(c *gin.Context) {
 			identity, _ := httpx.Session(c.Request.Context())
@@ -48,25 +48,20 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 
 	// The auth domain signs users in with a manager built from the same settings.
 	sessions, err := newSessions(cfg, logging.New("session"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	signIn := func(manager *session.Manager, id session.Identity) *http.Cookie {
 		recorder := httptest.NewRecorder()
-		if _, err := manager.SignIn(recorder, id); err != nil {
-			t.Fatal(err)
-		}
+		_, err := manager.SignIn(recorder, id)
+		require.NoError(t, err)
 		return recorder.Result().Cookies()[0]
 	}
 	cookie := signIn(sessions, session.Identity{UserID: "user-1"})
 	forced := signIn(sessions, session.Identity{UserID: "user-2", MustChangePassword: true})
-	if cookie.Name != "__Host-ekartoteka_session" || !cookie.Secure || !cookie.HttpOnly {
-		t.Fatalf("cookie %+v", cookie)
-	}
+	require.Equal(t, "__Host-ekartoteka_session", cookie.Name, "cookie %+v", cookie)
+	require.True(t, cookie.Secure, "cookie %+v", cookie)
+	require.True(t, cookie.HttpOnly, "cookie %+v", cookie)
 	otherSecret, err := session.New(session.Config{Secret: strings.Repeat("x", 32), PublicURL: cfg.AuthURL})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	foreign := signIn(otherSecret, session.Identity{UserID: "user-1"})
 	tampered := []byte(cookie.Value)
 	tampered[len(tampered)-5] ^= 1
@@ -94,12 +89,9 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 			}
 			answer := httptest.NewRecorder()
 			router.ServeHTTP(answer, request)
-			if answer.Code != c.status || !httpxtest.JSONEqual(strings.TrimSpace(answer.Body.String()), c.body) {
-				t.Errorf("got %d %s", answer.Code, answer.Body.String())
-			}
-			if len(answer.Header().Values("Set-Cookie")) != 0 {
-				t.Errorf("reading a session wrote a cookie: %v", answer.Header().Values("Set-Cookie"))
-			}
+			assert.Equal(t, c.status, answer.Code, "got %d %s", answer.Code, answer.Body.String())
+			assert.JSONEq(t, c.body, strings.TrimSpace(answer.Body.String()), "got %d %s", answer.Code, answer.Body.String())
+			assert.Equal(t, 0, len(answer.Header().Values("Set-Cookie")), "reading a session wrote a cookie: %v", answer.Header().Values("Set-Cookie"))
 		})
 	}
 }
@@ -124,18 +116,15 @@ func TestSessionSettings(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			cfg := configOf(c.env)
-			if err := checkSessionSettings(cfg); !errors.Is(err, c.want) {
-				t.Errorf("checkSessionSettings = %v", err)
-			}
+			err := checkSessionSettings(cfg)
+			assert.True(t, errors.Is(err, c.want), "checkSessionSettings = %v", err)
 			sessions, err := newSessions(cfg, quiet)
-			if !errors.Is(err, c.want) || (err == nil) != (sessions != nil) {
-				t.Errorf("newSessions = %v, %v", sessions, err)
-			}
+			assert.True(t, errors.Is(err, c.want), "newSessions = %v, %v", sessions, err)
+			assert.Equal(t, (sessions != nil), (err == nil), "newSessions = %v, %v", sessions, err)
 		})
 	}
-	if _, err := newSessions(configOf(map[string]string{"AUTH_SECRET": testAuthSecret, "AUTH_URL": "not a url"}), quiet); err == nil {
-		t.Error("a malformed AUTH_URL was accepted")
-	}
+	_, err := newSessions(configOf(map[string]string{"AUTH_SECRET": testAuthSecret, "AUTH_URL": "not a url"}), quiet)
+	assert.NotNil(t, err, "a malformed AUTH_URL was accepted")
 }
 
 // Without AUTH_URL a development server answers on localhost; without
@@ -144,38 +133,27 @@ func TestDevelopmentDefaults(t *testing.T) {
 	capture := logtest.Start(t)
 	cfg := configOf(map[string]string{"PORT": "3020"})
 	first, err := newSessions(cfg, logging.New("session"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if first.Origin() != "http://localhost:3020" || first.CookieName() != "ekartoteka_session" {
-		t.Errorf("origin %q, cookie %q", first.Origin(), first.CookieName())
-	}
+	require.NoError(t, err)
+	assert.Equal(t, "http://localhost:3020", first.Origin(), "origin %q, cookie %q", first.Origin(), first.CookieName())
+	assert.Equal(t, "ekartoteka_session", first.CookieName(), "origin %q, cookie %q", first.Origin(), first.CookieName())
 	warnings := capture.Find(t, "AUTH_SECRET is not set: using a temporary secret, sessions end when the server restarts")
-	if len(warnings) != 1 || warnings[0]["level"] != "warn" {
-		t.Errorf("log: %s", capture.String())
-	}
+	assert.Equal(t, 1, len(warnings), "log: %s", capture.String())
+	assert.Equal(t, "warn", warnings[0]["level"], "log: %s", capture.String())
 	second, err := newSessions(cfg, logging.New("session"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	recorder := httptest.NewRecorder()
-	if _, err := first.SignIn(recorder, session.Identity{UserID: "user-1"}); err != nil {
-		t.Fatal(err)
-	}
+	_, err = first.SignIn(recorder, session.Identity{UserID: "user-1"})
+	require.NoError(t, err)
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.AddCookie(recorder.Result().Cookies()[0])
-	if _, ok := first.Read(request); !ok {
-		t.Error("the temporary secret does not read its own cookie")
-	}
-	if _, ok := second.Read(request); ok {
-		t.Error("two temporary secrets are the same")
-	}
+	_, ok := first.Read(request)
+	assert.True(t, ok, "the temporary secret does not read its own cookie")
+	_, ok = second.Read(request)
+	assert.False(t, ok, "two temporary secrets are the same")
 }
 
 // A production server without a real secret does not start.
 func TestServeRefusesWeakProductionSettings(t *testing.T) {
 	err := Serve(t.Context(), configOf(map[string]string{"APP_ENV": "production", "AUTH_URL": "https://x.example"}))
-	if !errors.Is(err, errWeakSecret) {
-		t.Errorf("Serve = %v", err)
-	}
+	assert.True(t, errors.Is(err, errWeakSecret), "Serve = %v", err)
 }

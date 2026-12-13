@@ -7,10 +7,14 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/payments"
 	"github.com/nasus20202/atu-ekartoteka/internal/payments/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	sharedpayments "github.com/nasus20202/atu-ekartoteka/internal/shared/payments"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestImportPaymentQueries(t *testing.T) {
@@ -18,9 +22,8 @@ func TestImportPaymentQueries(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	cleanup := func() {
 		exec(`DELETE FROM "Apartment" WHERE "externalApartmentId" LIKE 'import-pay-%'`)
@@ -43,41 +46,33 @@ func TestImportPaymentQueries(t *testing.T) {
 		OpeningDebt: decimal.Zero, OpeningSurplus: decimal.Zero, OpeningBalance: decimal.Zero,
 		LegacyClosingBalance: decimal.Zero, MonthlyPayments: paymentsMonths, LegacyMonthlyCharges: chargesMonths,
 	}
-	if err := s.CreateImportPayments(ctx, db.Writer(), []payments.ImportedPayment{row}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.CreateImportPayments(ctx, db.Writer(), []payments.ImportedPayment{row}); err != nil {
-		t.Fatal(err)
-	}
+	err := s.CreateImportPayments(ctx, db.Writer(), []payments.ImportedPayment{row})
+	require.NoError(t, err)
+	err = s.CreateImportPayments(ctx, db.Writer(), []payments.ImportedPayment{row})
+	require.NoError(t, err)
 	list, err := s.ListImportPayments(ctx, db.Writer(), []string{"import-apt-pay"}, []int32{2025})
-	if err != nil || len(list) != 1 {
-		t.Fatalf("list = %+v err = %v, want one payment (duplicate skipped)", list, err)
-	}
-	if !list[0].LegacyMonthlyCharges[0].Equal(decimal.NewFromInt(100)) {
-		t.Errorf("legacy january charges = %v, want 100", list[0].LegacyMonthlyCharges[0])
-	}
+	require.NoError(t, err, "list = %+v err = %v, want one payment (duplicate skipped)", list, err)
+	require.Equal(t, 1, len(list), "list = %+v err = %v, want one payment (duplicate skipped)", list, err)
+	assert.True(t, list[0].LegacyMonthlyCharges[0].Equal(decimal.NewFromInt(100)), "legacy january charges = %v, want 100", list[0].LegacyMonthlyCharges[0])
 
 	list[0].LegacyClosingBalance = decimal.NewFromInt(7)
-	if err := s.UpdateImportPayment(ctx, db.Writer(), list[0]); err != nil {
-		t.Fatal(err)
-	}
+	err = s.UpdateImportPayment(ctx, db.Writer(), list[0])
+	require.NoError(t, err)
 	previous, err := s.ListPreviousYearPayments(ctx, db.Writer(), []payments.PreviousYearQuery{
 		{ApartmentID: "import-apt-pay", Year: 2025, DateToFrom: time.Date(2025, 12, 30, 0, 0, 0, 0, time.Local)},
 		{ApartmentID: "import-apt-pay", Year: 2024, DateToFrom: time.Date(2024, 12, 30, 0, 0, 0, 0, time.Local)},
 	})
-	if err != nil || len(previous) != 1 {
-		t.Fatalf("previous = %+v err = %v, want the 2025 row", previous, err)
-	}
-	if !previous[0].ClosingBalance.Equal(decimal.NewFromInt(7)) {
-		t.Errorf("closing = %v, want updated 7", previous[0].ClosingBalance)
-	}
+	require.NoError(t, err, "previous = %+v err = %v, want the 2025 row", previous, err)
+	require.Equal(t, 1, len(previous), "previous = %+v err = %v, want the 2025 row", previous, err)
+	assert.True(t, previous[0].ClosingBalance.Equal(decimal.NewFromInt(7)), "closing = %v, want updated 7", previous[0].ClosingBalance)
 
 	stored, err := s.ListStoredPaymentsByHoa(ctx, "import-hoa-pay-id")
-	if err != nil || len(stored) != 1 || stored[0].ExternalOwnerID != "W1" || stored[0].ExternalApartmentID != "import-pay-1" {
-		t.Errorf("stored = %+v err = %v, want legacy keys", stored, err)
-	}
+	assert.NoError(t, err, "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Equal(t, 1, len(stored), "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Equal(t, "W1", stored[0].ExternalOwnerID, "stored = %+v err = %v, want legacy keys", stored, err)
+	assert.Equal(t, "import-pay-1", stored[0].ExternalApartmentID, "stored = %+v err = %v, want legacy keys", stored, err)
 
-	if count, err := s.DeleteHoaPayments(ctx, db.Writer(), "import-hoa-pay-id"); err != nil || count != 1 {
-		t.Errorf("delete hoa payments = %d err = %v, want 1", count, err)
-	}
+	count, err := s.DeleteHoaPayments(ctx, db.Writer(), "import-hoa-pay-id")
+	assert.NoError(t, err, "delete hoa payments = %d err = %v, want 1", count, err)
+	assert.Equal(t, int64(1), count, "delete hoa payments = %d err = %v, want 1", count, err)
 }

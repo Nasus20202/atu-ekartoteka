@@ -1,6 +1,11 @@
 package parse
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
 
 func paymentParts() []string {
 	parts := make([]string, 34)
@@ -13,9 +18,11 @@ func paymentParts() []string {
 }
 
 func TestParsePaymentPartsFailures(t *testing.T) {
-	if entry, keep, err := parsePaymentParts(paymentParts()); err != nil || !keep || entry.Year != 2025 {
-		t.Fatalf("valid = %+v %v %v", entry, keep, err)
-	}
+	t.Parallel()
+	entry, keep, err := parsePaymentParts(paymentParts())
+	require.NoError(t, err, "valid = %+v %v %v", entry, keep, err)
+	require.True(t, keep, "valid = %+v %v %v", entry, keep, err)
+	require.Equal(t, 2025, entry.Year, "valid = %+v %v %v", entry, keep, err)
 	cases := map[string]func([]string){
 		"year":    func(p []string) { p[2] = "rok" },
 		"debt":    func(p []string) { p[5] = "x" },
@@ -27,8 +34,8 @@ func TestParsePaymentPartsFailures(t *testing.T) {
 	for name, poison := range cases {
 		parts := paymentParts()
 		poison(parts)
-		if _, keep, err := parsePaymentParts(parts); err == nil || keep {
-			t.Errorf("%s: keep=%v err=%v, want failure", name, keep, err)
-		}
+		_, keep, err := parsePaymentParts(parts)
+		assert.NotNil(t, err, "%s: keep=%v err=%v, want failure", name, keep, err)
+		assert.False(t, keep, "%s: keep=%v err=%v, want failure", name, keep, err)
 	}
 }

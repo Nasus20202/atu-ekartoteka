@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	userstore "github.com/nasus20202/atu-ekartoteka/internal/users/store"
 )
 
@@ -30,9 +33,8 @@ func TestAwaitingVotingsThroughTheServer(t *testing.T) {
 			SELECT 'a', '1', 'h', id, 'a', 'a', now() FROM "User" WHERE email = 'new@example.com'`,
 		`INSERT INTO "Voting" (id, "hoaId", title, status, "updatedAt") VALUES ('v', 'h', 'V', 'ACTIVE', now())`,
 	} {
-		if _, err := db.DB.Writer().Exec(ctx, sql); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.DB.Writer().Exec(ctx, sql)
+		require.NoError(t, err)
 	}
 	c.do(http.MethodGet, "/api/votings/awaiting", "").expect(http.StatusOK, `{"count":1}`)
 }
@@ -42,16 +44,14 @@ func TestAccountAccessCancelledContext(t *testing.T) {
 	access := accountAccess{users: userstore.NewUsers(db.DB)}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := access.FindAccess(ctx, "u1"); err == nil {
-		t.Error("cancelled FindAccess must fail")
-	}
-	if _, err := access.FindContact(ctx, "u1"); err == nil {
-		t.Error("cancelled FindContact must fail")
-	}
-	if got, err := access.FindAccess(context.Background(), "ghost"); err != nil || got != nil {
-		t.Errorf("ghost access = %+v %v, want nil,nil", got, err)
-	}
-	if got, err := access.FindContact(context.Background(), "ghost"); err != nil || got != nil {
-		t.Errorf("ghost contact = %+v %v, want nil,nil", got, err)
-	}
+	_, err := access.FindAccess(ctx, "u1")
+	assert.NotNil(t, err, "cancelled FindAccess must fail")
+	_, err = access.FindContact(ctx, "u1")
+	assert.NotNil(t, err, "cancelled FindContact must fail")
+	got, err := access.FindAccess(context.Background(), "ghost")
+	assert.NoError(t, err, "ghost access = %+v %v, want nil,nil", got, err)
+	assert.Nil(t, got, "ghost access = %+v %v, want nil,nil", got, err)
+	got2, err2 := access.FindContact(context.Background(), "ghost")
+	assert.NoError(t, err2, "ghost contact = %+v %v, want nil,nil", got2, err2)
+	assert.Nil(t, got2, "ghost contact = %+v %v, want nil,nil", got2, err2)
 }

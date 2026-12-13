@@ -15,6 +15,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
@@ -107,12 +110,10 @@ func encodeUpload(t *testing.T, name string, data []byte) settlements.EncodedFil
 	t.Helper()
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
-	if _, err := gz.Write(data); err != nil {
-		t.Fatal(err)
-	}
-	if err := gz.Close(); err != nil {
-		t.Fatal(err)
-	}
+	_, err := gz.Write(data)
+	require.NoError(t, err)
+	err = gz.Close()
+	require.NoError(t, err)
 	return settlements.EncodedFile{Name: name, Content: base64.StdEncoding.EncodeToString(buf.Bytes())}
 }
 
@@ -128,53 +129,43 @@ func postImport(t *testing.T, handler http.Handler, path, user string, body []by
 }
 
 func TestImportEndpoints(t *testing.T) {
+	t.Parallel()
 	handler := importRouter(t)
 	file := encodeUpload(t, "media.pdf", []byte("printed"))
 	body, err := json.Marshal(map[string]any{"files": []settlements.EncodedFile{file}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
 	rec := postImport(t, handler, "/api/admin/import/settlements/preview", "admin", body)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("preview status = %d body = %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "preview status = %d body = %s", rec.Code, rec.Body.String())
 	var preview settlements.PreviewResponse
-	if err := json.Unmarshal(rec.Body.Bytes(), &preview); err != nil {
-		t.Fatal(err)
-	}
-	if len(preview.Files) != 1 || len(preview.Files[0].Records) != 1 || len(preview.Files[0].Errors) != 0 {
-		t.Fatalf("preview = %+v", preview)
-	}
-	if preview.Files[0].Records[0].Status != settlements.StatusNew {
-		t.Errorf("record = %+v, want new", preview.Files[0].Records[0])
-	}
+	err = json.Unmarshal(rec.Body.Bytes(), &preview)
+	require.NoError(t, err)
+	require.Equal(t, 1, len(preview.Files), "preview = %+v", preview)
+	require.Equal(t, 1, len(preview.Files[0].Records), "preview = %+v", preview)
+	require.Equal(t, 0, len(preview.Files[0].Errors), "preview = %+v", preview)
+	assert.Equal(t, settlements.StatusNew, preview.Files[0].Records[0].Status, "record = %+v, want new", preview.Files[0].Records[0])
 
 	rec = postImport(t, handler, "/api/admin/import/settlements", "admin", body)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("import status = %d body = %s", rec.Code, rec.Body.String())
-	}
+	require.Equal(t, http.StatusOK, rec.Code, "import status = %d body = %s", rec.Code, rec.Body.String())
 	var imported settlements.ImportResponse
-	if err := json.Unmarshal(rec.Body.Bytes(), &imported); err != nil {
-		t.Fatal(err)
-	}
-	if !imported.Success || len(imported.Files) != 1 || !imported.Files[0].Imported ||
-		imported.Files[0].Stats != (settlements.ImportStats{Created: 1}) {
-		t.Fatalf("imported = %+v", imported)
-	}
+	err = json.Unmarshal(rec.Body.Bytes(), &imported)
+	require.NoError(t, err)
+	require.True(t, imported.Success, "imported = %+v", imported)
+	require.Equal(t, 1, len(imported.Files), "imported = %+v", imported)
+	require.True(t, imported.Files[0].Imported, "imported = %+v", imported)
+	require.Equal(t, (settlements.ImportStats{Created: 1}), imported.Files[0].Stats, "imported = %+v", imported)
 }
 
 func TestImportEndpointsReject(t *testing.T) {
+	t.Parallel()
 	handler := importRouter(t)
 	file := encodeUpload(t, "media.pdf", []byte("printed"))
 	body, _ := json.Marshal(map[string]any{"files": []settlements.EncodedFile{file}})
 
-	if rec := postImport(t, handler, "/api/admin/import/settlements/preview", "", body); rec.Code != http.StatusUnauthorized {
-		t.Errorf("anonymous = %d, want 401", rec.Code)
-	}
-	if rec := postImport(t, handler, "/api/admin/import/settlements/preview", "tenant", body); rec.Code != http.StatusForbidden {
-		t.Errorf("tenant = %d, want 403", rec.Code)
-	}
+	rec := postImport(t, handler, "/api/admin/import/settlements/preview", "", body)
+	assert.Equal(t, http.StatusUnauthorized, rec.Code, "anonymous = %d, want 401", rec.Code)
+	rec = postImport(t, handler, "/api/admin/import/settlements/preview", "tenant", body)
+	assert.Equal(t, http.StatusForbidden, rec.Code, "tenant = %d, want 403", rec.Code)
 
 	for name, bad := range map[string]string{
 		"not json":    `{`,
@@ -182,25 +173,22 @@ func TestImportEndpointsReject(t *testing.T) {
 		"empty files": `{"files":[]}`,
 	} {
 		rec := postImport(t, handler, "/api/admin/import/settlements/preview", "admin", []byte(bad))
-		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "No files were uploaded") {
-			t.Errorf("%s: status = %d body = %s", name, rec.Code, rec.Body.String())
-		}
+		assert.Equal(t, http.StatusBadRequest, rec.Code, "%s: status = %d body = %s", name, rec.Code, rec.Body.String())
+		assert.True(t, strings.Contains(rec.Body.String(), "No files were uploaded"), "%s: status = %d body = %s", name, rec.Code, rec.Body.String())
 	}
 
 	badFile, _ := json.Marshal(map[string]any{"files": []settlements.EncodedFile{{Name: "a.pdf", Content: "eA=="}}})
-	rec := postImport(t, handler, "/api/admin/import/settlements", "admin", badFile)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "The uploaded files could not be read") {
-		t.Errorf("undecodable: status = %d body = %s", rec.Code, rec.Body.String())
-	}
+	rec = postImport(t, handler, "/api/admin/import/settlements", "admin", badFile)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "undecodable: status = %d body = %s", rec.Code, rec.Body.String())
+	assert.True(t, strings.Contains(rec.Body.String(), "The uploaded files could not be read"), "undecodable: status = %d body = %s", rec.Code, rec.Body.String())
 
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import/settlements/preview", bytes.NewReader(body))
 	req.Header.Set("X-Test-User", "admin")
 	req.ContentLength = maxSettlementBodyBytes + 1
 	rec2 := httptest.NewRecorder()
 	handler.ServeHTTP(rec2, req)
-	if rec2.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec2.Body.String(), "Uploaded files are too large") {
-		t.Errorf("too large: status = %d body = %s", rec2.Code, rec2.Body.String())
-	}
+	assert.Equal(t, http.StatusRequestEntityTooLarge, rec2.Code, "too large: status = %d body = %s", rec2.Code, rec2.Body.String())
+	assert.True(t, strings.Contains(rec2.Body.String(), "Uploaded files are too large"), "too large: status = %d body = %s", rec2.Code, rec2.Body.String())
 }
 
 // testGinContext wraps a request and recorder in a gin context for a helper
@@ -217,19 +205,20 @@ type failingBodyReader struct{}
 func (failingBodyReader) Read([]byte) (int, error) { return 0, errors.New("read boom") }
 
 func TestReadUploadRequestGuards(t *testing.T) {
+	t.Parallel()
 	// Content-Length over the cap is refused before reading.
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/settlements/import", strings.NewReader("{}"))
 	req.ContentLength = maxSettlementBodyBytes + 1
 	rec := httptest.NewRecorder()
-	if _, _, ok := readUploadRequest(testGinContext(rec, req)); ok || rec.Code != http.StatusRequestEntityTooLarge {
-		t.Errorf("oversized: ok=%v code=%d, want 413 refusal", ok, rec.Code)
-	}
+	_, _, ok := readUploadRequest(testGinContext(rec, req))
+	assert.False(t, ok, "oversized: ok=%v code=%d, want 413 refusal", ok, rec.Code)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, "oversized: ok=%v code=%d, want 413 refusal", ok, rec.Code)
 
 	// A body that fails mid-read is a bad request, not a 413.
 	req = httptest.NewRequest(http.MethodPost, "/api/admin/settlements/import", failingBodyReader{})
 	req.ContentLength = 10
 	rec = httptest.NewRecorder()
-	if _, _, ok := readUploadRequest(testGinContext(rec, req)); ok || rec.Code != http.StatusBadRequest {
-		t.Errorf("failing body: ok=%v code=%d, want 400 refusal", ok, rec.Code)
-	}
+	_, _, ok = readUploadRequest(testGinContext(rec, req))
+	assert.False(t, ok, "failing body: ok=%v code=%d, want 400 refusal", ok, rec.Code)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "failing body: ok=%v code=%d, want 400 refusal", ok, rec.Code)
 }

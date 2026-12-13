@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestExecBatchedInsertsAcrossChunks(t *testing.T) {
@@ -17,39 +21,31 @@ func TestExecBatchedInsertsAcrossChunks(t *testing.T) {
 	for i := range rows {
 		argSets[i] = []any{fmt.Sprintf("batch-%d", i)}
 	}
-	if err := database.ExecBatched(ctx, db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, argSets); err != nil {
-		t.Fatal(err)
-	}
+	err := database.ExecBatched(ctx, db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, argSets)
+	require.NoError(t, err)
 	var count int
-	if err := db.Writer().QueryRow(ctx, `SELECT count(*) FROM "CronRun" WHERE "key" LIKE 'batch-%'`).Scan(&count); err != nil {
-		t.Fatal(err)
-	}
-	if count != rows {
-		t.Errorf("inserted %d rows, want %d", count, rows)
-	}
-	if _, err := db.Writer().Exec(ctx, `DELETE FROM "CronRun" WHERE "key" LIKE 'batch-%'`); err != nil {
-		t.Fatal(err)
-	}
+	err = db.Writer().QueryRow(ctx, `SELECT count(*) FROM "CronRun" WHERE "key" LIKE 'batch-%'`).Scan(&count)
+	require.NoError(t, err)
+	assert.Equal(t, rows, count, "inserted %d rows, want %d", count, rows)
+	_, err = db.Writer().Exec(ctx, `DELETE FROM "CronRun" WHERE "key" LIKE 'batch-%'`)
+	require.NoError(t, err)
 }
 
 func TestExecBatchedReportsTheFailedStatement(t *testing.T) {
 	db := dbtest.Shared(t).DB
 	ctx := context.Background()
-	if _, err := db.Writer().Exec(ctx, `INSERT INTO "CronRun" ("key") VALUES ('batch-dupe')`); err != nil {
-		t.Fatal(err)
-	}
+	_, err := db.Writer().Exec(ctx, `INSERT INTO "CronRun" ("key") VALUES ('batch-dupe')`)
+	require.NoError(t, err)
 	defer func() {
 		_, _ = db.Writer().Exec(ctx, `DELETE FROM "CronRun" WHERE "key" = 'batch-dupe'`)
 	}()
 	argSets := [][]any{{"batch-dupe"}, {"batch-other"}}
-	if err := database.ExecBatched(ctx, db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, argSets); err == nil {
-		t.Error("a duplicate key in the batch must be reported")
-	}
+	err = database.ExecBatched(ctx, db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, argSets)
+	assert.NotNil(t, err, "a duplicate key in the batch must be reported")
 }
 
 func TestExecBatchedWithNoRowsIsANoOp(t *testing.T) {
 	db := dbtest.Shared(t).DB
-	if err := database.ExecBatched(context.Background(), db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, nil); err != nil {
-		t.Errorf("empty batch: %v", err)
-	}
+	err := database.ExecBatched(context.Background(), db.Writer(), `INSERT INTO "CronRun" ("key") VALUES ($1)`, nil)
+	assert.NoError(t, err, "empty batch: %v", err)
 }

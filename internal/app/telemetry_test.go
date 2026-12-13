@@ -11,6 +11,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
@@ -44,23 +47,15 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 	})
 
 	wired, shutdown, err := startTelemetry(context.Background(), cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	pools, err := openDatabase(context.Background(), cfg, wired.DatabaseOptions...)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer pools.Close()
 	stopMetrics, err := startDatabaseMetrics(context.Background(), wired, pools)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
 	parts, err := buildParts(cfg, pools, newShared())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	logger := logging.New("auth.providers")
 	parts.Register = func(r *httpx.Router) {
 		r.Get(httpx.Public, "/api/test/failed-login", func(c *gin.Context) {
@@ -80,9 +75,7 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for _, path := range paths {
 		response, err := client.Get(server.URL + path)
-		if err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, err)
 		_ = response.Body.Close()
 	}
 	waitForPoolMetrics(t, receiver)
@@ -92,31 +85,24 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 	spans, logs, _ := receiver.snapshot()
 	login := findSpan(spans, "GET /login")
 	setup := findSpan(spans, "GET /api/setup/check")
-	if login == nil || setup == nil {
-		t.Fatalf("server spans missing: %v", spanNames(spans))
-	}
+	require.NotNil(t, login, "server spans missing: %v", spanNames(spans))
+	require.NotNil(t, setup, "server spans missing: %v", spanNames(spans))
 	for _, span := range []*receivedSpan{login, setup} {
-		if span.kind != serverKind || span.scope != telemetry.HTTPScopeName || !traceIDPattern.MatchString(span.traceID) {
-			t.Errorf("server span %+v", *span)
-		}
+		assert.Equal(t, int32(serverKind), span.kind, "server span %+v", *span)
+		assert.Equal(t, telemetry.HTTPScopeName, span.scope, "server span %+v", *span)
+		assert.True(t, traceIDPattern.MatchString(span.traceID), "server span %+v", *span)
 	}
-	if login.attributes["http.route"] != "/login" || setup.attributes["http.route"] != "/api/setup/check" {
-		t.Errorf("routes %q %q", login.attributes["http.route"], setup.attributes["http.route"])
-	}
+	assert.Equal(t, "/login", login.attributes["http.route"], "routes %q %q", login.attributes["http.route"], setup.attributes["http.route"])
+	assert.Equal(t, "/api/setup/check", setup.attributes["http.route"], "routes %q %q", login.attributes["http.route"], setup.attributes["http.route"])
 	assertPageSpans(t, spans)
 	for _, span := range spans {
-		if span.name == "GET /api/health/readiness" || span.attributes["db.query.text"] == `SELECT "id" FROM "User" LIMIT 1` {
-			t.Errorf("readiness traced: %+v", span)
-		}
+		assert.NotEqual(t, "GET /api/health/readiness", span.name, "readiness traced: %+v", span)
+		assert.NotEqual(t, `SELECT "id" FROM "User" LIMIT 1`, span.attributes["db.query.text"], "readiness traced: %+v", span)
 	}
 	for _, span := range spans {
-		if span.attributes["db.system.name"] == "postgresql" && span.parentSpanID == "" {
-			t.Errorf("SQL span without a request (gauge refresh?): %+v", span)
-		}
+		assert.False(t, span.attributes["db.system.name"] == "postgresql" && span.parentSpanID == "", "SQL span without a request (gauge refresh?): %+v", span)
 	}
-	if !hasPostgresChild(spans, setup) {
-		t.Errorf("no postgres span under the setup check: %v", spanNames(spans))
-	}
+	assert.True(t, hasPostgresChild(spans, setup), "no postgres span under the setup check: %v", spanNames(spans))
 
 	assertLogInTrace(t, logs, spans, failedMsg, "WARN")
 	assertLogInTrace(t, logs, spans, "Checked if admin user exists", "INFO")
@@ -127,14 +113,13 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 func assertPageSpans(t *testing.T, spans []receivedSpan) {
 	t.Helper()
 	page := findSpan(spans, "GET /admin/apartments/:hoaId")
-	if page == nil || page.attributes["http.route"] != "/admin/apartments/:hoaId" {
-		t.Errorf("page span: %v", spanNames(spans))
-	}
+	assert.NotNil(t, page, "page span: %v", spanNames(spans))
+	assert.Equal(t, "/admin/apartments/:hoaId", page.attributes["http.route"], "page span: %v", spanNames(spans))
 	unknown := findSpan(spans, "GET /no-such-page/*")
-	if unknown == nil {
-		t.Errorf("unknown path span: %v", spanNames(spans))
-	} else if _, ok := unknown.attributes["http.route"]; ok {
-		t.Errorf("unknown path has a route: %v", unknown.attributes)
+	assert.NotNil(t, unknown, "unknown path span: %v", spanNames(spans))
+	if unknown != nil {
+		_, ok := unknown.attributes["http.route"]
+		assert.False(t, ok, "unknown path has a route: %v", unknown.attributes)
 	}
 	// Two /login requests: the plain one and the one whose query names the probe.
 	logins := map[string]bool{}
@@ -143,9 +128,7 @@ func assertPageSpans(t *testing.T, spans []receivedSpan) {
 			logins[span.spanID] = true
 		}
 	}
-	if len(logins) != 2 {
-		t.Errorf("GET /login spans: %d (the one with ?callbackUrl=/api/health must be traced)", len(logins))
-	}
+	assert.Equal(t, 2, len(logins), "GET /login spans: %d (the one with ?callbackUrl=/api/health must be traced)", len(logins))
 }
 
 func waitForPoolMetrics(t *testing.T, receiver *otlpReceiver) {
@@ -161,7 +144,7 @@ func waitForPoolMetrics(t *testing.T, receiver *otlpReceiver) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	_, _, metrics := receiver.snapshot()
-	t.Fatalf("metrics not exported: %v", metrics)
+	require.Fail(t, "metrics not exported: %v", metrics)
 }
 
 func findSpan(spans []receivedSpan, name string) *receivedSpan {
@@ -196,19 +179,15 @@ func assertLogInTrace(t *testing.T, logs []receivedLog, spans []receivedSpan, bo
 		if record.body != body {
 			continue
 		}
-		if record.severity != map[string]string{"WARN": "warn", "INFO": "info"}[severity] {
-			t.Errorf("%s: severity %q", body, record.severity)
-		}
-		if body == failedMsg && (record.attributes["user_id"] != "user-1" || record.attributes["email"] != "[redacted]") {
-			t.Errorf("%s: attributes %v", body, record.attributes)
-		}
+		assert.Equal(t, map[string]string{"WARN": "warn", "INFO": "info"}[severity], record.severity, "%s: severity %q", body, record.severity)
+		assert.False(t, body == failedMsg && (record.attributes["user_id"] != "user-1" || record.attributes["email"] != "[redacted]"), "%s: attributes %v", body, record.attributes)
 		for _, span := range spans {
 			if span.kind == serverKind && span.traceID == record.traceID {
 				return
 			}
 		}
-		t.Errorf("%s: trace %q has no server span", body, record.traceID)
+		assert.Fail(t, "%s: trace %q has no server span", body, record.traceID)
 		return
 	}
-	t.Errorf("no log %q", body)
+	assert.Fail(t, "no log %q", body)
 }

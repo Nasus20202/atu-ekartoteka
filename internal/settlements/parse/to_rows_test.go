@@ -1,8 +1,9 @@
 package parse
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func item(text string, x, y float64) Item {
@@ -18,6 +19,7 @@ func texts(items []Item) []string {
 }
 
 func TestToRows(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		items []Item
@@ -46,27 +48,26 @@ func TestToRows(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := texts(tt.items); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("got %q, want %q", got, tt.want)
-			}
+			got := texts(tt.items)
+			assert.Equal(t, tt.want, got, "got %q, want %q", got, tt.want)
 		})
 	}
 }
 
 func TestToRowsKeepsTheLeftEdgeAndThePage(t *testing.T) {
+	t.Parallel()
 	rows := ToRows([]Page{{Number: 3, Items: []Item{item("a", 148, 10)}}}, nil)
 
 	want := []Row{{Page: 3, X: 148, Text: "a"}}
-	if !reflect.DeepEqual(rows, want) {
-		t.Errorf("got %+v, want %+v", rows, want)
-	}
+	assert.Equal(t, want, rows, "got %+v, want %+v", rows, want)
 }
 
 func TestToRowsFiltersItems(t *testing.T) {
+	t.Parallel()
 	small := Item{Text: "legend", X: 0, Y: 10, Width: 10, Height: 7}
 	rows := ToRows([]Page{{Number: 1, Items: []Item{small, item("a", 20, 10)}}}, func(i Item) bool { return i.Height > 7.5 })
 
-	if len(rows) != 1 || rows[0].Text != "a" || rows[0].X != 20 {
-		t.Errorf("got %+v", rows)
-	}
+	assert.Equal(t, 1, len(rows), "got %+v", rows)
+	assert.Equal(t, "a", rows[0].Text, "got %+v", rows)
+	assert.Equal(t, float64(20), rows[0].X, "got %+v", rows)
 }

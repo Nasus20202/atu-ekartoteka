@@ -10,12 +10,16 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/assert"
+
 	adminapi "github.com/nasus20202/atu-ekartoteka/internal/admin/httpapi"
 	adminstore "github.com/nasus20202/atu-ekartoteka/internal/admin/store"
 	adminusecase "github.com/nasus20202/atu-ekartoteka/internal/admin/usecase"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
+
+	"github.com/stretchr/testify/require"
 )
 
 type allowAdmin struct{}
@@ -34,9 +38,8 @@ func TestAdminStatsHandler(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO public."HomeownersAssociation" (id, "externalId", name, "createdAt", "updatedAt") VALUES ('hoa-1', 'TEST01', 'Wspólnota', $1, $1)`, now)
 	exec(`INSERT INTO public."Apartment" (id, owner, address, building, number, "homeownersAssociationId", email,
@@ -51,8 +54,6 @@ func TestAdminStatsHandler(t *testing.T) {
 	for _, path := range []string{"/api/admin/stats", "/api/admin/stats?associations=true"} {
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, strings.NewReader("")))
-		if recorder.Code != http.StatusOK {
-			t.Errorf("GET %s: status %d body %s", path, recorder.Code, recorder.Body.String())
-		}
+		assert.Equal(t, http.StatusOK, recorder.Code, "GET %s: status %d body %s", path, recorder.Code, recorder.Body.String())
 	}
 }

@@ -4,8 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	hoastore "github.com/nasus20202/atu-ekartoteka/internal/hoa/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestNoticesAndRename(t *testing.T) {
@@ -13,9 +17,8 @@ func TestNoticesAndRename(t *testing.T) {
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
 		t.Helper()
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
 	}
 	exec(`DELETE FROM "HomeownersAssociation" WHERE id LIKE 'hoa-notice-%'`)
 	t.Cleanup(func() {
@@ -27,31 +30,25 @@ func TestNoticesAndRename(t *testing.T) {
 
 	s := hoastore.NewHoas(db)
 	notices, err := s.Notices(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var alfa, beta int
 	for i, notice := range notices {
 		switch notice.ID {
 		case "hoa-notice-1":
 			alfa = i
-			if notice.Header == nil || *notice.Header != "Head A" {
-				t.Errorf("alfa header = %+v", notice)
-			}
+			assert.NotNil(t, notice.Header, "alfa header = %+v", notice)
+			assert.Equal(t, "Head A", *notice.Header, "alfa header = %+v", notice)
 		case "hoa-notice-2":
 			beta = i
 		}
 	}
-	if alfa == 0 && beta == 0 || alfa > beta {
-		t.Errorf("notices out of name order: %+v", notices)
-	}
+	assert.False(t, (alfa == 0 && beta == 0) || alfa > beta, "notices out of name order: %+v", notices)
 
 	renamed, err := s.Rename(ctx, "hoa-notice-1", "Alfa Nowa")
-	if err != nil || renamed == nil || renamed.Name != "Alfa Nowa" {
-		t.Errorf("renamed = %+v err = %v", renamed, err)
-	}
+	assert.NoError(t, err, "renamed = %+v err = %v", renamed, err)
+	assert.NotNil(t, renamed, "renamed = %+v err = %v", renamed, err)
+	assert.Equal(t, "Alfa Nowa", renamed.Name, "renamed = %+v err = %v", renamed, err)
 	missing, err := s.Rename(ctx, "hoa-notice-gone", "X")
-	if err != nil || missing != nil {
-		t.Errorf("missing = %+v err = %v, want nil, nil", missing, err)
-	}
+	assert.NoError(t, err, "missing = %+v err = %v, want nil, nil", missing, err)
+	assert.Nil(t, missing, "missing = %+v err = %v, want nil, nil", missing, err)
 }

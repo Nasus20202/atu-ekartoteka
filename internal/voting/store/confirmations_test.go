@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 	"github.com/nasus20202/atu-ekartoteka/internal/voting/store"
@@ -14,9 +17,8 @@ func TestConfirmationLifecycle(t *testing.T) {
 	db := dbtest.New(t).DB
 	ctx := context.Background()
 	exec := func(sql string, args ...any) {
-		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err, "seed: %v", err)
 	}
 	exec(`INSERT INTO "User" (id, email, "updatedAt") VALUES ('u', 'u@example.com', now())`)
 	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('h1', 'h1', 'HOA', now())`)
@@ -27,41 +29,37 @@ func TestConfirmationLifecycle(t *testing.T) {
 	answers := voting.BallotAnswers{"apt-1": {"q1": voting.ChoiceFor}}
 
 	id, err := s.SaveConfirmation(ctx, "v1", "u", "hash-1", answers, now.Add(time.Hour))
-	if err != nil || id == "" {
-		t.Fatalf("save = %q %v", id, err)
-	}
+	require.NoError(t, err, "save = %q %v", id, err)
+	require.NotEqual(t, "", id, "save = %q %v", id, err)
 	recent, err := s.FindRecentConfirmation(ctx, "u", now.Add(-time.Minute))
-	if err != nil || recent == nil {
-		t.Fatalf("recent = %v %v", recent, err)
-	}
-	if none, err := s.FindRecentConfirmation(ctx, "u", now.Add(time.Hour)); err != nil || none != nil {
-		t.Errorf("stale window = %v %v, want nil", none, err)
-	}
-	if none, err := s.FindRecentConfirmation(ctx, "nobody", now.Add(-time.Hour)); err != nil || none != nil {
-		t.Errorf("unknown user = %v %v", none, err)
-	}
+	require.NoError(t, err, "recent = %v %v", recent, err)
+	require.NotNil(t, recent, "recent = %v %v", recent, err)
+	none, err := s.FindRecentConfirmation(ctx, "u", now.Add(time.Hour))
+	assert.NoError(t, err, "stale window = %v %v, want nil", none, err)
+	assert.Nil(t, none, "stale window = %v %v, want nil", none, err)
+	none, err = s.FindRecentConfirmation(ctx, "nobody", now.Add(-time.Hour))
+	assert.NoError(t, err, "unknown user = %v %v", none, err)
+	assert.Nil(t, none, "unknown user = %v %v", none, err)
 
 	found, err := s.FindConfirmationByTokenHash(ctx, "hash-1")
-	if err != nil || found == nil || found.ID != id || found.VotingID != "v1" || found.Answers["apt-1"]["q1"] != voting.ChoiceFor {
-		t.Fatalf("by hash = %+v %v", found, err)
-	}
+	require.NoError(t, err, "by hash = %+v %v", found, err)
+	require.NotNil(t, found, "by hash = %+v %v", found, err)
+	require.Equal(t, id, found.ID, "by hash = %+v %v", found, err)
+	require.Equal(t, "v1", found.VotingID, "by hash = %+v %v", found, err)
+	require.Equal(t, voting.ChoiceFor, found.Answers["apt-1"]["q1"], "by hash = %+v %v", found, err)
 
 	// Saving again replaces the previous pending ballot of the voting.
 	id2, err := s.SaveConfirmation(ctx, "v1", "u", "hash-2", answers, now.Add(time.Hour))
-	if err != nil || id2 == "" || id2 == id {
-		t.Fatalf("replace save = %q %v", id2, err)
-	}
-	if old, _ := s.FindConfirmationByTokenHash(ctx, "hash-1"); old != nil {
-		t.Errorf("replaced confirmation still found: %+v", old)
-	}
+	require.NoError(t, err, "replace save = %q %v", id2, err)
+	require.NotEqual(t, "", id2, "replace save = %q %v", id2, err)
+	require.NotEqual(t, id, id2, "replace save = %q %v", id2, err)
+	old, _ := s.FindConfirmationByTokenHash(ctx, "hash-1")
+	assert.Nil(t, old, "replaced confirmation still found: %+v", old)
 
-	if err := s.DeleteConfirmation(ctx, id2); err != nil {
-		t.Fatal(err)
-	}
-	if gone, _ := s.FindConfirmationByTokenHash(ctx, "hash-2"); gone != nil {
-		t.Errorf("deleted confirmation still found: %+v", gone)
-	}
-	if err := s.DeleteConfirmation(ctx, id2); err != nil {
-		t.Errorf("second delete = %v", err)
-	}
+	err = s.DeleteConfirmation(ctx, id2)
+	require.NoError(t, err)
+	gone, _ := s.FindConfirmationByTokenHash(ctx, "hash-2")
+	assert.Nil(t, gone, "deleted confirmation still found: %+v", gone)
+	err = s.DeleteConfirmation(ctx, id2)
+	assert.NoError(t, err, "second delete = %v", err)
 }
