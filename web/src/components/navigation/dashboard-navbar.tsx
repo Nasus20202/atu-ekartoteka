@@ -69,6 +69,7 @@ export function DashboardNavbar({
           <div className="flex items-center gap-8">
             <Link
               href={mode === 'admin' ? '/admin' : '/dashboard'}
+              activeOptions={{ exact: true }}
               className="text-xl font-bold"
             >
               ATU Ekartoteka

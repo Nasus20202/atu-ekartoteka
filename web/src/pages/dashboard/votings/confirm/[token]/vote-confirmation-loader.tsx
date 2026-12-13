@@ -28,7 +28,9 @@ export function VoteConfirmationLoader({ token }: Props) {
 
   if (!wellFormed) return <VoteConfirmationView link={null} />;
   if (isLoading && !error) return <CardListSkeleton cards={1} rows={3} />;
-  if (error || !data) return <VoteConfirmationView link={null} />;
+  // A refetch that fails after the link was read (the cast consumed it, then
+  // the mutation invalidated every query) must not replace the loaded card.
+  if (!data) return <VoteConfirmationView link={null} />;
 
   return (
     <VoteConfirmationView
