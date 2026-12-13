@@ -24,8 +24,8 @@ timestamps are RFC3339 strings, and ids are cuid2 strings.
 
 ## Opening the docs
 
-Documentation is off unless `ENABLE_SWAGGER=true` (development and
-staging). With it set, an administrator opens `/swagger/` and the UI
+The documentation is served in every environment, but only to
+administrators: an administrator opens `/swagger/` and the UI
 renders the spec from `/swagger/doc.json`. Non-admin signed-in users get
 403; anonymous visitors are redirected to the login page and back.
 

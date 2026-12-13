@@ -23,7 +23,6 @@ func newSwaggerServer(t *testing.T) (string, *cookiejar.Jar) {
 	cfg := configOf(map[string]string{
 		"DATABASE_URL": db.URL, "WEB_DIR": t.TempDir(),
 		"AUTH_SECRET": testAuthSecret, "AUTH_URL": "http://localhost",
-		"ENABLE_SWAGGER": "true",
 	})
 	parts, err := buildParts(cfg, db.DB, newShared())
 	if err != nil {
