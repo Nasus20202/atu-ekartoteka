@@ -1,6 +1,6 @@
 /**
  * With OpenTelemetry enabled the integrations server keeps serving requests and
- * exports server spans and database spans for the requests it handles.
+ * exports server spans and database spans for the API requests it handles.
  */
 
 import { expect, test } from '../fixtures';
@@ -19,6 +19,7 @@ import { E2E_PASSWORD } from '../utils/test-credentials';
 
 const READINESS_PATH = '/api/health/readiness';
 const LOGIN_PATH = '/login';
+const SETUP_CHECK_PATH = '/api/setup/check';
 const POSTGRES_SYSTEM = 'postgresql';
 
 test.describe('OpenTelemetry traces', () => {
@@ -29,20 +30,20 @@ test.describe('OpenTelemetry traces', () => {
     expect(await response.json()).toMatchObject({ status: 'ready' });
   });
 
-  test('requests become server spans named by method and path', async ({
+  test('API requests become server spans named by method and route', async ({
     request,
   }) => {
-    // HttpInstrumentation skips health probes. Next still names its own span
-    // for the probe, so only spans from the HTTP instrumentation are checked.
+    // Only the API is traced: not the health probes, and not pages.
     await request.get(READINESS_PATH);
     await request.get(LOGIN_PATH);
+    await request.get(SETUP_CHECK_PATH);
 
     const span = await pollUntil(
       async () =>
         (await listSpans(request)).find(
           (candidate) =>
             candidate.scope === HTTP_INSTRUMENTATION_SCOPE &&
-            candidate.name === `GET ${LOGIN_PATH}` &&
+            candidate.name === `GET ${SETUP_CHECK_PATH}` &&
             candidate.serviceName === SERVICE_NAME
         ),
       EXPORT_TIMEOUT_MS
@@ -55,7 +56,8 @@ test.describe('OpenTelemetry traces', () => {
       spans.some(
         (candidate) =>
           candidate.scope === HTTP_INSTRUMENTATION_SCOPE &&
-          candidate.name.includes(READINESS_PATH)
+          (candidate.name.includes(READINESS_PATH) ||
+            candidate.name === `GET ${LOGIN_PATH}`)
       )
     ).toBe(false);
     expect(await (await request.get(READINESS_PATH)).status()).toBe(200);

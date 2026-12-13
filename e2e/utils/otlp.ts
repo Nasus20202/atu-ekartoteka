@@ -16,7 +16,7 @@ export const SERVICE_NAME = 'atu-ekartoteka';
 export const SERVER_SPAN_KIND = 2;
 // Scope of the server spans the Go HTTP middleware (otelhttp) creates
 export const HTTP_INSTRUMENTATION_SCOPE =
-  'go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp';
+  'go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin';
 export const TRACE_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 /** Polls until `read` returns a value, then returns it. */
