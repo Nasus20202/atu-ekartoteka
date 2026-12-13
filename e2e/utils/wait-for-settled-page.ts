@@ -28,7 +28,7 @@ export const APP_BUSY_SELECTOR = '[data-app-busy]';
  * skeleton to be replaced.
  *
  * Pages without the app root (the mock inbox, files) are settled at load.
- * Like the old wait, a page that does not settle in time is left to the
+ * A page that does not settle in time is left to the
  * test's own assertions instead of failing here.
  */
 export async function waitForSettledPage(page: Page): Promise<void> {

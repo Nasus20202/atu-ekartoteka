@@ -81,7 +81,7 @@ screens and queries use figures derived from the charge lines instead.
    content-type protection) and refuses cross-origin unsafe requests (no CSRF
    token endpoint exists; the session cookie is `SameSite=Lax`).
 2. **Page requests** (`GET`/`HEAD` outside `/api/**` and assets) run the same
-   guard chain the old proxy ran, in this order, and answer `307` where it
+   guard chain, in this order, and answer `307` where it
    redirected: `mustChangePassword` (read from the database) -> `/change-password`; no session on
    `/dashboard/**` or `/admin/**` -> `/login?callbackUrl=<path>`;
    `/admin` -> `/admin/apartments`; `/admin/**` for a caller who is not an

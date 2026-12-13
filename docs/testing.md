@@ -1,12 +1,12 @@
 # Testing
 
-| Kind                 | Tool                                 | Where                       | Needs                    |
-| -------------------- | ------------------------------------ | --------------------------- | ------------------------ |
-| Unit and component   | Vitest, Testing Library              | `__tests__/` next to code   | nothing                  |
-| Browser (functional) | Playwright                           | `e2e/`                      | PostgreSQL, a build      |
-| Visual               | Playwright snapshots                 | `e2e/visual/`               | PostgreSQL, a build      |
-| Load                 | k6                                   | `perf/`                     | the Docker stack         |
-| Static checks        | govulncheck, deadcode, knip, oldrefs | `Makefile`, `web/knip.json` | network for the Go tools |
+| Kind                 | Tool                        | Where                       | Needs                    |
+| -------------------- | --------------------------- | --------------------------- | ------------------------ |
+| Unit and component   | Vitest, Testing Library     | `__tests__/` next to code   | nothing                  |
+| Browser (functional) | Playwright                  | `e2e/`                      | PostgreSQL, a build      |
+| Visual               | Playwright snapshots        | `e2e/visual/`               | PostgreSQL, a build      |
+| Load                 | k6                          | `perf/`                     | the Docker stack         |
+| Static checks        | govulncheck, deadcode, knip | `Makefile`, `web/knip.json` | network for the Go tools |
 
 Write unit tests for business logic and every hook, and an e2e test for every
 user flow. SPA unit coverage is enforced at 95%; the Go code has its own
@@ -36,17 +36,14 @@ whole log in one pass:
 
 CI runs four checks that need no database. Run them from the repository root:
 
-| Check                    | What it finds                                                                                          | Fails when                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `make vulncheck`         | Known vulnerabilities in Go dependencies and the standard library that the code reaches (govulncheck)  | a reachable vulnerability is found                     |
-| `make deadcode`          | Functions and methods no entry point reaches, tests included (deadcode)                                | any finding, except in generated `*.sql.go` files      |
-| `make oldrefs`           | Mentions of the retired Next.js, Prisma and Node stack, and their wording, in non-test Go and SPA code | a match that `scripts/oldrefs-allow.txt` does not list |
-| `pnpm --filter web knip` | Unused files, exports and production dependencies of the SPA (knip, `web/knip.json`)                   | any finding                                            |
+| Check                    | What it finds                                                                                         | Fails when                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `make vulncheck`         | Known vulnerabilities in Go dependencies and the standard library that the code reaches (govulncheck) | a reachable vulnerability is found                |
+| `make deadcode`          | Functions and methods no entry point reaches, tests included (deadcode)                               | any finding, except in generated `*.sql.go` files |
+| `pnpm --filter web knip` | Unused files, exports and production dependencies of the SPA (knip, `web/knip.json`)                  | any finding                                       |
 
 `make vulncheck` and `make deadcode` run the latest release of their tool with
-`go run`, so the first run downloads it. `make oldrefs` searches tracked files
-with `git grep`. To accept a match on purpose, add a line
-`path:matched text` to `scripts/oldrefs-allow.txt`.
+`go run`, so the first run downloads it.
 
 ## Browser tests
 

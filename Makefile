@@ -7,7 +7,7 @@ export CGO_ENABLED ?= 0
 BIN := bin/ekartoteka
 E2ETOOL := bin/e2etool
 
-.PHONY: build generate migration test cover lint openapi vulncheck deadcode oldrefs
+.PHONY: build generate migration test cover lint openapi vulncheck deadcode
 
 # The version is the git tag (vX.Y.Z); local builds stamp the describe
 # output, release builds pass the tag version as a build argument.
@@ -78,15 +78,3 @@ deadcode:
 		findings=$$(printf '%s\n' "$$out" | grep -v '\.sql\.go:' | grep -v '^$$' || true); \
 		if [ -n "$$findings" ]; then printf '%s\n' "$$findings"; echo "deadcode: unreachable code found" >&2; exit 1; fi
 
-# References to the retired Next.js/Prisma stack and to wording from it, in
-# non-test code. A hit is allowed only when scripts/oldrefs-allow.txt lists it
-# as `path:matched text`, one per line.
-OLDREFS_PATTERN := \bthe old\b|\bold (api|app|server|code|shared)\b|\bas in the old\b|\blike the old\b|old (server|code|app|route|reader|parser|helper|scheduler|proxy|checks?|actions?)|as before|Next\.js|Prisma|next-auth|Auth\.js|node-cron|\bpino\b|iconv|decimal\.js|React Email|JavaScript|Node errors
-OLDREFS_PATHS := internal cmd web/src ':!*_test.go' ':!*.sql.go' ':!*/__tests__/*' ':!*.test.ts' ':!*.test.tsx' ':!web/src/platform/api/schema.d.ts' ':!web/openapi.json'
-
-oldrefs:
-	@set -e; \
-	matches=$$(git grep -o -n -i -E '$(OLDREFS_PATTERN)' -- $(OLDREFS_PATHS) || test $$? -eq 1); \
-	unlisted=$$(printf '%s\n' "$$matches" | awk -F: -v allow=scripts/oldrefs-allow.txt \
-		'BEGIN { while ((getline line < allow) > 0) listed[line] = 1 } $$0 != "" && !(($$1 ":" $$3) in listed)'); \
-	if [ -n "$$unlisted" ]; then printf '%s\n' "$$unlisted"; echo "oldrefs: remove the references above or list them in scripts/oldrefs-allow.txt" >&2; exit 1; fi

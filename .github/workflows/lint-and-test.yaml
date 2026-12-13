@@ -103,9 +103,6 @@ jobs:
       - name: Check for unused Go code
         run: make deadcode
 
-      - name: Check for references to the retired stack
-        run: make oldrefs
-
   web-lint-and-test:
     name: Web
     runs-on: ubuntu-26.04

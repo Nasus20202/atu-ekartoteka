@@ -14,7 +14,7 @@ const SYSTEM_THEME = 'system';
 const NO_TRANSITION_CSS =
   '*{-webkit-transition:none!important;-moz-transition:none!important;-o-transition:none!important;-ms-transition:none!important;transition:none!important}';
 
-/** The key `next-themes` used, so a stored choice survives the rewrite. */
+/** Where the chosen theme is stored; changing it resets everyone's choice. */
 const THEME_STORAGE_KEY = 'theme';
 
 export interface ThemeContextValue {
