@@ -35,6 +35,21 @@
         "github-runners"
       ],
       "groupName": "GitHub runners"
+    },
+    {
+      "description": "A digest update of the distroless runner can move it to a new Debian release; label it so that is noticed",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "gcr.io/distroless/static"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "addLabels": [
+        "base-image"
+      ]
     }
   ],
   "customManagers": [
