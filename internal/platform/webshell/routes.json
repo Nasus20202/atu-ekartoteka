@@ -1,0 +1,120 @@
+[
+  { "pattern": "/", "guard": "root" },
+  {
+    "pattern": "/login",
+    "title": "Logowanie",
+    "public": {
+      "description": "Zaloguj się do ekartoteki ATU i sprawdź naliczenia oraz wpłaty swojego mieszkania."
+    }
+  },
+  {
+    "pattern": "/register",
+    "title": "Rejestracja",
+    "public": {
+      "description": "Załóż konto w ekartotece ATU, aby przeglądać naliczenia i wpłaty swojego mieszkania."
+    }
+  },
+  {
+    "pattern": "/forgot-password",
+    "title": "Przywracanie hasła",
+    "public": { "description": "Odzyskaj dostęp do konta w ekartotece ATU." }
+  },
+  { "pattern": "/reset-password", "title": "Ustaw nowe hasło" },
+  { "pattern": "/verify-email", "title": "Weryfikacja email" },
+  { "pattern": "/change-password", "title": "Zmiana hasła" },
+  {
+    "pattern": "/privacy",
+    "title": "Polityka prywatności",
+    "public": {
+      "description": "Polityka prywatności ekartoteki ATU: jakie dane przetwarzamy i w jakim celu."
+    }
+  },
+  { "pattern": "/dashboard", "guard": "user" },
+  { "pattern": "/dashboard/profile", "title": "Profil", "guard": "user" },
+  {
+    "pattern": "/dashboard/charges",
+    "title": "Naliczenia",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/charges/:apartmentId",
+    "title": "Naliczenia mieszkania",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/payments",
+    "title": "Wpłaty",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/payments/:apartmentId/:year",
+    "title": "Wpłaty mieszkania",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/settlements",
+    "title": "Rozliczenia",
+    "guard": "approvedTenant",
+    "defaultApartment": true
+  },
+  {
+    "pattern": "/dashboard/settlements/:apartmentId",
+    "title": "Rozliczenia",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/votings",
+    "title": "Głosowania",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/votings/confirm/:token",
+    "title": "Głosowania",
+    "guard": "approvedTenant"
+  },
+  {
+    "pattern": "/dashboard/votings/:votingId",
+    "title": "Głosowania",
+    "guard": "approvedTenant"
+  },
+  { "pattern": "/admin", "guard": "admin", "redirect": "/admin/apartments" },
+  {
+    "pattern": "/admin/apartments",
+    "title": "Wspólnoty mieszkaniowe",
+    "guard": "admin"
+  },
+  {
+    "pattern": "/admin/apartments/:hoaId",
+    "title": "Mieszkania wspólnoty",
+    "guard": "admin"
+  },
+  {
+    "pattern": "/admin/apartments/:hoaId/:apartmentId",
+    "title": "Lokal",
+    "guard": "admin"
+  },
+  { "pattern": "/admin/import", "title": "Import danych", "guard": "admin" },
+  { "pattern": "/admin/settings", "title": "Ustawienia", "guard": "admin" },
+  { "pattern": "/admin/users", "title": "Użytkownicy", "guard": "admin" },
+  {
+    "pattern": "/admin/users/management",
+    "title": "Zarządzanie kontami",
+    "guard": "admin"
+  },
+  { "pattern": "/admin/votings", "title": "Głosowania", "guard": "admin" },
+  {
+    "pattern": "/admin/votings/new",
+    "title": "Nowe głosowanie",
+    "guard": "admin"
+  },
+  {
+    "pattern": "/admin/votings/:votingId",
+    "title": "Głosowania",
+    "guard": "admin"
+  },
+  {
+    "pattern": "/admin/votings/:votingId/edit",
+    "title": "Edycja głosowania",
+    "guard": "admin"
+  }
+]
