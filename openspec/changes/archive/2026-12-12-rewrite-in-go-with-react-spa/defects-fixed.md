@@ -112,7 +112,7 @@ archive above describes the state at cutover:
   longer open (they live ten minutes; an interrupted sign-in just restarts).
 - **Email**: transport and MIME are go-mail; the old stack silently sent
   unauthenticated mail when credentials were set but the server offered no
-  AUTH — go-mail fails the delivery instead. HTML/text bodies are unchanged
+  AUTH - go-mail fails the delivery instead. HTML/text bodies are unchanged
   byte for byte (goldens still pass).
 - **Cron expressions**: robfig/cron (standard OR semantics for restricted
   day-of-month/day-of-week, abbreviated month/weekday names only,

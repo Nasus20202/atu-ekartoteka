@@ -29,19 +29,19 @@ async function globalSetup() {
   const databaseUrl = getFunctionalDatabaseUrl(process.env.DATABASE_URL);
   const visualDatabaseUrl = getVisualDatabaseUrl(databaseUrl);
 
-  console.log('🛠️ Preparing databases...');
+  console.log('Preparing databases...');
   await ensureDatabase(databaseUrl);
   await ensureDatabase(visualDatabaseUrl);
 
-  console.log('🧹 Cleaning databases...');
+  console.log('Cleaning databases...');
   await cleanTestData(databaseUrl);
   await cleanTestData(visualDatabaseUrl);
 
-  console.log('🌱 Seeding test data...');
+  console.log('Seeding test data...');
   await seedTestData(databaseUrl);
   await seedVisualTestData(visualDatabaseUrl);
 
-  console.log('✅ Databases ready for E2E tests');
+  console.log('Databases ready for E2E tests');
 }
 
 export default globalSetup;

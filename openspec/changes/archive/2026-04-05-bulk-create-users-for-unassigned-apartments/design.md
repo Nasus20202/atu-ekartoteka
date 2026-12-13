@@ -62,9 +62,9 @@ Request body:
 Processing logic (all in a single DB transaction):
 
 1. Fetch the specified apartments, verifying they belong to no user and have an email.
-2. Deduplicate by email — if two selected apartments share an email, create one account and assign both apartments.
+2. Deduplicate by email - if two selected apartments share an email, create one account and assign both apartments.
 3. For each unique email:
-   a. If a `User` with that email already exists → skip (include in `skipped` results).
+   a. If a `User` with that email already exists -> skip (include in `skipped` results).
    b. Generate a cryptographically random temporary password (12 chars, alphanumeric).
    c. Hash the password with bcrypt (cost 10).
    d. Create the `User` with:
@@ -95,9 +95,9 @@ New template: `account-activation` (HTML + TXT).
 
 Variables:
 
-- `NAME` — owner name (optional)
-- `TEMP_PASSWORD` — the plain-text temporary password (shown once)
-- `LOGIN_URL` — app login URL
+- `NAME` - owner name (optional)
+- `TEMP_PASSWORD` - the plain-text temporary password (shown once)
+- `LOGIN_URL` - app login URL
 
 Subject (Polish): `"Twoje konto zostało utworzone – zmień hasło przy pierwszym logowaniu"`
 
@@ -138,7 +138,7 @@ The `mustChangePassword` flag must be included in the JWT callback (alongside `r
 - Simple form: new password + confirm new password fields.
 - On submit: calls `PATCH /api/user/profile` with `newPassword`.
 - On success: refreshes session and redirects to `/dashboard`.
-- No "skip" option — cannot be dismissed.
+- No "skip" option - cannot be dismissed.
 
 ---
 
@@ -153,7 +153,7 @@ The `mustChangePassword` flag must be included in the JWT callback (alongside `r
 
 ## Affected specs
 
-- `openspec/specs/user-management/spec.md` — add bulk creation and `mustChangePassword` scenarios.
-- `openspec/specs/authentication/spec.md` — add forced password change on first login scenario.
-- `openspec/specs/apartment-management/spec.md` — add unassigned apartments listing scenario.
-- `openspec/specs/testing/spec.md` — no structural change needed; new code follows existing conventions.
+- `openspec/specs/user-management/spec.md` - add bulk creation and `mustChangePassword` scenarios.
+- `openspec/specs/authentication/spec.md` - add forced password change on first login scenario.
+- `openspec/specs/apartment-management/spec.md` - add unassigned apartments listing scenario.
+- `openspec/specs/testing/spec.md` - no structural change needed; new code follows existing conventions.

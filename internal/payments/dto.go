@@ -10,8 +10,8 @@ import (
 )
 
 // Dto is a payment as the browser receives it; amounts are decimal strings.
-// The monthly keys (januaryPayments … decemberPayments and
-// calculatedJanuaryCharges … calculatedDecemberCharges) are written by MarshalJSON.
+// The monthly keys (januaryPayments ... decemberPayments and
+// calculatedJanuaryCharges ... calculatedDecemberCharges) are written by MarshalJSON.
 type Dto struct {
 	_                        struct{}              `description:"Payment summary of one apartment for one year: balances and dates in PLN, plus twelve monthly payment and charge amounts (januaryPayments to decemberPayments, calculatedJanuaryCharges to calculatedDecemberCharges)."`
 	ID                       string                `json:"id" description:"cuid2 identifier of the apartment of this payment summary." example:"cmiqi2top0006x0ko1234abcd" required:"true"`

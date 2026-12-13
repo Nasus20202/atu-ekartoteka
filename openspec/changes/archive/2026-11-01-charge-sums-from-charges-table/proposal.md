@@ -6,7 +6,7 @@ Monthly charges and closing balances in `wplaty.txt` are wrong for closed years 
 
 - Monthly charges are calculated at read time as the sum of `Charge.totalAmount` per apartment and period (no stored columns, no data migration).
 - The unreliable `Payment` fields (monthly charges, closing balance) are renamed in Prisma with `@map` (database columns unchanged) to `legacy*` and documented as incorrect; an ESLint rule confines them to import code so nothing else can read them.
-- The closing balance and monthly running balance are derived per year: file opening balance + file payments − calculated charges, counting only months up to the current month. Opening balances stay as imported; there is no chaining across years.
+- The closing balance and monthly running balance are derived per year: file opening balance + file payments - calculated charges, counting only months up to the current month. Opening balances stay as imported; there is no chaining across years.
 - All reads switch to these figures: tenant and admin payment pages, PDF, dashboard cards and charts, admin HOA financial summary.
 - Legacy `<month>Charges` and `closingBalance` stay stored and imported unchanged; they are used only by import validation.
 - Tenant cutoff becomes the current month (replaces the #825 rule, which was derived from the invalid columns); the same cap bounds balances so planned future charges do not lower today's balance.

@@ -55,7 +55,7 @@ frontend consumers.
 
 ## Decisions
 
-### Decision 1 — Replace serializer modules with DTO modules in the same domain folders
+### Decision 1 - Replace serializer modules with DTO modules in the same domain folders
 
 The current modules:
 
@@ -83,7 +83,7 @@ and intent without inventing a new shared `dto/` tree or moving unrelated code.
 because only charges/payments currently need the pattern, and centralizing now
 would add indirection without clear reuse.
 
-### Decision 2 — Keep queries returning DB-shaped records; map in page-level composition code
+### Decision 2 - Keep queries returning DB-shaped records; map in page-level composition code
 
 Query functions under `src/lib/queries/` will keep returning the data they read
 from Prisma. DTO mapping will happen in page/server composition code before data
@@ -108,7 +108,7 @@ the same query results are sometimes consumed by both server-only rendering code
 and client-bound props, so returning DTOs from the query would push presentation
 concerns downward.
 
-### Decision 3 — Define DTOs around actual consumers, not one generic “serializable entity” shape
+### Decision 3 - Define DTOs around actual consumers, not one generic "serializable entity" shape
 
 Instead of a single generic serializable alias per entity, DTOs will match
 consumer needs:
@@ -163,7 +163,7 @@ were only present because the entity had them.
 `SerializableChargeDisplay`, only renaming functions. Rejected because the
 change would remain cosmetic and would not establish a stronger contract.
 
-### Decision 4 — PDF download buttons remain the only client-side rehydration point
+### Decision 4 - PDF download buttons remain the only client-side rehydration point
 
 `DownloadPaymentPdfButton` currently accepts a stringified payment shape and
 hydrates it back into a `Payment`-like object for `PaymentPdfDocument`.
@@ -182,7 +182,7 @@ user-visible benefit.
 directly. Rejected for now because those components already work correctly with
 `Decimal` helpers and server-like shapes.
 
-### Decision 5 — Update the code-style capability with a frontend DTO boundary rule
+### Decision 5 - Update the code-style capability with a frontend DTO boundary rule
 
 The `code-style` spec will gain a requirement stating that when server-side data
 is passed into client components, other frontend-only rendering boundaries, or
@@ -195,7 +195,7 @@ prohibit boundary definitions that are unnamed or serializer-centric.
 **Rationale.** The repo already has explicit rules for DB access boundaries. This
 change adds the matching rule for DB-to-frontend boundaries.
 
-### Decision 6 — Internal API routes for users and apartments return DTO payloads
+### Decision 6 - Internal API routes for users and apartments return DTO payloads
 
 Routes that currently return raw query or mutation results for user and
 apartment management will map those results to dedicated DTO contracts before

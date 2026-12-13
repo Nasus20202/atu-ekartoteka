@@ -13,4 +13,4 @@ OpenSpec flags a requirement description longer than 500 characters. For an exis
 
 ## Risks / Trade-offs
 
-- [A reader finds a scenario under a requirement that no longer states its behaviour] → the original requirement keeps its name and a cross-reference sentence is not needed because the behaviours are adjacent in the same spec.
+- [A reader finds a scenario under a requirement that no longer states its behaviour] -> the original requirement keeps its name and a cross-reference sentence is not needed because the behaviours are adjacent in the same spec.

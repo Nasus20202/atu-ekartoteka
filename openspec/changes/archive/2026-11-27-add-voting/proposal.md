@@ -15,8 +15,8 @@ a one-time link sent by email.
   ordered set of questions. Every question is answered **Za**, **Przeciw** or
   **Wstrzymał(a) się**.
 - Add a lifecycle: **Wersja robocza** (draft, invisible to tenants, editable)
-  → **Aktywne** (tenants vote) → **Pokaż wyniki** (tenants see aggregate
-  results) → **Zarchiwizowane** (hidden from tenants). An optional deadline
+  -> **Aktywne** (tenants vote) -> **Pokaż wyniki** (tenants see aggregate
+  results) -> **Zarchiwizowane** (hidden from tenants). An optional deadline
   closes an active voting automatically.
 - Add an admin area `/admin/votings`: list, create, edit (drafts only), delete
   (drafts only), status changes, per-question results, who voted what, and a

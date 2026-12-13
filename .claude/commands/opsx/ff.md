@@ -17,7 +17,7 @@ Fast-forward through artifact creation - generate everything needed to start imp
 
    > "What change do you want to work on? Describe what you want to build or fix."
 
-   From their description, derive a kebab-case name (e.g., "add user authentication" → `add-user-auth`).
+   From their description, derive a kebab-case name (e.g., "add user authentication" -> `add-user-auth`).
 
    **IMPORTANT**: Do NOT proceed without understanding what the user wants to build.
 
@@ -60,7 +60,7 @@ Fast-forward through artifact creation - generate everything needed to start imp
    - Read any completed dependency files for context
    - Create the artifact file using `template` as the structure
    - Apply `context` and `rules` as constraints - but do NOT copy them into the file
-   - Show brief progress: "✓ Created <artifact-id>"
+   - Show brief progress: "ok Created <artifact-id>"
 
    b. **Continue until all `applyRequires` artifacts are complete**
    - After creating each artifact, re-run `openspec status --change "<name>" --json`

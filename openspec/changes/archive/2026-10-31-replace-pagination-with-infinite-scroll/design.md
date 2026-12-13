@@ -4,11 +4,11 @@
 
 Three admin lists page through offset-paginated APIs (see proposal.md):
 
-| List                 | Hook / component today                                                                                            | API                                                                                                | Page size                                   | Order                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ |
-| HOA apartments       | `use-hoa-apartments.ts` (reads `page` from URL) + `ApartmentsPagination`                                          | `GET /api/admin/apartments?hoaId&page&limit&search&activeOnly` → `{ apartments, hoa, pagination }` | 20 (client `PAGE_SIZE`)                     | natural building/number (in-memory sort of keys, then slice) |
-| Users                | `use-admin-users.ts` (`page` in state, debounced search, `fetchUsers` re-run after mutations) + `UsersPagination` | `GET /api/admin/users?role                                                                         | status&page&search`→`{ users, pagination }` | 50 (server `DEFAULT_PAGE_SIZE`)                              | `createdAt desc` |
-| Bulk management HOAs | `use-unassigned-hoas.ts` (already appends; `loadMore`, `hasMore`) + "Pokaż więcej wspólnot" button                | `GET /api/admin/unassigned-apartments?mode&page` → `{ hoas, pagination }`                          | 10 HOAs                                     | HOA name, id                                                 |
+| List                 | Hook / component today                                                                                            | API                                                                                                 | Page size                                    | Order                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------ |
+| HOA apartments       | `use-hoa-apartments.ts` (reads `page` from URL) + `ApartmentsPagination`                                          | `GET /api/admin/apartments?hoaId&page&limit&search&activeOnly` -> `{ apartments, hoa, pagination }` | 20 (client `PAGE_SIZE`)                      | natural building/number (in-memory sort of keys, then slice) |
+| Users                | `use-admin-users.ts` (`page` in state, debounced search, `fetchUsers` re-run after mutations) + `UsersPagination` | `GET /api/admin/users?role                                                                          | status&page&search`->`{ users, pagination }` | 50 (server `DEFAULT_PAGE_SIZE`)                              | `createdAt desc` |
+| Bulk management HOAs | `use-unassigned-hoas.ts` (already appends; `loadMore`, `hasMore`) + "Pokaż więcej wspólnot" button                | `GET /api/admin/unassigned-apartments?mode&page` -> `{ hoas, pagination }`                          | 10 HOAs                                      | HOA name, id                                                 |
 
 All three APIs already return `pagination: { page, totalPages, ... }`, so the change is client-only. Admin pages follow the project pattern: `'use client'`, `useState`/`useEffect`/`fetch`, no SWR/React Query. jsdom (Vitest) has no `IntersectionObserver`.
 
@@ -20,7 +20,7 @@ All three APIs already return `pagination: { page, totalPages, ... }`, so the ch
 
 - One reusable accumulation hook + one sentinel component used by all three lists.
 - Race-safe resets (query change while a page is in flight).
-- Keep each touched file ≤ 200 lines.
+- Keep each touched file <= 200 lines.
 
 **Non-Goals:**
 
@@ -44,7 +44,7 @@ type PageFetcher<T> = (
 
 function useInfiniteList<T>(options: {
   fetchPage: PageFetcher<T>;
-  queryKey: string; // serialised query; change ⇒ reset to page 1
+  queryKey: string; // serialised query; change => reset to page 1
   getId: (item: T) => string; // de-duplicate on append
 }): {
   items: T[];
@@ -64,7 +64,7 @@ function useInfiniteList<T>(options: {
 - Failure: `error` is set to `Nie udało się wczytać kolejnych pozycji` (constant), items are kept, and automatic loading pauses until `loadMore` is called explicitly (prevents a retry loop while the sentinel stays visible).
 - `refresh` re-fetches pages `1..loadedPage` with `Promise.all` and replaces items in one state update; after removals (approved user leaves `Oczekujące`) the next offset is then consistent with the server. Chosen over "single request with `limit = loadedCount`" because the latter breaks `page * limit` offsets for subsequent loads; chosen over "reset to page 1" because the spec requires keeping the loaded range.
 
-Alternative considered: a React Query/SWR `useInfiniteQuery` — rejected, conflicts with the project's no-data-library convention and adds a dependency.
+Alternative considered: a React Query/SWR `useInfiniteQuery` - rejected, conflicts with the project's no-data-library convention and adds a dependency.
 
 ### 2. `InfiniteScrollSentinel` in `src/components/ui/infinite-scroll-sentinel.tsx`
 
@@ -72,11 +72,11 @@ Props: `{ hasMore, loading, error, onLoadMore }`. Renders below the list:
 
 - an empty `div` observed by `IntersectionObserver` (`rootMargin: '200px'` constant `PREFETCH_MARGIN`) that calls `onLoadMore` when intersecting, unless `error` is set;
 - while `loading`: `Loader2` spinner + `Ładowanie...` (same visual as `LoadingCard`, inline, `aria-live="polite"`);
-- otherwise, while `hasMore`: an `outline` `Button` `Pokaż więcej` (fallback for keyboard/AT and browsers lacking `IntersectionObserver` — the component skips observing when `typeof IntersectionObserver === 'undefined'`);
+- otherwise, while `hasMore`: an `outline` `Button` `Pokaż więcej` (fallback for keyboard/AT and browsers lacking `IntersectionObserver` - the component skips observing when `typeof IntersectionObserver === 'undefined'`);
 - `error` rendered with the existing `Alert` component above the button.
 - Renders nothing when `!hasMore && !loading && !error`.
 
-Alternative: scroll-event listener with `scrollHeight` math — rejected; `IntersectionObserver` is native, cheaper and works inside any scroll container.
+Alternative: scroll-event listener with `scrollHeight` math - rejected; `IntersectionObserver` is native, cheaper and works inside any scroll container.
 
 ### 3. List migrations
 
@@ -86,11 +86,11 @@ Alternative: scroll-event listener with `scrollHeight` math — rejected; `Inter
 
 ### 4. Deletions
 
-`apartments-pagination.tsx` (+ test), `users-pagination.tsx` (+ test), `getPageItems`/`PageItem`/`PAGE_WINDOW` in `apartment-list-utils.ts` (+ its tests). `PaginationData` type moves away from the deleted component — replaced by `InfinitePage<T>`.
+`apartments-pagination.tsx` (+ test), `users-pagination.tsx` (+ test), `getPageItems`/`PageItem`/`PAGE_WINDOW` in `apartment-list-utils.ts` (+ its tests). `PaginationData` type moves away from the deleted component - replaced by `InfinitePage<T>`.
 
 ### 5. Testing approach
 
-- Unit (Vitest): `useInfiniteList` — append, de-dup, `hasMore`, reset on `queryKey`, stale-generation drop, in-flight guard, error pause + retry, `refresh` replaces loaded range. `InfiniteScrollSentinel` — with a stubbed `IntersectionObserver` (`vi.stubGlobal`) triggering callbacks; fallback button; hidden when complete; error display. Updated tests for the three list hooks and pages.
+- Unit (Vitest): `useInfiniteList` - append, de-dup, `hasMore`, reset on `queryKey`, stale-generation drop, in-flight guard, error pause + retry, `refresh` replaces loaded range. `InfiniteScrollSentinel` - with a stubbed `IntersectionObserver` (`vi.stubGlobal`) triggering callbacks; fallback button; hidden when complete; error display. Updated tests for the three list hooks and pages.
 - E2E (Playwright): apartments list with > 20 seeded apartments in one HOA scrolls to load all and shows no page buttons; users list loads beyond 50 users on scroll (or via `Pokaż więcej` click for determinism); bulk management HOA list auto-loads. Check `e2e/global-setup.ts` seed volume; add seed rows only within a dedicated test HOA if the existing data is below one page.
 
 ### API shapes (unchanged, for reference)
@@ -111,12 +111,12 @@ No new DB fields or migrations.
 
 ## Risks / Trade-offs
 
-- [Offset pagination drifts when rows are inserted/removed between page loads] → de-dup by id on append; `refresh` after admin actions re-aligns offsets. Remaining drift (a concurrent insert by someone else) can at worst hide one row until the next refresh — acceptable for admin lists.
-- [Apartments API sorts all matching keys in memory on every page request] → unchanged cost per request; infinite scroll makes requests sequential and only on demand, so total load is equal to clicking through pages.
-- [Sentinel visible immediately on short screens triggers back-to-back loads] → intended (fills the viewport); in-flight guard serialises them.
-- [Large users list refresh issues N parallel requests] → N is the number of pages the admin scrolled through (each 50 rows); acceptable.
-- [Bookmarked `?page=N` links change meaning] → ignored and silently start at top; documented in the apartment-management spec delta.
-- [Spec inconsistency: user-management said default page size 20, code uses 50] → the spec is aligned to the code (50, capped at 200) in this change's user-management delta; runtime behaviour is unchanged.
+- [Offset pagination drifts when rows are inserted/removed between page loads] -> de-dup by id on append; `refresh` after admin actions re-aligns offsets. Remaining drift (a concurrent insert by someone else) can at worst hide one row until the next refresh - acceptable for admin lists.
+- [Apartments API sorts all matching keys in memory on every page request] -> unchanged cost per request; infinite scroll makes requests sequential and only on demand, so total load is equal to clicking through pages.
+- [Sentinel visible immediately on short screens triggers back-to-back loads] -> intended (fills the viewport); in-flight guard serialises them.
+- [Large users list refresh issues N parallel requests] -> N is the number of pages the admin scrolled through (each 50 rows); acceptable.
+- [Bookmarked `?page=N` links change meaning] -> ignored and silently start at top; documented in the apartment-management spec delta.
+- [Spec inconsistency: user-management said default page size 20, code uses 50] -> the spec is aligned to the code (50, capped at 200) in this change's user-management delta; runtime behaviour is unchanged.
 
 ## Migration Plan
 

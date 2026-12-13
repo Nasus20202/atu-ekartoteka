@@ -14,7 +14,7 @@ import (
 
 func ptr[T any](value T) *T { return &value }
 
-// NalCzynsz warns about charge lines whose total is not quantity × unit price.
+// NalCzynsz warns about charge lines whose total is not quantity x unit price.
 func NalCzynsz(entries []parse.ChargeEntry) []dataimport.ImportWarning {
 	warnings := []dataimport.ImportWarning{}
 

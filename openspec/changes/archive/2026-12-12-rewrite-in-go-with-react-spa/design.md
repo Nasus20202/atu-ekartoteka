@@ -201,15 +201,15 @@ runs the same decisions as `src/proxy.ts` and the page guards, in this order,
 and answers `307` where they redirect:
 
 1. `mustChangePassword` in the session token and a path outside the allowlist
-   → `/change-password`. A signed-in user without the flag on
-   `/change-password` → `/dashboard`. (This rule also applies to API paths, as
+   -> `/change-password`. A signed-in user without the flag on
+   `/change-password` -> `/dashboard`. (This rule also applies to API paths, as
    the proxy did.)
-2. No session on `/dashboard/**` or `/admin/**` → `/login?callbackUrl=<path+query>`.
-3. `/admin` for any signed-in caller → `/admin/apartments` (before the admin
+2. No session on `/dashboard/**` or `/admin/**` -> `/login?callbackUrl=<path+query>`.
+3. `/admin` for any signed-in caller -> `/admin/apartments` (before the admin
    check, as today).
-4. `/admin/**` for a caller who is not an approved admin → `/dashboard`.
+4. `/admin/**` for a caller who is not an approved admin -> `/dashboard`.
 5. Tenant pages that need an approved account, and
-   `/dashboard/settlements` → the default apartment, as the pages do today.
+   `/dashboard/settlements` -> the default apartment, as the pages do today.
 
 Which pages answer with a real `307` and which redirect only in the browser
 was measured on the old app and is recorded per route in `routes.json`
@@ -349,24 +349,24 @@ docs, the specs and the infrastructure manifests.
 ## Risks / Trade-offs
 
 - [PDF extraction differs from PDF.js on real printouts, which are not in the
-  repository] → differential corpus in the spike; a CLI to compare real files
+  repository] -> differential corpus in the spike; a CLI to compare real files
   before production; the engine is behind an interface.
-- [Pixel differences from client rendering or font loading] → same CSS, fonts
+- [Pixel differences from client rendering or font loading] -> same CSS, fonts
   and components; the visual projects run on every slice.
-- [Everyone is signed out once at the cutover] → accepted by the owner.
-- [Adopting the Prisma history marks a migration applied that was not] → the
+- [Everyone is signed out once at the cutover] -> accepted by the owner.
+- [Adopting the Prisma history marks a migration applied that was not] -> the
   adoption records only rows Prisma finished, refuses anything else, and is
   tested against a database migrated by Prisma.
-- [Email markup drift] → golden files from the old templates plus the visual
+- [Email markup drift] -> golden files from the old templates plus the visual
   test.
-- [Read-after-write on a lagging replica] → use cases read from the writer
+- [Read-after-write on a lagging replica] -> use cases read from the writer
   after a write; E2E runs with the replica URL set.
-- [Public page bodies are no longer in the initial HTML] → metadata stays
+- [Public page bodies are no longer in the initial HTML] -> metadata stays
   server-rendered; crawlers that run no JavaScript see less. Accepted; noted
   in `public-seo`.
-- [Old shell after a rolling update requests a removed chunk] → one reload on
+- [Old shell after a rolling update requests a removed chunk] -> one reload on
   `vite:preloadError`.
-- [Scope: about 25k lines of server code and 60k lines of tests] → vertical
+- [Scope: about 25k lines of server code and 60k lines of tests] -> vertical
   slices with their own E2E subset, each verified before merge.
 
 ## Migration Plan

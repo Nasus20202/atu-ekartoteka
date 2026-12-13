@@ -66,7 +66,7 @@ warning per removed row avoids grouping database rows in JavaScript.
 - New `ImportWarningKind` `charges-removed`, one warning per removed charge with
   `apartmentExternalId`, `period`, `lineNo` and a Polish message:
   `Usunięto naliczenie „<description>” (kwota <amount>): brak w nal_czynsz.txt`.
-  The card already prefixes `Lokal …, okres …, linia …` and the `.txt` export
+  The card already prefixes `Lokal ..., okres ..., linia ...` and the `.txt` export
   carries the apartment and period, so the message does not repeat them.
 - `importCharges` gets a `warnings: ImportWarning[]` parameter; the transaction
   passes `result.warnings`. The import still succeeds.

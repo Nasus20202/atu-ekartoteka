@@ -22,9 +22,9 @@ Templates live in `src/lib/email/templates/*.{html,txt}` and are rendered by `re
 
 - SMTP on `MOCK_SMTP_PORT` (1025) using `smtp-server` (no TLS, auth optional) and `mailparser`.
 - HTTP on `MOCK_HTTP_PORT` (4010):
-  - `GET /mail?to=<email>` → `[{ to, subject, html, text, date }]`, newest first; `DELETE /mail?to=` clears.
+  - `GET /mail?to=<email>` -> `[{ to, subject, html, text, date }]`, newest first; `DELETE /mail?to=` clears.
   - OIDC: `/google/.well-known/openid-configuration`, `/google/authorize` (auto-approves, 302 back with `code` and `state`; the identity comes from a `login_hint` or the last `POST /google/identity` `{email,name,sub}`), `/google/token` (returns `id_token` signed RS256 with an in-memory key plus access token), `/google/jwks`, `/google/userinfo`.
-  - `POST /turnstile/siteverify` (form `secret`, `response`) → `{success: true}` if the token is `mock-valid-token`, else `{success:false,'error-codes':['invalid-input-response']}`.
+  - `POST /turnstile/siteverify` (form `secret`, `response`) -> `{success: true}` if the token is `mock-valid-token`, else `{success:false,'error-codes':['invalid-input-response']}`.
   - `GET /health`.
 
 State is in memory, keyed by recipient or `sub`, so parallel workers do not collide as long as each test uses a unique email (existing helpers already do).
@@ -37,8 +37,8 @@ State is in memory, keyed by recipient or `sub`, so parallel workers do not coll
 
 ## Risks / Trade-offs
 
-- [Email client rendering differs from Chromium screenshots] → keep to table layout and inline styles; screenshots catch regressions only.
-- [Mock OIDC drifts from Google's real behaviour] → it implements only the discovery/authorize/token/jwks subset Auth.js needs; the real provider path is unchanged when the env var is unset.
-- [Auth.js `issuer` override may not also move the `authorization` endpoint] → verify during implementation; fall back to explicit `authorization`, `token`, `userinfo` URLs under the same env var.
-- [New dev dependencies] → `smtp-server` and `mailparser` are small, maintained by the nodemailer author, dev-only.
-- [Snapshots are platform dependent] → same Docker-based update flow as existing visual tests.
+- [Email client rendering differs from Chromium screenshots] -> keep to table layout and inline styles; screenshots catch regressions only.
+- [Mock OIDC drifts from Google's real behaviour] -> it implements only the discovery/authorize/token/jwks subset Auth.js needs; the real provider path is unchanged when the env var is unset.
+- [Auth.js `issuer` override may not also move the `authorization` endpoint] -> verify during implementation; fall back to explicit `authorization`, `token`, `userinfo` URLs under the same env var.
+- [New dev dependencies] -> `smtp-server` and `mailparser` are small, maintained by the nodemailer author, dev-only.
+- [Snapshots are platform dependent] -> same Docker-based update flow as existing visual tests.

@@ -141,7 +141,7 @@ function setupMocks() {
   vi.mocked(useSearchParams).mockReturnValue({ get: mockGet } as never);
 }
 
-describe('LoginPage — form fields and actions', () => {
+describe('LoginPage - form fields and actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockReturnValue(null);
@@ -237,7 +237,7 @@ function isAfter(node: Node, reference: Node) {
   );
 }
 
-describe('LoginPage — Google sign-in button visibility', () => {
+describe('LoginPage - Google sign-in button visibility', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockReturnValue(null);
@@ -287,7 +287,7 @@ describe('LoginPage — Google sign-in button visibility', () => {
   });
 });
 
-describe('LoginPage — form submission', () => {
+describe('LoginPage - form submission', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockReturnValue(null);

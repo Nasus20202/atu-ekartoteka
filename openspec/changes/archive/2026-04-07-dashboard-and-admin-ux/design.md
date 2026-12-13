@@ -6,7 +6,7 @@ The current application has several display inconsistencies:
 
 - HOA admin cards show financial summaries fetched via extra API calls; import dates (already on HOA record) are more relevant there.
 - The payments summary card aggregates all apartments into one number, losing per-HOA context.
-- Charges pages have collapsible year groups; payments pages do not — inconsistent UX.
+- Charges pages have collapsible year groups; payments pages do not - inconsistent UX.
 - Long lists (users, apartments) already have server-side pagination in the API but the admin user list doesn't use it.
 - The dashboard apartment list has no HOA grouping or header display.
 - Notifications are rendered as a flat list, losing HOA context.
@@ -30,7 +30,7 @@ The current application has several display inconsistencies:
 
 ## Decisions
 
-### HOA admin cards — import dates
+### HOA admin cards - import dates
 
 **Decision**: Remove the per-HOA `/financial-summary` fetch; instead display `apartmentsDataDate`, `chargesDataDate`, `notificationsDataDate` from the HOA list API response (already returned by `GET /api/admin/hoa`). The existing HOA list query needs to be extended to return these fields.
 
@@ -53,7 +53,7 @@ The current application has several display inconsistencies:
 **Decision**:
 
 - Admin user list (`/admin/users`): add `page`/`limit` query params to the existing `GET /api/admin/users` endpoint and use URL-driven pagination in the page component.
-- HOA apartment list (`/admin/apartments/[hoaId]`): pagination already exists in the API; the page component already uses it — no change needed.
+- HOA apartment list (`/admin/apartments/[hoaId]`): pagination already exists in the API; the page component already uses it - no change needed.
 - Dashboard charges page (`/dashboard/charges`): add client-side pagination (slice the `chargesByPeriod` map) since data is already fetched server-side and grouped client-side.
 
 **Rationale**: Server-side pagination for admin user list keeps it scalable. The HOA apartment list already has pagination. Charges page is small enough for client-side slicing.
@@ -72,8 +72,8 @@ The current application has several display inconsistencies:
 
 ## Risks / Trade-offs
 
-- [Pagination state in URL] URL-driven pagination in admin user list means the browser back button works correctly → no risk.
-- [Collapsible on payments] No `@radix-ui/react-accordion` available; using `Collapsible` from existing `src/components/ui/collapsible.tsx` → same as charges implementation.
+- [Pagination state in URL] URL-driven pagination in admin user list means the browser back button works correctly -> no risk.
+- [Collapsible on payments] No `@radix-ui/react-accordion` available; using `Collapsible` from existing `src/components/ui/collapsible.tsx` -> same as charges implementation.
 
 ## Migration Plan
 

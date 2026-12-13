@@ -31,10 +31,10 @@
 
 ## Risks / Trade-offs
 
-- [A claimed job whose replica crashes is not retried] → accepted, jobs are idempotent hourly cleanups and the next slot repeats the work; documented as a non-goal.
-- [Extra write per tick per replica] → one `INSERT ... ON CONFLICT DO NOTHING` per job per hour per replica.
-- [`createMany` with `skipDuplicates` swallows other conflicts] → the only unique constraint is the primary key.
-- [node-cron's distributed mode changes in a later release] → the version is pinned (`4.6.0`) and tests run real node-cron across several replicas, so an upgrade that breaks claiming fails the suite.
+- [A claimed job whose replica crashes is not retried] -> accepted, jobs are idempotent hourly cleanups and the next slot repeats the work; documented as a non-goal.
+- [Extra write per tick per replica] -> one `INSERT ... ON CONFLICT DO NOTHING` per job per hour per replica.
+- [`createMany` with `skipDuplicates` swallows other conflicts] -> the only unique constraint is the primary key.
+- [node-cron's distributed mode changes in a later release] -> the version is pinned (`4.6.0`) and tests run real node-cron across several replicas, so an upgrade that breaks claiming fails the suite.
 
 ## Migration Plan
 

@@ -1,4 +1,4 @@
-## 1. HOA Admin Cards — Import Dates (remove financial summary)
+## 1. HOA Admin Cards - Import Dates (remove financial summary)
 
 - [x] 1.1 Extend `findHoas` in `src/lib/queries/hoa/find-hoas.ts` to select `apartmentsDataDate`, `chargesDataDate`, `notificationsDataDate`
 - [x] 1.2 Update `GET /api/admin/hoa/route.ts` to include these date fields in the response (add to the mapped object)
@@ -6,15 +6,15 @@
 
 ## 2. Dashboard Payments Summary Per HOA
 
-- [x] 2.1 Update `findUserWithApartmentsCached` (or its underlying query) to include `homeownersAssociation { id, name }` on each apartment — verify it already fetches this, if yes skip
+- [x] 2.1 Update `findUserWithApartmentsCached` (or its underlying query) to include `homeownersAssociation { id, name }` on each apartment - verify it already fetches this, if yes skip
 - [x] 2.2 Update `src/app/dashboard/page.tsx` to group `latestPayments` by HOA (using `homeownersAssociationId` and `hoaName`), and pass per-HOA groups to `PaymentsSummaryCard`
 - [x] 2.3 Rewrite `src/components/dashboard/payments-summary-card.tsx`: accept `hoaGroups: Array<{ hoaName: string; totalClosingBalance: number }>` plus a `grandTotal`, render one row per HOA with colour-coded balance, then a grand total row
 
 ## 3. Collapsible Year Groups on Payments Pages
 
 - [x] 3.1 Create `src/components/payments/payments-year-list.tsx` as a `'use client'` component that wraps a list of payment years in collapsible sections (one per year) using `Collapsible` from `src/components/ui/collapsible.tsx`; each collapsed row shows year + date range + closing balance, expanded shows `PaymentYearRow`
-- [x] 3.2 Use `PaymentsYearList` in `src/app/dashboard/payments/page.tsx` — replace the flat `PaymentYearRow` list inside each apartment card
-- [x] 3.3 Use `PaymentsYearList` in `src/app/admin/apartments/[hoaId]/[apartmentId]/page.tsx` — replace the flat payments list
+- [x] 3.2 Use `PaymentsYearList` in `src/app/dashboard/payments/page.tsx` - replace the flat `PaymentYearRow` list inside each apartment card
+- [x] 3.3 Use `PaymentsYearList` in `src/app/admin/apartments/[hoaId]/[apartmentId]/page.tsx` - replace the flat payments list
 
 ## 4. Pagination on Admin User List
 
@@ -24,7 +24,7 @@
 
 ## 5. HOA Header in Dashboard Apartment List
 
-- [x] 5.1 Verify `findUserWithApartmentsCached` already fetches `homeownersAssociation.header` per apartment — if not, add it
+- [x] 5.1 Verify `findUserWithApartmentsCached` already fetches `homeownersAssociation.header` per apartment - if not, add it
 - [x] 5.2 Update `src/components/dashboard/apartments-section.tsx`: group apartments by `homeownersAssociationId`, for each group show HOA header (if non-null) as a section label above the apartments
 
 ## 6. Notifications Grouped by HOA

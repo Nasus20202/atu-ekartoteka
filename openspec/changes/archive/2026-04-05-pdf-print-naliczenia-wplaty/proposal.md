@@ -15,12 +15,12 @@ Both tenants and admins currently have no way to export or print charges and pay
 
 ### New Capabilities
 
-- `pdf-export`: Client-side PDF generation and download for per-apartment charge and payment views — for both tenants and admins. Covers the PDF document structure, download trigger, and button placement in the existing pages.
+- `pdf-export`: Client-side PDF generation and download for per-apartment charge and payment views - for both tenants and admins. Covers the PDF document structure, download trigger, and button placement in the existing pages.
 
 ### Modified Capabilities
 
 - `charges-and-payments`: Add PDF export action to per-apartment charge and payment detail views for tenants (new user-facing capability within existing pages).
-- `apartment-management`: Add PDF export actions to the admin apartment detail page — one in the Naliczenia card and one per payment year in the Historia wpłat card.
+- `apartment-management`: Add PDF export actions to the admin apartment detail page - one in the Naliczenia card and one per payment year in the Historia wpłat card.
 
 ## Impact
 
@@ -33,6 +33,6 @@ Both tenants and admins currently have no way to export or print charges and pay
 
 ## Non-goals
 
-- PDF export for the overview (multi-apartment) charge page — only the per-apartment detail page is in scope.
+- PDF export for the overview (multi-apartment) charge page - only the per-apartment detail page is in scope.
 - Server-side PDF generation or email delivery of PDFs.
 - Print CSS / `window.print()` approach (browser print dialog is not in scope; proper PDF download is preferred).

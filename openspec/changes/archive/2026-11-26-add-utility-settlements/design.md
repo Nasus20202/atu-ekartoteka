@@ -253,14 +253,14 @@ react-pdf never breaks before a first child and splits a heading block that stra
 
 ## Risks / Trade-offs
 
-- [Only one community sampled] → strict parsing rejects unknown layouts; add samples and rules as they appear.
-- [No sample with a price change or GJ heating] → several lines per utility are accepted and checked by sums; unit conflicts show as findings.
-- [Printed owner names change format] → unmatched files are rejected, never guessed.
-- [A wrongly imported period cannot be removed in the UI] → overlaps are errors and replacing needs confirmation; removal is manual.
-- [Source file names can name other people] → the tenant query drops the issue date and file name, so only admins read them.
-- [Charges re-imported later are not re-checked against settlements] → accepted for now.
-- [Large uploads exceed the request body limit] → the samples are a few MB in total; the UI shows the server error and files can be sent in smaller sets.
-- [Tenant window hides the 2022 settlement with the default of 2 years] → consistent with other history; an admin can widen the window.
+- [Only one community sampled] -> strict parsing rejects unknown layouts; add samples and rules as they appear.
+- [No sample with a price change or GJ heating] -> several lines per utility are accepted and checked by sums; unit conflicts show as findings.
+- [Printed owner names change format] -> unmatched files are rejected, never guessed.
+- [A wrongly imported period cannot be removed in the UI] -> overlaps are errors and replacing needs confirmation; removal is manual.
+- [Source file names can name other people] -> the tenant query drops the issue date and file name, so only admins read them.
+- [Charges re-imported later are not re-checked against settlements] -> accepted for now.
+- [Large uploads exceed the request body limit] -> the samples are a few MB in total; the UI shows the server error and files can be sent in smaller sets.
+- [Tenant window hides the 2022 settlement with the default of 2 years] -> consistent with other history; an admin can widen the window.
 
 ## Migration Plan
 

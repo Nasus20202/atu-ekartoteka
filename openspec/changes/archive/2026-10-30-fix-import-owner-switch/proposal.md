@@ -7,10 +7,10 @@ Importing the SYM17 export from 2026-10-30 is blocked by two validation checks, 
 1. **Cross-file charge check: owner ignored.** After an owner change, `wplaty.txt` has one row per owner for the same apartment and year.
    - The former owner's row has no monthly charges; it only carries the balance transfer. `nal_czynsz.txt` lists charges only under the current owner.
    - The check sums `nal_czynsz` per apartment and period without looking at the owner, then compares that sum with every `wplaty` row for the apartment. The former owner's zero charges are measured against the current owner's charges, and the whole HOA import is aborted.
-   - Seen in: apartments `00009M` (owners `W00097` → `W00513`) and `00014M` (owners `W00014` → `W00534`), 20 errors for periods 202601–202610.
+   - Seen in: apartments `00009M` (owners `W00097` -> `W00513`) and `00014M` (owners `W00014` -> `W00534`), 20 errors for periods 202601-202610.
 2. **Cross-year balance check: compares against a partial year.** The check requires the opening balance of year N+1 to equal the stored closing balance of year N.
    - The 2025 rows in the database come from an export taken mid-year (2025-11-24). They end on 28.02, 30.09, 31.10 or 30.11.2025, so their closing balance is not the year-end balance.
-   - All 22 SYM17 units mismatch, and the check stops at the first one (`00001M`: opening −624.21 ≠ closing −1326.37). Mid-year exports are normal for this source system, so a stored previous year cannot be assumed complete.
+   - All 22 SYM17 units mismatch, and the check stops at the first one (`00001M`: opening -624.21 != closing -1326.37). Mid-year exports are normal for this source system, so a stored previous year cannot be assumed complete.
 
 ## What Changes
 
@@ -20,7 +20,7 @@ Importing the SYM17 export from 2026-10-30 is blocked by two validation checks, 
   - Compare only when the stored previous-year record runs to 31 December. A stored partial year is skipped, as a missing year already is.
   - Check every apartment and report all mismatches before aborting, instead of stopping at the first.
   - A mismatch against a complete previous year still aborts the import.
-- **Skipped-record warnings**: when charge, notification or payment rows are skipped because no imported apartment matches their owner+apartment, add one warning per owner+apartment with the counts and the reason. The two reasons are "the ID is not an owner ID" (e.g. the Orange lease `N00001…STELES` in SYM17) and "the owner is in neither `lok.txt` nor the database" (e.g. a former owner on a first import). Today these rows only show up as an unexplained "Pominiętych" count.
+- **Skipped-record warnings**: when charge, notification or payment rows are skipped because no imported apartment matches their owner+apartment, add one warning per owner+apartment with the counts and the reason. The two reasons are "the ID is not an owner ID" (e.g. the Orange lease `N00001...STELES` in SYM17) and "the owner is in neither `lok.txt` nor the database" (e.g. a former owner on a first import). Today these rows only show up as an unexplained "Pominiętych" count.
   - The warning type no longer requires period, line and difference, so it can carry warnings that are not line-total checks.
 
 ## Non-goals

@@ -127,10 +127,10 @@ The system SHALL store all end-to-end tests in the `e2e/` directory, organised b
 - **GIVEN** end-to-end tests covering different parts of the application
 - **WHEN** new specs are added
 - **THEN** they are placed in a subdirectory matching the feature area:
-  - `e2e/auth/` — login, registration, email verification, password reset, logout, orphaned session, access control
-  - `e2e/admin/` — admin flows, grouped by topic in `apartments/`, `hoa/`, `import/`, `settlements/`, `users/` and `votings/`; pages that span topics stay in `e2e/admin/`
-  - `e2e/dashboard/` — tenant dashboard, charges, payments, settlements, votings, profile
-  - `e2e/integrations/` — only flows that need a mocked external service
+  - `e2e/auth/` - login, registration, email verification, password reset, logout, orphaned session, access control
+  - `e2e/admin/` - admin flows, grouped by topic in `apartments/`, `hoa/`, `import/`, `settlements/`, `users/` and `votings/`; pages that span topics stay in `e2e/admin/`
+  - `e2e/dashboard/` - tenant dashboard, charges, payments, settlements, votings, profile
+  - `e2e/integrations/` - only flows that need a mocked external service
 
 #### Scenario: E2E file naming
 

@@ -49,7 +49,7 @@ The system SHALL hide month rows where both the charge value and the payment val
 
 - **GIVEN** any month is hidden because it is empty
 - **WHEN** the "Razem" footer row renders
-- **THEN** the totals continue to be computed by summing all 12 monthly columns from the `Payment` record (the hidden rows are still part of the total — they simply add zero)
+- **THEN** the totals continue to be computed by summing all 12 monthly columns from the `Payment` record (the hidden rows are still part of the total - they simply add zero)
 
 #### Scenario: Year with all zero months still renders header and totals
 

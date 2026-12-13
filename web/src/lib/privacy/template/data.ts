@@ -1,6 +1,6 @@
 import { placeholder as p } from '@/lib/privacy/rules/placeholders';
 
-/** Sections 5–8: the data, its source, the purposes and whether it is required. */
+/** Sections 5-8: the data, its source, the purposes and whether it is required. */
 export const DATA = `## Jakie dane przetwarzamy
 
 Zależnie od tego, jak korzystasz z serwisu, przetwarzamy:

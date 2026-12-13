@@ -180,7 +180,7 @@ The system SHALL, for each HOA and each year stored for it, return the opening b
 
 ### Requirement: Year Balance Mismatch Marker
 
-A calculated closing balance SHALL be marked as mismatching when the next stored year of the same HOA differs from it by more than ±0.01, comparing only the apartments that have both years. The mismatching closing balance SHALL be shown in red with a text marker and the next year's opening balance, and the page SHALL explain in text what the red means. The last stored year of an HOA has no next year and SHALL NOT be marked.
+A calculated closing balance SHALL be marked as mismatching when the next stored year of the same HOA differs from it by more than +/-0.01, comparing only the apartments that have both years. The mismatching closing balance SHALL be shown in red with a text marker and the next year's opening balance, and the page SHALL explain in text what the red means. The last stored year of an HOA has no next year and SHALL NOT be marked.
 
 #### Scenario: Owner change
 
@@ -190,13 +190,13 @@ A calculated closing balance SHALL be marked as mismatching when the next stored
 
 #### Scenario: Matching balance between years
 
-- **GIVEN** the calculated closing balance of 2024 equals the loaded opening balance of 2025 within ±0.01
+- **GIVEN** the calculated closing balance of 2024 equals the loaded opening balance of 2025 within +/-0.01
 - **WHEN** validation runs
 - **THEN** the 2024 closing balance is not marked
 
 #### Scenario: Mismatch with the next year is red
 
-- **GIVEN** the calculated closing balance of 2024 differs from the loaded opening balance of 2025 by more than ±0.01
+- **GIVEN** the calculated closing balance of 2024 differs from the loaded opening balance of 2025 by more than +/-0.01
 - **WHEN** validation runs
 - **THEN** the 2024 closing balance is shown in red with a text marker and the 2025 opening balance
 

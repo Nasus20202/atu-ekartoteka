@@ -30,7 +30,7 @@ function thresholdRows(metrics: SummaryData['metrics']) {
   return Object.entries(metrics).flatMap(([name, metric]) =>
     Object.entries(metric.thresholds || {}).map(
       ([expr, { ok }]) =>
-        `| ${ok ? '✅' : '❌'} | \`${name}\` | \`${expr}\` | ${observed(metric)} |`
+        `| ${ok ? 'ok' : 'FAIL'} | \`${name}\` | \`${expr}\` | ${observed(metric)} |`
     )
   );
 }

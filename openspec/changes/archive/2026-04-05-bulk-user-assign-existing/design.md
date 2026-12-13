@@ -2,7 +2,7 @@
 
 The bulk-create page (`/admin/users/bulk-create`) currently shows only apartments that have no assigned user AND have a non-null email. It creates new accounts for those apartments and silently skips any apartment whose email already belongs to a registered user.
 
-This means that when a tenant already has an account (e.g., registered independently or via OAuth) but their apartment still has `userId IS NULL`, the admin has no bulk path to link them — they must manually open each apartment record.
+This means that when a tenant already has an account (e.g., registered independently or via OAuth) but their apartment still has `userId IS NULL`, the admin has no bulk path to link them - they must manually open each apartment record.
 
 The new "assign-existing" mode mirrors the existing flow but targets apartments whose email matches a user that already exists, and assigns that user to the apartment instead of creating a new account.
 
@@ -19,7 +19,7 @@ The new "assign-existing" mode mirrors the existing flow but targets apartments 
 
 **Non-Goals:**
 
-- Sending any email during assign — the user already has an account; no notification is needed (this can be a future enhancement).
+- Sending any email during assign - the user already has an account; no notification is needed (this can be a future enhancement).
 - Creating accounts in the assign-existing tab.
 - Changing the existing create-new flow in any way.
 - Handling apartments that have no email on file.
@@ -30,7 +30,7 @@ The new "assign-existing" mode mirrors the existing flow but targets apartments 
 
 **Decision**: New dedicated endpoint `POST /api/admin/users/bulk-assign`.
 
-**Rationale**: The existing `POST /api/admin/users/bulk-create` handles account creation with password generation, bcrypt hashing, and email dispatch. Assign-existing does none of that — it only updates `apartment.userId`. Mixing the two in one handler would require awkward branching and make tests harder to read. A dedicated endpoint is consistent with how the codebase structures admin API routes (one action per route file).
+**Rationale**: The existing `POST /api/admin/users/bulk-create` handles account creation with password generation, bcrypt hashing, and email dispatch. Assign-existing does none of that - it only updates `apartment.userId`. Mixing the two in one handler would require awkward branching and make tests harder to read. A dedicated endpoint is consistent with how the codebase structures admin API routes (one action per route file).
 
 **Alternative considered**: A `mode` query param on the existing endpoint. Rejected because it couples two conceptually different actions into one handler.
 
@@ -40,10 +40,10 @@ The new "assign-existing" mode mirrors the existing flow but targets apartments 
 
 **Rationale**: The base query (apartments where `userId IS NULL`) is the same for both modes; only the email-matching condition differs. A query param avoids duplicating route boilerplate. The default (`mode=creatable`) preserves existing behaviour exactly.
 
-- `mode=creatable` (default): apartments with `userId IS NULL` and email NOT in users table — current behaviour.
+- `mode=creatable` (default): apartments with `userId IS NULL` and email NOT in users table - current behaviour.
 - `mode=assignable`: apartments with `userId IS NULL` and email IS in users table (exact match).
 
-### 3. UI — tab switcher placement
+### 3. UI - tab switcher placement
 
 **Decision**: Use shadcn/ui `Tabs` component at the top of the bulk-create page with two tabs: "Utwórz konta" (existing) and "Przypisz istniejące" (new).
 

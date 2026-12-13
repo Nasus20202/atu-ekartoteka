@@ -46,7 +46,7 @@ export async function createUniqueUnassignedApartment({
     const hoaId = hoaResult.rows[0]?.id;
 
     if (!hoaId) {
-      throw new Error('Test HOA (TEST01) not found — run global seed first');
+      throw new Error('Test HOA (TEST01) not found - run global seed first');
     }
 
     const uniqueSuffix = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;

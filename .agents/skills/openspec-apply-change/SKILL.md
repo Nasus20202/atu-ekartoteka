@@ -63,7 +63,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
    **Handle states:**
    - If `state: "blocked"`: show the message and pause implementation.
-     - If `missingArtifacts` is non-empty: show the missing artifacts and the recovery step from the CLI’s `instruction` field. Keep the selected store on any follow-up command.
+     - If `missingArtifacts` is non-empty: show the missing artifacts and the recovery step from the CLI's `instruction` field. Keep the selected store on any follow-up command.
      - Otherwise, follow the CLI instruction to create or repair the schema-configured tracking file from existing planning artifacts. Do not assume another artifact is ready or start implementation while blocked.
    - If `state: "all_done"`: report that all tracked tasks are complete and suggest review or verification as appropriate before archiving
    - Otherwise: proceed to implementation
@@ -108,15 +108,15 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Make the code changes required
    - Keep changes minimal and focused
    - Before editing, confirm the checkbox at the returned `sourcePath` and `line` still matches the task description; if it does not, rerun the apply instructions and use the refreshed location
-   - Mark the task complete at its returned `sourcePath` and `line`: `- [ ]` → `- [x]`
+   - Mark the task complete at its returned `sourcePath` and `line`: `- [ ]` -> `- [x]`
    - Rerun the apply instructions and confirm that task is now done and progress changed
    - Continue to next task
 
    **Pause if:**
-   - Task is unclear → ask for clarification
-   - Implementation reveals a design issue → suggest updating artifacts
-   - A task needs work beyond what the spec and tasks describe, or you are tempted to drop, narrow, defer, or accept exceptions to specified behavior to make it fit → surface the added scope and ask; do not absorb it silently
-   - Error or blocker encountered → report and wait for guidance
+   - Task is unclear -> ask for clarification
+   - Implementation reveals a design issue -> suggest updating artifacts
+   - A task needs work beyond what the spec and tasks describe, or you are tempted to drop, narrow, defer, or accept exceptions to specified behavior to make it fit -> surface the added scope and ask; do not absorb it silently
+   - Error or blocker encountered -> report and wait for guidance
    - User interrupts
 
 7. **On completion or pause, show status**
@@ -134,11 +134,11 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
 Working on task 3/7: <task description>
 [...implementation happening...]
-✓ Task complete
+ok Task complete
 
 Working on task 4/7: <task description>
 [...implementation happening...]
-✓ Task complete
+ok Task complete
 ```
 
 **Output On Completion**
@@ -148,7 +148,7 @@ Working on task 4/7: <task description>
 
 **Change:** <change-name>
 **Schema:** <schema-name>
-**Progress:** 7/7 tasks complete ✓
+**Progress:** 7/7 tasks complete ok
 
 ### Completed This Session
 - [x] Task 1

@@ -63,7 +63,7 @@ The cast only happens inside the `CASE` branch that already matched the digit re
 
 ## Risks / Trade-offs
 
-- [Bounds duplicated in SQL and TypeScript] → a test asserts the migration's numbers equal the constants.
-- [A new setting now needs a migration] → accepted; the migration is a one-line `ADD COLUMN` with `DEFAULT` and `CHECK`.
-- [Cached value stale inside the request that saved it] → `updateAppSettings` returns the written row and does not use the cached reader.
-- [Cast error in the migration on malformed JSON] → guarded by `jsonb_typeof`, a digit regex and `CASE`; covered by running the migration against empty, valid, decimal, negative, string and out-of-range rows.
+- [Bounds duplicated in SQL and TypeScript] -> a test asserts the migration's numbers equal the constants.
+- [A new setting now needs a migration] -> accepted; the migration is a one-line `ADD COLUMN` with `DEFAULT` and `CHECK`.
+- [Cached value stale inside the request that saved it] -> `updateAppSettings` returns the written row and does not use the cached reader.
+- [Cast error in the migration on malformed JSON] -> guarded by `jsonb_typeof`, a digit regex and `CASE`; covered by running the migration against empty, valid, decimal, negative, string and out-of-range rows.

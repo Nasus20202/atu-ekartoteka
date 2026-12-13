@@ -43,7 +43,7 @@ test.describe.serial('Admin Bulk User Creation', () => {
       adminPage.getByRole('heading', { name: /Zarządzanie kontami/i })
     ).toBeVisible();
 
-    // HOA cards start collapsed — expand the test HOA card
+    // HOA cards start collapsed - expand the test HOA card
     await openTestHoaCard(adminPage);
 
     await expect(adminPage.getByRole('checkbox').first()).toBeVisible({
@@ -114,7 +114,7 @@ test.describe.serial('Admin Bulk User Creation', () => {
     });
     await expect(confirmButton).toBeEnabled();
 
-    // Confirmation dialog appears — the first step lists the accounts
+    // Confirmation dialog appears - the first step lists the accounts
     const next = adminPage.getByRole('button', { name: 'Dalej' });
     await clickUntil(confirmButton, next);
 

@@ -6,7 +6,7 @@
 ## 2. Charge sums and derived figures
 
 - [x] 2.1 Add `findMonthlyChargeSums` (Prisma `groupBy` by apartment and period, period range) with unit tests for grouping, range and empty input
-- [x] 2.2 Add `computePaymentFigures` and `applyDerivedFigures` in `src/lib/utils/payment-balances.ts` with unit tests: settlement lines, months after `maxPeriod`, no charges, opening balance untouched, no cross-year chaining, closing equals `opening + payments − charges`
+- [x] 2.2 Add `computePaymentFigures` and `applyDerivedFigures` in `src/lib/utils/payment-balances.ts` with unit tests: settlement lines, months after `maxPeriod`, no charges, opening balance untouched, no cross-year chaining, closing equals `opening + payments - charges`
 
 ## 3. Switch reads to derived figures
 
@@ -44,7 +44,7 @@
 - [x] 9.1 Make the admin HOA header and footer card collapsible and collapsed by default; unit and e2e tests
 - [x] 9.2 Show the HOA footer under the dashboard notifications and make the notification details collapsible below `lg` with a CSS-only grid-rows transition; unit tests
 - [x] 9.3 Let a single recent charge month use the full width in the dashboard `Naliczenia` card; unit tests
-- [x] 9.4 Rename the derived payment fields with a `calculated` prefix (`calculatedJanuaryCharges` …, `calculatedClosingBalance`, `CALCULATED_CHARGE_FIELD_KEYS`) so a return to the imported values stays a small change
+- [x] 9.4 Rename the derived payment fields with a `calculated` prefix (`calculatedJanuaryCharges` ..., `calculatedClosingBalance`, `CALCULATED_CHARGE_FIELD_KEYS`) so a return to the imported values stays a small change
 - [x] 9.5 Make each HOA in the database validation results collapsible with error and warning counts, and explain year-to-year errors
 - [x] 9.6 Downgrade the year-to-year check on the stored closing balance to a warning (import and database validation); update tests, e2e and specs
 - [x] 9.7 Run the e2e suites on a clean database and re-record the visual baselines that changed (9 mobile and admin images); sync specs on archive

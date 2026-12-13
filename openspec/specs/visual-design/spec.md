@@ -47,9 +47,9 @@ The application SHALL use the CSS custom-property token system provided by shadc
 - **GIVEN** a user account status (PENDING, APPROVED, REJECTED)
 - **WHEN** displayed in a table or detail view
 - **THEN** it is shown as a `Badge` with a semantically appropriate variant:
-  - `APPROVED` → `default` (primary colour)
-  - `PENDING` → `secondary` (muted)
-  - `REJECTED` → `destructive` (red)
+  - `APPROVED` -> `default` (primary colour)
+  - `PENDING` -> `secondary` (muted)
+  - `REJECTED` -> `destructive` (red)
 
 ---
 
@@ -101,7 +101,7 @@ The application SHALL use a consistent, responsive type scale defined by Tailwin
 
 #### Scenario: Page title on desktop
 
-- **WHEN** the top-level heading of an admin or dashboard page is rendered on a viewport ≥ 640 px
+- **WHEN** the top-level heading of an admin or dashboard page is rendered on a viewport >= 640 px
 - **THEN** it uses `text-3xl font-bold`
 
 #### Scenario: Page title on mobile
@@ -155,7 +155,7 @@ All interactive elements SHALL have visible focus, hover, and disabled states.
 
 - **GIVEN** any focusable control (button, input, link, checkbox, select)
 - **WHEN** focused via keyboard
-- **THEN** a visible ring is shown; shadcn/ui components provide this via `ring-ring` tokens automatically — do not suppress it with `outline-none` unless replacing it with an equivalent visible indicator
+- **THEN** a visible ring is shown; shadcn/ui components provide this via `ring-ring` tokens automatically - do not suppress it with `outline-none` unless replacing it with an equivalent visible indicator
 
 #### Scenario: Disabled state
 
@@ -189,7 +189,7 @@ File pickers SHALL show their own Polish button and selection text instead of th
 
 ### Requirement: Feedback and alerts
 
-User feedback SHALL use the `Alert` component or inline state — not toast libraries.
+User feedback SHALL use the `Alert` component or inline state - not toast libraries.
 
 #### Scenario: Success feedback
 
@@ -213,11 +213,11 @@ User feedback SHALL use the `Alert` component or inline state — not toast libr
 
 ### Requirement: Responsive layout
 
-The application SHALL be fully usable on mobile viewports (≥ 375 px) as well as desktop (≥ 1024 px). No element SHALL overflow its container or cause the page body to scroll horizontally. Layouts SHALL adapt at Tailwind's `sm` (640 px) and `md` (768 px) breakpoints.
+The application SHALL be fully usable on mobile viewports (>= 375 px) as well as desktop (>= 1024 px). No element SHALL overflow its container or cause the page body to scroll horizontally. Layouts SHALL adapt at Tailwind's `sm` (640 px) and `md` (768 px) breakpoints.
 
 #### Scenario: Page body horizontal scroll
 
-- **WHEN** any page is viewed at any viewport width ≥ 375 px
+- **WHEN** any page is viewed at any viewport width >= 375 px
 - **THEN** the page body does not scroll horizontally; all content is contained within the viewport
 
 #### Scenario: Page wrapper padding on mobile
@@ -227,7 +227,7 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 
 #### Scenario: Page wrapper padding on desktop
 
-- **WHEN** any admin or dashboard page is rendered on a viewport ≥ 768 px
+- **WHEN** any admin or dashboard page is rendered on a viewport >= 768 px
 - **THEN** the `<Page>` wrapper applies `p-8` padding
 
 #### Scenario: Wide data table on mobile
@@ -242,7 +242,7 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 
 #### Scenario: Summary stat grid on desktop
 
-- **WHEN** a grid of summary stat cards is rendered on a viewport ≥ 640 px
+- **WHEN** a grid of summary stat cards is rendered on a viewport >= 640 px
 - **THEN** the grid displays 2 columns
 
 #### Scenario: Info detail grid on mobile
@@ -253,14 +253,14 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 #### Scenario: Charge row on mobile
 
 - **WHEN** a charge item row is rendered on a viewport narrower than 640 px
-- **THEN** the price details (quantity × unit price, total amount) appear below the charge description; the row does not overflow
+- **THEN** the price details (quantity x unit price, total amount) appear below the charge description; the row does not overflow
 
 #### Scenario: Charge row on desktop
 
-- **WHEN** a charge item row is rendered on a viewport ≥ 640 px
+- **WHEN** a charge item row is rendered on a viewport >= 640 px
 - **THEN** the description and price details appear on a single horizontal line
 
-#### Scenario: Page header action bar — contextual actions
+#### Scenario: Page header action bar - contextual actions
 
 - **WHEN** a page header contains 2 or more contextual action buttons (create, navigate, etc.)
 - **THEN** those actions are presented in a `DropdownMenu` triggered by a single button, keeping the header clean at all viewport widths
@@ -292,7 +292,7 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 
 #### Scenario: Admin user cards with unbroken text
 
-- **WHEN** an admin user card shows a name, email or apartment label that contains no spaces, on a viewport ≥ 360 px
+- **WHEN** an admin user card shows a name, email or apartment label that contains no spaces, on a viewport >= 360 px
 - **THEN** the text wraps inside the card, the cards list keeps the width of the page, and the page body does not scroll horizontally
 
 ---
@@ -455,7 +455,7 @@ The system SHALL render monetary financial charts with a visible zero baseline a
 - **WHEN** its Y axis is rendered
 - **THEN** tick labels are compact amounts with the `zł` unit, for example `1,2 tys. zł`
 
-### Requirement: Infinite Scroll — Automatic Loading on Scroll
+### Requirement: Infinite Scroll - Automatic Loading on Scroll
 
 Admin lists backed by a paginated API SHALL show the first page on load and SHALL append the next page automatically when the end of the list scrolls into view, until every item is loaded. The application SHALL NOT render numbered page controls or previous/next page buttons for these lists.
 
@@ -478,7 +478,7 @@ Admin lists backed by a paginated API SHALL show the first page on load and SHAL
 - **WHEN** the admin reaches the end of the list
 - **THEN** no further request is made and no loading indicator is shown
 
-### Requirement: Infinite Scroll — Loading Feedback While Fetching More
+### Requirement: Infinite Scroll - Loading Feedback While Fetching More
 
 While the next page is being fetched, the list SHALL show a loading indicator below the loaded items and SHALL NOT request the same page twice.
 
@@ -494,7 +494,7 @@ While the next page is being fetched, the list SHALL show a loading indicator be
 - **WHEN** the end of the list leaves and re-enters the viewport
 - **THEN** no additional request for that page is made and no item appears twice
 
-### Requirement: Infinite Scroll — Accessible Manual Fallback
+### Requirement: Infinite Scroll - Accessible Manual Fallback
 
 Lists SHALL offer a focusable `Pokaż więcej` button at the end of the loaded items while more items remain, so keyboard and assistive-technology users, and browsers without scroll-visibility support, can load the next page.
 
@@ -510,7 +510,7 @@ Lists SHALL offer a focusable `Pokaż więcej` button at the end of the loaded i
 - **WHEN** the list is rendered
 - **THEN** the `Pokaż więcej` button is not shown
 
-### Requirement: Infinite Scroll — Reset on Query Change
+### Requirement: Infinite Scroll - Reset on Query Change
 
 When the admin changes the search text or a filter of a list, the list SHALL discard the loaded items and load the first page for the new query. Responses for an outdated query SHALL be ignored.
 
@@ -526,7 +526,7 @@ When the admin changes the search text or a filter of a list, the list SHALL dis
 - **WHEN** the admin changes the query and the old response arrives afterwards
 - **THEN** the old items are not added to the new list
 
-### Requirement: Infinite Scroll — Load Failure Handling
+### Requirement: Infinite Scroll - Load Failure Handling
 
 If loading the next page fails, the list SHALL keep the already-loaded items, SHALL show an inline error message, and SHALL let the admin retry with the `Pokaż więcej` button.
 
@@ -537,7 +537,7 @@ If loading the next page fails, the list SHALL keep the already-loaded items, SH
 - **THEN** the loaded items remain visible
 - **AND** the message `Nie udało się wczytać kolejnych pozycji` is shown with a `Pokaż więcej` button that retries the same page
 
-### Requirement: List View — View Switch on Admin Lists
+### Requirement: List View - View Switch on Admin Lists
 
 The HOA apartments list and the admin users list SHALL show a view switch with two options, `Kafelki` (cards) and `Tabela`. Selecting an option SHALL re-render the already-loaded items in that view without a new request and without changing search, filters or loaded pages.
 
@@ -560,7 +560,7 @@ The HOA apartments list and the admin users list SHALL show a view switch with t
 - **WHEN** the admin scrolls to the end of the list
 - **THEN** the next page is appended as table rows in the selected sort order
 
-### Requirement: List View — Default and Remembered View
+### Requirement: List View - Default and Remembered View
 
 Cards SHALL be the default view. The chosen view SHALL be remembered separately for the apartments list and the users list in the admin's browser, and SHALL be restored when that list is opened again. The choice SHALL also be kept in a cookie, so the server renders the remembered view and its loading skeleton in the first response, with no switch after hydration. If the browser cannot store it, the switch SHALL still work for the current visit.
 
@@ -594,7 +594,7 @@ Cards SHALL be the default view. The chosen view SHALL be remembered separately 
 - **WHEN** they reload the page
 - **THEN** the first response already contains the table, and the loading skeleton is a table skeleton, not cards
 
-### Requirement: List View — Animated View Change
+### Requirement: List View - Animated View Change
 
 Changing the selected view SHALL animate the new content in, and the animation SHALL be skipped when the admin prefers reduced motion.
 
@@ -652,7 +652,7 @@ Every change of what a screen shows SHALL be animated and SHALL NOT swap abruptl
 - **WHEN** they choose another month
 - **THEN** the charges fade in again
 
-### Requirement: List View — Accessible View Switch
+### Requirement: List View - Accessible View Switch
 
 The view switch SHALL be a group of buttons labelled `Kafelki` and `Tabela`, each with an icon, operable by keyboard, with the active option exposed as pressed to assistive technologies. The switch SHALL be rendered by a reusable segmented control that accepts any number of options.
 
@@ -668,7 +668,7 @@ The view switch SHALL be a group of buttons labelled `Kafelki` and `Tabela`, eac
 - **WHEN** the admin presses Tab to `Tabela` and activates it with Enter or Space
 - **THEN** the table view is shown
 
-### Requirement: Table — Sortable Columns
+### Requirement: Table - Sortable Columns
 
 Every table view SHALL sort from a column header click, expose the active sort direction through `aria-sort`, and toggle between ascending and descending when the active header is clicked again. The sort indicator SHALL be visible on the active column. Sorting SHALL be applied by the list request (sort column and direction sent to the API), so the loaded pages are replaced by the first page in the new order and infinite scrolling keeps appending rows in that same order.
 

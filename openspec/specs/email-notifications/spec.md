@@ -316,11 +316,11 @@ Each email type is a pair of files in `internal/platform/email/templates/`: `<na
 
 | Variable          | Required | Default                 | Description                                         |
 | ----------------- | -------- | ----------------------- | --------------------------------------------------- |
-| `SMTP_HOST`       | No       | —                       | SMTP server hostname; omitting disables email       |
+| `SMTP_HOST`       | No       | -                       | SMTP server hostname; omitting disables email       |
 | `SMTP_PORT`       | No       | `465`                   | SMTP server port                                    |
 | `SMTP_SECURE`     | No       | `true`                  | `"true"` for TLS (port 465), `"false"` for STARTTLS |
-| `SMTP_USER`       | No       | —                       | SMTP authentication username                        |
-| `SMTP_PASS`       | No       | —                       | SMTP authentication password                        |
+| `SMTP_USER`       | No       | -                       | SMTP authentication username                        |
+| `SMTP_PASS`       | No       | -                       | SMTP authentication password                        |
 | `EMAIL_FROM`      | No       | `noreply@example.com`   | Sender address                                      |
-| `EMAIL_FROM_NAME` | No       | —                       | Sender display name                                 |
+| `EMAIL_FROM_NAME` | No       | -                       | Sender display name                                 |
 | `APP_URL`         | No       | `http://localhost:3000` | Base URL used to build links in emails              |

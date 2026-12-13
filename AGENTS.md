@@ -13,18 +13,18 @@
 - **Feel free to ask**: If unsure about any requirement or implementation detail, ask for clarification
 - **Breaking changes**: Always ask before making changes that modify existing behavior
 - **Testing during development**: Verify that everything is working while implementing features
-- **Business logic tests**: Write tests for all business logic — Go: `_test.go` next to the code, using testify (`require` for preconditions and fatal checks, `assert` for the checks themselves; enforced by testifylint and forbidigo in `make lint`); SPA: the `__tests__` folder next to the implementation files
+- **Business logic tests**: Write tests for all business logic - Go: `_test.go` next to the code, using testify (`require` for preconditions and fatal checks, `assert` for the checks themselves; enforced by testifylint and forbidigo in `make lint`); SPA: the `__tests__` folder next to the implementation files
 - **End-to-end tests**: Write E2E tests for all user flows, put them in the `e2e` folder
 
 ## Specifications (OpenSpec)
 
 `openspec/` is the source of truth for application behaviour and is kept in the repo.
 
-- **Layout**: `openspec/config.yaml` — project context, rules and the specs index; `openspec/specs/<capability>/spec.md` — current specs; `openspec/changes/<change-name>/` — work in progress (`proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md` deltas); `openspec/changes/archive/<YYYY-MM-DD>-<change-name>/` — completed changes.
+- **Layout**: `openspec/config.yaml` - project context, rules and the specs index; `openspec/specs/<capability>/spec.md` - current specs; `openspec/changes/<change-name>/` - work in progress (`proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md` deltas); `openspec/changes/archive/<YYYY-MM-DD>-<change-name>/` - completed changes.
 - **Sync every change**: Any change to behaviour, API contracts, data model, tooling or conventions must be reflected in `openspec/` in the same piece of work. A task is not done while the code and the specs disagree.
 - **Let the user choose the workflow**: Before implementing, ask whether to follow the full OpenSpec workflow or only sync the specs directly. Never decide this silently, and follow the user's choice for the rest of the task.
-- **Full workflow**: use the `openspec-*` skills instead of driving the CLI by hand — `openspec-new-change` / `openspec-propose` / `openspec-ff-change` to create a change, `openspec-continue-change` / `openspec-apply-change` to build it, `openspec-verify-change` to check it, and `openspec-archive-change` / `openspec-bulk-archive-change` / `openspec-sync-specs` to finish it. They create `proposal.md`, `design.md`, `tasks.md` and the spec deltas, then implement, validate and archive so the main specs are updated. Use the full workflow when the user asks for it, or when the change is large, crosses capabilities, is contentious, or alters existing behaviour.
-- **Direct sync only**: when the user opts out, edit the affected `openspec/specs/<capability>/spec.md` files as part of the change — no skill and no proposal/design/tasks artifacts or archive entry.
+- **Full workflow**: use the `openspec-*` skills instead of driving the CLI by hand - `openspec-new-change` / `openspec-propose` / `openspec-ff-change` to create a change, `openspec-continue-change` / `openspec-apply-change` to build it, `openspec-verify-change` to check it, and `openspec-archive-change` / `openspec-bulk-archive-change` / `openspec-sync-specs` to finish it. They create `proposal.md`, `design.md`, `tasks.md` and the spec deltas, then implement, validate and archive so the main specs are updated. Use the full workflow when the user asks for it, or when the change is large, crosses capabilities, is contentious, or alters existing behaviour.
+- **Direct sync only**: when the user opts out, edit the affected `openspec/specs/<capability>/spec.md` files as part of the change - no skill and no proposal/design/tasks artifacts or archive entry.
 - **Skill version check**: the skills carry `metadata.generatedBy` and are written for a specific OpenSpec release. When the full workflow is chosen, compare it with `openspec --version`; if the installed CLI is newer, tell the user the skills are outdated and suggest running `openspec update` (or reinstalling the skills) before continuing.
 - **Format**: `### Requirement:` with `SHALL`, followed by `#### Scenario:` blocks using `GIVEN` / `WHEN` / `THEN`. Reuse existing capability names and wording; ask before adding a new capability folder.
 - **Reference**: read the affected spec before coding and keep examples, stories and commands in `openspec/config.yaml` consistent with the code.
@@ -51,8 +51,8 @@
 - **Linting**: `make lint` (golangci-lint v2) and `pnpm lint` must pass without errors
 - **Documentation**: Do not add useless docs and comments
 - **File size**: Files should not be bigger than 200 lines (generated code and tests excepted)
-- **Testing**: Remember about unit/integration/E2E testing. Go tests use testify (`require` for preconditions, `assert` for checks) — no hand-written `t.Error`/`t.Fatal` calls; `testifylint` and `forbidigo` enforce this in `make lint`
-- **Clean test output**: Read the `stderr` and `stdout` blocks of every test run, not just the pass/fail summary, and fix each warning as soon as it appears — React `act` and suspension warnings, jsdom "not implemented", Go test noise, unhandled rejections. Output that seems unrelated to the failing test is still a real defect or a test that models the browser incorrectly. Run the SPA suite non-interactively (`CI=1 pnpm test`) so the whole log is visible and nothing scrolls away.
+- **Testing**: Remember about unit/integration/E2E testing. Go tests use testify (`require` for preconditions, `assert` for checks) - no hand-written `t.Error`/`t.Fatal` calls; `testifylint` and `forbidigo` enforce this in `make lint`
+- **Clean test output**: Read the `stderr` and `stdout` blocks of every test run, not just the pass/fail summary, and fix each warning as soon as it appears - React `act` and suspension warnings, jsdom "not implemented", Go test noise, unhandled rejections. Output that seems unrelated to the failing test is still a real defect or a test that models the browser incorrectly. Run the SPA suite non-interactively (`CI=1 pnpm test`) so the whole log is visible and nothing scrolls away.
 - **Dependencies**: Don't add useless dependencies to the codebase
 - **Delete old code**: If something is unused, just delete it
 - **Don't use magic numbers/strings**: Use types or constants instead
@@ -63,7 +63,7 @@
 ## Go layering
 
 - **Slices**: `internal/<domain>/` with sub-packages: root (models, rules, constants, DTOs), `parse`/`validate` (pure parsing and checks), `store` (SQL, sqlc-generated code, mappers), `usecase` (entry points returning a typed result), `httpapi` (handlers: decode, one use case, encode), `gateway` (external services). `internal/platform/` holds infrastructure, `internal/shared/` pure cross-domain code; both are not slices.
-- **Layer matrix**: a package imports only what its layer allows (see `docs/architecture.md`, Domain slices). Models and rules never import stores, use cases or the database; stores never import use cases; `httpapi` never imports another domain's `httpapi`. `internal/archtest` enforces all of it — when a rule blocks an import, move the code to the layer it belongs to.
+- **Layer matrix**: a package imports only what its layer allows (see `docs/architecture.md`, Domain slices). Models and rules never import stores, use cases or the database; stores never import use cases; `httpapi` never imports another domain's `httpapi`. `internal/archtest` enforces all of it - when a rule blocks an import, move the code to the layer it belongs to.
 - **pgx boundary**: only `store` packages and `internal/platform/database` import pgx.
 - **Use cases**: an `httpapi` handler does the decoding, one use case call and the encoding. Business logic lives in `internal/<domain>/usecase/` as a plain function over typed arguments that returns a typed result the handler maps to a status code.
 
@@ -81,7 +81,7 @@
 ## Hooks
 
 - **Location**: `use-<name>.ts` with a named `use<Name>` export. App-wide hooks go in `web/src/hooks/`; feature-specific hooks are co-located with their components.
-- **Responsibility**: Hooks own state, effects, data fetching, and derived values; components own markup. Don't duplicate fetching/state logic across components — extract it into a hook.
+- **Responsibility**: Hooks own state, effects, data fetching, and derived values; components own markup. Don't duplicate fetching/state logic across components - extract it into a hook.
 - **Client reads**: Data a client component fetches itself (search, paging, pickers, config) uses TanStack Query with `QUERY_OPTIONS` and `fetchJson` from `web/src/platform/api`; don't hand-write fetch/`useEffect` state.
 - **API**: Return a typed object (or `as const` tuple) with named fields; avoid positional boolean flags and hidden side effects.
 - **Tests**: Every hook has `__tests__/use-<name>.test.ts` next to it; component tests use `__tests__/<component>.test.tsx`; user flows go in `e2e/`.
@@ -89,13 +89,13 @@
 ## Security & Access Management
 
 - **Authorization source of truth**: Roles and account status are resolved from the database on every check. The session token carries only the account ID and `mustChangePassword`; never add a role or permission to it.
-- **Access predicates**: Never compare a role or status against a literal — use the access helpers in `internal/auth`. A new status is denied by default; extend the allowlist helper explicitly.
+- **Access predicates**: Never compare a role or status against a literal - use the access helpers in `internal/auth`. A new status is denied by default; extend the allowlist helper explicitly.
 - **Route policy**: Every route is registered with `Public`, `User` or `Admin` in `internal/app/router.go`; the router refuses an unregistered route, and a test lists every route with its policy (`bin/ekartoteka routes`), so an unguarded endpoint fails the build.
 - **Tenant scoping**: Derive the owner from the session, never from a request param or body. Scope every query/mutation to the caller's own apartments (or the admin-only path); never fetch by a client-supplied id without an ownership check.
 - **Forced password change**: The token's `mustChangePassword` is a redirect hint only; any decision that grants something (e.g. skipping the current-password check) reads it from the database. The page guard chain lives in the router; extend it deliberately and keep prefix matching segment-aware.
-- **Secrets**: Keep secrets server-side in `process.env` only — never client components, logs, error responses, fixtures or committed files. Never commit `.env`; document new variables in `.env.example`.
+- **Secrets**: Keep secrets server-side in `process.env` only - never client components, logs, error responses, fixtures or committed files. Never commit `.env`; document new variables in `.env.example`.
 - **Passwords and tokens**: Hash passwords with bcrypt and enforce the password rules. Reset and verification tokens are single-use, expiring and consumed in the same transaction; auto-login grants are short-lived, email-bound and compared in constant time.
-- **Email identity**: Normalise with `NormalizeEmail` on every write and lookup — an address is one identity regardless of case or surrounding whitespace.
+- **Email identity**: Normalise with `NormalizeEmail` on every write and lookup - an address is one identity regardless of case or surrounding whitespace.
 - **Bot protection**: Verify Turnstile server-side on registration, login and password reset; fail closed on missing tokens or verification errors.
 - **Security headers**: the router sets CSP/HSTS on every response. Don't loosen them (no `unsafe-eval` in production, no new external origins) without a security review.
 - **Inputs and errors**: Validate request bodies before use; return English messages (the SPA translates them to Polish in `web/src/platform/api/error-messages.ts`) that don't reveal whether an email exists or which credential was wrong; log denials and failures through the logger, identifying people by account ID and never by e-mail address, name, password, token or IP address; log errors as `{ error }` so the serializer reduces them.

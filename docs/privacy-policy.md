@@ -37,7 +37,7 @@ as plain text):
 | `- item` or `* item`     | bulleted list                             |
 | `1. item`                | numbered list                             |
 | `**text**`               | bold                                      |
-| `[text](https://…)`      | link (`https:`, `http:`, `mailto:`, `/x`) |
+| `[text](https://...)`    | link (`https:`, `http:`, `mailto:`, `/x`) |
 | blank line               | new paragraph                             |
 
 Other link targets, such as `javascript:`, stay as plain text. The limit is

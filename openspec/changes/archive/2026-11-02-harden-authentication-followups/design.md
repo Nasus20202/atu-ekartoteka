@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md — Why. Sessions stay stateless JWTs; the access rules already
+See proposal.md - Why. Sessions stay stateless JWTs; the access rules already
 live in `src/lib/auth/account-access.ts` and `admin-access.ts`. User-creation
 mutations are thin Prisma wrappers, and API routes call `auth()` directly. Cron
 jobs already delete expired verification and reset rows.
@@ -44,7 +44,7 @@ with HMAC. The provider verifies it after the password check, so a typo does not
 burn it. Making the grant single-use would require a database table, a
 migration, and a cleanup path to defend against replaying a token that is bound
 to the account whose password the caller already knows and only skips a
-Turnstile challenge — not worth the complexity.
+Turnstile challenge - not worth the complexity.
 
 **Login always performs one bcrypt comparison.**
 When the account is missing, or has no password (Google-only), the provider
@@ -57,7 +57,7 @@ The role claim is removed. Its two consumers were a tenant pre-filter in
 an authority decision. Removing it eliminates the only claim that could go stale
 for the token lifetime while looking like a permission. `mustChangePassword`
 stays because the proxy consults it on every request to redirect before any
-layout runs — the documented "optimistic check from the cookie" pattern — and
+layout runs - the documented "optimistic check from the cookie" pattern - and
 the authoritative check stays next to the data in the profile route. The claim
 is refreshed by `update({})` immediately after the password change.
 
@@ -77,12 +77,12 @@ blocked.
 
 ## Risks / Trade-offs
 
-- **`mode: 'insensitive'` cannot use the email index** → accepted; the user
+- **`mode: 'insensitive'` cannot use the email index** -> accepted; the user
   table is small and the read is not on a hot path.
-- **A serialisable first-admin transaction can surface `P2034`** → mapped to a
+- **A serialisable first-admin transaction can surface `P2034`** -> mapped to a
   user-facing message; a retry is not needed because losing the race means an
   admin already exists.
-- **A lint allowlist can drift** → the rule names the exact public routes, and
+- **A lint allowlist can drift** -> the rule names the exact public routes, and
   an unlisted public route fails loudly instead of being silently open.
 
 ## Migration Plan

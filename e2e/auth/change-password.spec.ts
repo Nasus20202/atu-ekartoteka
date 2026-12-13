@@ -97,7 +97,7 @@ test.describe.serial('Change Password', () => {
 
     await page.waitForURL('**/dashboard**', { timeout: 15000 });
 
-    // Now try to go back to /change-password — should be redirected away
+    // Now try to go back to /change-password - should be redirected away
     await page.goto('/change-password');
 
     await page.waitForURL((url) => !url.pathname.includes('/change-password'), {
@@ -176,7 +176,7 @@ test.describe.serial('Change Password', () => {
       .getByRole('button', { name: 'Zaloguj się', exact: true })
       .click();
 
-    // Should remain on login or show an error — not navigate to dashboard
+    // Should remain on login or show an error - not navigate to dashboard
     await expect(freshPage).not.toHaveURL(/\/dashboard/, { timeout: 8000 });
 
     await context.close();

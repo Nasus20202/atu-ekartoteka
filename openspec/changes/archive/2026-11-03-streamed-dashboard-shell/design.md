@@ -127,7 +127,7 @@ k6 (`perf/`) issues plain HTTP GETs, runs no JavaScript and reads the whole body
 so `http_req_duration` is the time the stream completes, not first paint.
 
 - **Streamed tenant pages.** The shell's TTFB gain is invisible to the limits; what
-  shows up is the extra server work: local throughput fell about 28% (101 → 73
+  shows up is the extra server work: local throughput fell about 28% (101 -> 73
   req/s), so the `user_journey` pages should be roughly 30-40% slower at peak (an
   extrapolation; to be measured in the CI-like stack). The limits sit at 1.5x the
   slowest CI p95 (`thresholds.ts`), so the margin is thin: `/dashboard` 540,
@@ -196,8 +196,8 @@ a TCP delay proxy. Browser values are medians in ms.
 | 2 ms, 4x CPU | streamed | 3.5  | 120 | 56       | 376          | 74    |
 
 Settings cache, streamed shell only (no sections): it removes one DB round trip
-per request: total time 21.4 → 19.1 ms (0 ms), 32.4 → 29.2 (2 ms), 80.7 → 68.6
-(10 ms), and throughput 42 → 57 req/s at 10 ms.
+per request: total time 21.4 -> 19.1 ms (0 ms), 32.4 -> 29.2 (2 ms), 80.7 -> 68.6
+(10 ms), and throughput 42 -> 57 req/s at 10 ms.
 
 Reading: TTFB and first paint improve, but the time until every section is visible
 is later than the baseline because the streamed sections are swapped in by the
@@ -228,15 +228,15 @@ section by 15-60 ms because the chunk is on the critical path. The wrappers stay
 ## Risks / Trade-offs
 
 - Streaming costs about 7% of throughput against `main` (92 against 99 requests per
-  second) and sends about 40% more bytes → watch CPU on staging (requests 50m).
+  second) and sends about 40% more bytes -> watch CPU on staging (requests 50m).
 - A page's own heading and layout now arrive with the first chunk, but the content
   still arrives later than `main` on a very fast server; measure real users.
 - A streamed section can exist twice in the DOM for a moment right after navigation
-  → tests use visibility-aware locators and wait for streamed content.
+  -> tests use visibility-aware locators and wait for streamed content.
 - `notFound()` and redirects after the response started do not change the HTTP
-  status → acceptable for authenticated pages.
+  status -> acceptable for authenticated pages.
 - Removing the HOA/apartment names from tab titles is a visible behaviour change.
-- Server Actions widen the public POST surface → guard in every action, enforced by lint.
+- Server Actions widen the public POST surface -> guard in every action, enforced by lint.
 - Admin pages now carry their first data in the page request, so their k6 durations
   rise; the final build stays inside every limit locally, to be confirmed on CI.
-- Settings can be stale on other replicas for up to 5 minutes → bounded lifetime.
+- Settings can be stale on other replicas for up to 5 minutes -> bounded lifetime.

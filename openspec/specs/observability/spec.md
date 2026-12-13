@@ -477,9 +477,9 @@ When an association's import is rolled back because its charge removal needs con
 
 | Variable                      | Required | Default                         | Description                                                                                          |
 | ----------------------------- | -------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `OTEL_EXPORTER_ENDPOINT`      | No       | —                               | Base URL of the OTLP collector (e.g., `http://otel-collector:4318`); omitting disables all telemetry |
+| `OTEL_EXPORTER_ENDPOINT`      | No       | -                               | Base URL of the OTLP collector (e.g., `http://otel-collector:4318`); omitting disables all telemetry |
 | `OTEL_SERVICE_NAME`           | No       | `atu-ekartoteka`                | Value of the `service.name` resource attribute                                                       |
 | `OTEL_METRIC_EXPORT_INTERVAL` | No       | `60000`                         | Metric export interval in milliseconds                                                               |
-| `K8S_NAMESPACE`               | No       | —                               | Kubernetes namespace; sets `k8s.namespace.name` on all signals                                       |
-| `K8S_POD_NAME`                | No       | —                               | Kubernetes pod name; sets `k8s.pod.name` on all signals                                              |
+| `K8S_NAMESPACE`               | No       | -                               | Kubernetes namespace; sets `k8s.namespace.name` on all signals                                       |
+| `K8S_POD_NAME`                | No       | -                               | Kubernetes pod name; sets `k8s.pod.name` on all signals                                              |
 | `LOG_LEVEL`                   | No       | `info` (`debug` in development) | Minimum log level (`trace`, `debug`, `info`, `warn`, `error`, `fatal`)                               |

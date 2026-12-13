@@ -69,7 +69,7 @@ database session lock. Migration history is in the `goose_db_version` table.
 The schema is one baseline migration; there is no adoption of older
 migration histories.
 
-**Staging reset for this release:** staging is rebuilt from scratch — drop
+**Staging reset for this release:** staging is rebuilt from scratch - drop
 the staging database, run the migrations job on the empty database, then
 re-import the data through the admin import. Production has no database to
 carry over. The Kubernetes migrations job runs
@@ -93,7 +93,7 @@ exported per reader pool.
 Verify the split on staging:
 
 - Grafana: DB spans and pool metrics carry `db.client.connection.pool.name`
-  (`writer`, `reader-0`, …); `db_reader_fallback_total` stays at 0 and
+  (`writer`, `reader-0`, ...); `db_reader_fallback_total` stays at 0 and
   `db.replica.lag_seconds` shows the current lag.
 - Make a change in the admin UI and immediately reload the list: it must
   show the change (sticky window), then keep showing it from the replica.
@@ -105,7 +105,7 @@ field. `.github/workflows/release.yaml` (manual dispatch on `main`, with
 a major/minor/patch increment) computes the next tag from the latest one,
 prepends the `CHANGELOG.md` entry, commits it as
 `ci: bump version to vX.Y.Z`, tags and publishes the GitHub release. The
-image build stamps that version into the binary (`VERSION` build-arg →
+image build stamps that version into the binary (`VERSION` build-arg ->
 `-ldflags -X`), `GET /api/version` reports it, and the SPA footer shows
 it from the API. Latest tag when this was written: v0.11.3, so the next
 minor release is v0.12.0.

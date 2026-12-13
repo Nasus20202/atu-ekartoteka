@@ -2,7 +2,7 @@
 
 ## Balance history
 
-`getBalanceHistory(payments, endPeriod)` walks every stored payment year oldest first, starting each year from its `openingBalance` and adding `payments − charges` for each non-empty month up to `endPeriod`. Months without activity carry the last known balance forward, so the series is continuous up to the current month.
+`getBalanceHistory(payments, endPeriod)` walks every stored payment year oldest first, starting each year from its `openingBalance` and adding `payments - charges` for each non-empty month up to `endPeriod`. Months without activity carry the last known balance forward, so the series is continuous up to the current month.
 
 `mergeBalanceHistories` combines the per-apartment histories into one dataset keyed `apt_<index>`. Periods run from the earliest apartment start to the shared end period; an apartment has no value before its first month.
 
@@ -10,7 +10,7 @@ The dashboard query now loads every payment year (`take: 1` removed). `payments[
 
 ## Colours
 
-- Single apartment: bars coloured by sign (green ≥ 0, red < 0).
+- Single apartment: bars coloured by sign (green >= 0, red < 0).
 - Several apartments: one colour per apartment from the shared series palette, plus a legend. The charge trend uses the same palette in apartment order.
 
 ## Axis
@@ -21,8 +21,8 @@ The zero reference line uses `ifOverflow="extendDomain"` so the automatic domain
 
 Charts build links with `chart-links.ts`:
 
-- charge month → `/dashboard/charges/<apartmentId>?month=YYYY-MM` for a single apartment, otherwise `/dashboard/charges?month=YYYY-MM`;
-- balance bar → `/dashboard/payments/<apartmentId>/<year>`.
+- charge month -> `/dashboard/charges/<apartmentId>?month=YYYY-MM` for a single apartment, otherwise `/dashboard/charges?month=YYYY-MM`;
+- balance bar -> `/dashboard/payments/<apartmentId>/<year>`.
 
 The combined charges page opens, highlights and scrolls to the requested month, as the per-apartment page already does.
 

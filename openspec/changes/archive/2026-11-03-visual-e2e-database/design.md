@@ -43,12 +43,12 @@ The users list in `src/components/users/users-list.tsx` renders cards in a `grid
 
 ## Risks / Trade-offs
 
-- [A local run needs a build first, about 45 s] → `test:e2e` and `test:e2e:visual` run `next build` before Playwright. Running `playwright test` directly without a build fails with Next's own "Could not find a production build" error.
-- [Production build renders differently from dev] → The existing baselines were rendered from the CI Docker image, which is also a production build. Any baseline that changes is regenerated and reviewed in the diff.
-- [Baselines differ between machines] → Chromium 1248 is pinned through `@playwright/test`. Baselines were regenerated on Linux with that build and matched the existing committed baselines for the apartment and import pages before any other change.
-- [Compose change is not run locally] → The compose file is checked against `.github/workflows/e2e.yaml`. The first CI run is the verification; the task list says so.
-- [Global setup runs migrations on a developer database] → The derived database name is fixed (`e2e_visual`), and `DATABASE_URL` is already wiped by existing global setup, so this adds no new risk to the functional database.
-- [Baseline churn] → Existing admin baselines (apartments, import) are kept unless the page changes; new baselines are created with `--update-snapshots=missing`.
+- [A local run needs a build first, about 45 s] -> `test:e2e` and `test:e2e:visual` run `next build` before Playwright. Running `playwright test` directly without a build fails with Next's own "Could not find a production build" error.
+- [Production build renders differently from dev] -> The existing baselines were rendered from the CI Docker image, which is also a production build. Any baseline that changes is regenerated and reviewed in the diff.
+- [Baselines differ between machines] -> Chromium 1248 is pinned through `@playwright/test`. Baselines were regenerated on Linux with that build and matched the existing committed baselines for the apartment and import pages before any other change.
+- [Compose change is not run locally] -> The compose file is checked against `.github/workflows/e2e.yaml`. The first CI run is the verification; the task list says so.
+- [Global setup runs migrations on a developer database] -> The derived database name is fixed (`e2e_visual`), and `DATABASE_URL` is already wiped by existing global setup, so this adds no new risk to the functional database.
+- [Baseline churn] -> Existing admin baselines (apartments, import) are kept unless the page changes; new baselines are created with `--update-snapshots=missing`.
 
 ## Migration Plan
 

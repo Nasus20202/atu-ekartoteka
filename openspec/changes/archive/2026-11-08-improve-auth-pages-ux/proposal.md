@@ -56,7 +56,7 @@ None.
 ### Modified Capabilities
 
 - `authentication`: adds UI requirements for the login, registration,
-  forgot-password and reset-password forms — instructional Polish placeholders,
+  forgot-password and reset-password forms - instructional Polish placeholders,
   password visibility, a stable layout while the optional security widgets load,
   browser caching of the public config responses, and a theme-consistent
   Turnstile widget.
@@ -67,24 +67,24 @@ None.
 ## Impact
 
 - `src/app/login/page.tsx`, `src/app/register/page.tsx`,
-  `src/app/forgot-password/page.tsx`, `src/app/reset-password/page.tsx` — form
+  `src/app/forgot-password/page.tsx`, `src/app/reset-password/page.tsx` - form
   markup, field placeholders, password controls, action order.
-- `src/components/auth/turnstile-field.tsx`, `google-sign-in.tsx` — widget
+- `src/components/auth/turnstile-field.tsx`, `google-sign-in.tsx` - widget
   container, reserved slot, skeleton, theme and divider background.
-- `src/components/account/password-input.tsx` — promoted to a shared form
+- `src/components/account/password-input.tsx` - promoted to a shared form
   control with full input props (autocomplete, required, disabled, minLength,
   aria attributes), consumed by the auth forms and the profile form.
-- `src/components/auth/use-google-sign-in-enabled.ts` — returns `null` while the
+- `src/components/auth/use-google-sign-in-enabled.ts` - returns `null` while the
   config is loading so the login page can reserve the OAuth slot;
   `src/hooks/use-turnstile-config.ts` already distinguishes loading from
   disabled and is unchanged.
 - `src/app/api/config/turnstile/route.ts`, `src/app/api/config/google/route.ts`
-  — add browser `Cache-Control` headers; response bodies, auth and env reads
+  Adds browser `Cache-Control` headers; response bodies, auth and env reads
   stay the same.
 - Unit tests next to the touched pages, components, hooks and config routes;
   Playwright visual snapshots for the login, registration and forgot-password
   pages in light/dark, desktop/mobile, with a stubbed visible Turnstile.
-- `playwright.config.ts` and `e2e/utils/mock-server.ts` — visual server Turnstile
+- `playwright.config.ts` and `e2e/utils/mock-server.ts` - visual server Turnstile
   credentials and the fake widget used by the visual suite.
 - Public config payloads and dependencies are unchanged. The only environment
   change is dummy Turnstile credentials on the visual E2E server.

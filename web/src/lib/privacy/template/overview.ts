@@ -1,6 +1,6 @@
 import { placeholder as p } from '@/lib/privacy/rules/placeholders';
 
-/** Sections 1–4: summary, readers, controller and the optional processor part. */
+/** Sections 1-4: summary, readers, controller and the optional processor part. */
 export const OVERVIEW = `# Polityka prywatności
 
 Ta polityka wyjaśnia, jak przetwarzamy dane osobowe w serwisie e-kartoteki ${p('adres serwisu')}. Robimy to zgodnie z rozporządzeniem Parlamentu Europejskiego i Rady (UE) 2016/679 z 27 kwietnia 2016 r. (RODO) oraz polskimi przepisami o ochronie danych osobowych. Piszemy możliwie prosto, a szczegóły prawne podajemy tam, gdzie RODO tego wymaga.

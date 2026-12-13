@@ -39,10 +39,10 @@ See proposal.md for the motivation.
 
 ## Risks / Trade-offs
 
-- [A wrong end date in a legacy file deactivates a current owner] → The deactivation applies only when `validTo` is set and has passed. The admin can see the owner-since date and the status on the detail page. The next import re-applies the file's dates, so a reactivation by hand lasts only until the next import.
-- [Existing rows have no dates until a reimport] → The migration leaves them null. Former owners already in the database stay active until the admin reimports the file that holds the end dates. The import result shows the updated count.
-- [Assigned tenant loses an active apartment on owner change] → Documented above. The admin reassigns the apartment. Changing this needs a separate decision.
-- [Date parsing differs between WMB and `lok` rows] → Both use the shared helper, and the unit tests cover blank, malformed and 15-field rows.
+- [A wrong end date in a legacy file deactivates a current owner] -> The deactivation applies only when `validTo` is set and has passed. The admin can see the owner-since date and the status on the detail page. The next import re-applies the file's dates, so a reactivation by hand lasts only until the next import.
+- [Existing rows have no dates until a reimport] -> The migration leaves them null. Former owners already in the database stay active until the admin reimports the file that holds the end dates. The import result shows the updated count.
+- [Assigned tenant loses an active apartment on owner change] -> Documented above. The admin reassigns the apartment. Changing this needs a separate decision.
+- [Date parsing differs between WMB and `lok` rows] -> Both use the shared helper, and the unit tests cover blank, malformed and 15-field rows.
 
 ## Migration Plan
 

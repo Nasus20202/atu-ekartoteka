@@ -49,7 +49,7 @@ test.describe.serial('Admin Bulk Assign Existing Users', () => {
       adminPage.getByRole('tab', { name: /Przypisz istniejące/i }).click(),
     ]);
 
-    // HOA cards start collapsed — expand the test HOA card
+    // HOA cards start collapsed - expand the test HOA card
     await openTestHoaCard(adminPage);
 
     // The seeded apartment email should be visible in the list

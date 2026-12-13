@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: Infinite Scroll — Automatic Loading on Scroll
+### Requirement: Infinite Scroll - Automatic Loading on Scroll
 
 Admin lists backed by a paginated API SHALL show the first page on load and SHALL append the next page automatically when the end of the list scrolls into view, until every item is loaded. The application SHALL NOT render numbered page controls or previous/next page buttons for these lists.
 
@@ -25,7 +25,7 @@ Admin lists backed by a paginated API SHALL show the first page on load and SHAL
 - **WHEN** the admin reaches the end of the list
 - **THEN** no further request is made and no loading indicator is shown
 
-### Requirement: Infinite Scroll — Loading Feedback While Fetching More
+### Requirement: Infinite Scroll - Loading Feedback While Fetching More
 
 While the next page is being fetched, the list SHALL show a loading indicator below the loaded items and SHALL NOT request the same page twice.
 
@@ -41,7 +41,7 @@ While the next page is being fetched, the list SHALL show a loading indicator be
 - **WHEN** the end of the list leaves and re-enters the viewport
 - **THEN** no additional request for that page is made and no item appears twice
 
-### Requirement: Infinite Scroll — Accessible Manual Fallback
+### Requirement: Infinite Scroll - Accessible Manual Fallback
 
 Lists SHALL offer a focusable `Pokaż więcej` button at the end of the loaded items while more items remain, so keyboard and assistive-technology users, and browsers without scroll-visibility support, can load the next page.
 
@@ -57,7 +57,7 @@ Lists SHALL offer a focusable `Pokaż więcej` button at the end of the loaded i
 - **WHEN** the list is rendered
 - **THEN** the `Pokaż więcej` button is not shown
 
-### Requirement: Infinite Scroll — Reset on Query Change
+### Requirement: Infinite Scroll - Reset on Query Change
 
 When the admin changes the search text or a filter of a list, the list SHALL discard the loaded items and load the first page for the new query. Responses for an outdated query SHALL be ignored.
 
@@ -73,7 +73,7 @@ When the admin changes the search text or a filter of a list, the list SHALL dis
 - **WHEN** the admin changes the query and the old response arrives afterwards
 - **THEN** the old items are not added to the new list
 
-### Requirement: Infinite Scroll — Load Failure Handling
+### Requirement: Infinite Scroll - Load Failure Handling
 
 If loading the next page fails, the list SHALL keep the already-loaded items, SHALL show an inline error message, and SHALL let the admin retry with the `Pokaż więcej` button.
 

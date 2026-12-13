@@ -72,11 +72,11 @@ embedded by Go and imported by the SPA as `@routes`:
   the file; the E2E specs assert some of these statuses.
 - The server applies every guard to the page request and answers with one
   `307`, so a caller never loads a shell that navigates away:
-  `root` → `/login`, `/admin/apartments` (admin role) or `/dashboard`;
-  `admin` → `/dashboard` unless the caller is an approved admin;
-  `approvedTenant` → `/dashboard` unless the account is approved; `user` needs
+  `root` -> `/login`, `/admin/apartments` (admin role) or `/dashboard`;
+  `admin` -> `/dashboard` unless the caller is an approved admin;
+  `approvedTenant` -> `/dashboard` unless the account is approved; `user` needs
   only a session. `redirect` is the target for a caller the guard lets in
-  (`/admin` → `/admin/apartments` for an approved admin, `/dashboard` for
+  (`/admin` -> `/admin/apartments` for an approved admin, `/dashboard` for
   anyone else). `defaultApartment: true` sends the caller to
   `<pattern>/<first apartment id>` once the guard has passed, or serves the
   page when they have no apartment. The old app answered only the admin pages
@@ -108,15 +108,15 @@ change: everyone signs in once after the cutover. Nothing of Auth.js is
 emulated. Paths stay under `/api/auth/` (the edge rate limit matches
 `POST /api/auth/`, and the Google redirect URI is registered).
 
-| Request                             | Answer                                                                                                                                                                                                                                            |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/auth/session`             | 200 `{ "user": { "id", "mustChangePassword" }, "expires" }` or `null`. No database read. Re-issues the cookie when the token is older than 24 h                                                                                                   |
-| `POST /api/auth/session`            | Same body, after re-reading `mustChangePassword` from the database; clears the cookie and answers `null` when the account is gone (`useSession().update()`)                                                                                       |
-| `POST /api/auth/login`              | JSON `{ "email", "password", "turnstileToken"? }` → 200 with the session body and the cookie, or 401 `{ "error": "Nieprawidłowy email lub hasło", "code": "invalid-credentials" }` for every refusal (unknown account, wrong password, Turnstile) |
-| `POST /api/auth/logout`             | 204, expires the cookie                                                                                                                                                                                                                           |
-| `GET /api/auth/google?callbackUrl=` | 302 to Google (state, PKCE, nonce in a sealed short-lived cookie); 404 when Google is not configured                                                                                                                                              |
-| `GET /api/auth/callback/google`     | 302 to the safe callback path (`weburl.SafeCallbackPath`, default `/dashboard`) with the session cookie, or to `/login?error=AccessDenied`                                                                                                        |
-| `POST /register`                    | On success also sets the session cookie: the new account is signed in by the registration itself. `data` is `{ "requiresVerification" }`; the auto-login grant token no longer exists                                                             |
+| Request                             | Answer                                                                                                                                                                                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/auth/session`             | 200 `{ "user": { "id", "mustChangePassword" }, "expires" }` or `null`. No database read. Re-issues the cookie when the token is older than 24 h                                                                                                    |
+| `POST /api/auth/session`            | Same body, after re-reading `mustChangePassword` from the database; clears the cookie and answers `null` when the account is gone (`useSession().update()`)                                                                                        |
+| `POST /api/auth/login`              | JSON `{ "email", "password", "turnstileToken"? }` -> 200 with the session body and the cookie, or 401 `{ "error": "Nieprawidłowy email lub hasło", "code": "invalid-credentials" }` for every refusal (unknown account, wrong password, Turnstile) |
+| `POST /api/auth/logout`             | 204, expires the cookie                                                                                                                                                                                                                            |
+| `GET /api/auth/google?callbackUrl=` | 302 to Google (state, PKCE, nonce in a sealed short-lived cookie); 404 when Google is not configured                                                                                                                                               |
+| `GET /api/auth/callback/google`     | 302 to the safe callback path (`weburl.SafeCallbackPath`, default `/dashboard`) with the session cookie, or to `/login?error=AccessDenied`                                                                                                         |
+| `POST /register`                    | On success also sets the session cookie: the new account is signed in by the registration itself. `data` is `{ "requiresVerification" }`; the auto-login grant token no longer exists                                                              |
 
 The cookie and the token are our own:
 
@@ -190,7 +190,7 @@ and `signOut()`. One session read per page load, one after sign-in, sign-out or
 - Errors: `{ "error": "<Polish message>", "code": "<code>" }` with the status
   of design Decision 6. Existing `/api/**` routes keep their exact bodies (some
   have no `code`).
-- `GET /api/account/me` → `{ "id", "email", "name", "role", "status",
+- `GET /api/account/me` -> `{ "id", "email", "name", "role", "status",
 "emailVerified", "mustChangePassword", "authMethod" }` (`authMethod` is
   `CREDENTIALS` for an account without one), 401 when anonymous or when the
   account no longer exists. The navbar, the page guards and the profile form
@@ -249,9 +249,9 @@ them when they are merged.
 | `internal/platform/logging`   | `logging.AddCore(zapcore.Core)` (fan-out tee, set before the first log)                                                                                                                                                           | `platform/telemetry`                                          |
 | `internal/platform/webshell`  | `PageAccess` interface for the guards (role, status, default apartment)                                                                                                                                                           | domain stores                                                 |
 | `internal/platform/session`   | `Manager` (`Read`, `SignIn`, `Refresh`, `SignOut`, `Seal`, `Open`); no import of other platform packages                                                                                                                          | adapted to `httpx.Authenticator` in `internal/app/session.go` |
-| `internal/platform/telemetry` | `Setup(ctx, Config) (shutdown, error)`, `HTTPMiddleware`, `QueryTracer()`, metric recorders                                                                                                                                       | —                                                             |
+| `internal/platform/telemetry` | `Setup(ctx, Config) (shutdown, error)`, `HTTPMiddleware`, `QueryTracer()`, metric recorders                                                                                                                                       | -                                                             |
 | `internal/platform/email`     | `Service.Send(ctx, Message) Result`, message builders, `Recorder` interface for metrics                                                                                                                                           | `platform/telemetry`                                          |
-| `internal/settlements/parse`  | `PageReader` (`ReadPages([]byte) ([]Page, error)`)                                                                                                                                                                                | —                                                             |
+| `internal/settlements/parse`  | `PageReader` (`ReadPages([]byte) ([]Page, error)`)                                                                                                                                                                                | -                                                             |
 
 A package that needs a logger takes a `*zap.Logger` (or `zap.NewNop()`),
 not `platform/logging`, unless it is the platform core. Request-scoped logs

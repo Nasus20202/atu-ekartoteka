@@ -23,7 +23,7 @@
 - [x] 4.3 Update `src/lib/import/importers/payments.ts` similarly: `Decimal.equals()` for diff, persistent `Decimal` writes for all 24 monthly + 4 balance columns. Update `src/lib/import/importers/__tests__/payments.test.ts`.
 - [x] 4.4 Update `src/app/admin/import/page.tsx` (or its summary card subcomponent) to render the new `warnings` section ("Ostrzeżenia") under each HOA's import result, listing apartment, period, and the line-total difference. Add a test (component or E2E snippet) verifying warnings render when present.
 
-## 5. Display Components — Decimal + Empty-Month Filter
+## 5. Display Components - Decimal + Empty-Month Filter
 
 - [x] 5.1 Create `src/lib/payments/empty-months.ts` exporting `getNonEmptyMonths(payment: Payment)` that returns a typed array `{ monthIndex: number; charges: Prisma.Decimal; payments: Prisma.Decimal }[]` skipping months where both values are zero. Add unit tests in `src/lib/payments/__tests__/empty-months.test.ts` for: all-zero year (returns []), partial year, mixed sub-grosz values, and Decimal zero-equality (`Decimal('0.0000').isZero() === true`).
 - [x] 5.2 Refactor `src/components/payment-table.tsx` to iterate `getNonEmptyMonths(payment)` for the month rows, sum totals via `sumDecimals` over the full `Payment` (not the filtered list), and render values via `formatCurrency`. Confirm the file remains under 200 lines; if not, extract the row component to `payment-table-row.tsx`. Update tests in `src/components/__tests__/payment-table.test.tsx`.
@@ -32,7 +32,7 @@
 - [x] 5.5 Refactor `src/app/dashboard/payments/[apartmentId]/[year]/page.tsx` to use `sumDecimals` for the hardcoded yearly totals (lines ~55-81) and render via `formatCurrency`. The embedded `<PaymentTable>` already inherits the filter.
 - [x] 5.6 Audit and update any remaining `formatCurrency` / `.toFixed(2)` call sites that consume `Charge` or `Payment` fields (e.g. `payment-year-row.tsx`, `charges-display.tsx`, `multi-charges-display.tsx`, `dashboard/charges-summary-card.tsx`, `dashboard/payments-summary-card.tsx`, `apartment-card.tsx`, the PDF export pipeline). Each call site must accept `Prisma.Decimal` without coercion drift.
 
-## 6. Admin User Listing — "Administratorzy" Filter
+## 6. Admin User Listing - "Administratorzy" Filter
 
 - [x] 6.1 Extend `GET /api/admin/users` in `src/app/api/admin/users/route.ts` to accept an optional `role` query parameter restricted to `ADMIN | TENANT`. When `role=ADMIN`, set `where.role = ADMIN` and ignore the `status` parameter; when omitted, preserve the current `where.role = TENANT` default. Update or add tests in `src/app/api/admin/users/__tests__/route.test.ts` to cover: default behaviour, `role=ADMIN` returns admins of all statuses, invalid `role` values rejected.
 - [x] 6.2 Update `src/app/admin/users/page.tsx` to add a fifth filter button "Administratorzy" after "Odrzucone". Extend the filter state to include an `'ADMINS'` sentinel disjoint from `AccountStatus`. When active, the fetch passes `role=ADMIN` and no `status`; switching to any other filter resets `page` to 1. Reuse the existing card layout unchanged. Confirm the file remains under 200 lines; if it grows beyond that, extract the filter row to a sub-component. Add a component test verifying the button is present and clicks send the right query.
@@ -46,6 +46,6 @@
 
 ## 8. Documentation and Wrap-Up
 
-- [x] 8.1 Update `CHANGELOG.md` under "Unreleased" with three concise bullets: "Money values now stored with full Decimal precision (sub-grosz preserved)", "Admin users can be assigned apartments via /admin/users → Administratorzy filter", "Empty months are hidden in payment listings".
+- [x] 8.1 Update `CHANGELOG.md` under "Unreleased" with three concise bullets: "Money values now stored with full Decimal precision (sub-grosz preserved)", "Admin users can be assigned apartments via /admin/users -> Administratorzy filter", "Empty months are hidden in payment listings".
 - [ ] 8.2 Run `pnpm lint`, `pnpm test --run`, and `pnpm exec playwright test` locally; fix any regressions before requesting review.
 - [ ] 8.3 Ask the user for approval before committing the final implementation (per AGENTS.md). Squash trivial fixups; produce conventional commit messages grouped by section (e.g. one commit for schema + parsers, one for display, one for admin filter).

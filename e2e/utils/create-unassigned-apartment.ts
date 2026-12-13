@@ -59,7 +59,7 @@ export async function createUnassignedApartment(): Promise<string> {
     const hoaId = hoaResult.rows[0]?.id;
 
     if (!hoaId) {
-      throw new Error('Test HOA (TEST01) not found — run global seed first');
+      throw new Error('Test HOA (TEST01) not found - run global seed first');
     }
 
     await removeInvitedAccount(client);

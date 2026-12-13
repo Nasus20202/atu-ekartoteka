@@ -16,7 +16,7 @@ The authenticated areas of the app (dashboard, admin pages) were built with desk
 - Add `shrink-0` to `PeriodCard` header right column and to `DownloadPaymentPdfButton` wrappers
 - Fix `PaymentYearRow` to be fully tappable and to not overflow on mobile
 - Fix `ApartmentCard` nav button row with `shrink-0` on button group
-- Fix admin import stats grid breakpoints (`sm:grid-cols-4` → `sm:grid-cols-2 lg:grid-cols-4`)
+- Fix admin import stats grid breakpoints (`sm:grid-cols-4` -> `sm:grid-cols-2 lg:grid-cols-4`)
 - Fix admin users bulk-create page header and submit bar
 - Fix admin apartments HOA page header with checkbox filter
 - Add responsive type scale to `PageHeader` title (`text-2xl sm:text-3xl`)
@@ -25,7 +25,7 @@ The authenticated areas of the app (dashboard, admin pages) were built with desk
 
 ### New Capabilities
 
-None — this change improves existing UI behaviour, it does not introduce new product capabilities.
+None - this change improves existing UI behaviour, it does not introduce new product capabilities.
 
 ### Modified Capabilities
 
@@ -41,18 +41,18 @@ None — this change improves existing UI behaviour, it does not introduce new p
 
 ## Impact
 
-- `src/components/page.tsx` — padding, affects every authenticated page
-- `src/components/page-header.tsx` — add `action` prop, responsive title size
-- `src/app/dashboard/page.tsx` — inline `<main>` padding
-- `src/components/payment-table.tsx` — overflow-x-auto scroll wrapper
-- `src/app/dashboard/payments/[apartmentId]/[year]/page.tsx` — grid breakpoints, card header
-- `src/app/admin/apartments/[hoaId]/[apartmentId]/page.tsx` — grid breakpoints, card header
-- `src/app/admin/users/page.tsx` — dropdown for page actions, dropdown for per-card actions, flex-wrap filter row, modal overlay padding
-- `src/app/admin/users/bulk-create/page.tsx` — page header, submit bar
-- `src/app/admin/apartments/[hoaId]/page.tsx` — header with checkbox filter
-- `src/app/admin/import/page.tsx` — overflow wrapper, grid breakpoints
-- `src/components/charges/period-card.tsx` — ChargeItem layout, PeriodCard header
-- `src/components/charges/multi-apartment-period-card.tsx` — ChargeItem layout, ApartmentSection header
-- `src/components/payments/payment-year-row.tsx` — full-row tappable link, overflow fix
-- `src/components/dashboard/apartment-card.tsx` — nav button row shrink-0
+- `src/components/page.tsx` - padding, affects every authenticated page
+- `src/components/page-header.tsx` - add `action` prop, responsive title size
+- `src/app/dashboard/page.tsx` - inline `<main>` padding
+- `src/components/payment-table.tsx` - overflow-x-auto scroll wrapper
+- `src/app/dashboard/payments/[apartmentId]/[year]/page.tsx` - grid breakpoints, card header
+- `src/app/admin/apartments/[hoaId]/[apartmentId]/page.tsx` - grid breakpoints, card header
+- `src/app/admin/users/page.tsx` - dropdown for page actions, dropdown for per-card actions, flex-wrap filter row, modal overlay padding
+- `src/app/admin/users/bulk-create/page.tsx` - page header, submit bar
+- `src/app/admin/apartments/[hoaId]/page.tsx` - header with checkbox filter
+- `src/app/admin/import/page.tsx` - overflow wrapper, grid breakpoints
+- `src/components/charges/period-card.tsx` - ChargeItem layout, PeriodCard header
+- `src/components/charges/multi-apartment-period-card.tsx` - ChargeItem layout, ApartmentSection header
+- `src/components/payments/payment-year-row.tsx` - full-row tappable link, overflow fix
+- `src/components/dashboard/apartment-card.tsx` - nav button row shrink-0
 - No API, database, or auth changes; no new dependencies

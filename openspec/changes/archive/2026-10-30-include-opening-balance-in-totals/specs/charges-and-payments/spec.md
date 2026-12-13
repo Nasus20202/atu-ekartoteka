@@ -20,7 +20,7 @@ The system SHALL compute the `Razem` row of the payment table, in both the web v
 
 #### Scenario: Razem row adds up to Saldo
 
-- **GIVEN** a payment record whose closing balance equals `openingSurplus − openingDebt + Σ monthly payments − Σ monthly charges`
+- **GIVEN** a payment record whose closing balance equals `openingSurplus - openingDebt + sum monthly payments - sum monthly charges`
 - **WHEN** the tenant views the payment table
 - **THEN** the `Razem` `Wpłaty` value minus the `Razem` `Naliczenia` value equals the `Razem` `Saldo` value
 
