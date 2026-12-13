@@ -1,0 +1,9 @@
+{{define "voting-notification"}}<p class="p">{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}</p>
+<p class="p">Administrator zaprasza do udziału w głosowaniu. Prosimy o oddanie głosu.</p>
+<div class="box">
+<p class="p-sm"><span class="muted-text">Głosowanie:</span> <strong>{{.VotingTitle}}</strong></p>
+<p class="p-sm"><span class="muted-text">Wspólnota:</span> <strong>{{.HoaName}}</strong></p>
+{{with .EndsAt}}<p class="p-sm"><span class="muted-text">Termin:</span> <strong>{{.}}</strong></p>
+{{end}}</div>
+{{template "button" .Button}}
+<p class="muted">Oddanie głosu wymaga potwierdzenia linkiem wysłanym na ten adres email.</p>{{end}}

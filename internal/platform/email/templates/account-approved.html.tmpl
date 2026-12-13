@@ -1,0 +1,4 @@
+{{define "account-approved"}}<p class="p">{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}</p>
+<p class="p">Administrator zatwierdził Twoje konto. Możesz teraz zalogować się do systemu.</p>
+{{template "button" .Button}}
+<p class="muted">Dziękujemy za cierpliwość!</p>{{end}}

@@ -1,0 +1,9 @@
+{{define "account-activation"}}<p class="p">{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}</p>
+<p class="p">Administrator utworzył dla Ciebie konto w systemie. Możesz zalogować się używając poniższych danych:</p>
+<div class="box">
+<p class="p-row"><span class="field-label">Email</span><strong>{{.Email}}</strong></p>
+<p class="p-row"><span class="field-label">Tymczasowe hasło</span><strong class="mono">{{.TempPassword}}</strong></p>
+</div>
+<p class="p">Po zalogowaniu zostaniesz poproszony o ustawienie nowego hasła.</p>
+{{template "button" .Button}}
+<p class="muted">Jeśli nie spodziewałeś się tego maila, możesz go zignorować.</p>{{end}}

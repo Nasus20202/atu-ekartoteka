@@ -1,0 +1,11 @@
+{{define "voting-notification"}}{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}
+
+Administrator zaprasza do udziału w głosowaniu. Prosimy o oddanie głosu.
+
+Głosowanie: {{.VotingTitle}}
+Wspólnota: {{.HoaName}}
+{{with .EndsAt}}Termin: {{.}}
+{{end}}
+{{.Button.Label}}: {{.Button.URL}}
+
+Oddanie głosu wymaga potwierdzenia linkiem wysłanym na ten adres email.{{end}}

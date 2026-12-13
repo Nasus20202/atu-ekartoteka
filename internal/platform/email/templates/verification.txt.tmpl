@@ -1,0 +1,9 @@
+{{define "verification"}}{{if .Name}}Witaj {{.Name}}!{{else}}Witaj!{{end}}
+
+Dziękujemy za rejestrację. Aby dokończyć proces rejestracji, potwierdź swój adres email.
+
+{{.Button.Label}}: {{.Button.URL}}
+
+Link wygaśnie za 24 godziny.
+
+Jeśli nie rejestrowałeś się w naszym serwisie, zignoruj tę wiadomość.{{end}}

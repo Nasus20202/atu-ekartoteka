@@ -1,0 +1,9 @@
+{{define "new-user-admin"}}<p class="p">Nowy użytkownik zarejestrował się w systemie i oczekuje na zatwierdzenie.</p>
+<div class="box">
+<p class="p-sm"><span class="muted-text">Imię i nazwisko:</span> <strong>{{.UserName}}</strong></p>
+<p class="p-sm"><span class="muted-text">Email:</span> <strong>{{.UserEmail}}</strong></p>
+<p class="p-sm"><span class="muted-text">Data rejestracji:</span> <strong>{{.RegistrationDate}}</strong></p>
+</div>
+<p class="p">Aby zatwierdzić lub odrzucić użytkownika, przejdź do panelu administracyjnego:</p>
+{{template "button" .Button}}
+<p class="muted">To jest automatyczna wiadomość. Nie odpowiadaj na ten email.</p>{{end}}

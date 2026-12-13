@@ -1,0 +1,15 @@
+{{define "account-activation"}}{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}
+
+Administrator utworzył dla Ciebie konto w systemie. Możesz zalogować się używając poniższych danych:
+
+Email
+{{.Email}}
+
+Tymczasowe hasło
+{{.TempPassword}}
+
+Po zalogowaniu zostaniesz poproszony o ustawienie nowego hasła.
+
+{{.Button.Label}}: {{.Button.URL}}
+
+Jeśli nie spodziewałeś się tego maila, możesz go zignorować.{{end}}
