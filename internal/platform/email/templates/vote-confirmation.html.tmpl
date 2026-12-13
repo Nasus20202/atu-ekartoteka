@@ -1,0 +1,8 @@
+{{define "vote-confirmation"}}<p class="p">{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}</p>
+<p class="p">Aby oddać głos w głosowaniu „{{.VotingTitle}}”, potwierdź swoją tożsamość, otwierając poniższy link w zalogowanej aplikacji.</p>
+{{range .Ballots}}<p class="p"><strong>Lokal {{.Apartment}}</strong></p>
+{{range .Answers}}<p class="muted">{{.Number}}. {{.Question}} – {{.Answer}}</p>
+{{end}}{{end}}
+{{template "button" .Button}}
+<p class="muted">Link jest ważny przez {{.ValidForMinutes}} minut i można go użyć tylko raz.</p>
+<p class="muted">Jeśli nie oddawałeś głosu, zignoruj tę wiadomość i nikomu nie przekazuj linku.</p>{{end}}

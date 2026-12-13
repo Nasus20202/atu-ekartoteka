@@ -1,0 +1,5 @@
+{{define "verification"}}<p class="p">{{if .Name}}Witaj {{.Name}}!{{else}}Witaj!{{end}}</p>
+<p class="p">Dziękujemy za rejestrację. Aby dokończyć proces rejestracji, potwierdź swój adres email.</p>
+{{template "button" .Button}}
+<p class="muted">Link wygaśnie za 24 godziny.</p>
+<p class="muted">Jeśli nie rejestrowałeś się w naszym serwisie, zignoruj tę wiadomość.</p>{{end}}

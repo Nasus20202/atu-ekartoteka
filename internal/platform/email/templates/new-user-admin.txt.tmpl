@@ -1,0 +1,11 @@
+{{define "new-user-admin"}}Nowy użytkownik zarejestrował się w systemie i oczekuje na zatwierdzenie.
+
+Imię i nazwisko: {{.UserName}}
+Email: {{.UserEmail}}
+Data rejestracji: {{.RegistrationDate}}
+
+Aby zatwierdzić lub odrzucić użytkownika, przejdź do panelu administracyjnego:
+
+{{.Button.Label}}: {{.Button.URL}}
+
+To jest automatyczna wiadomość. Nie odpowiadaj na ten email.{{end}}

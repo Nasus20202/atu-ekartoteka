@@ -1,0 +1,12 @@
+{{define "vote-confirmation"}}{{if .Name}}Witaj {{.Name}},{{else}}Witaj,{{end}}
+
+Aby oddać głos w głosowaniu „{{.VotingTitle}}”, potwierdź swoją tożsamość, otwierając poniższy link w zalogowanej aplikacji.
+{{range .Ballots}}
+Lokal {{.Apartment}}
+{{range .Answers}}{{.Number}}. {{.Question}} – {{.Answer}}
+{{end}}{{end}}
+{{.Button.Label}}: {{.Button.URL}}
+
+Link jest ważny przez {{.ValidForMinutes}} minut i można go użyć tylko raz.
+
+Jeśli nie oddawałeś głosu, zignoruj tę wiadomość i nikomu nie przekazuj linku.{{end}}

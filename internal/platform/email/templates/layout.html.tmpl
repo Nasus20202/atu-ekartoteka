@@ -1,0 +1,45 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Title}}</title>
+<style>{{.Styles}}</style>
+</head>
+<body>
+<div class="preheader">{{.Preheader}}</div>
+<table role="presentation" class="shell" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td align="center" class="outer-cell">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+{{template "header" .Brand}}
+</tr>
+<tr>
+<td class="body-cell">
+<h1 class="h1">{{.Title}}</h1>
+{{.Body}}
+</td>
+</tr>
+</table>
+{{template "footer" .}}
+</td>
+</tr>
+</table>
+</body>
+</html>{{end}}
+
+{{define "header"}}<td class="header-cell">{{.}}</td>{{end}}
+
+{{define "footer"}}<p class="footer-cell">{{.Brand}} · <a href="{{.PrivacyURL}}" class="footer-link">Polityka prywatności</a></p>{{end}}
+
+{{define "linkblock"}}<p class="muted-lg linkblock">Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:<br><a href="{{.URL}}" target="_blank">{{.URL}}</a></p>{{end}}
+
+{{define "button"}}<table role="presentation" class="btn-wrap" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td class="btn-cell">
+<a href="{{.URL}}" target="_blank" class="btn">{{.Label}}</a>
+</td>
+</tr>
+</table>
+{{template "linkblock" .}}{{end}}
