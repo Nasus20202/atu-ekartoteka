@@ -26,7 +26,7 @@ FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b
 WORKDIR /app
 # Node 26 images no longer bundle corepack; install it only where pnpm is needed
 # renovate: datasource=npm depName=corepack
-ARG COREPACK_VERSION=0.36.0
+ARG COREPACK_VERSION=0.37.0
 RUN npm install -g corepack@${COREPACK_VERSION} && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=locked \
