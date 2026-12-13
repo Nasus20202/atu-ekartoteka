@@ -70,8 +70,6 @@ func (rt *Router) noMethod(c *gin.Context) {
 	rt.fallback(c)
 }
 
-// Use adds a Gin middleware around every request, routed or not. It must be
-// called before any route is registered.
 // TrustProxies names the proxies (addresses or CIDR ranges) whose
 // X-Forwarded-For header gives the client address; the client is the
 // nearest address in that header that is not a trusted proxy. With none,
@@ -80,6 +78,8 @@ func (rt *Router) TrustProxies(proxies []string) error {
 	return rt.engine.SetTrustedProxies(proxies)
 }
 
+// Use adds a Gin middleware around every request, routed or not. It must be
+// called before any route is registered.
 func (rt *Router) Use(middleware gin.HandlerFunc) {
 	rt.engine.Use(middleware)
 }
