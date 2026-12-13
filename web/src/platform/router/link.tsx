@@ -17,6 +17,8 @@ export interface LinkProps extends Omit<
    * focusing the link loads the target's route chunk and data.
    */
   prefetch?: boolean | null;
+  /** Match only the exact path when deciding the active state. */
+  activeOptions?: { exact?: boolean };
   ref?: Ref<HTMLAnchorElement>;
 }
 
@@ -26,6 +28,7 @@ export function Link({
   replace,
   scroll,
   prefetch,
+  activeOptions,
   ...anchorProps
 }: LinkProps) {
   const router = useRouter({ warn: false });
@@ -44,6 +47,7 @@ export function Link({
       replace={replace}
       resetScroll={scroll !== false}
       preload={prefetch === false ? false : undefined}
+      activeOptions={activeOptions}
       {...anchorProps}
     />
   );
