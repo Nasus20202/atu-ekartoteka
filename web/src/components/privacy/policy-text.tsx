@@ -1,11 +1,6 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
+import Markdown, { type Components } from 'react-markdown';
 
-import {
-  type Block,
-  type HeadingLevel,
-  type InlineNode,
-  parseMarkdown,
-} from '@/lib/privacy/rules/markdown';
 import { PLACEHOLDER_PATTERN } from '@/lib/privacy/rules/placeholders';
 import { cn } from '@/lib/shared/utils';
 
@@ -16,18 +11,20 @@ interface PolicyTextProps {
   className?: string;
 }
 
-const HEADING_CLASSES: Record<HeadingLevel, string> = {
+const HEADING_CLASSES = {
   1: 'text-2xl font-semibold tracking-tight',
   2: 'mt-8 text-lg font-semibold tracking-tight first:mt-0',
   3: 'mt-6 font-semibold first:mt-0',
-};
+} as const;
+const LIST_CLASSES = 'space-y-1.5 pl-6';
 const LINK_CLASSES =
   'rounded-sm text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const PLACEHOLDER_SPLIT = new RegExp(`(${PLACEHOLDER_PATTERN.source})`);
+const EXTERNAL_HREF = /^(https?:|mailto:)/i;
+// A single leading slash: `//host` and `/\host` leave the site.
+const LOCAL_HREF = /^\/(?![/\\])/;
 
-function renderText(text: string, highlight: boolean): ReactNode {
-  if (!highlight) return text;
-
+function highlightText(text: string): ReactNode {
   return text.split(PLACEHOLDER_SPLIT).map((part, index) =>
     PLACEHOLDER_PATTERN.test(part) ? (
       <mark
@@ -42,62 +39,69 @@ function renderText(text: string, highlight: boolean): ReactNode {
   );
 }
 
-function renderInline(nodes: InlineNode[], highlight: boolean): ReactNode {
-  return nodes.map((node, index) => {
-    switch (node.kind) {
-      case 'bold':
-        return <strong key={index}>{renderText(node.text, highlight)}</strong>;
-      case 'link':
+/** Marks placeholders in the text children of an element; other children pass through. */
+function markPlaceholders(children: ReactNode): ReactNode {
+  return Children.map(children, (child) =>
+    typeof child === 'string' ? highlightText(child) : child
+  );
+}
+
+function createComponents(highlight: boolean): Components {
+  const text = (children: ReactNode) =>
+    highlight ? markPlaceholders(children) : children;
+
+  return {
+    h1: ({ children }) => (
+      <h1 className={HEADING_CLASSES[1]}>{text(children)}</h1>
+    ),
+    h2: ({ children }) => (
+      <h2 className={HEADING_CLASSES[2]}>{text(children)}</h2>
+    ),
+    h3: ({ children }) => (
+      <h3 className={HEADING_CLASSES[3]}>{text(children)}</h3>
+    ),
+    p: ({ children }) => <p>{text(children)}</p>,
+    ul: ({ children }) => (
+      <ul className={`${LIST_CLASSES} list-disc`}>{children}</ul>
+    ),
+    ol: ({ children }) => (
+      <ol className={`${LIST_CLASSES} list-decimal`}>{children}</ol>
+    ),
+    li: ({ children }) => <li>{text(children)}</li>,
+    strong: ({ children }) => <strong>{text(children)}</strong>,
+    a: ({ href = '', children }) => {
+      if (EXTERNAL_HREF.test(href)) {
         return (
           <a
-            key={index}
-            href={node.href}
+            href={href}
             className={LINK_CLASSES}
-            {...(node.external && {
-              target: '_blank',
-              rel: 'noopener noreferrer',
-            })}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            {renderText(node.text, highlight)}
+            {text(children)}
           </a>
         );
-      default:
-        return <span key={index}>{renderText(node.text, highlight)}</span>;
-    }
-  });
+      }
+      // Unsafe targets (`javascript:`, `//host`) keep their label, not the link.
+      if (LOCAL_HREF.test(href)) {
+        return (
+          <a href={href} className={LINK_CLASSES}>
+            {text(children)}
+          </a>
+        );
+      }
+      return <>{text(children)}</>;
+    },
+  };
 }
 
-function BlockView({ block, highlight }: { block: Block; highlight: boolean }) {
-  switch (block.kind) {
-    case 'heading': {
-      const Tag = `h${block.level}` as const;
-      return (
-        <Tag className={HEADING_CLASSES[block.level]}>
-          {renderInline(block.content, highlight)}
-        </Tag>
-      );
-    }
-    case 'list': {
-      const Tag = block.ordered ? 'ol' : 'ul';
-      return (
-        <Tag
-          className={cn(
-            'space-y-1.5 pl-6',
-            block.ordered ? 'list-decimal' : 'list-disc'
-          )}
-        >
-          {block.items.map((item, index) => (
-            <li key={index}>{renderInline(item, highlight)}</li>
-          ))}
-        </Tag>
-      );
-    }
-    default:
-      return <p>{renderInline(block.content, highlight)}</p>;
-  }
-}
+const PLAIN_COMPONENTS = createComponents(false);
+const HIGHLIGHTED_COMPONENTS = createComponents(true);
 
-/** Renders policy Markdown as React elements; raw HTML is shown as text. */
+/**
+ * Renders policy Markdown as React elements. Raw HTML is not parsed (react-markdown
+ * shows it as text), and only http(s), mailto and single-slash local links become links.
+ */
 export function PolicyText({
   text,
   highlightPlaceholders = false,
@@ -105,13 +109,13 @@ export function PolicyText({
 }: PolicyTextProps) {
   return (
     <div className={cn('space-y-4 text-sm leading-7 sm:text-base', className)}>
-      {parseMarkdown(text).map((block, index) => (
-        <BlockView
-          key={index}
-          block={block}
-          highlight={highlightPlaceholders}
-        />
-      ))}
+      <Markdown
+        components={
+          highlightPlaceholders ? HIGHLIGHTED_COMPONENTS : PLAIN_COMPONENTS
+        }
+      >
+        {text}
+      </Markdown>
     </div>
   );
 }

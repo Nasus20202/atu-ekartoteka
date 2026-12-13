@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { PolicyText } from '@/components/privacy/policy-text';
+import { PRIVACY_POLICY_TEMPLATE } from '@/lib/privacy/template';
 
 describe('PolicyText', () => {
   it('renders headings, paragraphs, lists, bold text and links', () => {
@@ -49,8 +50,8 @@ describe('PolicyText', () => {
     expect(container).toHaveTextContent('<script>alert(1)</script>');
   });
 
-  it('turns only safe targets into links', () => {
-    render(
+  it('turns only safe targets into links and keeps the label of the others', () => {
+    const { container } = render(
       <PolicyText
         text={
           '[a](https://a.pl) [b](http://b.pl) [c](mailto:c@d.pl) [d](javascript:alert(1)) [e](//evil.pl)'
@@ -63,9 +64,16 @@ describe('PolicyText', () => {
       'b',
       'c',
     ]);
-    expect(
-      screen.getByText(/\[d\]\(javascript:alert\(1\)\)/)
-    ).toBeInTheDocument();
+    expect(container.querySelector('p')).toHaveTextContent('a b c d e');
+    expect(container.querySelector('[href^="javascript"]')).toBeNull();
+    expect(container.querySelector('[href^="//"]')).toBeNull();
+  });
+
+  it('renders the whole policy template without literal Markdown left', () => {
+    const { container } = render(<PolicyText text={PRIVACY_POLICY_TEMPLATE} />);
+
+    expect(container.querySelectorAll('h1, h2')).toHaveLength(19);
+    expect(container.textContent).not.toMatch(/\*\*|\]\(|^#{1,3} /m);
   });
 
   it('opens external links safely and keeps internal links in the tab', () => {
@@ -95,6 +103,21 @@ describe('PolicyText', () => {
     expect(
       [...container.querySelectorAll('mark')].map((mark) => mark.textContent)
     ).toEqual(['[[nazwa]]', '[[adres]]']);
+  });
+
+  it('highlights placeholders inside bold text and links', () => {
+    const { container } = render(
+      <PolicyText
+        text="**[[nazwa]]** i [kontakt [[adres]]](https://a.pl)"
+        highlightPlaceholders
+      />
+    );
+
+    expect(
+      [...container.querySelectorAll('mark')].map((mark) => mark.textContent)
+    ).toEqual(['[[nazwa]]', '[[adres]]']);
+    expect(container.querySelector('strong mark')).not.toBeNull();
+    expect(container.querySelector('a mark')).not.toBeNull();
   });
 
   it('renders nothing for empty text', () => {
