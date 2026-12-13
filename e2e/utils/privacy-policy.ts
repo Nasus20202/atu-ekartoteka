@@ -25,9 +25,18 @@ export async function setPrivacyPolicy(
   } finally {
     await client.end();
   }
+  await waitForSavedPrivacyPolicy(text, dbUrl);
+}
+
+/** Waits until the replica serves the given policy text (null: cleared). */
+export async function waitForSavedPrivacyPolicy(
+  text: string | null,
+  dbUrl?: string
+) {
   await waitForReplicaVisible(
     'the privacy policy',
     loadSql('count-privacy-policy.sql'),
-    [text]
+    [text],
+    dbUrl
   );
 }

@@ -8,7 +8,10 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
 import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { setPrivacyPolicy } from '../utils/privacy-policy';
+import {
+  setPrivacyPolicy,
+  waitForSavedPrivacyPolicy,
+} from '../utils/privacy-policy';
 
 const NOT_PUBLISHED = 'Polityka prywatności nie została jeszcze opublikowana.';
 const POLICY =
@@ -181,6 +184,8 @@ test.describe('Policy editor', () => {
     await expect(adminPage.getByText('Zapisano ustawienia')).toBeVisible();
     await expect(adminPage.getByText('Opublikowana')).toBeVisible();
     await expect(dialog).toBeHidden();
+    // The public page reads from the replica; wait until it serves the save.
+    await waitForSavedPrivacyPolicy(filled.trim());
 
     const visitor = await browser.newPage();
     await visitor.goto(new URL('/privacy', adminPage.url()).toString());
@@ -212,6 +217,7 @@ test.describe('Policy editor', () => {
     await dialog.getByRole('button', { name: 'Zapisz' }).click();
 
     await expect(adminPage.getByText('Nieopublikowana')).toBeVisible();
+    await waitForSavedPrivacyPolicy(null);
     await page.goto('/privacy');
     await expect(page.getByText(NOT_PUBLISHED)).toBeVisible();
   });

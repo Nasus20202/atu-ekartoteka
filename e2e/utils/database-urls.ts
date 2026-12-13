@@ -29,10 +29,9 @@ export function getVisualDatabaseUrl(databaseUrl: string): string {
   return withDatabaseName(databaseUrl, VISUAL_DATABASE_NAME);
 }
 
-/** The compose replica of the functional database (host port 5433). */
+/** The compose replica of the given database (host port 5433). */
 export function getReplicaDatabaseUrl(databaseUrl: string): string {
   const url = new URL(databaseUrl);
   url.port = '5433';
-  url.pathname = `/${E2E_DATABASE_NAME}`;
   return url.toString();
 }
