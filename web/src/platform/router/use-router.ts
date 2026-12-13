@@ -1,9 +1,8 @@
+import { useRouter as useRouterInstance } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router';
 
-import { toLocalPath } from '@/lib/shared/local-path';
 import { refreshApiData } from '@/platform/api/api-keys';
-import { prefetchPage } from '@/platform/router/segment';
+import { toLocation } from '@/platform/router/location';
 
 interface NavigateOptions {
   /** `false` keeps the scroll position, as in `next/navigation`. */
@@ -17,7 +16,7 @@ export interface AppRouter {
   forward(): void;
   /** Loads the data on screen again; what was cached for other pages is dropped. */
   refresh(): void;
-  /** Starts loading the target's route chunk now, before navigation. */
+  /** Starts loading the target's route chunk and data now, before navigation. */
   prefetch(href: string): void;
 }
 
@@ -27,31 +26,32 @@ function refreshAllData() {
 }
 
 /**
- * `useRouter` of `next/navigation` on React Router; the object is stable.
+ * `useRouter` of `next/navigation` on TanStack Router; the object is stable.
  * `push` and `replace` only ever open a path of this application: a target
- * that could name another origin opens the home page instead. (The history
- * API refuses such a target and the router would then load it as a document.)
+ * that could name another origin opens the home page instead.
  */
 export function useRouter(): AppRouter {
-  const navigate = useNavigate();
+  const router = useRouterInstance();
 
   return useMemo<AppRouter>(
     () => ({
       push: (href, options) =>
-        void navigate(toLocalPath(href), {
-          preventScrollReset: options?.scroll === false,
+        void router.navigate({
+          ...toLocation(href),
+          resetScroll: options?.scroll !== false,
         }),
       replace: (href, options) =>
-        void navigate(toLocalPath(href), {
+        void router.navigate({
+          ...toLocation(href),
           replace: true,
-          preventScrollReset: options?.scroll === false,
+          resetScroll: options?.scroll !== false,
         }),
-      back: () => void navigate(-1),
-      forward: () => void navigate(1),
+      back: () => router.history.back(),
+      forward: () => router.history.forward(),
       refresh: refreshAllData,
       prefetch: (href) =>
-        prefetchPage(toLocalPath(href).split(/[?#]/)[0] || '/'),
+        void router.preloadRoute(toLocation(href)).catch(() => undefined),
     }),
-    [navigate]
+    [router]
   );
 }

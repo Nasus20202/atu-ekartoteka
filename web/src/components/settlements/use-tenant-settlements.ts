@@ -1,10 +1,13 @@
-import { settlementSelectionQuery } from '@/components/settlements/settlement-search-params';
+import {
+  settlementSelectionQuery,
+  useSettlementSearch,
+} from '@/components/settlements/settlement-search-params';
 import type {
   DefaultApartmentResponse,
   TenantSettlementsResponse,
 } from '@/lib/settlements/dto/tenant-settlements-dto';
 import { useApiData } from '@/pages/dashboard/use-api-data';
-import { useParams, useSearchParams } from '@/platform/router/hooks';
+import { useParams } from '@/platform/router/hooks';
 
 /**
  * The settlements of the apartment of the address, with the selection the
@@ -13,8 +16,7 @@ import { useParams, useSearchParams } from '@/platform/router/hooks';
  */
 export function useTenantSettlements() {
   const { apartmentId } = useParams<{ apartmentId: string }>();
-  const searchParams = useSearchParams();
-  const query = settlementSelectionQuery(searchParams);
+  const query = settlementSelectionQuery(useSettlementSearch());
   const path = `/api/settlements/apartments/${apartmentId}${query ? `?${query}` : ''}`;
 
   return useApiData<TenantSettlementsResponse>(path);

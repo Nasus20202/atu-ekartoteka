@@ -62,8 +62,9 @@ see [Deployment](deployment.md).
 
 ## Adding a page, endpoint or job
 
-- **SPA page** - add the route under `web/src/app/` (React Router), with its
-  components in `web/src/components/<feature>/`. Guards run client-side
+- **SPA page** - add the page under `web/src/pages/` and its entry in
+  `web/src/pages/routes.tsx` (TanStack Router), with its components in
+  `web/src/components/<feature>/`. Guards run client-side
   against `/api/account/me`; the server answers the same decision for the
   initial HTML.
 - **API endpoint** - a handler in `internal/<domain>/httpapi/` that decodes,

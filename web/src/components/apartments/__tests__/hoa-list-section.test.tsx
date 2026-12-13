@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderRouted } from '@/__tests__/render-routed';
 
 vi.mock('@/mutations/apartments/hoa', () => ({ renameHoa: vi.fn() }));
 
@@ -27,11 +28,7 @@ describe('HoaListSection', () => {
       },
     });
 
-    render(
-      <MemoryRouter>
-        <HoaListSection />
-      </MemoryRouter>
-    );
+    await renderRouted(<HoaListSection />);
 
     expect(await screen.findByText('Wspólnota Testowa')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);

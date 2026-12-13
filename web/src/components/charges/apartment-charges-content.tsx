@@ -1,5 +1,4 @@
 import { Building2 } from 'lucide-react';
-import { Navigate } from 'react-router';
 
 import { ChargesDisplay } from '@/components/charges/charges-display';
 import { REVEAL_CLASS } from '@/components/layout/reveal';
@@ -18,6 +17,7 @@ import {
   throwNotFound,
   useApiData,
 } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 import { useParams, useSearchParams } from '@/platform/router/hooks';
 
 const DASHBOARD_PATH = '/dashboard';

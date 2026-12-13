@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { isNotFound } from '@tanstack/react-router';
+import { screen } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { TenantVotingDetail } from '@/components/votings/tenant-voting-detail';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
-import { NotFoundSignal } from '@/platform/router/signals';
 
 const mocks = vi.hoisted(() => ({ ballot: vi.fn() }));
 
@@ -22,7 +22,7 @@ class CatchNotFound extends Component<
 > {
   state = { found: false };
   static getDerivedStateFromError(error: unknown) {
-    return { found: error instanceof NotFoundSignal };
+    return { found: isNotFound(error) };
   }
   render() {
     return this.state.found ? <div>not-found</div> : this.props.children;
@@ -51,7 +51,7 @@ const ownBallot = (choice: string, fromMeeting = false) => ({
   answers: { q1: choice },
 });
 
-function detail(overrides: Record<string, unknown> = {}) {
+async function detail(overrides: Record<string, unknown> = {}) {
   return {
     voting: voting(),
     ownBallots: [],
@@ -62,14 +62,12 @@ function detail(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function show(body: unknown, status = 200) {
+async function show(body: unknown, status = 200) {
   mockApiFetch({ '/api/votings/v1': { body, status } });
-  return render(
-    <MemoryRouter>
-      <CatchNotFound>
-        <TenantVotingDetail votingId="v1" />
-      </CatchNotFound>
-    </MemoryRouter>
+  return await renderRouted(
+    <CatchNotFound>
+      <TenantVotingDetail votingId="v1" />
+    </CatchNotFound>
   );
 }
 
@@ -77,13 +75,13 @@ describe('TenantVotingDetail', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('is not found when the voting is not visible to the owner', async () => {
-    show({ error: 'Not found' }, 404);
+    await show({ error: 'Not found' }, 404);
 
     expect(await screen.findByText('not-found')).toBeInTheDocument();
   });
 
   it('shows the ballot to an owner who has not voted, without results', async () => {
-    show(detail());
+    await show(await detail());
 
     expect(await screen.findByText('ballot')).toBeInTheDocument();
     expect(mocks.ballot).toHaveBeenCalledWith(
@@ -97,7 +95,9 @@ describe('TenantVotingDetail', () => {
   });
 
   it('offers the ballot only for the apartments that have not voted', async () => {
-    show(detail({ ownBallots: [ownBallot('FOR')], ownedApartmentCount: 2 }));
+    await show(
+      await detail({ ownBallots: [ownBallot('FOR')], ownedApartmentCount: 2 })
+    );
 
     expect(await screen.findByText('ballot')).toBeInTheDocument();
     expect(mocks.ballot).toHaveBeenCalledWith(
@@ -111,15 +111,20 @@ describe('TenantVotingDetail', () => {
   });
 
   it('shows the own answers and no ballot once every apartment voted', async () => {
-    show(detail({ ownBallots: [ownBallot('AGAINST')], waitingApartments: [] }));
+    await show(
+      await detail({
+        ownBallots: [ownBallot('AGAINST')],
+        waitingApartments: [],
+      })
+    );
 
     expect(await screen.findByText('Przeciw')).toBeInTheDocument();
     expect(screen.queryByText('ballot')).not.toBeInTheDocument();
   });
 
   it('explains a passed deadline and shows neither ballot nor results', async () => {
-    show(
-      detail({
+    await show(
+      await detail({
         voting: voting('ACTIVE', '2026-05-01T10:00:00.000Z'),
         open: false,
         waitingApartments: [],
@@ -135,8 +140,8 @@ describe('TenantVotingDetail', () => {
   });
 
   it('shows a closed voting its state and own answers, never results', async () => {
-    show(
-      detail({
+    await show(
+      await detail({
         voting: voting('CLOSED'),
         ownBallots: [ownBallot('FOR')],
         waitingApartments: [],
@@ -157,8 +162,8 @@ describe('TenantVotingDetail', () => {
   });
 
   it('shows the vote an admin entered after a meeting', async () => {
-    show(
-      detail({
+    await show(
+      await detail({
         ownBallots: [ownBallot('AGAINST', true)],
         waitingApartments: [],
       })

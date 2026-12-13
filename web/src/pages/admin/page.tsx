@@ -1,5 +1,6 @@
-import { redirect } from '@/platform/router';
+import { Navigate } from '@/platform/router';
 
-export default function AdminPage(): never {
-  redirect('/admin/apartments');
+/** The admin area opens its apartments; the guard of `/admin` has already checked the account. */
+export default function AdminPage() {
+  return <Navigate to="/admin/apartments" replace />;
 }

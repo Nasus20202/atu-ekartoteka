@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { QueryScope } from '@/components/providers/query-scope';
 import { AdminUsersContent } from '@/components/users/admin-users-content';
@@ -12,6 +10,7 @@ import {
 import { AccountStatus } from '@/lib/auth/types/account';
 import type { UserDto } from '@/lib/users/dto/user-dto';
 import { isApiForbidden, useApiData } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 const FIRST_PAGE = 1;

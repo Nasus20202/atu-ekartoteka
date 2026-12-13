@@ -1,14 +1,14 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { AdminVotingsList } from '@/components/votings/admin-votings-list';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
 const HOAS_PATH = '/api/admin/hoa';
 const DEFAULT_LIST = '/api/admin/votings?sort=createdAt&order=desc';
 
-function show(
+async function show(
   routes: Record<string, { body: unknown; status?: number }>,
   entry = '/admin/votings'
 ) {
@@ -16,32 +16,33 @@ function show(
     [HOAS_PATH]: { body: { homeownersAssociations: [] } },
     ...routes,
   });
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route path="/admin/votings" element={<AdminVotingsList />} />
-        <Route path="/dashboard" element={<div>dashboard</div>} />
-      </Routes>
-    </MemoryRouter>
-  );
+  await renderRouted(<AdminVotingsList />, {
+    path: '/admin/votings',
+    address: entry,
+    routes: { '/dashboard': <div>dashboard</div> },
+  });
   return fetchMock;
 }
 
 describe('AdminVotingsList', () => {
   it('redirects to the dashboard when the API refuses', async () => {
-    show({ [DEFAULT_LIST]: { body: { error: 'Forbidden' }, status: 403 } });
+    await show({
+      [DEFAULT_LIST]: { body: { error: 'Forbidden' }, status: 403 },
+    });
 
     expect(await screen.findByText('dashboard')).toBeInTheDocument();
   });
 
   it('shows an empty state without votings', async () => {
-    show({ [DEFAULT_LIST]: { body: { votings: [], countsByStatus: {} } } });
+    await show({
+      [DEFAULT_LIST]: { body: { votings: [], countsByStatus: {} } },
+    });
 
     expect(await screen.findByText('Brak głosowań')).toBeInTheDocument();
   });
 
   it('asks the API for the filters named in the address', async () => {
-    const fetchMock = show(
+    const fetchMock = await show(
       {
         '/api/admin/votings?hoa=h1&status=ACTIVE&sort=createdAt&order=desc': {
           body: { votings: [], countsByStatus: {} },
@@ -63,7 +64,7 @@ describe('AdminVotingsList', () => {
   });
 
   it('links every voting to its page with status, HOA and counts', async () => {
-    show({
+    await show({
       [DEFAULT_LIST]: {
         body: {
           votings: [
@@ -96,7 +97,7 @@ describe('AdminVotingsList', () => {
   });
 
   it('offers the associations in the filter', async () => {
-    show(
+    await show(
       {
         [HOAS_PATH]: {
           body: { homeownersAssociations: [{ id: 'h1', name: 'Lipowa' }] },

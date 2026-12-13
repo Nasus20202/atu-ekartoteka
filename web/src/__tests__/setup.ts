@@ -15,25 +15,29 @@ import { beforeEach, vi } from 'vitest';
 // parallel: ten seconds is still a hard fail for a genuinely stuck render.
 configure({ asyncUtilTimeout: 10_000 });
 
-import { createQueryClient, setQueryClient } from '@/platform/api/query-client';
+import {
+  createQueryClient,
+  getQueryClient,
+  setQueryClient,
+} from '@/platform/api/query-client';
 
 /**
- * Every render gets a fresh query client (and registers it as the singleton
- * non-React code acts on), so one test's cached reads are not seen by the
- * next — the role the per-test cache reset played before.
+ * Every test starts with a fresh query client, which the singleton that
+ * non-React code (and the router) reads is set to, so one test's cached reads
+ * are not seen by the next. Renders share that client.
  */
 vi.mock('@testing-library/react', async (importOriginal) => {
   const rtl = await importOriginal<typeof import('@testing-library/react')>();
   const React = await import('react');
   const { QueryClientProvider } = await import('@tanstack/react-query');
 
+  // The client of this test: set before each test, shared with the router's loaders
   function QueryTestWrapper({ children }: { children: React.ReactNode }) {
-    const [client] = React.useState(() => {
-      const fresh = createQueryClient();
-      setQueryClient(fresh);
-      return fresh;
-    });
-    return React.createElement(QueryClientProvider, { client }, children);
+    return React.createElement(
+      QueryClientProvider,
+      { client: getQueryClient() },
+      children
+    );
   }
 
   const withQueryWrapper =

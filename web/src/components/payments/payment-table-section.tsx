@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { PaymentTable } from '@/components/payments/payment-table';
 import { usePaymentDetails } from '@/components/payments/use-payment-details';
@@ -12,6 +10,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { isApiForbidden } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

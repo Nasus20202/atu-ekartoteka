@@ -1,3 +1,6 @@
+import { notFound } from '@tanstack/react-router';
+
+import { validateSettlementSearch } from '@/components/settlements/settlement-search-params';
 import AuthGroupLayout from '@/pages/(auth)/layout';
 import AdminApartmentNotFound from '@/pages/admin/apartments/[hoaId]/[apartmentId]/not-found';
 import AdminHoaNotFound from '@/pages/admin/apartments/[hoaId]/not-found';
@@ -7,19 +10,18 @@ import ChargesNotFound from '@/pages/dashboard/charges/[apartmentId]/not-found';
 import DashboardLayout from '@/pages/dashboard/layout';
 import PaymentsNotFound from '@/pages/dashboard/payments/[apartmentId]/[year]/not-found';
 import SettlementsNotFound from '@/pages/dashboard/settlements/not-found';
+import { warmDashboard } from '@/pages/dashboard/warm-dashboard';
 import ErrorPage from '@/pages/error';
-import RootLayout from '@/pages/layout';
 import NotFound from '@/pages/not-found';
 import PrivacyLayout from '@/pages/privacy/layout';
-import { withRouteGuard } from '@/platform/guards/route-guard';
 import type { Segment } from '@/platform/router/segment';
-import { notFound } from '@/platform/router/signals';
 
 function UnknownPage(): never {
-  notFound();
+  throw notFound();
 }
 
 const AUTH: Segment = {
+  id: 'auth',
   Layout: AuthGroupLayout,
   children: [
     { path: 'login', page: () => import('@/pages/(auth)/login/page') },
@@ -47,6 +49,7 @@ const DASHBOARD: Segment = {
   path: 'dashboard',
   Layout: DashboardLayout,
   page: () => import('@/pages/dashboard/page'),
+  loader: warmDashboard,
   children: [
     { path: 'profile', page: () => import('@/pages/dashboard/profile/page') },
     {
@@ -77,6 +80,7 @@ const DASHBOARD: Segment = {
       path: 'settlements',
       NotFound: SettlementsNotFound,
       page: () => import('@/pages/dashboard/settlements/page'),
+      validateSearch: validateSettlementSearch,
       children: [
         {
           path: ':apartmentId',
@@ -119,6 +123,7 @@ const ADMIN: Segment = {
             {
               path: ':apartmentId',
               NotFound: AdminApartmentNotFound,
+              validateSearch: validateSettlementSearch,
               page: () =>
                 import('@/pages/admin/apartments/[hoaId]/[apartmentId]/page'),
             },
@@ -160,8 +165,8 @@ const ADMIN: Segment = {
 
 /** The pages of the application: one segment per folder of the old `src/app`. */
 export const APP_PAGES: Segment = {
+  id: 'pages',
   page: () => import('@/pages/page'),
-  wrapPage: withRouteGuard,
   children: [
     AUTH,
     {
@@ -174,9 +179,9 @@ export const APP_PAGES: Segment = {
   ],
 };
 
-/** The route tree: root layout and boundaries, the pages, then the 404 of any other address. */
+/** The route tree below the root layout: its boundaries, the pages, then the 404 of any other address. */
 export const APP_TREE: Segment = {
-  Layout: RootLayout,
+  id: 'app',
   NotFound,
   ErrorPage,
   children: [

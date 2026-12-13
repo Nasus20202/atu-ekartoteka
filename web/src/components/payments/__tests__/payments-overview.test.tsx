@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMockPayment } from '@/__tests__/fixtures';
+import { renderRouted } from '@/__tests__/render-routed';
 import { PaymentsOverview } from '@/components/payments/payments-overview';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
@@ -29,11 +29,7 @@ describe('PaymentsOverview', () => {
       '/api/payments/overview': { body: { apartments: [APARTMENT] } },
     });
 
-    render(
-      <MemoryRouter>
-        <PaymentsOverview />
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentsOverview />);
 
     expect(await screen.findByText('Rok 2025')).toBeInTheDocument();
     expect(screen.getByText('Testowa 1/10')).toBeInTheDocument();
@@ -46,11 +42,7 @@ describe('PaymentsOverview', () => {
       },
     });
 
-    render(
-      <MemoryRouter>
-        <PaymentsOverview />
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentsOverview />);
 
     expect(
       await screen.findByText('Brak danych o wpłatach')
@@ -65,14 +57,13 @@ describe('PaymentsOverview', () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/payments']}>
-        <Routes>
-          <Route path="/dashboard" element={<p>Panel</p>} />
-          <Route path="/dashboard/payments" element={<PaymentsOverview />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentsOverview />, {
+      path: '/dashboard/payments',
+      address: '/dashboard/payments',
+      routes: {
+        '/dashboard': <p>Panel</p>,
+      },
+    });
 
     expect(await screen.findByText('Panel')).toBeInTheDocument();
   });

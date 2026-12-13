@@ -1,13 +1,10 @@
-import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
-import { createRouteBoundary } from '@/platform/router/route-boundary';
 
-const NotFoundBoundary = createRouteBoundary({
-  NotFound: () => <div>not-found-page</div>,
-});
+const NotFoundPage = () => <div>not-found-page</div>;
 import { HoaApartmentsSection } from '@/components/apartments/hoa-apartments-section';
 
 const HOA = {
@@ -33,18 +30,12 @@ const APARTMENT = {
   isActive: true,
 };
 
-function renderSection(address: string) {
-  const router = createMemoryRouter(
-    [
-      {
-        path: '/admin/apartments/:hoaId',
-        element: <HoaApartmentsSection hoaId="hoa-1" />,
-        ErrorBoundary: NotFoundBoundary,
-      },
-    ],
-    { initialEntries: [address] }
-  );
-  return render(<RouterProvider router={router} />);
+async function renderSection(address: string) {
+  return renderRouted(<HoaApartmentsSection hoaId="hoa-1" />, {
+    path: '/admin/apartments/:hoaId',
+    address,
+    boundary: { NotFound: NotFoundPage },
+  });
 }
 
 const pageUrl = (search: string, activeOnly: string) =>
@@ -62,7 +53,7 @@ describe('HoaApartmentsSection', () => {
       },
     });
 
-    renderSection('/admin/apartments/hoa-1?search=17&activeOnly=true');
+    await renderSection('/admin/apartments/hoa-1?search=17&activeOnly=true');
 
     expect(await screen.findByText('Lipowa 5/1')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -80,7 +71,7 @@ describe('HoaApartmentsSection', () => {
       },
     });
 
-    renderSection('/admin/apartments/hoa-1');
+    await renderSection('/admin/apartments/hoa-1');
 
     expect(await screen.findByText('not-found-page')).toBeInTheDocument();
   });

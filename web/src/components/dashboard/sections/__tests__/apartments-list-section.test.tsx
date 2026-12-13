@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { ApartmentsListSection } from '@/components/dashboard/sections/apartments-list-section';
 import {
   APPROVED_ACCOUNT,
@@ -10,13 +10,11 @@ import {
   SectionBoundary,
 } from '@/pages/dashboard/__tests__/mock-api';
 
-function renderSection() {
-  return render(
-    <MemoryRouter>
-      <SectionBoundary>
-        <ApartmentsListSection />
-      </SectionBoundary>
-    </MemoryRouter>
+async function renderSection() {
+  return await renderRouted(
+    <SectionBoundary>
+      <ApartmentsListSection />
+    </SectionBoundary>
   );
 }
 
@@ -35,7 +33,7 @@ describe('ApartmentsListSection', () => {
       },
     });
 
-    renderSection();
+    await renderSection();
 
     expect(await screen.findByText(/Mieszkanie/)).toBeInTheDocument();
     expect(screen.getByText('Testowa 1/10')).toBeInTheDocument();
@@ -48,7 +46,7 @@ describe('ApartmentsListSection', () => {
       '/api/dashboard/monthly-charges': { body: [] },
     });
 
-    const { container } = renderSection();
+    const { container } = await renderSection();
 
     expect(container.querySelector('h3')).toBeNull();
   });
@@ -65,7 +63,7 @@ describe('ApartmentsListSection', () => {
       [path]: { status: 500, body: { message: 'boom' } },
     });
 
-    renderSection();
+    await renderSection();
 
     expect(await screen.findByText('Błąd sekcji')).toBeInTheDocument();
   });
@@ -76,7 +74,7 @@ describe('ApartmentsListSection', () => {
       '/api/dashboard/monthly-charges': { body: [] },
     });
 
-    renderSection();
+    await renderSection();
 
     expect(
       await screen.findByText('Brak przypisanego mieszkania')

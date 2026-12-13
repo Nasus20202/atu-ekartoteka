@@ -1,7 +1,7 @@
-import type { AnchorHTMLAttributes, FocusEvent, MouseEvent, Ref } from 'react';
-import { Link as RouterLink, useInRouterContext } from 'react-router';
+import { Link as RouterLink, useRouter } from '@tanstack/react-router';
+import type { AnchorHTMLAttributes, Ref } from 'react';
 
-import { prefetchPage } from '@/platform/router/segment';
+import { toLocation } from '@/platform/router/location';
 
 export interface LinkProps extends Omit<
   AnchorHTMLAttributes<HTMLAnchorElement>,
@@ -14,55 +14,36 @@ export interface LinkProps extends Omit<
   scroll?: boolean;
   /**
    * `false` opts out of intent prefetching: by default, hovering or
-   * focusing the link starts loading the target's route chunk.
+   * focusing the link loads the target's route chunk and data.
    */
   prefetch?: boolean | null;
   ref?: Ref<HTMLAnchorElement>;
 }
 
-/** `next/link` on React Router: a client navigation for paths of this app. */
+/** `next/link` on TanStack Router: a client navigation for paths of this app. */
 export function Link({
   href,
   replace,
   scroll,
   prefetch,
-  onMouseEnter,
-  onFocus,
   ...anchorProps
 }: LinkProps) {
-  const routed = useInRouterContext();
+  const router = useRouter({ warn: false });
 
   // Outside a router (a component rendered on its own) it is a plain anchor
-  if (!routed) {
-    return (
-      <a
-        href={href}
-        onMouseEnter={onMouseEnter}
-        onFocus={onFocus}
-        {...anchorProps}
-      />
-    );
+  if (!router) {
+    return <a href={href} {...anchorProps} />;
   }
 
-  const warm = () => {
-    if (prefetch !== false) {
-      prefetchPage(href.split(/[?#]/)[0] || '/');
-    }
-  };
-
+  const target = toLocation(href);
   return (
     <RouterLink
-      to={href}
+      to={target.to}
+      search={target.search}
+      hash={target.hash}
       replace={replace}
-      preventScrollReset={scroll === false}
-      onMouseEnter={(event: MouseEvent<HTMLAnchorElement>) => {
-        warm();
-        onMouseEnter?.(event);
-      }}
-      onFocus={(event: FocusEvent<HTMLAnchorElement>) => {
-        warm();
-        onFocus?.(event);
-      }}
+      resetScroll={scroll !== false}
+      preload={prefetch === false ? false : undefined}
       {...anchorProps}
     />
   );

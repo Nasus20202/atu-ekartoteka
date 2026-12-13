@@ -1,9 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import {
-  createMemoryRouter,
-  type RouteObject,
-  RouterProvider,
-} from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/navigation/back-button', () => ({
@@ -14,10 +9,10 @@ vi.mock('@/components/pdf/download-settlement-pdf-button', () => ({
 }));
 
 import { settlementsDto } from '@/__tests__/helpers/settlement-pdf/settlement-dtos';
+import { renderRouted } from '@/__tests__/render-routed';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 import ApartmentSettlementsPage from '@/pages/dashboard/settlements/[apartmentId]/page';
 import SettlementsNotFound from '@/pages/dashboard/settlements/not-found';
-import { createRouteBoundary } from '@/platform/router/route-boundary';
 
 const apartment = {
   id: 'a1',
@@ -28,21 +23,13 @@ const apartment = {
   homeownersAssociation: { name: 'Wspólnota Testowa' },
 };
 
-const Boundary = createRouteBoundary({ NotFound: SettlementsNotFound });
-
 function renderPage(address: string) {
-  // A data router, as the segment tree builds: it catches a not-found signal
-  // thrown on a re-render after the read answers.
-  const routes: RouteObject[] = [
-    {
-      path: '/dashboard/settlements/:apartmentId',
-      element: <ApartmentSettlementsPage />,
-      errorElement: <Boundary />,
-    },
-    { path: '/dashboard', element: <div>dashboard-page</div> },
-  ];
-  const router = createMemoryRouter(routes, { initialEntries: [address] });
-  return render(<RouterProvider router={router} />);
+  return renderRouted(<ApartmentSettlementsPage />, {
+    path: '/dashboard/settlements/:apartmentId',
+    address,
+    routes: { '/dashboard': <div>dashboard-page</div> },
+    boundary: { NotFound: SettlementsNotFound },
+  });
 }
 
 describe('ApartmentSettlementsPage', () => {
@@ -57,7 +44,7 @@ describe('ApartmentSettlementsPage', () => {
       },
     });
 
-    renderPage('/dashboard/settlements/a1');
+    await renderPage('/dashboard/settlements/a1');
 
     expect(screen.getByTestId('card-list-skeleton')).toBeInTheDocument();
     expect(
@@ -73,7 +60,7 @@ describe('ApartmentSettlementsPage', () => {
       '/api/settlements/apartments/a1': { status: 404, body: {} },
     });
 
-    renderPage('/dashboard/settlements/a1');
+    await renderPage('/dashboard/settlements/a1');
 
     expect(
       await screen.findByRole('heading', {
@@ -87,7 +74,7 @@ describe('ApartmentSettlementsPage', () => {
       '/api/settlements/apartments/a1': { status: 403, body: {} },
     });
 
-    renderPage('/dashboard/settlements/a1');
+    await renderPage('/dashboard/settlements/a1');
 
     expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
   });

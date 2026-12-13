@@ -1,4 +1,7 @@
-import { settlementSelectionQuery } from '@/components/settlements/settlement-search-params';
+import {
+  settlementSelectionQuery,
+  useSettlementSearch,
+} from '@/components/settlements/settlement-search-params';
 import type { ApartmentDetailDto } from '@/lib/apartments/dto/apartment-dto';
 import type { ApartmentSettlementsDto } from '@/lib/settlements/dto/settlement-view-dto';
 import {
@@ -7,7 +10,7 @@ import {
   throwNotFound,
   useApiData,
 } from '@/pages/dashboard/use-api-data';
-import { useParams, useSearchParams } from '@/platform/router/hooks';
+import { useParams } from '@/platform/router/hooks';
 
 /** The admin apartment detail with its settlements in one read. */
 interface ApartmentDetailResponse extends ApartmentDetailDto {
@@ -24,8 +27,7 @@ export function useApartmentDetail() {
     hoaId: string;
     apartmentId: string;
   }>();
-  const searchParams = useSearchParams();
-  const query = settlementSelectionQuery(searchParams);
+  const query = settlementSelectionQuery(useSettlementSearch());
 
   const read = useApiData<ApartmentDetailResponse>(
     `/api/admin/apartments/${hoaId}/${apartmentId}${query ? `?${query}` : ''}`

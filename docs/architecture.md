@@ -5,7 +5,7 @@
 - **One Go binary** (`cmd/ekartoteka`) serves the API, the page shell and the
   built SPA. Subcommands: `serve` (default), `migrate`, `routes`. Package rules
   are enforced by `internal/archtest` tests.
-- **React SPA** (`web/`) — Vite, React 19, React Router, Tailwind v4, TanStack Query,
+- **React SPA** (`web/`) — Vite, React 19, TanStack Router, Tailwind v4, TanStack Query,
   shadcn/ui. The server renders the head (title, description, robots, Open
   Graph) for each route and serves `index.html`; everything below is client
   rendered.

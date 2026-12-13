@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderRouted } from '@/__tests__/render-routed';
 
 vi.mock('@/components/apartments/apartment-details-content', () => ({
   ApartmentDetailsContent: (props: { settlements?: ReactNode }) => (
@@ -21,11 +22,8 @@ vi.mock('@/components/settlements/admin-settlements-card', () => ({
 
 import { settlementsDto } from '@/__tests__/helpers/settlement-pdf/settlement-dtos';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
-import { createRouteBoundary } from '@/platform/router/route-boundary';
 
-const NotFoundBoundary = createRouteBoundary({
-  NotFound: () => <div>not-found-page</div>,
-});
+const NotFoundPage = () => <div>not-found-page</div>;
 import { ApartmentDetailsSection } from '@/components/apartments/apartment-details-section';
 
 const APARTMENT = {
@@ -47,18 +45,12 @@ const NO_SETTLEMENTS = settlementsDto({
 
 const DETAIL_URL = '/api/admin/apartments/hoa-1/apt-1';
 
-function renderSection(address: string) {
-  const router = createMemoryRouter(
-    [
-      {
-        path: '/admin/apartments/:hoaId/:apartmentId',
-        element: <ApartmentDetailsSection />,
-        ErrorBoundary: NotFoundBoundary,
-      },
-    ],
-    { initialEntries: [address] }
-  );
-  return render(<RouterProvider router={router} />);
+async function renderSection(address: string) {
+  return renderRouted(<ApartmentDetailsSection />, {
+    path: '/admin/apartments/:hoaId/:apartmentId',
+    address,
+    boundary: { NotFound: NotFoundPage },
+  });
 }
 
 describe('ApartmentDetailsSection', () => {
@@ -67,7 +59,7 @@ describe('ApartmentDetailsSection', () => {
       [DETAIL_URL]: { body: { ...APARTMENT, settlements: NO_SETTLEMENTS } },
     });
 
-    renderSection('/admin/apartments/hoa-1/apt-1');
+    await renderSection('/admin/apartments/hoa-1/apt-1');
 
     expect(await screen.findByText('details')).toBeInTheDocument();
     expect(screen.queryByText(/settlements-card/)).not.toBeInTheDocument();
@@ -84,7 +76,7 @@ describe('ApartmentDetailsSection', () => {
       },
     });
 
-    renderSection('/admin/apartments/hoa-1/apt-1?period=u1&year=r1');
+    await renderSection('/admin/apartments/hoa-1/apt-1?period=u1&year=r1');
 
     expect(
       await screen.findByText('settlements-card: Lipowa 5/1, Wspólnota Testowa')
@@ -96,7 +88,7 @@ describe('ApartmentDetailsSection', () => {
       [`${DETAIL_URL}?period=other`]: { status: 404 },
     });
 
-    renderSection('/admin/apartments/hoa-1/apt-1?period=other');
+    await renderSection('/admin/apartments/hoa-1/apt-1?period=other');
 
     expect(await screen.findByText('not-found-page')).toBeInTheDocument();
   });
@@ -106,7 +98,7 @@ describe('ApartmentDetailsSection', () => {
       [DETAIL_URL]: { status: 404 },
     });
 
-    renderSection('/admin/apartments/hoa-1/apt-1');
+    await renderSection('/admin/apartments/hoa-1/apt-1');
 
     expect(await screen.findByText('not-found-page')).toBeInTheDocument();
   });

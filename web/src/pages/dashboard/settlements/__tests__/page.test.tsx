@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderRouted } from '@/__tests__/render-routed';
 
 vi.mock('@/components/navigation/back-button', () => ({
   BackButton: () => <button type="button">Wstecz</button>,
@@ -16,17 +17,13 @@ describe('SettlementsPage', () => {
       '/api/settlements/default-apartment': { body: { apartmentId: 'a1' } },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/settlements']}>
-        <Routes>
-          <Route path="/dashboard/settlements" element={<SettlementsPage />} />
-          <Route
-            path="/dashboard/settlements/:apartmentId"
-            element={<div>apartment-page</div>}
-          />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<SettlementsPage />, {
+      path: '/dashboard/settlements',
+      address: '/dashboard/settlements',
+      routes: {
+        '/dashboard/settlements/:apartmentId': <div>apartment-page</div>,
+      },
+    });
 
     // While the read is pending only the skeleton is shown, nothing settled
     expect(screen.getByTestId('card-list-skeleton')).toBeInTheDocument();
@@ -40,20 +37,17 @@ describe('SettlementsPage', () => {
       '/api/settlements/default-apartment': { body: { apartmentId: null } },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/settlements']}>
-        <Routes>
-          <Route path="/dashboard/settlements" element={<SettlementsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<SettlementsPage />, {
+      path: '/dashboard/settlements',
+      address: '/dashboard/settlements',
+    });
 
     expect(
       await screen.findByText('Nie masz przypisanych lokali.')
     ).toBeInTheDocument();
   });
 
-  it('leads back from a settlement that is not found', () => {
+  it('leads back from a settlement that is not found', async () => {
     render(<NotFound />);
 
     expect(

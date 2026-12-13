@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { PaymentSummarySkeleton } from '@/components/payments/payment-summary-skeleton';
 import { usePaymentDetails } from '@/components/payments/use-payment-details';
@@ -19,6 +17,7 @@ import {
 } from '@/lib/shared/utils/balance-class';
 import { getPaymentSummary } from '@/pages/dashboard/payments/[apartmentId]/[year]/payment-summary';
 import { isApiForbidden } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

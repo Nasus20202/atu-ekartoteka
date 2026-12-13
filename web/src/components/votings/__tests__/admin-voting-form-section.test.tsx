@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { isNotFound } from '@tanstack/react-router';
+import { screen } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { AdminVotingFormSection } from '@/components/votings/admin-voting-form-section';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
-import { NotFoundSignal } from '@/platform/router/signals';
 
 const mocks = vi.hoisted(() => ({ form: vi.fn() }));
 
@@ -22,7 +22,7 @@ class CatchNotFound extends Component<
 > {
   state = { found: false };
   static getDerivedStateFromError(error: unknown) {
-    return { found: error instanceof NotFoundSignal };
+    return { found: isNotFound(error) };
   }
   render() {
     return this.state.found ? <div>not-found</div> : this.props.children;
@@ -63,24 +63,22 @@ function draft(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function show(body: unknown, votingId?: string, status = 200) {
+async function show(body: unknown, votingId?: string, status = 200) {
   const routes: Record<string, { body: unknown; status?: number }> = {
     ...HOAS,
   };
   if (votingId) routes[`/api/admin/votings/${votingId}`] = { body, status };
   mockApiFetch(routes);
-  return render(
-    <MemoryRouter>
-      <CatchNotFound>
-        <AdminVotingFormSection votingId={votingId} />
-      </CatchNotFound>
-    </MemoryRouter>
+  return await renderRouted(
+    <CatchNotFound>
+      <AdminVotingFormSection votingId={votingId} />
+    </CatchNotFound>
   );
 }
 
 describe('AdminVotingFormSection', () => {
   it('opens an empty form for a new voting', async () => {
-    show(null);
+    await show(null);
 
     expect(await screen.findByText('form')).toBeInTheDocument();
     expect(mocks.form).toHaveBeenCalledWith({
@@ -90,7 +88,7 @@ describe('AdminVotingFormSection', () => {
   });
 
   it('fills the form from an existing draft', async () => {
-    show(draft(), 'v1');
+    await show(draft(), 'v1');
 
     expect(await screen.findByText('form')).toBeInTheDocument();
     expect(mocks.form).toHaveBeenCalledWith(
@@ -110,7 +108,7 @@ describe('AdminVotingFormSection', () => {
   });
 
   it('is not found for a missing voting', async () => {
-    show({ error: 'Not found' }, 'v1', 404);
+    await show({ error: 'Not found' }, 'v1', 404);
 
     expect(await screen.findByText('not-found')).toBeInTheDocument();
   });
@@ -118,7 +116,7 @@ describe('AdminVotingFormSection', () => {
   it('is not found for a published voting', async () => {
     const body = draft();
     (body.voting as { status: string }).status = 'ACTIVE';
-    show(body, 'v1');
+    await show(body, 'v1');
 
     expect(await screen.findByText('not-found')).toBeInTheDocument();
   });
@@ -128,7 +126,7 @@ describe('AdminVotingFormSection', () => {
     const voting = body.voting as unknown as Record<string, unknown>;
     voting.endsAt = null;
     voting.description = 'Opis';
-    show(body, 'v1');
+    await show(body, 'v1');
 
     expect(await screen.findByText('form')).toBeInTheDocument();
     expect(mocks.form).toHaveBeenCalledWith(

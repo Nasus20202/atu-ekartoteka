@@ -1,6 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const replace = vi.hoisted(() => vi.fn());
@@ -16,6 +15,7 @@ vi.mock('@/components/pdf/download-settlement-pdf-button', () => ({
 }));
 
 import { settlementsDto } from '@/__tests__/helpers/settlement-pdf/settlement-dtos';
+import { renderRouted } from '@/__tests__/render-routed';
 import { TenantSettlementsShell } from '@/components/settlements/tenant-settlements-shell';
 
 const APARTMENTS = [
@@ -25,21 +25,20 @@ const APARTMENTS = [
 
 const ADDRESS = '/dashboard/settlements/a1';
 
-function shell(
+function renderShell(
   apartmentId: string,
   owner: string | null,
   apartments = APARTMENTS
 ) {
-  return (
-    <MemoryRouter initialEntries={[ADDRESS]}>
-      <TenantSettlementsShell
-        apartmentId={apartmentId}
-        apartments={apartments}
-        owner={owner}
-        hoaName="Wspólnota Testowa"
-        data={settlementsDto()}
-      />
-    </MemoryRouter>
+  return renderRouted(
+    <TenantSettlementsShell
+      apartmentId={apartmentId}
+      apartments={apartments}
+      owner={owner}
+      hoaName="Wspólnota Testowa"
+      data={settlementsDto()}
+    />,
+    { path: ADDRESS }
   );
 }
 
@@ -49,8 +48,8 @@ describe('TenantSettlementsShell', () => {
     window.history.replaceState(null, '', ADDRESS);
   });
 
-  it('names the apartment and its owner under the title', () => {
-    render(shell('a1', 'Kowalska Anna'));
+  it('names the apartment and its owner under the title', async () => {
+    await renderShell('a1', 'Kowalska Anna');
 
     expect(
       screen.getByRole('heading', { name: 'Rozliczenia' })
@@ -59,7 +58,7 @@ describe('TenantSettlementsShell', () => {
   });
 
   it('chooses another apartment without carrying periods over', async () => {
-    render(shell('a1', null));
+    await renderShell('a1', null);
 
     await userEvent.click(screen.getByRole('button', { name: 'Lokal' }));
     await userEvent.click(
@@ -71,8 +70,8 @@ describe('TenantSettlementsShell', () => {
     });
   });
 
-  it('offers no choice when there is one apartment', () => {
-    render(shell('a1', null, APARTMENTS.slice(0, 1)));
+  it('offers no choice when there is one apartment', async () => {
+    await renderShell('a1', null, APARTMENTS.slice(0, 1));
 
     expect(
       screen.queryByRole('button', { name: 'Lokal' })
@@ -81,7 +80,7 @@ describe('TenantSettlementsShell', () => {
   });
 
   it('keeps the view when another apartment is opened', async () => {
-    render(shell('a1', null));
+    await renderShell('a1', null);
     await userEvent.click(screen.getByRole('tab', { name: 'Liczniki' }));
 
     expect(window.location.search).toContain('view=meters');
@@ -97,10 +96,10 @@ describe('TenantSettlementsShell', () => {
     );
   });
 
-  it('opens the view named by the address', () => {
+  it('opens the view named by the address', async () => {
     window.history.replaceState(null, '', `${ADDRESS}?view=annual`);
 
-    render(shell('a1', null));
+    await renderShell('a1', null);
 
     expect(
       screen.getByRole('tab', { name: 'Koszty rzeczywiste' })

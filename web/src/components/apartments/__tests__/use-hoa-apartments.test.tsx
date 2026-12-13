@@ -1,37 +1,16 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { type ReactNode, useEffect } from 'react';
-import { MemoryRouter, useLocation, useNavigate } from 'react-router';
+import { act, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { renderRoutedHook } from '@/__tests__/render-routed';
 import {
   buildAddressKey,
   computeDuplicateActiveAddresses,
 } from '@/components/apartments/apartment-list-utils';
 import { useHoaApartments } from '@/components/apartments/use-hoa-apartments';
+import { toLocation } from '@/platform/router/location';
 
-const navigation: { current: (url: string) => void } = { current: () => {} };
-const location: { current: string } = { current: '' };
-
-function Capture() {
-  const navigate = useNavigate();
-  const search = useLocation().search;
-  useEffect(() => {
-    navigation.current = navigate;
-    location.current = search;
-  }, [navigate, search]);
-  return null;
-}
-
-function wrapper(path: string) {
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <MemoryRouter initialEntries={[path]}>
-        <Capture />
-        {children}
-      </MemoryRouter>
-    );
-  };
-}
+const renderAt = <T,>(address: string, hook: () => T) =>
+  renderRoutedHook(hook, { path: '/admin/apartments/hoa-1', address });
 
 const hoa = { id: 'hoa-1', externalId: 'W1', name: 'Wspólnota' };
 
@@ -42,7 +21,6 @@ const apartment = (id: string, number = id) => ({
   number,
   isActive: true,
 });
-
 function pageBody(page: number, ids: string[], totalPages = 2) {
   return {
     apartments: ids.map((id) => apartment(id)),
@@ -74,9 +52,10 @@ describe('useHoaApartments', () => {
   it('loads the first page for the query in the URL', async () => {
     const fetchMock = stubFetch(pageBody(1, ['apt-1']));
 
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1?search=17&activeOnly=true'),
-    });
+    const { result } = await renderAt(
+      '/admin/apartments/hoa-1?search=17&activeOnly=true',
+      () => useHoaApartments('hoa-1')
+    );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(requestedUrl(fetchMock)).toBe(
@@ -93,9 +72,9 @@ describe('useHoaApartments', () => {
   it('ignores a legacy page parameter', async () => {
     const fetchMock = stubFetch(pageBody(1, ['apt-1']));
 
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1?page=3'),
-    });
+    const { result } = await renderAt('/admin/apartments/hoa-1?page=3', () =>
+      useHoaApartments('hoa-1')
+    );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(requestedUrl(fetchMock)).toBe(
@@ -108,9 +87,9 @@ describe('useHoaApartments', () => {
       ...pageBody(2, []),
       apartments: [apartment('apt-2', 'apt-1')],
     });
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1'),
-    });
+    const { result } = await renderAt('/admin/apartments/hoa-1', () =>
+      useHoaApartments('hoa-1')
+    );
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => result.current.loadMore());
@@ -128,14 +107,14 @@ describe('useHoaApartments', () => {
       pageBody(1, ['apt-1']),
       pageBody(1, ['apt-9'], 1)
     );
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1'),
-    });
+    const { result, router } = await renderAt('/admin/apartments/hoa-1', () =>
+      useHoaApartments('hoa-1')
+    );
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => {
-      navigation.current('/admin/apartments/hoa-1?search=9');
-    });
+    await act(() =>
+      router.navigate({ ...toLocation('/admin/apartments/hoa-1?search=9') })
+    );
 
     await waitFor(() =>
       expect(result.current.apartments.map((a) => a.id)).toEqual(['apt-9'])
@@ -145,9 +124,9 @@ describe('useHoaApartments', () => {
 
   it('sends the chosen sort to the API', async () => {
     const fetchMock = stubFetch(pageBody(1, ['apt-1']), pageBody(1, ['apt-1']));
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1'),
-    });
+    const { result } = await renderAt('/admin/apartments/hoa-1', () =>
+      useHoaApartments('hoa-1')
+    );
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => result.current.setSort({ key: 'owner', direction: 'desc' }));
@@ -159,9 +138,9 @@ describe('useHoaApartments', () => {
   it('keeps the HOA unset and reports it missing when the response has none', async () => {
     stubFetch({ ...pageBody(1, []), hoa: null });
 
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1'),
-    });
+    const { result } = await renderAt('/admin/apartments/hoa-1', () =>
+      useHoaApartments('hoa-1')
+    );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.hoa).toBeNull();
@@ -174,9 +153,9 @@ describe('useHoaApartments', () => {
       vi.fn().mockResolvedValue({ ok: false, status: 500 })
     );
 
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1'),
-    });
+    const { result } = await renderAt('/admin/apartments/hoa-1', () =>
+      useHoaApartments('hoa-1')
+    );
 
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.apartments).toEqual([]);
@@ -184,30 +163,31 @@ describe('useHoaApartments', () => {
 
   it('updates the address with changed query params without a page parameter', async () => {
     stubFetch(pageBody(1, []), pageBody(1, []));
-    const { result } = renderHook(() => useHoaApartments('hoa-1'), {
-      wrapper: wrapper('/admin/apartments/hoa-1?page=2&search=17'),
-    });
+    const { result, router } = await renderAt(
+      '/admin/apartments/hoa-1?page=2&search=17',
+      () => useHoaApartments('hoa-1')
+    );
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => result.current.updateURL({ search: '', activeOnly: 'true' }));
-    await waitFor(() => expect(location.current).toBe('?activeOnly=true'));
+    await waitFor(() =>
+      expect(router.state.location.searchStr).toBe('?activeOnly=true')
+    );
   });
 
-  it('uses the provided first page without fetching it again', () => {
+  it('uses the provided first page without fetching it again', async () => {
     const fetchMock = stubFetch();
 
-    const { result } = renderHook(
-      () =>
-        useHoaApartments('hoa-1', {
-          hoa: hoa as never,
-          page: {
-            items: [apartment('a1') as never],
-            page: 1,
-            totalPages: 2,
-            total: 25,
-          },
-        }),
-      { wrapper: wrapper('/admin/apartments/hoa-1') }
+    const { result } = await renderAt('/admin/apartments/hoa-1', () =>
+      useHoaApartments('hoa-1', {
+        hoa: hoa as never,
+        page: {
+          items: [apartment('a1') as never],
+          page: 1,
+          totalPages: 2,
+          total: 25,
+        },
+      })
     );
 
     expect(result.current.loading).toBe(false);

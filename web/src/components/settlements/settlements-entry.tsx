@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { PageHeader } from '@/components/layout/page-header';
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { EmptyView } from '@/components/settlements/empty-view';
@@ -7,6 +5,7 @@ import { apartmentSettlementsPath } from '@/components/settlements/settlement-vi
 import { SettlementsSkeleton } from '@/components/settlements/settlements-skeleton';
 import { useDefaultApartment } from '@/components/settlements/use-tenant-settlements';
 import { isApiForbidden } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

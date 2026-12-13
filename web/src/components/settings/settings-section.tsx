@@ -1,11 +1,10 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { SettingsContent } from '@/components/settings/settings-content';
 import { FormCardSkeleton } from '@/components/skeletons/form-card-skeleton';
 import type { AppSettingsValues } from '@/lib/settings/app-settings-dto';
 import { DEFAULT_TENANT_HISTORY_YEARS_BACK } from '@/lib/settings/rules/constants';
 import { isApiForbidden, useApiData } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 const SETTINGS_PATH = '/api/admin/settings';

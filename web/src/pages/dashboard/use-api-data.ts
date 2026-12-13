@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { notFound } from '@tanstack/react-router';
 
 import { ApiError, HTTP_STATUS } from '@/platform/api/api-error';
 import { apiFetch } from '@/platform/api/api-fetch';
 import { type ApiKey, apiKey } from '@/platform/api/api-keys';
 import { QUERY_OPTIONS } from '@/platform/api/query-options';
-import { notFound } from '@/platform/router/signals';
 
 const fetchKey = <T>([, path]: ApiKey) => apiFetch<T>(path);
 
@@ -38,5 +38,5 @@ export function isApiNotFoundError(error: unknown): boolean {
 
 /** Shows the route's not-found page. */
 export function throwNotFound(): never {
-  return notFound();
+  throw notFound();
 }

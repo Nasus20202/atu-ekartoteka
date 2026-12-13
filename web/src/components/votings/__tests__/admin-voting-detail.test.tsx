@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { isNotFound } from '@tanstack/react-router';
+import { screen } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { AdminVotingDetail } from '@/components/votings/admin-voting-detail';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
-import { NotFoundSignal } from '@/platform/router/signals';
 
 vi.mock('@/components/votings/meeting-ballots-card', () => ({
   MeetingBallotsCard: ({ ballots }: { ballots: unknown[] }) => (
@@ -27,7 +27,7 @@ class CatchNotFound extends Component<
 > {
   state = { found: false };
   static getDerivedStateFromError(error: unknown) {
-    return { found: error instanceof NotFoundSignal };
+    return { found: isNotFound(error) };
   }
   render() {
     return this.state.found ? <div>not-found</div> : this.props.children;
@@ -98,26 +98,24 @@ function detail(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function show(body: unknown, status = 200) {
+async function show(body: unknown, status = 200) {
   mockApiFetch({ '/api/admin/votings/v1': { body, status } });
-  return render(
-    <MemoryRouter>
-      <CatchNotFound>
-        <AdminVotingDetail votingId="v1" />
-      </CatchNotFound>
-    </MemoryRouter>
+  return await renderRouted(
+    <CatchNotFound>
+      <AdminVotingDetail votingId="v1" />
+    </CatchNotFound>
   );
 }
 
 describe('AdminVotingDetail', () => {
   it('is not found for an unknown voting', async () => {
-    show({ error: 'Not found' }, 404);
+    await show({ error: 'Not found' }, 404);
 
     expect(await screen.findByText('not-found')).toBeInTheDocument();
   });
 
   it('shows a draft with its questions and no results', async () => {
-    show(detail({ voting: voting('DRAFT') }));
+    await show(detail({ voting: voting('DRAFT') }));
 
     expect(await screen.findByText('Remont dachu')).toBeInTheDocument();
     expect(screen.getByText('Czy zgadzasz się?')).toBeInTheDocument();
@@ -128,7 +126,7 @@ describe('AdminVotingDetail', () => {
   });
 
   it('shows turnout, tabs and the notify button for an open voting', async () => {
-    show(detail());
+    await show(detail());
 
     // The tab of the voters carries the same words as the count
     const [count] = await screen.findAllByText('Oddane głosy');
@@ -150,21 +148,23 @@ describe('AdminVotingDetail', () => {
   });
 
   it('shows a verdict from the shares the API counted', async () => {
-    show(detail({ voting: voting('CLOSED') }));
+    await show(detail({ voting: voting('CLOSED') }));
 
     // 0.3 of 0.6 is exactly half, which does not carry a resolution
     expect(await screen.findByText('Nieprzyjęta')).toBeInTheDocument();
   });
 
   it('flags a passed deadline and stops offering notifications', async () => {
-    show(detail({ voting: voting('ACTIVE', '2020-01-01T10:00:00.000Z') }));
+    await show(
+      detail({ voting: voting('ACTIVE', '2020-01-01T10:00:00.000Z') })
+    );
 
     expect(await screen.findByText(/Zakończono:/)).toBeInTheDocument();
     expect(screen.queryByText('notify-dialog')).not.toBeInTheDocument();
   });
 
   it('does not offer notifications once the voting is closed', async () => {
-    show(detail({ voting: voting('CLOSED') }));
+    await show(detail({ voting: voting('CLOSED') }));
 
     expect(await screen.findByText('Remont dachu')).toBeInTheDocument();
     expect(screen.queryByText('notify-dialog')).not.toBeInTheDocument();

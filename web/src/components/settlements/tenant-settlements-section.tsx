@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { SettlementsSkeleton } from '@/components/settlements/settlements-skeleton';
 import { TenantSettlementsShell } from '@/components/settlements/tenant-settlements-shell';
@@ -10,6 +8,7 @@ import {
   isApiNotFoundError,
   throwNotFound,
 } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

@@ -1,17 +1,30 @@
-import type { ComponentType } from 'react';
-import { Outlet, type RouteObject } from 'react-router';
-
 import {
-  createRouteBoundary,
+  type AnyRoute,
+  createRoute,
+  lazyRouteComponent,
+  Outlet,
+  type RouteComponent,
+} from '@tanstack/react-router';
+import type { ComponentType } from 'react';
+
+import { guardFor } from '@/platform/guards/route-guard';
+import type { RouterContext } from '@/platform/router/context';
+import {
+  boundaryOf,
   type ErrorPageProps,
 } from '@/platform/router/route-boundary';
 
 type Lazy<T> = () => Promise<{ default: T }>;
 
-/** One folder of the old `src/app` tree. */
+/** Warms the reads of a page through the query client before it renders. */
+type RouteLoader = (options: { context: RouterContext }) => unknown;
+
+/** One folder of the app: a path segment, a route group, or the pages above them. */
 export interface Segment {
   /** Path of the folder; omitted for a route group such as `(auth)` */
   path?: string;
+  /** Route id of a segment without a path; unique among its siblings */
+  id?: string;
   /** `layout.tsx`: stays mounted while its pages change; renders `<Outlet />` */
   Layout?: ComponentType;
   /** `page.tsx`, loaded on demand */
@@ -20,8 +33,10 @@ export interface Segment {
   NotFound?: ComponentType;
   /** `error.tsx` */
   ErrorPage?: ComponentType<ErrorPageProps>;
-  /** Wraps the page (not the layout), e.g. the guard of the route */
-  wrapPage?: (page: ComponentType, pattern: string) => ComponentType;
+  /** `loader` of the page (or of the segment when it has no page) */
+  loader?: RouteLoader;
+  /** Parses the query of the address into the search the segment and its children read */
+  validateSearch?: (search: Record<string, unknown>) => object;
   children?: Segment[];
 }
 
@@ -30,86 +45,83 @@ function joinPath(parent: string, path?: string): string {
   return parent === '/' ? `/${path}` : `${parent}/${path}`;
 }
 
-/**
- * Page loaders by pattern, for intent prefetching: hovering or focusing a
- * link (or an explicit `router.prefetch`) starts loading its chunk while
- * the user is still deciding, so the navigation itself is instant. A
- * failed prefetch is swallowed — the real navigation retries and reports.
- */
-const pageLoaders = new Map<string, Lazy<ComponentType>>();
-
-function findPageLoader(pathname: string): Lazy<ComponentType> | undefined {
-  const direct = pageLoaders.get(pathname);
-  if (direct) return direct;
-  const parts = pathname.split('/').filter(Boolean);
-  for (const [pattern, load] of pageLoaders) {
-    const expected = pattern.split('/').filter(Boolean);
-    const catchAll = expected.at(-1)?.endsWith('...}');
-    const lengthOk = catchAll
-      ? parts.length >= expected.length - 1
-      : parts.length === expected.length;
-    const matches = expected.every((segment, index) => {
-      if (segment.startsWith('{'))
-        return catchAll || parts[index] !== undefined;
-      return segment === parts[index];
-    });
-    if (matches && lengthOk) return load;
-  }
-  return undefined;
-}
-
-/** Starts loading the page chunk for `pathname`, if one is registered. */
-export function prefetchPage(pathname: string): void {
-  const load = findPageLoader(pathname);
-  if (load) void load().catch(() => undefined);
+/** `:id` and `*` in the path of a segment, as TanStack Router writes them: `$id` and `$`. */
+function toRouterPath(path: string): string {
+  return path
+    .split('/')
+    .map((part) => {
+      if (part === '*') return '$';
+      return part.startsWith(':') ? `$${part.slice(1)}` : part;
+    })
+    .join('/');
 }
 
 /**
- * Turns a segment into routes with layout nesting: the layout wraps
- * the boundary, so a not-found or error page appears inside the layout of its
- * own segment, and the boundary wraps the page and the child segments.
+ * Turns a segment into a route of the tree, with the layout nesting of the
+ * folders: a segment's layout stays mounted while its pages change, its
+ * not-found and error pages render inside that layout, and a page of a
+ * segment with children is its index route (the page is guarded by its
+ * `@routes` entry).
  */
-export function toRoute(segment: Segment, parentPattern = '/'): RouteObject {
+export function toRoute(
+  segment: Segment,
+  parent: AnyRoute,
+  parentPattern = '/'
+): AnyRoute {
   const pattern = joinPath(parentPattern, segment.path);
-  const { page, wrapPage } = segment;
-  if (page) pageLoaders.set(pattern, page);
-
-  const pageRoute = page && {
-    lazy: async () => {
-      const Page = (await page()).default;
-      return { Component: wrapPage ? wrapPage(Page, pattern) : Page };
-    },
-  };
-  const hasBoundary = Boolean(segment.NotFound || segment.ErrorPage);
+  // A pathless segment always declares its id (see `Segment.id`)
+  const identity =
+    segment.path === undefined
+      ? { id: segment.id as string }
+      : { path: toRouterPath(segment.path) };
   const children = segment.children ?? [];
+  const boundary = boundaryOf(segment);
+  const page = segment.page && lazyRouteComponent(segment.page);
+  const guard = page ? guardFor(pattern) : undefined;
+  const search = segment.validateSearch
+    ? { validateSearch: segment.validateSearch }
+    : {};
+  const isLeaf =
+    page &&
+    !segment.Layout &&
+    children.length === 0 &&
+    Object.keys(boundary).length === 0;
 
-  // A folder with a page alone is a leaf; a catch-all can only be one
-  if (pageRoute && !segment.Layout && !hasBoundary && children.length === 0) {
-    return { path: segment.path, ...pageRoute };
+  if (isLeaf) {
+    return createRoute({
+      getParentRoute: () => parent,
+      ...identity,
+      component: page,
+      beforeLoad: guard,
+      loader: segment.loader,
+      ...search,
+    });
   }
 
-  const inner: RouteObject[] = children.map((child) =>
-    toRoute({ wrapPage, ...child }, pattern)
-  );
-  if (pageRoute) {
-    inner.unshift({ index: true, ...pageRoute });
-  }
-
-  return {
-    path: segment.path,
-    Component: segment.Layout ?? Outlet,
-    children: hasBoundary
-      ? [
-          {
-            ErrorBoundary: createRouteBoundary({
-              NotFound: segment.NotFound,
-              ErrorPage: segment.ErrorPage,
-            }),
-            children: inner,
-          },
-        ]
-      : inner,
-  };
+  const node = createRoute({
+    getParentRoute: () => parent,
+    ...identity,
+    component: (segment.Layout ?? Outlet) as RouteComponent,
+    ...boundary,
+    ...search,
+    loader: page ? undefined : segment.loader,
+  });
+  const pageRoute = page
+    ? [
+        createRoute({
+          getParentRoute: () => node,
+          path: '/',
+          component: page,
+          beforeLoad: guard,
+          loader: segment.loader,
+        }),
+      ]
+    : [];
+  node.addChildren([
+    ...pageRoute,
+    ...children.map((child) => toRoute(child, node, pattern)),
+  ]);
+  return node;
 }
 
 /** The patterns of every page under a segment, as `routes.json` lists them. */

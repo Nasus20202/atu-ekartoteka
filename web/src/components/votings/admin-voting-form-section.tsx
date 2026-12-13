@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { FormCardSkeleton } from '@/components/skeletons/form-card-skeleton';
 import type { HoaOption } from '@/components/votings/use-hoa-options';
@@ -13,6 +11,7 @@ import {
   throwNotFound,
   useApiData,
 } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 const HOAS_PATH = '/api/admin/hoa';

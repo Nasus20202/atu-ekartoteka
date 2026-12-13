@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 import { VoteConfirmationLoader } from '@/pages/dashboard/votings/confirm/[token]/vote-confirmation-loader';
 
@@ -33,19 +33,15 @@ const LINK = {
   ],
 };
 
-function show(token: string = TOKEN) {
-  return render(
-    <MemoryRouter>
-      <VoteConfirmationLoader token={token} />
-    </MemoryRouter>
-  );
+async function show(token: string = TOKEN) {
+  return await renderRouted(<VoteConfirmationLoader token={token} />);
 }
 
 describe('VoteConfirmationLoader', () => {
   it('asks the owner to confirm the stored answers', async () => {
     mockApiFetch({ [`/api/votings/confirm/${TOKEN}`]: { body: LINK } });
 
-    show();
+    await show();
 
     expect(await screen.findByText(`card Remont dachu ${TOKEN}`)).toBeVisible();
   });
@@ -53,7 +49,7 @@ describe('VoteConfirmationLoader', () => {
   it('does not look anything up for a malformed token', async () => {
     const fetchMock = mockApiFetch({});
 
-    show('123456');
+    await show('123456');
 
     expect(screen.getByText(UNUSABLE)).toBeVisible();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -72,7 +68,7 @@ describe('VoteConfirmationLoader', () => {
       },
     });
 
-    show();
+    await show();
 
     expect(await screen.findByText(UNUSABLE)).toBeVisible();
   });
