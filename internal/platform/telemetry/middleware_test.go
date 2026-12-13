@@ -197,7 +197,7 @@ func TestMiddlewareRecordsTheWrittenStatus(t *testing.T) {
 	for _, span := range exporter.GetSpans() {
 		for _, kv := range span.Attributes {
 			if kv.Key == "http.response.status_code" {
-				statuses = append(statuses, kv.Value.Emit())
+				statuses = append(statuses, kv.Value.String())
 			}
 		}
 	}
