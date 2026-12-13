@@ -103,8 +103,8 @@ func (m *Manager) readSession(token string) (Session, bool) {
 	subject, hasSubject := parsed.Subject()
 	issuedAt, hasIssuedAt := parsed.IssuedAt()
 	expiresAt, hasExpiresAt := parsed.Expiration()
-	var flag bool
-	hasFlag := parsed.Get(mustChangePasswordClaim, &flag) == nil
+	flag, flagErr := jwt.Get[bool](parsed, mustChangePasswordClaim)
+	hasFlag := flagErr == nil
 	if !hasSubject || subject == "" || !hasFlag || !hasIssuedAt || !hasExpiresAt {
 		return Session{}, false
 	}
