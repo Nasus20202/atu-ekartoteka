@@ -20,8 +20,9 @@ export function useTurnstile() {
     setToken,
     ref,
     reset,
-    /** True while an enabled challenge is still unsolved. */
-    isPending: Boolean(config?.enabled && !token),
+    /** True while the config loads or a shown challenge is unsolved. */
+    isPending:
+      config === null || (config.enabled && Boolean(config.siteKey) && !token),
   };
 }
 
