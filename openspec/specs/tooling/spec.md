@@ -252,6 +252,12 @@ Vite SHALL build the SPA into `web/dist` and SHALL run the development server on
 - **WHEN** the build completes
 - **THEN** the SPA is written to `web/dist`, which the Go server serves from `WEB_DIR`
 
+#### Scenario: Chunks under the size warning
+
+- **GIVEN** `pnpm build` is run
+- **WHEN** the build completes
+- **THEN** React, TanStack and the shared utility libraries are in their own chunks, the PDF libraries are split into chunks loaded only when a PDF is generated, and no chunk is over Vite's 500 kB warning
+
 #### Scenario: Path alias resolution
 
 - **GIVEN** source files using `@/` imports

@@ -5,6 +5,32 @@ import { ALIASES } from './aliases.ts';
 
 const DEV_PORT = 3040;
 const PREVIEW_PORT = 3041;
+
+// In priority order: a module goes to the first group that matches it, and a
+// group also takes the modules it imports, so libraries come before their users
+const VENDOR_CHUNKS = [
+  { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+  { name: 'tanstack', test: /node_modules[\\/]@tanstack[\\/]/ },
+  {
+    name: 'vendor',
+    test: /node_modules[\\/](decimal\.js|tailwind-merge|clsx)[\\/]/,
+  },
+  // PDF generation loads on demand; its libraries are split only to stay small
+  {
+    name: 'pdf-fonts',
+    test: /node_modules[\\/](fontkit|brotli|fflate|unicode-[^\\/]+)[\\/]/,
+  },
+  { name: 'pdf-kit', test: /node_modules[\\/]pdfkit[\\/]/ },
+  {
+    name: 'pdf-render',
+    test: /node_modules[\\/]@react-pdf[\\/]reconciler[\\/]/,
+  },
+  {
+    name: 'pdf-layout',
+    test: /node_modules[\\/](@react-pdf|yoga-layout|hyphen|bidi-js)[\\/]/,
+  },
+];
+
 // The Go server in development.
 const API_TARGET = process.env.WEB_API_TARGET ?? 'http://localhost:3000';
 
@@ -34,6 +60,19 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        // Libraries every page loads get their own chunks: each stays under the
+        // size warning and stays cached across releases that change only the app
+        codeSplitting: {
+          groups: VENDOR_CHUNKS.map(({ name, test }, index) => ({
+            name,
+            test,
+            priority: VENDOR_CHUNKS.length - index,
+          })),
+        },
+      },
+    },
   },
   server: {
     port: Number(process.env.WEB_PORT ?? DEV_PORT),
