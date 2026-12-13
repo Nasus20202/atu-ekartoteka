@@ -118,10 +118,11 @@ export async function login(
     );
   }).toPass({ timeout: LOGIN_TIMEOUT });
 
-  // The forced password change page has no h1 and no refresh to wait for
+  // The forced password change page has no h1
   if (!new URL(page.url()).pathname.startsWith('/change-password')) {
-    await waitForSignedInPage(page);
+    await page.getByRole('heading', { level: 1 }).first().waitFor();
   }
+  await waitForSignedInPage(page);
 }
 
 /**
@@ -149,9 +150,8 @@ export async function waitForLoginFormReady(page: Page) {
  * before that finishes can be redirected back, so the fixtures wait for it first.
  */
 async function waitForSignedInPage(page: Page) {
-  await page.getByRole('heading', { level: 1 }).first().waitFor();
-  // The heading can show before the redirect that follows sign-in has
-  // finished; a goto() issued then is overtaken by that navigation
+  // The page can show before the redirect that follows sign-in has finished;
+  // a goto() or a click issued then is overtaken by that navigation
   await page.waitForLoadState('load');
   await waitForSettledPage(page);
 }
