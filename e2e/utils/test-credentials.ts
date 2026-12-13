@@ -16,7 +16,13 @@ export const PROFILE_EMAIL = 'profile@e2e-test.com';
 export const PROFILE_PASSWORD = 'ProfilePassword123!';
 export const PROFILE_NAME = 'E2E Profile User';
 
-export const MUST_CHANGE_PASSWORD_EMAIL = 'must-change-password@e2e-test.com';
+/**
+ * One forced-password-change account per Playwright project: projects run in
+ * parallel, and each test resets its account.
+ */
+export function mustChangePasswordEmail(projectName: string): string {
+  return `must-change-password-${projectName}@e2e-test.com`;
+}
 export const MUST_CHANGE_PASSWORD_PASSWORD = 'TempPassword123!';
 export const MUST_CHANGE_PASSWORD_NEW_PASSWORD = 'NewPassword456!';
 export const MUST_CHANGE_PASSWORD_NAME = 'E2E MustChange User';

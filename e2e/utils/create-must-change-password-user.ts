@@ -10,12 +10,11 @@ import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
 import {
-  MUST_CHANGE_PASSWORD_EMAIL,
   MUST_CHANGE_PASSWORD_NAME,
   MUST_CHANGE_PASSWORD_PASSWORD,
 } from './test-credentials';
 
-export async function createMustChangePasswordUser() {
+export async function createMustChangePasswordUser(email: string) {
   const dbUrl = process.env.DATABASE_URL;
 
   if (!dbUrl) {
@@ -30,7 +29,7 @@ export async function createMustChangePasswordUser() {
     const passwordHash = await bcrypt.hash(MUST_CHANGE_PASSWORD_PASSWORD, 10);
 
     await client.query(loadSql('upsert-must-change-password-user.sql'), [
-      MUST_CHANGE_PASSWORD_EMAIL,
+      email,
       passwordHash,
       MUST_CHANGE_PASSWORD_NAME,
     ]);

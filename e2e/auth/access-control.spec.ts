@@ -6,7 +6,11 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
 import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
-import { USER_EMAIL, USER_PASSWORD } from '../utils/test-credentials';
+import {
+  mustChangePasswordEmail,
+  USER_EMAIL,
+  USER_PASSWORD,
+} from '../utils/test-credentials';
 
 const DASHBOARD_PATH = '/dashboard';
 const REDIRECT_STATUS = 307;
@@ -83,7 +87,9 @@ test.describe('Access Control', () => {
 
   test.describe('mustChangePassword guard', () => {
     test.beforeEach(async () => {
-      await createMustChangePasswordUser();
+      await createMustChangePasswordUser(
+        mustChangePasswordEmail(test.info().project.name)
+      );
     });
 
     test('user with mustChangePassword is blocked from /dashboard until password is changed', async ({
