@@ -5,9 +5,8 @@
 
 import type { Page } from '@playwright/test';
 
-import type { FixturePage } from '@/__tests__/helpers/settlement-pdf/fixture-page';
-
 import { expect, test } from '../../fixtures';
+import type { FixturePage } from '../../support/settlement-pdf/fixture-page';
 import {
   addCharges,
   addImportApartment,

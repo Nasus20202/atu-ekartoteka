@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 
+import { MOCK_URL } from '../config/endpoints';
 import { login } from '../fixtures';
 import {
   TURNSTILE_INVALID_TOKEN,
@@ -10,7 +11,7 @@ import { stubTurnstileWidget, TURNSTILE_SCRIPT_URL } from './turnstile-stub';
 
 export { stubTurnstileWidget } from './turnstile-stub';
 export { TURNSTILE_INVALID_TOKEN, TURNSTILE_VALID_TOKEN };
-export const MOCK_URL = process.env.MOCK_URL ?? 'http://localhost:4010';
+export { MOCK_URL };
 
 const FAKE_TURNSTILE_SCRIPT_URL = new URL(
   './fake-turnstile-widget.js',

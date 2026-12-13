@@ -1,9 +1,9 @@
 import { expect } from '@playwright/test';
 
+import { INTEGRATIONS_BASE_URL } from '../config/endpoints';
 import type { MockMail } from './mock-server';
 
-export const INTEGRATIONS_APP_URL =
-  process.env.PLAYWRIGHT_INTEGRATIONS_BASE_URL ?? 'http://localhost:3002';
+export const INTEGRATIONS_APP_URL = INTEGRATIONS_BASE_URL;
 export const SENDER_ADDRESS = 'noreply@ekartoteka.test';
 
 const HREF_PATTERN = /href="(https?:\/\/[^"]+)"/g;

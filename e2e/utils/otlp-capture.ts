@@ -1,6 +1,7 @@
 /**
- * Reads what the app exported over OTLP/HTTP (JSON) to the mock collector and
- * flattens it into spans, log records and metric data points.
+ * Reads what the app exported over OTLP/HTTP to the mock collector (which
+ * stores every export in the OTLP/JSON shape) and flattens it into spans, log
+ * records and metric data points.
  */
 
 import type { APIRequestContext } from '@playwright/test';
@@ -80,7 +81,7 @@ interface MetricExport {
 }
 
 export interface CapturedSpan {
-  /** Name of the instrumentation that created the span, e.g. `next.js` */
+  /** Name of the instrumentation that created the span, e.g. `go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp` */
   scope: string;
   name: string;
   traceId: string;

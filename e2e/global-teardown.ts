@@ -7,18 +7,21 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 
 import { cleanTestData } from './utils/clean-test-data';
-import { getVisualDatabaseUrl } from './utils/database-urls';
+import {
+  getFunctionalDatabaseUrl,
+  getVisualDatabaseUrl,
+} from './utils/database-urls';
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
 async function globalTeardown() {
-  const databaseUrl = process.env.DATABASE_URL;
-
-  if (!databaseUrl) {
+  if (!process.env.DATABASE_URL) {
     console.log('DATABASE_URL not set, skipping cleanup');
     return;
   }
+
+  const databaseUrl = getFunctionalDatabaseUrl(process.env.DATABASE_URL);
 
   console.log('🧹 Cleaning up test data...');
   await cleanTestData(databaseUrl);

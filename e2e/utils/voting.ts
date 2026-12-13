@@ -5,10 +5,11 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import * as pg from 'pg';
 
-import { formatLongDay } from '../../src/lib/shared/utils/calendar';
-import { splitDateTime } from '../../src/lib/shared/utils/date-time';
+import { formatLongDay } from '../support/calendar';
+import { splitDateTime } from '../support/date-time';
 import { chooseSearchedOption } from './choose-searched-option';
 import { loadSql } from './load-sql';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 const TEST_HOA_NAME = 'Test HOA';
 const MAX_MONTHS_AHEAD = 24;
@@ -181,16 +182,26 @@ async function withClient<T>(run: (client: pg.Client) => Promise<T>) {
 }
 
 /** Lets the deadline pass without waiting for it. */
-export function expireVotingDeadline(votingId: string) {
-  return withClient((client) =>
+export async function expireVotingDeadline(votingId: string) {
+  await withClient((client) =>
     client.query(loadSql('expire-voting-deadline.sql'), [votingId])
+  );
+  await waitForReplicaVisible(
+    'the expired voting deadline',
+    `SELECT count(*) AS count FROM "Voting" WHERE id = $1 AND "endsAt" < $2`,
+    [votingId, new Date().toISOString()]
   );
 }
 
 /** Lets the emailed confirmation links of a voting expire without waiting. */
-export function expireVoteConfirmations(votingId: string) {
-  return withClient((client) =>
+export async function expireVoteConfirmations(votingId: string) {
+  await withClient((client) =>
     client.query(loadSql('expire-vote-confirmations.sql'), [votingId])
+  );
+  await waitForReplicaVisible(
+    'the expired vote confirmations',
+    `SELECT count(*) AS count FROM "VotingConfirmation" WHERE "votingId" = $1 AND "expiresAt" <= $2`,
+    [votingId, new Date().toISOString()]
   );
 }
 

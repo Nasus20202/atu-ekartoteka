@@ -5,8 +5,8 @@
 
 import { expect, Page, test as base } from '@playwright/test';
 
-import { FIXED_NOW_HEADER } from '../src/lib/shared/utils/fixed-now';
 import { TURNSTILE_VALID_TOKEN } from './mocks/constants';
+import { FIXED_NOW_HEADER } from './support/fixed-now';
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -23,12 +23,8 @@ import {
 } from './utils/test-credentials';
 import { stubTurnstileWidget } from './utils/turnstile-stub';
 import { REACT_PROPS_PREFIX } from './utils/wait-for-hydration';
+import { waitForSettledPage } from './utils/wait-for-settled-page';
 
-// React streams a section into a hidden segment first and swaps it in a moment
-// later, so right after a navigation the same text can exist twice in the DOM.
-const STREAMING_SEGMENT_SELECTOR = '[id^="S:"][hidden]';
-const STREAMING_SETTLE_TIMEOUT = 10000;
-const REACT_ROOT_KEY_PREFIX = '__reactContainer';
 const LOGIN_PAGE = '/login';
 const SUBMIT_LABEL = 'Zaloguj się';
 const LOGIN_FORM_READY_TIMEOUT = 10_000;
@@ -61,7 +57,7 @@ function isRedirectInterruption(error: unknown) {
   );
 }
 
-function waitForStreamedContentAfterGoto(page: Page) {
+function waitForSettledPageAfterGoto(page: Page) {
   if (wrappedPages.has(page)) {
     return;
   }
@@ -79,21 +75,7 @@ function waitForStreamedContentAfterGoto(page: Page) {
       await page.waitForLoadState('load');
       return null;
     });
-    await page
-      .waitForFunction(
-        (selector) => !document.querySelector(selector),
-        STREAMING_SEGMENT_SELECTOR,
-        { timeout: STREAMING_SETTLE_TIMEOUT }
-      )
-      .catch(() => undefined);
-    // Controls only react once the document has hydrated
-    await page
-      .waitForFunction(
-        (prefix) => Object.keys(document).some((key) => key.startsWith(prefix)),
-        REACT_ROOT_KEY_PREFIX,
-        { timeout: STREAMING_SETTLE_TIMEOUT }
-      )
-      .catch(() => undefined);
+    await waitForSettledPage(page);
 
     return response;
   };
@@ -114,7 +96,7 @@ export async function login(
   password: string,
   origin = ''
 ) {
-  waitForStreamedContentAfterGoto(page);
+  waitForSettledPageAfterGoto(page);
 
   await expect(async () => {
     await page.goto(`${origin}${LOGIN_PAGE}`);
@@ -189,7 +171,7 @@ export const test = base.extend<{
   visualAdminPage: Page;
 }>({
   page: async ({ page }, use) => {
-    waitForStreamedContentAfterGoto(page);
+    waitForSettledPageAfterGoto(page);
     await use(page);
   },
 

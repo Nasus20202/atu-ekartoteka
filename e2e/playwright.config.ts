@@ -1,9 +1,8 @@
-/* eslint-disable max-lines */
-// Playwright project definitions legitimately exceed 200 code lines
 import { defineConfig, devices, type Project } from '@playwright/test';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 
+import { appServerCommand, WEB_DIR } from './config/app-binary';
 import {
   FUNCTIONAL_BASE_URL,
   FUNCTIONAL_PORT,
@@ -13,24 +12,29 @@ import {
   MOCK_ENDPOINT_PATHS,
   MOCK_HEALTH_URL,
   MOCK_HOST,
+  MOCK_HTTP_PORT,
+  MOCK_PUBLIC_URL,
   MOCK_SERVER_URL,
   MOCK_SMTP_PORT,
   VISUAL_BASE_URL,
   VISUAL_PORT,
-} from './e2e/config/endpoints';
+} from './config/endpoints';
 import {
   ADMIN_TEST_MATCH,
   CRON_TEST_MATCH,
   INTEGRATIONS_TEST_MATCH,
   VISUAL_MOBILE_ONLY_MATCH,
   VISUAL_TEST_MATCH,
-} from './e2e/config/patterns';
-import { webkitUse } from './e2e/config/webkit';
-import { getVisualDatabaseUrl } from './e2e/utils/database-urls';
-import { TIMEZONE_ID } from './e2e/utils/timezone';
+} from './config/patterns';
+import { webkitUse } from './config/webkit';
+import {
+  getFunctionalDatabaseUrl,
+  getVisualDatabaseUrl,
+} from './utils/database-urls';
+import { TIMEZONE_ID } from './utils/timezone';
 
 // Load environment variables from .env file
-dotenv.config({ path: fileURLToPath(new URL('./.env', import.meta.url)) });
+dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
 const WEB_SERVER_TIMEOUT_MS = 120 * 1000,
   TEST_TIMEOUT_MS = 30 * 1000,
@@ -42,10 +46,16 @@ const MAX_SCREENSHOT_DIFF_RATIO = 0.01;
 const VISUAL_LOCALE = 'pl-PL';
 const VISUAL_SNAPSHOT_PATH =
   '{testDir}/visual/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}';
-const SCREENSHOT_STYLE_PATH = './e2e/visual/screenshot.css';
+const SCREENSHOT_STYLE_PATH = './visual/screenshot.css';
 // The PDF tests render pages, which have no viewport layout: desktop only
 const PDF_TEST_MATCH = '**/visual/pdf-documents.spec.ts';
 
+// DATABASE_URL names the server; the database names come from E2E_SLOT. The
+// helpers in e2e/ read process.env.DATABASE_URL, and the workers load this
+// file too, so pointing it at the slot's functional database here covers them all.
+if (process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = getFunctionalDatabaseUrl(process.env.DATABASE_URL);
+}
 const functionalDatabaseUrl = process.env.DATABASE_URL ?? '';
 const visualDatabaseUrl = functionalDatabaseUrl
   ? getVisualDatabaseUrl(functionalDatabaseUrl)
@@ -62,25 +72,30 @@ const visualUse = {
   launchOptions: { args: ['--disable-lcd-text'] },
 };
 
-// Serves the production build on the port with the given database. Both servers
-// run the same build, the way the Docker image runs once per database.
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+// Serves the Go binary and the SPA build on the port with the given database.
+// All three servers run the same build, the way the Docker image runs once per database.
 function appServer(
   port: number,
   databaseUrl: string,
-  extraEnv: Record<string, string> = {}
+  extraEnv: Record<string, string> = {},
+  { prepareDatabases = false } = {}
 ) {
   const appUrl = `http://${LOCAL_HOST}:${port}`;
   return {
-    command: `node_modules/.bin/next start --port ${port}`,
+    cwd: REPO_ROOT,
+    command: appServerCommand({ prepareDatabases }),
     url: appUrl,
     reuseExistingServer: !process.env.CI,
     timeout: WEB_SERVER_TIMEOUT_MS,
     env: {
       ...process.env,
+      PORT: String(port),
+      WEB_DIR,
       DATABASE_URL: databaseUrl,
       DATABASE_REPLICA_URLS: databaseUrl,
       AUTH_URL: appUrl,
-      AUTH_TRUST_HOST: 'true',
       // Disable external services for E2E tests; the visual and integrations
       // servers turn the ones they need back on through extraEnv
       TURNSTILE_SITE_KEY: '',
@@ -102,7 +117,7 @@ const visualEnv = {
   GOOGLE_CLIENT_SECRET: 'visual-google-client-secret',
   TURNSTILE_SITE_KEY: 'visual-site-key',
   TURNSTILE_SECRET_KEY: 'visual-secret-key',
-  TURNSTILE_VERIFY_URL: 'http://localhost:4010/turnstile/siteverify',
+  TURNSTILE_VERIFY_URL: `${MOCK_SERVER_URL}${MOCK_ENDPOINT_PATHS.turnstileVerify}`,
 };
 
 // Turnstile, SMTP, Google sign-in and OpenTelemetry are on here, pointed at the local mocks
@@ -125,10 +140,18 @@ const integrationEnv = {
 };
 
 const mockServer = {
+  cwd: REPO_ROOT,
   command: 'node_modules/.bin/tsx e2e/mocks/main.ts',
   url: MOCK_HEALTH_URL,
   reuseExistingServer: !process.env.CI,
   timeout: WEB_SERVER_TIMEOUT_MS,
+  // The mocks read their ports from these variables (e2e/mocks/constants.ts)
+  env: {
+    ...process.env,
+    MOCK_HTTP_PORT: String(MOCK_HTTP_PORT),
+    MOCK_SMTP_PORT: String(MOCK_SMTP_PORT),
+    MOCK_PUBLIC_URL,
+  },
 };
 
 const functionalIgnore = [
@@ -157,9 +180,9 @@ const phoneProject = (name: string, use: Project['use']): Project => ({
  * @see https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({
-  testDir: './e2e',
-  globalSetup: './e2e/global-setup.ts',
-  globalTeardown: './e2e/global-teardown.ts',
+  testDir: '.',
+  globalSetup: './global-setup.ts',
+  globalTeardown: './global-teardown.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // A test that only passes on a retry is a defect in the test or the app:
@@ -226,12 +249,19 @@ export default defineConfig({
     },
   ],
 
-  // The production build runs three times (functional, visual, integrations) and the
+  // The Go server runs three times (functional, visual, integrations) and the
   // mocks run once. Set PLAYWRIGHT_SKIP_WEBSERVER to target an app that is already up.
+  // Playwright starts them one after another and before global setup, so the
+  // first one creates and migrates the databases before it starts.
   webServer: process.env.PLAYWRIGHT_SKIP_WEBSERVER
     ? undefined
     : [
-        appServer(FUNCTIONAL_PORT, functionalDatabaseUrl),
+        appServer(
+          FUNCTIONAL_PORT,
+          functionalDatabaseUrl,
+          {},
+          { prepareDatabases: true }
+        ),
         appServer(VISUAL_PORT, visualDatabaseUrl, visualEnv),
         mockServer,
         appServer(INTEGRATIONS_PORT, functionalDatabaseUrl, integrationEnv),

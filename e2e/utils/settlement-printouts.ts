@@ -3,12 +3,9 @@
  * agree with them.
  */
 
-import {
-  annualItem,
-  annualPage,
-} from '../../src/__tests__/helpers/settlement-pdf/annual-page';
-import type { FixturePage } from '../../src/__tests__/helpers/settlement-pdf/fixture-page';
-import { utilityPage } from '../../src/__tests__/helpers/settlement-pdf/utility-page';
+import { annualItem, annualPage } from '../support/settlement-pdf/annual-page';
+import type { FixturePage } from '../support/settlement-pdf/fixture-page';
+import { utilityPage } from '../support/settlement-pdf/utility-page';
 import type { ChargeSeed, ImportApartment } from './settlement-import-hoa';
 
 /** Within the default history window of a tenant. */

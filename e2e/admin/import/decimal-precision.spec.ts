@@ -22,7 +22,7 @@ function buildImportFiles(fundLine: string) {
     .readdirSync(importDir)
     .filter((name) => name.endsWith('.txt'))
     .map((name) => {
-      const filePath = path.join(importDir, name);
+      const filePath = path.join(importDir, name); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repo-local test fixture path
       let content = fs.readFileSync(filePath);
 
       if (name === 'nal_czynsz.txt') {

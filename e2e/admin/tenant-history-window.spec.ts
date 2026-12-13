@@ -6,8 +6,8 @@
 
 import type { Page } from '@playwright/test';
 
-import { DEFAULT_TENANT_HISTORY_YEARS_BACK } from '../../src/lib/settings/rules/constants';
 import { expect, login, test } from '../fixtures';
+import { DEFAULT_TENANT_HISTORY_YEARS_BACK } from '../support/settings';
 import { createMixedPaymentsUser } from '../utils/create-mixed-payments-user';
 import { deleteUserAndApartmentsByEmail } from '../utils/delete-user-and-apartments-by-email';
 import { USER_PASSWORD } from '../utils/test-credentials';

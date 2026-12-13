@@ -1,11 +1,13 @@
 /**
  * Set or clear the saved privacy policy directly in the database, so a spec can
- * start from a known state without clicking through the settings dialog.
+ * start from a known state without clicking through the settings dialog. It
+ * returns once the replica serves the same text, as the app reads it there.
  */
 
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 export async function setPrivacyPolicy(
   text: string | null,
@@ -23,4 +25,9 @@ export async function setPrivacyPolicy(
   } finally {
     await client.end();
   }
+  await waitForReplicaVisible(
+    'the privacy policy',
+    loadSql('count-privacy-policy.sql'),
+    [text]
+  );
 }

@@ -4,9 +4,9 @@
 
 import type { Page } from '@playwright/test';
 
-import type { ImportResponse } from '../../src/components/import/types';
-import type { DatabaseStatsDto } from '../../src/lib/admin/dto/database-stats-dto';
 import { expect, test } from '../fixtures';
+import type { DatabaseStatsDto } from '../support/dto/database-stats-dto';
+import type { ImportResponse } from '../support/dto/import-dto';
 import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
 import { selectImportFolder } from '../utils/select-import-folder';
 

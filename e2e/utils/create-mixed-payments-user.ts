@@ -10,6 +10,7 @@ import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
 import { USER_PASSWORD } from './test-credentials';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 // The imported monthly charges and closing balance in the payment record are
 // deliberately wrong; the charge records below are what the app must present
@@ -92,6 +93,11 @@ export async function createMixedPaymentsUser({
       }
     }
 
+    await waitForReplicaVisible(
+      'the seeded mixed payments',
+      `SELECT count(*) AS count FROM "Payment" WHERE "apartmentId" = $1`,
+      [apartmentId]
+    );
     return { email, year, apartmentId, hoaId };
   } finally {
     await client.end();

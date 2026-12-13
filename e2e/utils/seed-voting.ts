@@ -8,6 +8,7 @@ import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
 import type { VotingHoa } from './voting-hoa';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 type Choice = 'FOR' | 'AGAINST' | 'ABSTAIN';
 
@@ -32,12 +33,12 @@ async function withClient<T>(work: (client: pg.Client) => Promise<T>) {
 }
 
 /** Returns the id of the voting. */
-export function seedVoting(
+export async function seedVoting(
   { hoaId }: VotingHoa,
   { title, questions, status = 'ACTIVE' }: SeededVoting
 ): Promise<string> {
   const id = `e2e-voting-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
-  return withClient(async (client) => {
+  await withClient(async (client) => {
     await client.query(loadSql('insert-voting.sql'), [
       id,
       hoaId,
@@ -57,17 +58,23 @@ export function seedVoting(
     }
     return id;
   });
+  await waitForReplicaVisible(
+    'the seeded voting',
+    `SELECT count(*) AS count FROM "Voting" WHERE id = $1`,
+    [id]
+  );
+  return id;
 }
 
 /** The vote one apartment cast online, with its answers in question order. */
-export function seedOnlineBallot(
+export async function seedOnlineBallot(
   { hoaId }: VotingHoa,
   votingId: string,
   apartmentNumber: string,
   choices: Choice[]
 ): Promise<void> {
   const ballotId = `${votingId}-ballot-${apartmentNumber}`;
-  return withClient(async (client) => {
+  await withClient(async (client) => {
     const apartments = await client.query<{
       id: string;
       userId: string;
@@ -92,4 +99,9 @@ export function seedOnlineBallot(
       ]);
     }
   });
+  await waitForReplicaVisible(
+    'the seeded online ballot',
+    `SELECT count(*) AS count FROM "VotingBallot" WHERE id = $1`,
+    [ballotId]
+  );
 }

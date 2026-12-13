@@ -4,7 +4,7 @@
  * byte for byte with a stored snapshot.
  */
 
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { createCanvas } from '@napi-rs/canvas';
 import type { Locator } from '@playwright/test';
@@ -13,9 +13,8 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 // Fixed scale keeps image sizes, and so the baselines, identical on every run
 const RENDER_SCALE = 1.5;
 // Standard font outlines, so non-embedded fonts render the same on every run
-const STANDARD_FONT_DATA_URL = path.join(
-  process.cwd(),
-  'node_modules/pdfjs-dist/standard_fonts/'
+const STANDARD_FONT_DATA_URL = fileURLToPath(
+  new URL('../../node_modules/pdfjs-dist/standard_fonts/', import.meta.url)
 );
 
 /** Downloads the file that the button at `trigger` starts. */

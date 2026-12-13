@@ -9,6 +9,7 @@ import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
 import { E2E_PASSWORD } from './test-credentials';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 const HOA_EXTERNAL_ID = 'TEST01';
 const BCRYPT_ROUNDS = 10;
@@ -75,6 +76,11 @@ export async function createVotingTenant(
       ]);
     }
 
+    await waitForReplicaVisible(
+      'the seeded voting apartments',
+      `SELECT count(*) AS count FROM "Apartment" WHERE email = $1`,
+      [email]
+    );
     return { email, password: E2E_PASSWORD, name };
   } finally {
     await client.end();

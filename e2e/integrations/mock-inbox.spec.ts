@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'crypto';
 import nodemailer from 'nodemailer';
 
+import { LOCAL_HOST, MOCK_SMTP_PORT } from '../config/endpoints';
 import { MOCK_URL, waitForMail } from '../utils/mock-server';
 
-const SMTP_PORT = Number(process.env.MOCK_SMTP_PORT ?? 1025);
 const INBOX_URL = `${MOCK_URL}/inbox`;
 const CONFIRM_LINK = 'https://example.com/confirm?token=mock-inbox';
 
@@ -18,8 +18,8 @@ test.describe('Mock inbox', () => {
     const recipient = `mock-inbox-${id}@example.com`;
     const subject = `Inbox check ${id}`;
     const transport = nodemailer.createTransport({
-      host: 'localhost',
-      port: SMTP_PORT,
+      host: LOCAL_HOST,
+      port: MOCK_SMTP_PORT,
       secure: false,
       ignoreTLS: true,
     });

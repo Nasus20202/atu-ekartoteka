@@ -1,8 +1,7 @@
 /** Several generated settlement PDFs imported at once. */
 
-import { row } from '@/__tests__/helpers/settlement-pdf/fixture-page';
-
 import { expect, test } from '../../fixtures';
+import { row } from '../../support/settlement-pdf/fixture-page';
 import {
   addCharges,
   addImportApartment,

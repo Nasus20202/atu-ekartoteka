@@ -13,6 +13,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaVisible } from './wait-for-replica';
 
 interface UniqueApartmentOptions {
   isActive?: boolean;
@@ -66,7 +67,13 @@ export async function createUniqueUnassignedApartment({
       ]
     );
 
-    return { id: result.rows[0].id as string, externalOwnerId, email };
+    const id = result.rows[0].id as string;
+    await waitForReplicaVisible(
+      'the uniquely seeded apartment',
+      `SELECT count(*) AS count FROM "Apartment" WHERE id = $1`,
+      [id]
+    );
+    return { id, externalOwnerId, email };
   } finally {
     await client.end();
   }

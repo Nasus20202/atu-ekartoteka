@@ -20,7 +20,7 @@ import {
 import { listLogs, listSpans } from '../utils/otlp-capture';
 import { E2E_PASSWORD, WRONG_PASSWORD } from '../utils/test-credentials';
 
-const REGISTER_SPAN = 'POST /register';
+const REGISTER_SPAN = 'POST /api/auth/register';
 
 test.describe('OpenTelemetry logs', () => {
   test('a failed login is logged as a warning with its request trace', async ({

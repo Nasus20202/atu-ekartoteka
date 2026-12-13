@@ -36,7 +36,7 @@ const TENANT_HISTORY_YEARS_BACK = Number(
 );
 
 const sql = (name: string) =>
-  fs.readFileSync(path.join(SQL_DIR, `${name}.sql`), 'utf-8');
+  fs.readFileSync(path.join(SQL_DIR, `${name}.sql`), 'utf-8'); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repo-local test fixture path
 
 export async function seedPerfData(connectionString?: string) {
   const dbUrl = connectionString || process.env.DATABASE_URL;

@@ -3,8 +3,8 @@
  * import page.
  */
 
-import type { SettlementPreviewResponse } from '../../src/lib/settlements/dto/settlement-import-dto';
 import { expect, test } from '../fixtures';
+import type { SettlementPreviewResponse } from '../support/dto/settlement-import-dto';
 import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
 import { SETTLEMENT_INPUT_SELECTOR } from '../utils/file-input';
 import { waitForHydration } from '../utils/wait-for-hydration';

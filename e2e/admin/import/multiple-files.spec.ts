@@ -17,7 +17,7 @@ interface ImportFile {
 }
 
 function readTestFile(name: string): string {
-  return fs.readFileSync(path.join(IMPORT_DIR, name), 'latin1');
+  return fs.readFileSync(path.join(IMPORT_DIR, name), 'latin1'); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repo-local test fixture path
 }
 
 function wplatyLines(): string[] {

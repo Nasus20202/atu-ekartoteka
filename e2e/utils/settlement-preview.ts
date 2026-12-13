@@ -5,8 +5,8 @@
 
 import { expect, type Page } from '@playwright/test';
 
-import type { FixturePage } from '../../src/__tests__/helpers/settlement-pdf/fixture-page';
-import { renderFixturePdf } from '../../src/__tests__/helpers/settlement-pdf/render-fixture-pdf';
+import type { FixturePage } from '../support/settlement-pdf/fixture-page';
+import { renderFixturePdf } from '../support/settlement-pdf/render-fixture-pdf';
 import { SETTLEMENT_INPUT_SELECTOR } from './file-input';
 
 const PREVIEW_PATH = '/api/admin/import/settlements/preview';

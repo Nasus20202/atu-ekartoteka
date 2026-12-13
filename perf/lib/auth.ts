@@ -6,23 +6,19 @@ import { BASE_URL, type Credentials, SESSION_COOKIE } from './config.ts';
 const loggedIn: Record<string, boolean> = {};
 
 export function login({ email, password }: Credentials) {
-  const csrf = http.get(`${BASE_URL}/api/auth/csrf`, {
-    tags: { name: 'auth csrf' },
-  });
-  if (!check(csrf, { 'csrf 200': (r) => r.status === 200 })) return false;
-  const csrfToken = String(csrf.json('csrfToken'));
-
   const res = http.post(
-    `${BASE_URL}/api/auth/callback/credentials`,
-    { csrfToken, email, password, callbackUrl: `${BASE_URL}/dashboard` },
-    { redirects: 0, tags: { name: 'auth login' } }
+    `${BASE_URL}/api/auth/login`,
+    JSON.stringify({ email, password }),
+    {
+      headers: { 'Content-Type': 'application/json' },
+      tags: { name: 'auth login' },
+    }
   );
 
   const cookies = http.cookieJar().cookiesForURL(BASE_URL);
   return check(res, {
-    'login redirects': (r) => r.status === 302,
+    'login 200': (r) => r.status === 200,
     'login sets session cookie': () => Boolean(cookies[SESSION_COOKIE]),
-    'login has no error': (r) => !String(r.headers.Location).includes('error'),
   });
 }
 
