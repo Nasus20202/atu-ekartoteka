@@ -120,7 +120,7 @@ jobs:
         if: always()
         with:
           name: playwright-report-${{ matrix.browser }}
-          path: playwright-report/
+          path: e2e/playwright-report/
           retention-days: 7
 
       - name: Upload Playwright Screenshots
@@ -128,5 +128,5 @@ jobs:
         if: failure()
         with:
           name: playwright-screenshots-${{ matrix.browser }}
-          path: test-results/
+          path: e2e/test-results/
           retention-days: 7
