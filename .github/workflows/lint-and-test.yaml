@@ -83,6 +83,9 @@ jobs:
           echo "Go statement coverage: ${PCT}% (gate: 95%; excludes generated sqlc code, cmd/ and test helpers)" >> coverage-comment.md
           gh pr comment "${{ github.event.number }}" --body-file coverage-comment.md
 
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
       - name: Check the OpenAPI spec is fresh
         run: |
           make openapi
