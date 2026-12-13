@@ -8,6 +8,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { keepSentinelOffScreen } from '@/__tests__/helpers/sentinel-off-screen';
 import BulkCreateUsersPage from '@/pages/admin/users/management/page';
 
 const actionMock = vi.hoisted(() => ({
@@ -101,6 +102,8 @@ vi.mock('@/lib/framework/auth/require-admin-access', () => ({
 }));
 
 describe('BulkCreateUsersPage', () => {
+  keepSentinelOffScreen();
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(fetch).mockResolvedValue({

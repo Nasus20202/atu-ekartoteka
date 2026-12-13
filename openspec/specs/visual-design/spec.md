@@ -466,6 +466,12 @@ Admin lists backed by a paginated API SHALL show the first page on load and SHAL
 - **THEN** the next page is requested and its items are appended below the already-loaded items
 - **AND** the already-loaded items stay in place
 
+#### Scenario: End of the list still visible after a page arrives
+
+- **GIVEN** a page was appended and the end of the list is still in view
+- **WHEN** the list renders the new page
+- **THEN** the following page is requested without the admin scrolling again
+
 #### Scenario: No page controls rendered
 
 - **GIVEN** any admin list covered by this capability
