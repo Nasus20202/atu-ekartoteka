@@ -17,4 +17,6 @@ bin
 web/dist
 web/index.html
 # Go code and its golden data
-internal
+internal/**
+!internal/**/
+!internal/**/*.css
