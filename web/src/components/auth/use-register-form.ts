@@ -1,10 +1,8 @@
-import { useState } from 'react';
+import { useForm, useStore } from '@tanstack/react-form';
+import { type FormEvent, useState } from 'react';
 
 import { useTurnstile } from '@/hooks/use-turnstile';
-import {
-  MIN_PASSWORD_LENGTH,
-  PASSWORD_TOO_SHORT_MESSAGE,
-} from '@/lib/auth/rules/password-rules';
+import { registerSchema } from '@/lib/auth/validation/password-schemas';
 import {
   GENERIC_ERROR_MESSAGE,
   getErrorMessage,
@@ -14,77 +12,69 @@ import { unwrapResult } from '@/mutations/mutation-result';
 import { useRouter } from '@/platform/router';
 import { reloadSession } from '@/platform/session';
 
-const PASSWORDS_MISMATCH_MESSAGE = 'Hasła nie są identyczne';
 const AUTO_LOGIN_FAILED_MESSAGE =
   'Konto utworzone, ale nie udało się zalogować automatycznie. Zaloguj się ręcznie.';
 
 /** Form state and submit handling for the registration page. */
 export function useRegisterForm(isFirstAdmin: boolean) {
   const router = useRouter();
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    confirmPassword: '',
-    name: '',
-  });
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const turnstile = useTurnstile();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const form = useForm({
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+      name: '',
+    },
+    validators: { onSubmit: registerSchema },
+    onSubmit: async ({ value }) => {
+      try {
+        unwrapResult(
+          await register({
+            email: value.email,
+            password: value.password,
+            name: value.name || undefined,
+            isFirstAdmin,
+            turnstileToken: turnstile.token,
+          })
+        );
+
+        setSuccess(true);
+        // The registration answer has set the session; read it once
+        if (!(await reloadSession())) {
+          throw new Error(AUTO_LOGIN_FAILED_MESSAGE);
+        }
+
+        router.push('/dashboard');
+      } catch (err) {
+        setSuccess(false);
+        setError(getErrorMessage(err, GENERIC_ERROR_MESSAGE));
+      } finally {
+        // Reset Turnstile token after any registration attempt (success or failure)
+        turnstile.reset();
+      }
+    },
+  });
+
+  const submitting = useStore(form.store, (state) => state.isSubmitting);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError(null);
     setSuccess(false);
-
-    if (formData.password !== formData.confirmPassword) {
-      setError(PASSWORDS_MISMATCH_MESSAGE);
-      return;
-    }
-
-    if (formData.password.length < MIN_PASSWORD_LENGTH) {
-      setError(PASSWORD_TOO_SHORT_MESSAGE);
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      unwrapResult(
-        await register({
-          email: formData.email,
-          password: formData.password,
-          name: formData.name || undefined,
-          isFirstAdmin,
-          turnstileToken: turnstile.token,
-        })
-      );
-
-      setSuccess(true);
-      // The registration answer has set the session; read it once
-      if (!(await reloadSession())) {
-        throw new Error(AUTO_LOGIN_FAILED_MESSAGE);
-      }
-
-      router.push('/dashboard');
-    } catch (err) {
-      setSuccess(false);
-      setError(getErrorMessage(err, GENERIC_ERROR_MESSAGE));
-    } finally {
-      setLoading(false);
-      // Reset Turnstile token after any registration attempt (success or failure)
-      turnstile.reset();
-    }
-  };
+    void form.handleSubmit();
+  }
 
   return {
-    formData,
-    setFormData,
-    loading,
+    form,
+    loading: submitting,
     error,
     success,
     turnstile,
-    isFormDisabled: loading || turnstile.isPending,
+    isFormDisabled: submitting || turnstile.isPending,
     handleSubmit,
   };
 }

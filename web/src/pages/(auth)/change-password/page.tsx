@@ -1,14 +1,14 @@
+import { useForm, useStore } from '@tanstack/react-form';
 import { useState } from 'react';
 
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  MIN_PASSWORD_LENGTH,
-  PASSWORD_TOO_SHORT_MESSAGE,
-} from '@/lib/auth/rules/password-rules';
+import { MIN_PASSWORD_LENGTH } from '@/lib/auth/rules/password-rules';
+import { newPasswordSchema } from '@/lib/auth/validation/password-schemas';
 import {
   GENERIC_ERROR_MESSAGE,
   getErrorMessage,
@@ -22,75 +22,85 @@ const DASHBOARD_PATH = '/dashboard';
 export default function ChangePasswordPage() {
   const router = useRouter();
   const { update } = useSession();
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+  const form = useForm({
+    defaultValues: { password: '', confirmPassword: '' },
+    validators: { onSubmit: newPasswordSchema },
+    onSubmit: async ({ value }) => {
+      setError('');
 
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(PASSWORD_TOO_SHORT_MESSAGE);
-      return;
-    }
+      try {
+        const result = await updateProfile({ newPassword: value.password });
 
-    if (newPassword !== confirmPassword) {
-      setError('Hasła nie są identyczne');
-      return;
-    }
+        if (!result.ok) {
+          throw new Error(result.error || 'Wystąpił błąd');
+        }
 
-    setLoading(true);
-
-    try {
-      const result = await updateProfile({ newPassword });
-
-      if (!result.ok) {
-        throw new Error(result.error || 'Wystąpił błąd');
+        // The server re-reads the cleared flag and re-issues the session
+        await update();
+        router.replace(DASHBOARD_PATH);
+      } catch (err) {
+        setError(getErrorMessage(err, GENERIC_ERROR_MESSAGE));
       }
-
-      // The server re-reads the cleared flag and re-issues the session
-      await update();
-      router.replace(DASHBOARD_PATH);
-    } catch (err) {
-      setError(getErrorMessage(err, GENERIC_ERROR_MESSAGE));
-      setLoading(false);
-    }
-  };
+    },
+  });
+  const loading = useStore(form.store, (state) => state.isSubmitting);
 
   return (
     <AuthLayout
       title="Ustaw nowe hasło"
       description="Musisz ustawić nowe hasło przed kontynuowaniem."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+        className="space-y-4"
+      >
         <div className="space-y-2">
           <Label htmlFor="newPassword">Nowe hasło</Label>
-          <Input
-            id="newPassword"
-            type="password"
-            placeholder={`Minimum ${MIN_PASSWORD_LENGTH} znaków`}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            required
-            disabled={loading}
-            minLength={MIN_PASSWORD_LENGTH}
-          />
+          <form.Field name="password">
+            {(field) => (
+              <Input
+                id="newPassword"
+                type="password"
+                placeholder={`Minimum ${MIN_PASSWORD_LENGTH} znaków`}
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                onBlur={field.handleBlur}
+                required
+                disabled={loading}
+                minLength={MIN_PASSWORD_LENGTH}
+              />
+            )}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => <FieldError errors={field.state.meta.errors} />}
+          </form.Field>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="confirmPassword">Potwierdź nowe hasło</Label>
-          <Input
-            id="confirmPassword"
-            type="password"
-            placeholder="Powtórz hasło"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-            disabled={loading}
-            minLength={MIN_PASSWORD_LENGTH}
-          />
+          <form.Field name="confirmPassword">
+            {(field) => (
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Powtórz hasło"
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                onBlur={field.handleBlur}
+                required
+                disabled={loading}
+                minLength={MIN_PASSWORD_LENGTH}
+              />
+            )}
+          </form.Field>
+          <form.Field name="confirmPassword">
+            {(field) => <FieldError errors={field.state.meta.errors} />}
+          </form.Field>
         </div>
 
         {error && (

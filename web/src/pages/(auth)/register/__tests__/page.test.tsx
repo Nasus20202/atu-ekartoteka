@@ -203,7 +203,9 @@ describe('RegisterPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zarejestruj się' }));
 
-    expect(screen.getByText('Hasła nie są identyczne')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Hasła nie są identyczne')
+    ).toBeInTheDocument();
   });
 
   it('shows validation error when password is too short', async () => {
@@ -221,9 +223,12 @@ describe('RegisterPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zarejestruj się' }));
 
-    expect(
-      screen.getAllByText('Hasło musi mieć co najmniej 8 znaków').length
-    ).toBeGreaterThan(1);
+    // The static hint and the field error both show the rule
+    await waitFor(() =>
+      expect(
+        screen.getAllByText('Hasło musi mieć co najmniej 8 znaków').length
+      ).toBeGreaterThan(1)
+    );
   });
 
   it('renders initial admin mode when setup is required', async () => {

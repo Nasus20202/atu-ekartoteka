@@ -1,3 +1,4 @@
+import { useForm, useStore } from '@tanstack/react-form';
 import { useRef, useState } from 'react';
 
 import { toLocalDateTimeInput } from '@/lib/shared/utils/local-date';
@@ -31,94 +32,90 @@ export function useVotingForm(initial: VotingFormValues) {
   const router = useRouter();
   const seed = initial.questions.length > 0 ? initial.questions : [''];
   const nextKey = useRef(seed.length);
-  const [hoaId, setHoaId] = useState(initial.hoaId);
-  const [title, setTitle] = useState(initial.title);
-  const [description, setDescription] = useState(initial.description);
-  const [endsAt, setEndsAt] = useState(
-    initial.endsAt ? toLocalDateTimeInput(new Date(initial.endsAt)) : ''
-  );
-  const [allowAbstain, setAllowAbstain] = useState(initial.allowAbstain);
-  const [questions, setQuestions] = useState<QuestionField[]>(() =>
-    seed.map((text, key) => ({ key, text }))
-  );
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const form = useForm({
+    defaultValues: {
+      hoaId: initial.hoaId,
+      title: initial.title,
+      description: initial.description,
+      endsAt: initial.endsAt
+        ? toLocalDateTimeInput(new Date(initial.endsAt))
+        : '',
+      allowAbstain: initial.allowAbstain,
+      // `key` identifies a question while the list is edited, not the text
+      questions: seed.map((text, key): QuestionField => ({ key, text })),
+    },
+    onSubmit: async ({ value }) => {
+      setError(null);
+
+      try {
+        const payload = {
+          hoaId: value.hoaId,
+          title: value.title,
+          description: value.description,
+          // The picked value has no zone; the browser's zone is the admin's
+          endsAt: value.endsAt ? new Date(value.endsAt).toISOString() : null,
+          allowAbstain: value.allowAbstain,
+          questions: value.questions.map(({ text }) => ({ text })),
+        };
+        const result = initial.votingId
+          ? await updateVoting({ ...payload, votingId: initial.votingId })
+          : await createVoting(payload);
+
+        if (!result.ok) {
+          setError(result.error || SAVE_ERROR);
+          return;
+        }
+
+        router.push(`${VOTING_PATHS.admin}/${result.data.id}`);
+        router.refresh();
+      } catch {
+        setError(SAVE_ERROR);
+      }
+    },
+  });
+
+  const values = useStore(form.store, (state) => state.values);
+  const saving = useStore(form.store, (state) => state.isSubmitting);
+  const { questions } = values;
   const canAddQuestion = questions.length < MAX_QUESTIONS;
+
+  const indexOf = (key: number) =>
+    questions.findIndex((question) => question.key === key);
 
   function addQuestion() {
     if (!canAddQuestion) return;
-    setQuestions((current) => [
-      ...current,
-      { key: nextKey.current++, text: '' },
-    ]);
+    form.pushFieldValue('questions', { key: nextKey.current++, text: '' });
   }
 
   function changeQuestion(key: number, text: string) {
-    setQuestions((current) =>
-      current.map((question) =>
-        question.key === key ? { ...question, text } : question
-      )
-    );
+    const index = indexOf(key);
+    if (index < 0) return;
+    form.setFieldValue(`questions[${index}].text`, text);
   }
 
   function removeQuestion(key: number) {
-    setQuestions((current) =>
-      current.filter((question) => question.key !== key)
-    );
+    const index = indexOf(key);
+    if (index < 0) return;
+    void form.removeFieldValue('questions', index);
   }
 
   function moveQuestion(key: number, offset: -1 | 1) {
-    setQuestions((current) => {
-      const from = current.findIndex((question) => question.key === key);
-      const to = from + offset;
-      if (from < 0 || to < 0 || to >= current.length) return current;
-
-      const next = [...current];
-      [next[from], next[to]] = [next[to], next[from]];
-      return next;
-    });
-  }
-
-  async function submit() {
-    setSaving(true);
-    setError(null);
-
-    try {
-      const payload = {
-        hoaId,
-        title,
-        description,
-        // The picked value has no zone; the browser's zone is the admin's
-        endsAt: endsAt ? new Date(endsAt).toISOString() : null,
-        allowAbstain,
-        questions: questions.map(({ text }) => ({ text })),
-      };
-      const result = initial.votingId
-        ? await updateVoting({ ...payload, votingId: initial.votingId })
-        : await createVoting(payload);
-
-      if (!result.ok) {
-        setError(result.error || SAVE_ERROR);
-        return;
-      }
-
-      router.push(`${VOTING_PATHS.admin}/${result.data.id}`);
-      router.refresh();
-    } catch {
-      setError(SAVE_ERROR);
-    } finally {
-      setSaving(false);
-    }
+    const from = indexOf(key);
+    const to = from + offset;
+    if (from < 0 || to < 0 || to >= questions.length) return;
+    form.swapFieldValues('questions', from, to);
   }
 
   return {
-    fields: { hoaId, title, description, endsAt, allowAbstain, questions },
-    setHoaId,
-    setTitle,
-    setDescription,
-    setEndsAt,
-    setAllowAbstain,
+    fields: values,
+    setHoaId: (value: string) => form.setFieldValue('hoaId', value),
+    setTitle: (value: string) => form.setFieldValue('title', value),
+    setDescription: (value: string) => form.setFieldValue('description', value),
+    setEndsAt: (value: string) => form.setFieldValue('endsAt', value),
+    setAllowAbstain: (value: boolean) =>
+      form.setFieldValue('allowAbstain', value),
     addQuestion,
     changeQuestion,
     removeQuestion,
@@ -127,6 +124,6 @@ export function useVotingForm(initial: VotingFormValues) {
     canRemoveQuestion: questions.length > 1,
     saving,
     error,
-    submit,
+    submit: () => form.handleSubmit(),
   } as const;
 }

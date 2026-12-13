@@ -1,15 +1,13 @@
 import { Save } from 'lucide-react';
-import { useState } from 'react';
 
-import { getPasswordChangeError } from '@/components/account/password-change';
+import { useProfileForm } from '@/components/account/use-profile-form';
 import { AnimatedAlert } from '@/components/ui/animated-alert';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { AuthMethod } from '@/lib/auth/types/account';
-import { logger } from '@/lib/platform/logging/logger';
-import { updateProfile } from '@/mutations/account/profile';
 import { useRouter } from '@/platform/router';
 
 type ProfileFormProps = {
@@ -19,68 +17,8 @@ type ProfileFormProps = {
 
 export function ProfileForm({ initialName, authMethod }: ProfileFormProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [formData, setFormData] = useState({
-    name: initialName || '',
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-  const [errors, setErrors] = useState<{ password?: string }>({});
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
-    setSuccess(false);
-
-    const passwordError = getPasswordChangeError(formData);
-    if (passwordError) {
-      setErrors({ password: passwordError });
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const body: {
-        name?: string;
-        currentPassword?: string;
-        newPassword?: string;
-      } = {};
-
-      if (formData.name) {
-        body.name = formData.name;
-      }
-
-      if (formData.newPassword && formData.currentPassword) {
-        body.currentPassword = formData.currentPassword;
-        body.newPassword = formData.newPassword;
-      }
-
-      const result = await updateProfile(body);
-
-      if (result.ok) {
-        setSuccess(true);
-        setFormData({
-          ...formData,
-          currentPassword: '',
-          newPassword: '',
-          confirmPassword: '',
-        });
-        router.refresh();
-      } else {
-        setErrors({
-          password: result.error || 'Nie udało się zaktualizować profilu',
-        });
-      }
-    } catch (error) {
-      logger.error({ error }, 'Failed to update profile');
-      setErrors({ password: 'Wystąpił błąd podczas aktualizacji profilu' });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { form, loading, success, serverError, handleSubmit } =
+    useProfileForm(initialName);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -95,12 +33,16 @@ export function ProfileForm({ initialName, authMethod }: ProfileFormProps) {
       <div className="space-y-4">
         <div>
           <Label htmlFor="name">Imię i nazwisko</Label>
-          <Input
-            id="name"
-            placeholder="Imię i nazwisko"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          />
+          <form.Field name="name">
+            {(field) => (
+              <Input
+                id="name"
+                placeholder="Imię i nazwisko"
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+            )}
+          </form.Field>
         </div>
       </div>
 
@@ -109,47 +51,57 @@ export function ProfileForm({ initialName, authMethod }: ProfileFormProps) {
         <div className="space-y-4">
           <div>
             <Label htmlFor="currentPassword">Obecne hasło</Label>
-            <PasswordInput
-              id="currentPassword"
-              placeholder="Hasło"
-              value={formData.currentPassword}
-              onChange={(currentPassword) =>
-                setFormData({ ...formData, currentPassword })
-              }
-            />
+            <form.Field name="currentPassword">
+              {(field) => (
+                <PasswordInput
+                  id="currentPassword"
+                  placeholder="Hasło"
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+            <form.Field name="currentPassword">
+              {(field) => <FieldError errors={field.state.meta.errors} />}
+            </form.Field>
           </div>
 
           <div>
             <Label htmlFor="newPassword">Nowe hasło</Label>
-            <PasswordInput
-              id="newPassword"
-              placeholder="Nowe hasło"
-              value={formData.newPassword}
-              onChange={(newPassword) =>
-                setFormData({ ...formData, newPassword })
-              }
-            />
+            <form.Field name="newPassword">
+              {(field) => (
+                <PasswordInput
+                  id="newPassword"
+                  placeholder="Nowe hasło"
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+            <form.Field name="newPassword">
+              {(field) => <FieldError errors={field.state.meta.errors} />}
+            </form.Field>
           </div>
 
           <div>
             <Label htmlFor="confirmPassword">Potwierdź nowe hasło</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              placeholder="Potwierdź nowe hasło"
-              value={formData.confirmPassword}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  confirmPassword: e.target.value,
-                })
-              }
-            />
+            <form.Field name="confirmPassword">
+              {(field) => (
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="Potwierdź nowe hasło"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+              )}
+            </form.Field>
+            <form.Field name="confirmPassword">
+              {(field) => <FieldError errors={field.state.meta.errors} />}
+            </form.Field>
           </div>
 
-          {errors.password && (
-            <p className="text-sm text-red-600">{errors.password}</p>
-          )}
+          {serverError && <p className="text-sm text-red-600">{serverError}</p>}
 
           <p className="text-sm text-muted-foreground">
             Pozostaw puste, aby nie zmieniać hasła

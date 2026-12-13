@@ -7,6 +7,7 @@ import { useResetPasswordForm } from '@/components/auth/use-reset-password-form'
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { AnimatedAlert } from '@/components/ui/animated-alert';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { AUTH_PLACEHOLDERS } from '@/lib/auth/rules/form-placeholders';
@@ -17,10 +18,7 @@ import { Link } from '@/platform/router/link';
 function ResetPasswordContent() {
   const token = useSearchParams().get('token');
   const {
-    password,
-    setPassword,
-    confirmPassword,
-    setConfirmPassword,
+    form,
     loading,
     success,
     error,
@@ -73,33 +71,49 @@ function ResetPasswordContent() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="password">Nowe hasło</Label>
-          <PasswordInput
-            id="password"
-            placeholder={AUTH_PLACEHOLDERS.newPassword}
-            autoComplete="new-password"
-            value={password}
-            onChange={setPassword}
-            required
-            disabled={loading}
-            minLength={MIN_PASSWORD_LENGTH}
-          />
+          <form.Field name="password">
+            {(field) => (
+              <PasswordInput
+                id="password"
+                placeholder={AUTH_PLACEHOLDERS.newPassword}
+                autoComplete="new-password"
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+                required
+                disabled={loading}
+                minLength={MIN_PASSWORD_LENGTH}
+              />
+            )}
+          </form.Field>
           <p className="text-xs text-muted-foreground">
             Minimum {MIN_PASSWORD_LENGTH} znaków
           </p>
+          <form.Field name="password">
+            {(field) => <FieldError errors={field.state.meta.errors} />}
+          </form.Field>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="confirmPassword">Potwierdź hasło</Label>
-          <PasswordInput
-            id="confirmPassword"
-            placeholder={AUTH_PLACEHOLDERS.confirmNewPassword}
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-            required
-            disabled={loading}
-            minLength={MIN_PASSWORD_LENGTH}
-          />
+          <form.Field name="confirmPassword">
+            {(field) => (
+              <PasswordInput
+                id="confirmPassword"
+                placeholder={AUTH_PLACEHOLDERS.confirmNewPassword}
+                autoComplete="new-password"
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+                required
+                disabled={loading}
+                minLength={MIN_PASSWORD_LENGTH}
+              />
+            )}
+          </form.Field>
+          <form.Field name="confirmPassword">
+            {(field) => <FieldError errors={field.state.meta.errors} />}
+          </form.Field>
         </div>
 
         <AnimatedAlert show={Boolean(error)} variant="destructive">

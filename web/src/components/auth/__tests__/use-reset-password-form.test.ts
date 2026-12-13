@@ -29,8 +29,6 @@ vi.mock('@/hooks/use-turnstile', () => ({
   }),
 }));
 
-const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
-
 function okResult() {
   return { ok: true, data: undefined };
 }
@@ -39,16 +37,19 @@ function errorResult(error: string) {
   return { ok: false, code: 'invalid', error };
 }
 
-async function fillAndSubmit(password: string, confirmPassword: string) {
-  const { result } = renderHook(() => useResetPasswordForm('reset-token'));
-
-  act(() => {
-    result.current.setPassword(password);
-    result.current.setConfirmPassword(confirmPassword);
-  });
+async function fillAndSubmit(
+  password: string,
+  confirmPassword: string,
+  token: string | null = 'reset-token'
+) {
+  const { result } = renderHook(() => useResetPasswordForm(token));
 
   await act(async () => {
-    await result.current.handleSubmit(event);
+    result.current.form.setFieldValue('password', password);
+    result.current.form.setFieldValue('confirmPassword', confirmPassword);
+  });
+  await act(async () => {
+    await result.current.form.handleSubmit();
   });
 
   return result;
@@ -63,7 +64,9 @@ describe('useResetPasswordForm', () => {
   it('rejects mismatched passwords without calling the API', async () => {
     const result = await fillAndSubmit('secret123', 'secret124');
 
-    expect(result.current.error).toBe('Hasła nie są identyczne');
+    expect(result.current.form.getFieldMeta('confirmPassword')?.errors).toEqual(
+      [expect.objectContaining({ message: 'Hasła nie są identyczne' })]
+    );
     expect(mocks.resetPassword).not.toHaveBeenCalled();
   });
 
@@ -71,7 +74,9 @@ describe('useResetPasswordForm', () => {
     const short = 'a'.repeat(MIN_PASSWORD_LENGTH - 1);
     const result = await fillAndSubmit(short, short);
 
-    expect(result.current.error).toBe(PASSWORD_TOO_SHORT_MESSAGE);
+    expect(result.current.form.getFieldMeta('password')?.errors).toEqual([
+      expect.objectContaining({ message: PASSWORD_TOO_SHORT_MESSAGE }),
+    ]);
     expect(mocks.resetPassword).not.toHaveBeenCalled();
   });
 
@@ -104,13 +109,12 @@ describe('useResetPasswordForm', () => {
     try {
       const { result } = renderHook(() => useResetPasswordForm('reset-token'));
 
-      act(() => {
-        result.current.setPassword('secret123');
-        result.current.setConfirmPassword('secret123');
-      });
-
       await act(async () => {
-        await result.current.handleSubmit(event);
+        result.current.form.setFieldValue('password', 'secret123');
+        result.current.form.setFieldValue('confirmPassword', 'secret123');
+      });
+      await act(async () => {
+        await result.current.form.handleSubmit();
       });
 
       expect(result.current.success).toBe(true);
@@ -135,16 +139,7 @@ describe('useResetPasswordForm', () => {
   });
 
   it('refuses to submit without a token', async () => {
-    const { result } = renderHook(() => useResetPasswordForm(null));
-
-    act(() => {
-      result.current.setPassword('secret123');
-      result.current.setConfirmPassword('secret123');
-    });
-
-    await act(async () => {
-      await result.current.handleSubmit(event);
-    });
+    const result = await fillAndSubmit('secret123', 'secret123', null);
 
     expect(result.current.error).toBe('Brak tokenu resetowania');
     expect(mocks.resetPassword).not.toHaveBeenCalled();
