@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"net/http"
+	"path"
 	"regexp"
 	"strings"
 )
@@ -9,6 +10,7 @@ import (
 const (
 	dynamicSegmentPlaceholder = "/*"
 	healthPath                = "/api/health"
+	apiPrefix                 = "/api/"
 )
 
 var (
@@ -17,11 +19,17 @@ var (
 	numericSegment = regexp.MustCompile(`/\d+`)
 )
 
-// shouldIgnoreRequest is true for the health probes: /api/health and the
-// paths below it. Only the path counts, so a query that mentions the probe
+// shouldIgnoreRequest is true for the health probes (/api/health and the
+// paths below it) and for files outside the API: anything whose last segment
+// has an extension, which covers the bundles, fonts, favicon and robots.txt
+// as well as scanners probing for /.env or credentials files. Pages and API
+// calls have none. Only the path counts, so a query that mentions the probe
 // (/login?callbackUrl=/api/health) is still traced.
-func shouldIgnoreRequest(path string) bool {
-	return path == healthPath || strings.HasPrefix(path, healthPath+"/")
+func shouldIgnoreRequest(urlPath string) bool {
+	if urlPath == healthPath || strings.HasPrefix(urlPath, healthPath+"/") {
+		return true
+	}
+	return !strings.HasPrefix(urlPath, apiPrefix) && path.Ext(urlPath) != ""
 }
 
 // normalizeSpanPath drops the query string and replaces UUID, cuid and

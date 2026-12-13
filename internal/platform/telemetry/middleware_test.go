@@ -178,3 +178,28 @@ func TestWithRoutePatternNamesSpansBehindARequestCopy(t *testing.T) {
 	route := attributeMapOf(spans[0].Attributes)["http.route"]
 	assert.Equal(t, "/api/admin/hoa/:hoaId", route, "http.route %q", route)
 }
+
+// The span and the request metric carry the status the handlers wrote: the
+// page shell and gin write to c.Writer, not to the writer otelhttp passes on.
+func TestMiddlewareRecordsTheWrittenStatus(t *testing.T) {
+	exporter := useTracing(t)
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(HTTPMiddleware())
+	engine.GET("/missing", func(c *gin.Context) { c.Writer.WriteHeader(http.StatusNotFound) })
+	engine.GET("/fails", func(c *gin.Context) { c.String(http.StatusInternalServerError, "x") })
+
+	serve(engine, http.MethodGet, "/missing", nil)
+	serve(engine, http.MethodGet, "/fails", nil)
+	serve(engine, http.MethodGet, "/no-route", nil)
+
+	var statuses []string
+	for _, span := range exporter.GetSpans() {
+		for _, kv := range span.Attributes {
+			if kv.Key == "http.response.status_code" {
+				statuses = append(statuses, kv.Value.Emit())
+			}
+		}
+	}
+	assert.Equal(t, []string{"404", "500", "404"}, statuses, "statuses %v", statuses)
+}

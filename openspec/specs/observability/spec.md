@@ -90,6 +90,18 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 - **WHEN** the request is instrumented
 - **THEN** no span is created for that request
 
+#### Scenario: Static files are not traced
+
+- **GIVEN** a request outside `/api/` whose last path segment has a file extension (`/assets/index-abc.js`, `/favicon.ico`, `/robots.txt`, or a probe such as `/.env`)
+- **WHEN** the request is instrumented
+- **THEN** no span and no request metric is recorded for it; pages and every `/api/` path are still traced
+
+#### Scenario: Status code of the answer
+
+- **GIVEN** a traced request answered with any status (200, a 404 from the page shell or from an unknown route, a 500)
+- **WHEN** its span and request metric are recorded
+- **THEN** `http.response.status_code` is the status the client received
+
 #### Scenario: Database query tracing
 
 - **GIVEN** a SQL statement run through the pgx pool
