@@ -67,7 +67,9 @@ func TestFromEnvValues(t *testing.T) {
 		"TURNSTILE_SECRET_KEY":      "secret",
 		"GOOGLE_CLIENT_ID":          "id",
 		"APP_ENV":                   "development",
+		"TRUSTED_PROXIES":           "10.0.0.0/8, 192.0.2.1",
 	}))
+	assert.Equal(t, []string{"10.0.0.0/8", "192.0.2.1"}, cfg.TrustedProxies)
 	assert.Equal(t, []string{"postgresql://a", "postgresql://b"}, cfg.DatabaseReplicaURLs, "replicas: %v", cfg.DatabaseReplicaURLs)
 	assert.Equal(t, "secret-value", cfg.AuthSecret, "AUTH_SECRET: %q", cfg.AuthSecret)
 	assert.True(t, cfg.AllowFixedNow, "flags are true only for the exact value: %+v", cfg)

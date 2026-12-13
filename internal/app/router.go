@@ -3,6 +3,7 @@ package app
 
 import (
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/clock"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
@@ -23,6 +24,11 @@ import (
 // decisions of the shell.
 func NewRouter(cfg config.Config, db *database.DB, parts Parts, telemetry Telemetry) *httpx.Router {
 	router := httpx.NewRouter(parts.Authenticator, parts.AdminChecker, logging.New("auth.admin-guard"))
+	if err := router.TrustProxies(cfg.TrustedProxies); err != nil {
+		// Trusting no proxy is the safe fallback: client addresses are then
+		// the proxy's, which only makes the per-address limits stricter.
+		logging.New("http").Error("TRUSTED_PROXIES is not a list of addresses or CIDR ranges; trusting no proxy", zap.Error(err))
+	}
 	router.Use(httpx.Gzip())
 	if parts.StickyWriter != nil {
 		router.Use(parts.StickyWriter)

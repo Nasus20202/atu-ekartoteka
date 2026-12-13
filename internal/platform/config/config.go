@@ -36,7 +36,10 @@ type Config struct {
 	DatabaseURL string `env:"DATABASE_URL"`
 	// DatabaseReplicaURLs is read manually (comma list, trimmed).
 	DatabaseReplicaURLs []string
-	Pool                PoolConfig
+	// TrustedProxies is read manually (comma list of addresses or CIDR
+	// ranges): the proxies whose X-Forwarded-For names the client.
+	TrustedProxies []string
+	Pool           PoolConfig
 
 	AuthSecret string `env:"AUTH_SECRET"`
 	AuthURL    string `env:"AUTH_URL"`
@@ -122,6 +125,7 @@ func FromEnv(get func(string) string) Config {
 	// below still apply.
 	_ = caarlosenv.ParseWithOptions(&cfg, caarlosenv.Options{Environment: taggedEnvironment(get, reflect.TypeOf(Config{}))})
 	cfg.DatabaseReplicaURLs = splitList(get("DATABASE_REPLICA_URLS"))
+	cfg.TrustedProxies = splitList(get("TRUSTED_PROXIES"))
 	cfg.Pool = ReadPoolConfig(get)
 	cfg.ReaderStickyWindow = durationOr(get("READER_STICKY_WINDOW"), defaultStickyWindow)
 	cfg.DatabaseMaxReplicaLag = durationOr(get("DATABASE_MAX_REPLICA_LAG"), 0)

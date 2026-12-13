@@ -48,6 +48,9 @@ func NewRouter(auth Authenticator, admins AdminChecker, logger *zap.Logger) *Rou
 		fallback: func(c *gin.Context) { http.NotFound(c.Writer, c.Request) },
 	}
 	rt.engine = gin.New()
+	// No proxy is trusted until TrustProxies names one, so a client cannot
+	// pick its own address with X-Forwarded-For.
+	_ = rt.engine.SetTrustedProxies(nil)
 	rt.engine.HandleMethodNotAllowed = true
 	rt.engine.RedirectTrailingSlash = false
 	rt.engine.RedirectFixedPath = false
@@ -69,6 +72,14 @@ func (rt *Router) noMethod(c *gin.Context) {
 
 // Use adds a Gin middleware around every request, routed or not. It must be
 // called before any route is registered.
+// TrustProxies names the proxies (addresses or CIDR ranges) whose
+// X-Forwarded-For header gives the client address; the client is the
+// nearest address in that header that is not a trusted proxy. With none,
+// the client is the address of the connection.
+func (rt *Router) TrustProxies(proxies []string) error {
+	return rt.engine.SetTrustedProxies(proxies)
+}
+
 func (rt *Router) Use(middleware gin.HandlerFunc) {
 	rt.engine.Use(middleware)
 }
