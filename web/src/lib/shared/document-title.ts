@@ -1,0 +1,35 @@
+export const APP_NAME = 'ATU Ekartoteka';
+
+export function formatDocumentTitle(pageTitle: string): string {
+  return `${pageTitle} | ${APP_NAME}`;
+}
+
+export const PAGE_TITLES = {
+  login: 'Logowanie',
+  register: 'Rejestracja',
+  forgotPassword: 'Przywracanie hasła',
+  resetPassword: 'Ustaw nowe hasło',
+  verifyEmail: 'Weryfikacja email',
+  changePassword: 'Zmiana hasła',
+  profile: 'Profil',
+  charges: 'Naliczenia',
+  chargesFallback: 'Naliczenia mieszkania',
+  payments: 'Wpłaty',
+  paymentsFallback: 'Wpłaty mieszkania',
+  settlements: 'Rozliczenia',
+  hoaList: 'Wspólnoty mieszkaniowe',
+  hoaApartmentsFallback: 'Mieszkania wspólnoty',
+  apartment: 'Lokal',
+  importData: 'Import danych',
+  settings: 'Ustawienia',
+  users: 'Użytkownicy',
+  votings: 'Głosowania',
+  newVoting: 'Nowe głosowanie',
+  editVoting: 'Edycja głosowania',
+  votingFallback: 'Głosowanie',
+  accountManagement: 'Zarządzanie kontami',
+  privacy: 'Polityka prywatności',
+  notFound: 'Strona nie znaleziona',
+  appError: 'Coś poszło nie tak!',
+  chargesError: 'Wystąpił błąd',
+} as const;
