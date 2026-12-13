@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -38,30 +40,15 @@ func normalizeSpanPath(requestURL string) string {
 	return numericSegment.ReplaceAllString(path, dynamicSegmentPlaceholder)
 }
 
-// routeOf returns the path part of a route pattern ("GET /login" -> "/login").
-func routeOf(pattern string) string {
-	if index := strings.IndexByte(pattern, '/'); index >= 0 {
-		return pattern[index:]
+// spanName is `METHOD /route` with the route Gin matched (a GET route also
+// serves HEAD under its pattern), or the normalised path when none matched.
+func spanName(c *gin.Context) string {
+	method := c.Request.Method
+	if route := c.FullPath(); route != "" {
+		if method == http.MethodHead {
+			method = http.MethodGet
+		}
+		return method + " " + route
 	}
-	return ""
-}
-
-// isCatchAll reports a pattern that matches more than one page: the SPA shell
-// fallback ("/" or a trailing "{name...}" wildcard). Naming spans after it
-// would give every page the same name.
-func isCatchAll(route string) bool {
-	return route == "/" || strings.HasSuffix(route, "...}") || strings.HasSuffix(route, "/")
-}
-
-// spanName is `METHOD /route` with the matched pattern, or the normalised path
-// when no specific pattern matched (before routing, or the SPA fallback).
-func spanName(_ string, r *http.Request) string {
-	if route := routeOf(r.Pattern); route != "" && !isCatchAll(route) {
-		return r.Method + " " + route
-	}
-	return r.Method + " " + normalizeSpanPath(r.URL.RequestURI())
-}
-
-func tracedRequest(r *http.Request) bool {
-	return !shouldIgnoreRequest(r.URL.Path)
+	return method + " " + normalizeSpanPath(c.Request.URL.RequestURI())
 }

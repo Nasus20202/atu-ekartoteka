@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
+
 	"go.opentelemetry.io/otel/attribute"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 )
@@ -36,7 +38,8 @@ func stripQuery(value string) string {
 func sanitizeSpanAttributes(attributes []attribute.KeyValue) []attribute.KeyValue {
 	sanitized := make([]attribute.KeyValue, 0, len(attributes))
 	for _, kv := range attributes {
-		if dropped(kv.Key) {
+		// otelgin sets an empty http.route when no route matched
+		if dropped(kv.Key) || (kv.Key == semconv.HTTPRouteKey && kv.Value.AsString() == "") {
 			continue
 		}
 		if slices.Contains(urlAttributes, kv.Key) && kv.Value.Type() == attribute.STRING {
