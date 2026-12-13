@@ -200,12 +200,6 @@ All TypeScript sources SHALL pass ESLint with zero errors.
 - **WHEN** ESLint runs
 - **THEN** a file with more than 200 lines of code (blank lines and comments not counted) is reported as an error
 
-#### Scenario: Server-only packages refused in the SPA
-
-- **GIVEN** a source file under `web/src/` that imports `next`, `next-auth` or `next-themes`
-- **WHEN** ESLint runs
-- **THEN** `no-restricted-imports` reports an error, because the SPA has no server framework
-
 #### Scenario: Identifiers named legacy refused
 
 - **GIVEN** a non-test source file under `web/src/` that declares an identifier starting with `legacy`

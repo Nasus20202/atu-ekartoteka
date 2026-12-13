@@ -163,7 +163,7 @@ const ADMIN: Segment = {
   ],
 };
 
-/** The pages of the application: one segment per folder of the old `src/app`. */
+/** The pages of the application: one segment per folder of `src/pages`. */
 export const APP_PAGES: Segment = {
   id: 'pages',
   page: () => import('@/pages/page'),

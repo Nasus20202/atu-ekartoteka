@@ -1,7 +1,7 @@
 import type { MutationResult } from '@/mutations/mutation-result';
 import { sendMutation } from '@/platform/api/mutation';
 
-/** `PATCH /api/admin/hoa` with `{ id, name }` (the old `renameHoa`). */
+/** `PATCH /api/admin/hoa` with `{ id, name }`. */
 export function renameHoa(
   id: string,
   name: string

@@ -1,10 +1,7 @@
 import type { MutationResult } from '@/mutations/mutation-result';
 import { sendMutation } from '@/platform/api/mutation';
 
-/**
- * `PATCH /api/admin/apartments` with `{ apartmentId, isActive }`
- * (the old `setApartmentActive`).
- */
+/** `PATCH /api/admin/apartments` with `{ apartmentId, isActive }`. */
 export function setApartmentActive(
   apartmentId: string,
   isActive: boolean

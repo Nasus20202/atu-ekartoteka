@@ -86,7 +86,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     'web/**',
     'bin/**',
-    // Go code; its testdata generators run against the old app
+    // Go code
     'internal/**',
     'node_modules/**',
     '**/playwright-report/**',

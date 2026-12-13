@@ -18,13 +18,6 @@ const RELATIVE_IMPORTS = {
     'Relative imports are not allowed. Use @ alias instead (e.g., @/components/...).',
 };
 
-// The SPA has no server: these belong to the removed Next.js application.
-const SERVER_FRAMEWORK_IMPORTS = {
-  group: ['next', 'next/*', 'next-auth', 'next-auth/*', 'next-themes'],
-  message:
-    'Use @/platform/router, @/platform/session and @/platform/theme instead of the Next.js packages.',
-};
-
 const TEST_FILES = ['**/__tests__/**', '**/*.test.ts', '**/*.test.tsx'];
 
 const eslintConfig = defineConfig([
@@ -104,10 +97,7 @@ const eslintConfig = defineConfig([
       ],
 
       // Forbid relative imports - enforce @ alias
-      'no-restricted-imports': [
-        'error',
-        { patterns: [RELATIVE_IMPORTS, SERVER_FRAMEWORK_IMPORTS] },
-      ],
+      'no-restricted-imports': ['error', { patterns: [RELATIVE_IMPORTS] }],
     },
   },
   // Fields prefixed with `legacy` hold values loaded from the input files that
