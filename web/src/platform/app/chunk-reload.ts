@@ -36,6 +36,18 @@ function lastFailedChunkHref(): string | null {
 }
 
 /**
+ * The running entry script. A failure without a known chunk URL (an aborted
+ * import, or Safari, whose error names no URL) is checked against it: after a
+ * release the old entry is gone along with every other old chunk.
+ */
+function entryScriptHref(): string | null {
+  const script = document.querySelector<HTMLScriptElement>(
+    'script[type="module"][src]'
+  );
+  return script?.src ?? null;
+}
+
+/**
  * After a release a browser can hold a shell whose chunks are gone. The first
  * genuinely missing chunk reloads the page to fetch the new shell; a second
  * failure is a real error and is left to the error boundary. A chunk aborted
@@ -54,8 +66,9 @@ export function reloadOnceOnChunkError(
   target.addEventListener('vite:preloadError', (event) => {
     void (async () => {
       if (unloading) return;
-      const href = payloadHref(event) ?? lastFailedChunkHref();
-      if (href !== null && !(await isGone(href))) {
+      const href =
+        payloadHref(event) ?? lastFailedChunkHref() ?? entryScriptHref();
+      if (href === null || !(await isGone(href))) {
         return;
       }
       if (unloading) return;
