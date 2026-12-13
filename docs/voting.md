@@ -17,7 +17,7 @@ administrator can block abstaining for a whole voting; owners then choose only
 | `CLOSED`   | Zakończone     | owners      | no more votes; owners see that it ended, not results |
 | `ARCHIVED` | Zarchiwizowane | admins only | hidden from owners                                   |
 
-The allowed moves are draft → active → closed → archived, and active →
+The allowed moves are draft -> active -> closed -> archived, and active ->
 archived. An optional **deadline** (Termin zakończenia) stops accepting votes at
 that moment; the voting stays active until an admin moves it on.
 

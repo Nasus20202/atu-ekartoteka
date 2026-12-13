@@ -98,7 +98,7 @@ Alternatives considered:
 
 `src/app/admin/settings/page.tsx` is a `'use client'` page following the admin pattern. It holds:
 
-- a shadcn `Card` with the project `Select` listing 0–20 years (`0 lat`, `1 rok`, `2 lata`…, via `formatCountPl` and `YEAR_FORMS`) and a `Zapisz` button. A select replaces a number input so no typed value needs client-side validation; the API still validates.
+- a shadcn `Card` with the project `Select` listing 0-20 years (`0 lat`, `1 rok`, `2 lata`..., via `formatCountPl` and `YEAR_FORMS`) and a `Zapisz` button. A select replaces a number input so no typed value needs client-side validation; the API still validates.
 - a preview line `Mieszkańcy widzą lata {start}–{current}`, computed client-side with `getHistoryStartYear`
 - an `Alert` for success or error
 
@@ -106,7 +106,7 @@ The hook `use-app-settings.ts` handles the load and save. The navbar gets an `{ 
 
 ### 5. No PostgreSQL partitioning
 
-Rough volume: 1,000 apartments × about 10 charge lines × 12 months comes to about 120k charge rows per year. Payments come to about 1k rows per year.
+Rough volume: 1,000 apartments x about 10 charge lines x 12 months comes to about 120k charge rows per year. Payments come to about 1k rows per year.
 
 - **Charges.** The window filter reads the existing B-tree index on `Charge(apartmentId, period, externalLineNo)` (from the unique constraint) with a range on `period` under an equality prefix.
 - **Payments.** `Payment(apartmentId, year)` serves the payment filter the same way.
@@ -121,10 +121,10 @@ None of these costs pays off at this data size. Revisit if one table passes abou
 
 ## Risks / Trade-offs
 
-- [The admin lowers the window and tenants lose access to data they relied on] → The data is not deleted, raising the value restores it immediately, and the settings page preview shows the visible years before saving.
-- [In January, with `yearsBack = 0`, the dashboard charge trend and balance chart show almost nothing] → This is the expected result of the admin's choice. The existing chart fallback copy ("not enough history") handles it.
-- [A missed tenant query keeps showing old data] → `startYear` is a required argument on all tenant queries, and the E2E test checks every tenant page against a seeded old year.
-- [The opening balance of the oldest visible year includes the history from hidden years] → This is intended: the balance carried forward is still correct. Only the older rows are hidden.
+- [The admin lowers the window and tenants lose access to data they relied on] -> The data is not deleted, raising the value restores it immediately, and the settings page preview shows the visible years before saving.
+- [In January, with `yearsBack = 0`, the dashboard charge trend and balance chart show almost nothing] -> This is the expected result of the admin's choice. The existing chart fallback copy ("not enough history") handles it.
+- [A missed tenant query keeps showing old data] -> `startYear` is a required argument on all tenant queries, and the E2E test checks every tenant page against a seeded old year.
+- [The opening balance of the oldest visible year includes the history from hidden years] -> This is intended: the balance carried forward is still correct. Only the older rows are hidden.
 
 ## Migration Plan
 

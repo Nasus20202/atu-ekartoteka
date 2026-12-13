@@ -45,7 +45,7 @@ An admin SHALL be able to block `ABSTAIN` for a whole voting while it is a draft
 
 ### Requirement: Voting Lifecycle
 
-A voting SHALL move through `DRAFT` (Wersja robocza), `ACTIVE` (Aktywne), `CLOSED` (Zakończone) and `ARCHIVED` (Zarchiwizowane). The allowed transitions SHALL be `DRAFT → ACTIVE`, `ACTIVE → CLOSED`, `ACTIVE → ARCHIVED` and `CLOSED → ARCHIVED`. A closed voting SHALL accept no ballot. Only a draft SHALL be editable or deletable.
+A voting SHALL move through `DRAFT` (Wersja robocza), `ACTIVE` (Aktywne), `CLOSED` (Zakończone) and `ARCHIVED` (Zarchiwizowane). The allowed transitions SHALL be `DRAFT -> ACTIVE`, `ACTIVE -> CLOSED`, `ACTIVE -> ARCHIVED` and `CLOSED -> ARCHIVED`. A closed voting SHALL accept no ballot. Only a draft SHALL be editable or deletable.
 
 #### Scenario: Draft is edited
 
@@ -371,7 +371,7 @@ An admin SHALL be able to email a notification about an active voting to selecte
 #### Scenario: Accounts with alike names
 
 - **WHEN** the admin opens the notify dialog
-- **THEN** every user is listed with their apartments as `address building/number – owner`
+- **THEN** every user is listed with their apartments as `address building/number - owner`
 
 #### Scenario: Reminder to those who have not voted
 

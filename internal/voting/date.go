@@ -4,7 +4,7 @@ import "time"
 
 // parseDate reads an ISO deadline as the browser sends it (toISOString and
 // datetime-local values): RFC 3339 with a zone, a zone-less date-time read
-// in local time, or a bare date (UTC). Anything else is invalid — locale
+// in local time, or a bare date (UTC). Anything else is invalid - locale
 // formats would mean different instants on different machines.
 func parseDate(text string) (time.Time, bool) {
 	layouts := []struct {

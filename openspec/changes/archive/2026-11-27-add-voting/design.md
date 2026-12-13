@@ -28,7 +28,7 @@ vote and one apartment can never vote twice.
 
 ### Lifecycle
 
-`DRAFT → ACTIVE → RESULTS_PUBLISHED → ARCHIVED`, plus `ACTIVE → ARCHIVED`.
+`DRAFT -> ACTIVE -> RESULTS_PUBLISHED -> ARCHIVED`, plus `ACTIVE -> ARCHIVED`.
 Only a draft is editable or deletable, because ballots only exist after
 publication. A voting is _open_ when it is `ACTIVE` and `endsAt` is empty or in
 the future; the deadline is checked on every cast, so no job is needed.

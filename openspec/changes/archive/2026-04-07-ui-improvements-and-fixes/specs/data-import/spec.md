@@ -84,7 +84,7 @@ The system SHALL validate each entry in `nal_czynsz.txt` before committing to th
 
 #### Scenario: Line total validation
 
-- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity × unitPrice` within ±0.01
+- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity x unitPrice` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 
@@ -102,7 +102,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 
 #### Scenario: Closing balance identity check
 
-- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments − totalCharges` within ±0.01
+- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments - totalCharges` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 

@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   ## Project
-  ATU Ekartoteka — a web application for managing homeowners associations (HOAs).
+  ATU Ekartoteka - a web application for managing homeowners associations (HOAs).
   Admins manage HOAs, apartments, charges, payments, votings and tenant accounts.
   Tenants log in to view their assigned apartments, charges, payment history, settlements and votings.
 
@@ -34,7 +34,7 @@ context: |
   - CI fails on drift: the Go job fails when `web/openapi.json` differs from the routes, the web job when `schema.d.ts` differs from the spec.
 
   ## SPA
-  - Vite + React 19 + TypeScript (strict) in `web/`. Routing: TanStack Router — route loaders read through TanStack Query (intent preload), `beforeLoad` guards run the auth/admin/forced-password decisions, and a busy marker shows while a navigation resolves. Server state: TanStack Query with resource-only query keys and cached navigation (`useInfiniteQuery` for paged lists); shared query options and the fetch wrapper live in `web/src/platform/api`. Forms use TanStack Form with zod schemas and inline field errors; data tables use TanStack Table. The privacy policy renders with react-markdown and never as raw HTML. Browser logging uses the console logger in `web/src/lib/platform/logging` (censored fields, no pino).
+  - Vite + React 19 + TypeScript (strict) in `web/`. Routing: TanStack Router - route loaders read through TanStack Query (intent preload), `beforeLoad` guards run the auth/admin/forced-password decisions, and a busy marker shows while a navigation resolves. Server state: TanStack Query with resource-only query keys and cached navigation (`useInfiniteQuery` for paged lists); shared query options and the fetch wrapper live in `web/src/platform/api`. Forms use TanStack Form with zod schemas and inline field errors; data tables use TanStack Table. The privacy policy renders with react-markdown and never as raw HTML. Browser logging uses the console logger in `web/src/lib/platform/logging` (censored fields, no pino).
   - Reads (search, paging, pickers, config) use TanStack Query. Writes use TanStack `useMutation` over the typed client (`web/src/mutations/`). No Server Actions and no SWR.
   - Styling: Tailwind CSS v4 and shadcn/ui primitives in `web/src/components/ui/`; feature components in `web/src/components/<feature>/`.
   - Imports use the `@/` alias only (`web/aliases.ts`).
@@ -68,36 +68,36 @@ context: |
   - Privacy policy: text maintained by admins in the app settings, shown on the public `/privacy` page.
 
   ## Specs index
-  - openspec/specs/apartment-management/spec.md — apartment inventory: admin listing, search, assignment to tenants, tenant views of their apartments
-  - openspec/specs/authentication/spec.md — login, Google sign-in, registration, email verification, password reset, session, forced password change
-  - openspec/specs/charges-and-payments/spec.md — charges by billing period, payment history by year, tenant and admin views
-  - openspec/specs/code-style/spec.md — authoring conventions for TypeScript and TSX source: naming, imports, file size, commits, no magic values
-  - openspec/specs/cron-jobs/spec.md — the hourly cleanup jobs, each run claimed so it executes once across replicas
-  - openspec/specs/data-import/spec.md — admin import of legacy HOA files (LOK, NAL-CZYNSZ, WPLATY formats), batched by HOA
-  - openspec/specs/db-migration/spec.md — data-safe schema migrations and the process for destructive or non-nullable changes
-  - openspec/specs/email-notifications/spec.md — SMTP delivery with go-mail, templates, all email types, metrics
-  - openspec/specs/frontend-dto-boundaries/spec.md — named DTO mapping of charge and payment data before it reaches client components and PDF triggers
-  - openspec/specs/hoa-management/spec.md — HOA listing, browsing and renaming for admins
-  - openspec/specs/observability/spec.md — structured logging, OTLP tracing and metrics, resource attribution; telemetry is off without a collector endpoint
-  - openspec/specs/page-titles/spec.md — browser document titles (`<page> | ATU Ekartoteka`) and which names may appear in them
-  - openspec/specs/pdf-export/spec.md — PDF downloads of charges and payments, generated in the browser on demand
-  - openspec/specs/performance-testing/spec.md — k6 load scenarios, stepped load profile, thresholds, reporting
-  - openspec/specs/privacy-policy/spec.md — public privacy policy page, admin editor with preview, built-in Polish template, footer link
-  - openspec/specs/public-seo/spec.md — indexability, canonical and social metadata of the public pages
-  - openspec/specs/system-health/spec.md — liveness, readiness and combined health endpoints
-  - openspec/specs/tenant-history-window/spec.md — admin-configurable tenant history window and app settings
-  - openspec/specs/testing/spec.md — test strategy, placement, infrastructure, coverage
-  - openspec/specs/tooling/spec.md — pnpm workspace, toolchain, formatter and linters, bundler, test runners, image build
-  - openspec/specs/user-management/spec.md — user listing, approval, status transitions, bulk creation, forced password change, notifications
-  - openspec/specs/utility-settlements/spec.md — settlement PDF import and checks, meter readings, annual cost settlements, tenant and admin views
-  - openspec/specs/visual-design/spec.md — shadcn/ui system, colour tokens, typography, spacing, accessibility baseline
-  - openspec/specs/voting/spec.md — HOA votings: questions, lifecycle, per-apartment ballots confirmed by an emailed link, meeting ballots, admin-only results
+  - openspec/specs/apartment-management/spec.md - apartment inventory: admin listing, search, assignment to tenants, tenant views of their apartments
+  - openspec/specs/authentication/spec.md - login, Google sign-in, registration, email verification, password reset, session, forced password change
+  - openspec/specs/charges-and-payments/spec.md - charges by billing period, payment history by year, tenant and admin views
+  - openspec/specs/code-style/spec.md - authoring conventions for TypeScript and TSX source: naming, imports, file size, commits, no magic values
+  - openspec/specs/cron-jobs/spec.md - the hourly cleanup jobs, each run claimed so it executes once across replicas
+  - openspec/specs/data-import/spec.md - admin import of legacy HOA files (LOK, NAL-CZYNSZ, WPLATY formats), batched by HOA
+  - openspec/specs/db-migration/spec.md - data-safe schema migrations and the process for destructive or non-nullable changes
+  - openspec/specs/email-notifications/spec.md - SMTP delivery with go-mail, templates, all email types, metrics
+  - openspec/specs/frontend-dto-boundaries/spec.md - named DTO mapping of charge and payment data before it reaches client components and PDF triggers
+  - openspec/specs/hoa-management/spec.md - HOA listing, browsing and renaming for admins
+  - openspec/specs/observability/spec.md - structured logging, OTLP tracing and metrics, resource attribution; telemetry is off without a collector endpoint
+  - openspec/specs/page-titles/spec.md - browser document titles (`<page> | ATU Ekartoteka`) and which names may appear in them
+  - openspec/specs/pdf-export/spec.md - PDF downloads of charges and payments, generated in the browser on demand
+  - openspec/specs/performance-testing/spec.md - k6 load scenarios, stepped load profile, thresholds, reporting
+  - openspec/specs/privacy-policy/spec.md - public privacy policy page, admin editor with preview, built-in Polish template, footer link
+  - openspec/specs/public-seo/spec.md - indexability, canonical and social metadata of the public pages
+  - openspec/specs/system-health/spec.md - liveness, readiness and combined health endpoints
+  - openspec/specs/tenant-history-window/spec.md - admin-configurable tenant history window and app settings
+  - openspec/specs/testing/spec.md - test strategy, placement, infrastructure, coverage
+  - openspec/specs/tooling/spec.md - pnpm workspace, toolchain, formatter and linters, bundler, test runners, image build
+  - openspec/specs/user-management/spec.md - user listing, approval, status transitions, bulk creation, forced password change, notifications
+  - openspec/specs/utility-settlements/spec.md - settlement PDF import and checks, meter readings, annual cost settlements, tenant and admin views
+  - openspec/specs/visual-design/spec.md - shadcn/ui system, colour tokens, typography, spacing, accessibility baseline
+  - openspec/specs/voting/spec.md - HOA votings: questions, lifecycle, per-apartment ballots confirmed by an emailed link, meeting ballots, admin-only results
 
 rules:
   proposal:
     - State the problem clearly before proposing a solution
     - Include a "Non-goals" section for anything explicitly out of scope
-    - Keep proposals concise — avoid restating the spec
+    - Keep proposals concise - avoid restating the spec
   design:
     - Reference existing patterns from the codebase (auth pattern, email
       template pattern, admin page pattern)

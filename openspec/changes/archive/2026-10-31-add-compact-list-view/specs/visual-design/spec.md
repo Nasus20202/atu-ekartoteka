@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: List View — View Switch on Admin Lists
+### Requirement: List View - View Switch on Admin Lists
 
 The HOA apartments list and the admin users list SHALL show a view switch with two options, `Kafelki` (cards) and `Tabela`. Selecting an option SHALL re-render the already-loaded items in that view without a new request and without changing search, filters or loaded pages.
 
@@ -25,7 +25,7 @@ The HOA apartments list and the admin users list SHALL show a view switch with t
 - **WHEN** the admin scrolls to the end of the list
 - **THEN** the next page is appended as table rows in the selected sort order
 
-### Requirement: List View — Default and Remembered View
+### Requirement: List View - Default and Remembered View
 
 Cards SHALL be the default view. The chosen view SHALL be remembered separately for the apartments list and the users list in the admin's browser, and SHALL be restored when that list is opened again. If the browser cannot store it, the switch SHALL still work for the current visit.
 
@@ -53,7 +53,7 @@ Cards SHALL be the default view. The chosen view SHALL be remembered separately 
 - **WHEN** the admin selects `Tabela`
 - **THEN** the table view is shown for the current page without an error
 
-### Requirement: List View — Animated View Change
+### Requirement: List View - Animated View Change
 
 Changing the selected view SHALL animate the new content in, and the animation SHALL be skipped when the admin prefers reduced motion.
 
@@ -69,7 +69,7 @@ Changing the selected view SHALL animate the new content in, and the animation S
 - **WHEN** they switch views
 - **THEN** the new view appears immediately without animation
 
-### Requirement: List View — Accessible View Switch
+### Requirement: List View - Accessible View Switch
 
 The view switch SHALL be a group of buttons labelled `Kafelki` and `Tabela`, each with an icon, operable by keyboard, with the active option exposed as pressed to assistive technologies. The switch SHALL be rendered by a reusable segmented control that accepts any number of options.
 
@@ -85,7 +85,7 @@ The view switch SHALL be a group of buttons labelled `Kafelki` and `Tabela`, eac
 - **WHEN** the admin presses Tab to `Tabela` and activates it with Enter or Space
 - **THEN** the table view is shown
 
-### Requirement: Table — Sortable Columns
+### Requirement: Table - Sortable Columns
 
 Every table view SHALL sort from a column header click, expose the active sort direction through `aria-sort`, and toggle between ascending and descending when the active header is clicked again. The sort indicator SHALL be visible on the active column. Sorting SHALL be applied by the list request (sort column and direction sent to the API), so the loaded pages are replaced by the first page in the new order and infinite scrolling keeps appending rows in that same order.
 

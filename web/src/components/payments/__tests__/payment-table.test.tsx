@@ -43,11 +43,11 @@ describe('PaymentTable', () => {
       const payment = createMockPayment({
         openingBalance: '0',
         januaryPayments: '100',
-        calculatedJanuaryCharges: '0', // +100 → balance = 100
+        calculatedJanuaryCharges: '0', // +100 -> balance = 100
         februaryPayments: '0',
-        calculatedFebruaryCharges: '200', // -200 → balance = -100
+        calculatedFebruaryCharges: '200', // -200 -> balance = -100
         marchPayments: '300',
-        calculatedMarchCharges: '0', // +300 → balance = 200
+        calculatedMarchCharges: '0', // +300 -> balance = 200
       });
 
       render(

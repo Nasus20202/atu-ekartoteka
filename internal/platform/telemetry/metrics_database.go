@@ -34,7 +34,7 @@ var TrackedTables = []string{
 }
 
 // RowCounter counts the rows of one tracked table, named by its label
-// (TrackedTables). The adapter maps the label to the table ("user" → "User").
+// (TrackedTables). The adapter maps the label to the table ("user" -> "User").
 type RowCounter func(ctx context.Context, table string) (int64, error)
 
 // RegisterDatabaseMetrics adds the ekartoteka.db.size gauge on provider (the

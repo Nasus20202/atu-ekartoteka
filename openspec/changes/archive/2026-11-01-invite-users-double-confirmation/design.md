@@ -26,8 +26,8 @@
 
 ## Risks / Trade-offs
 
-- [An admin reads "Dalej" as "Zapisz"] → The second step names the action on its button, and its text says the invitations are sent at once.
-- [Tests and e2e select the buttons by name] → The final button is queried inside the dialog (`role="dialog"`), because the page's submit button has the same name.
+- [An admin reads "Dalej" as "Zapisz"] -> The second step names the action on its button, and its text says the invitations are sent at once.
+- [Tests and e2e select the buttons by name] -> The final button is queried inside the dialog (`role="dialog"`), because the page's submit button has the same name.
 
 ## Migration Plan
 

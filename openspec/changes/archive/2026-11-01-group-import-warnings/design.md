@@ -26,8 +26,8 @@ Warnings are created in five places in `src/lib/import/`, each with its own mess
 
 ## Risks / Trade-offs
 
-- [A new check forgets its kind] → The field is required in `ImportWarning`, so `tsc` fails.
-- [Group descriptions drift from the checks] → Each description is kept next to its kind, and the unit tests check titles and descriptions per kind.
+- [A new check forgets its kind] -> The field is required in `ImportWarning`, so `tsc` fails.
+- [Group descriptions drift from the checks] -> Each description is kept next to its kind, and the unit tests check titles and descriptions per kind.
 
 ## Migration Plan
 

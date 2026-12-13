@@ -66,10 +66,10 @@ Each touched call site's test gets a canary check: the function runs with an add
 
 ## Risks / Trade-offs
 
-- [Logs become harder to correlate with a person during an incident] → The account ID joins to the database, which is where the person is known. Failed attempts for unknown accounts are still counted by the auth metrics.
-- [The serializer hides a useful database error message] → The code and name remain, and the trace ID links the log to its span.
-- [Key list in the exporter misses an attribute of a newer instrumentation version] → A test snapshots the attribute set of a request, so an upgrade that adds one fails the test.
-- [Lint rule misses a variable passed as the whole context object] → The pino `redact` backstop and the canary tests cover it; the rule targets the common literal form.
+- [Logs become harder to correlate with a person during an incident] -> The account ID joins to the database, which is where the person is known. Failed attempts for unknown accounts are still counted by the auth metrics.
+- [The serializer hides a useful database error message] -> The code and name remain, and the trace ID links the log to its span.
+- [Key list in the exporter misses an attribute of a newer instrumentation version] -> A test snapshots the attribute set of a request, so an upgrade that adds one fails the test.
+- [Lint rule misses a variable passed as the whole context object] -> The pino `redact` backstop and the canary tests cover it; the rule targets the common literal form.
 
 ## Migration Plan
 

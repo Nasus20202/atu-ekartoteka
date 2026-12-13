@@ -77,7 +77,7 @@ This matters because an apartment can now have several `wplaty` rows that are ch
 Changes:
 
 - **Select `dateTo` as well, and skip the apartment when the stored year is partial.** This handles a partial year the same way as a missing one; neither gives a year-end balance to compare against.
-- **How "complete" is decided.** `parseDate` builds local-midnight dates, and `Payment.dateTo` is a `timestamp without time zone`, so the stored instant depends on the server's timezone at import time (e.g. 2025-09-30 is stored as `2025-09-29 22:00`). The previous year counts as complete when `dateTo >= 31 December − 1 day` (local). That allows up to a day of timezone shift. It can never confuse the year end with a partial year: exports end on a month end, and the latest partial end is 30 November. The month index, day and one-day duration are named constants.
+- **How "complete" is decided.** `parseDate` builds local-midnight dates, and `Payment.dateTo` is a `timestamp without time zone`, so the stored instant depends on the server's timezone at import time (e.g. 2025-09-30 is stored as `2025-09-29 22:00`). The previous year counts as complete when `dateTo >= 31 December - 1 day` (local). That allows up to a day of timezone shift. It can never confuse the year end with a partial year: exports end on a month end, and the latest partial end is 30 November. The month index, day and one-day duration are named constants.
 - **Collect every mismatch, then throw once.** Push one message per apartment into `errors` (same text as today), then throw a single summary error after the loop so the transaction still rolls back. Summary: `Niezgodność sald otwarcia z zamknięciem poprzedniego roku: {n} lokal(e)`.
 
 **Alternatives considered:**
@@ -124,11 +124,11 @@ Changes:
 
 ## Risks / Trade-offs
 
-- [A previous year imported from a mid-year export is never cross-checked, even when a later full-year export would have exposed a real break.] → Importing the full-year export updates the stored row (`importPayments` updates changed year rows), and the check then applies to the next year.
-- [Server timezone changes between imports could shift `dateTo` by up to a day.] → Covered by the one-day tolerance.
+- [A previous year imported from a mid-year export is never cross-checked, even when a later full-year export would have exposed a real break.] -> Importing the full-year export updates the stored row (`importPayments` updates changed year rows), and the check then applies to the next year.
+- [Server timezone changes between imports could shift `dateTo` by up to a day.] -> Covered by the one-day tolerance.
 
-- [Real exports where `nal_czynsz` files a charge under a different owner ID than `wplaty` for the same row would now fail.] → This is the intended strict behaviour (spec scenario "Charges of another owner do not count"). Before merging, re-run the import on the available real data sets (SYM17 and the others in `Ekartoteka dane`) to confirm no regressions.
-- [A `nal_czynsz` owner with no `wplaty` row is still not validated.] → Same as today, and out of scope per the proposal.
+- [Real exports where `nal_czynsz` files a charge under a different owner ID than `wplaty` for the same row would now fail.] -> This is the intended strict behaviour (spec scenario "Charges of another owner do not count"). Before merging, re-run the import on the available real data sets (SYM17 and the others in `Ekartoteka dane`) to confirm no regressions.
+- [A `nal_czynsz` owner with no `wplaty` row is still not validated.] -> Same as today, and out of scope per the proposal.
 
 ## Migration Plan
 

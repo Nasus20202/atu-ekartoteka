@@ -10,7 +10,7 @@ import { ROUTES } from '@/platform/title/routes';
 
 const sorted = (values: string[]) => [...values].sort();
 
-/** `/admin/apartments/:hoaId` → `admin/apartments/[hoaId]`, the folder of the page. */
+/** `/admin/apartments/:hoaId` -> `admin/apartments/[hoaId]`, the folder of the page. */
 const folderOf = (pattern: string) =>
   pattern
     .split('/')

@@ -51,7 +51,7 @@ page at once while its data loads.
 
 ## MODIFIED Requirements
 
-### Requirement: List View — Default and Remembered View
+### Requirement: List View - Default and Remembered View
 
 Cards SHALL be the default view. The chosen view SHALL be remembered separately for the apartments list and the users list in the admin's browser, and SHALL be restored when that list is opened again. The choice SHALL also be kept in a cookie, so the server renders the remembered view and its loading skeleton in the first response, with no switch after hydration. If the browser cannot store it, the switch SHALL still work for the current visit.
 

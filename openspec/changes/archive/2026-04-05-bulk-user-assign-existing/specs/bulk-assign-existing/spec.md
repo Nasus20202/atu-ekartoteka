@@ -7,7 +7,7 @@ The system SHALL expose an endpoint that returns unassigned apartments whose ema
 #### Scenario: Fetch assignable apartments as admin
 
 - **WHEN** an admin calls `GET /api/admin/unassigned-apartments?mode=assignable`
-- **THEN** the system returns apartments where `userId IS NULL` and the apartment's email exists in the users table, grouped by HOA and sorted by HOA name → building → number
+- **THEN** the system returns apartments where `userId IS NULL` and the apartment's email exists in the users table, grouped by HOA and sorted by HOA name -> building -> number
 
 #### Scenario: Default mode returns only creatable apartments
 
@@ -30,7 +30,7 @@ The system SHALL allow admins to assign existing user accounts to multiple unass
 - **WHEN** an admin submits `POST /api/admin/users/bulk-assign` with `{ apartmentIds: ["id1", "id2"] }` and all selected apartments are still unassigned with matching existing users
 - **THEN** the system sets `apartment.userId` for each apartment to the matched user's ID within a transaction and returns `{ assigned: N, skipped: 0, errors: 0 }`
 
-#### Scenario: Deduplication — two apartments share the same email
+#### Scenario: Deduplication - two apartments share the same email
 
 - **WHEN** two apartments in the request share the same email and that email matches one existing user
 - **THEN** the system assigns both apartments to that single user and counts each apartment assignment separately in `assigned`
@@ -66,7 +66,7 @@ The system SHALL present the bulk-create admin page with two tabs: one for creat
 - **WHEN** an admin selects one or more apartments in the "assign existing" tab and clicks the submit button
 - **THEN** the page calls `POST /api/admin/users/bulk-assign` and displays a success alert with the number of assigned and skipped apartments
 
-#### Scenario: Empty state — no assignable apartments
+#### Scenario: Empty state - no assignable apartments
 
 - **WHEN** the admin switches to the "assign existing" tab and there are no apartments whose email matches an existing user
 - **THEN** the page displays a message indicating no apartments are available for assignment in this mode

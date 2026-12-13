@@ -35,7 +35,7 @@ test.describe('Admin Data Import', () => {
           buffer: fs.readFileSync(filePath),
           // webkitRelativePath is carried via the name for directory uploads;
           // Playwright uses the `name` field as the virtual path when it
-          // contains a slash — so we embed the HOA folder in the name.
+          // contains a slash - so we embed the HOA folder in the name.
           lastModified: Date.now(),
         };
       });

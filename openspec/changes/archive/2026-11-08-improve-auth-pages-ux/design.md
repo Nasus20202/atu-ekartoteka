@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` — Why.
+See `proposal.md` - Why.
 
 Current state that shapes the approach:
 
@@ -12,8 +12,8 @@ Current state that shapes the approach:
   no server code on these routes reads runtime environment variables.
 - Turnstile and Google availability are loaded on the client through two SWR
   hooks that call public config routes:
-  - `GET /api/config/turnstile` → `{ "siteKey": string | null, "enabled": boolean }`
-  - `GET /api/config/google` → `{ "enabled": boolean }`
+  - `GET /api/config/turnstile` -> `{ "siteKey": string | null, "enabled": boolean }`
+  - `GET /api/config/google` -> `{ "enabled": boolean }`
     Both routes call `connection()` so runtime env is not frozen at build time.
     Shapes and routes are unchanged by this design.
 - `useTurnstileConfig` returns `null` while loading and a disabled config on
@@ -167,7 +167,7 @@ Rejected.
 - `language: 'pl'` matches the UI language.
 - `min-h-[65px]` matches the flexible widget height and is declared once as a
   named constant next to the component.
-- The same slot class is used by the loading skeleton, so pending → solved or a
+- The same slot class is used by the loading skeleton, so pending -> solved or a
   reset after a failed submit does not change the card height.
 
 Fallback: if the flexible size is unsupported on an old browser, Cloudflare
@@ -175,7 +175,7 @@ falls back to its normal widget; the centered slot still keeps the height.
 
 ### D5. Login page ordering and feedback
 
-- Order: `TurnstileField` → submit → `Lub` divider → Google → register link.
+- Order: `TurnstileField` -> submit -> `Lub` divider -> Google -> register link.
   Remove the current placement of the register link between submit and OAuth.
 - The divider label uses `bg-card` instead of `bg-background` so the line does
   not show through inside the card.
@@ -223,26 +223,26 @@ request and serves the small fake widget kept in
 
 ## Risks / Trade-offs
 
-- **Cold load shows a skeleton for one config round-trip** → Accepted: the
+- **Cold load shows a skeleton for one config round-trip** -> Accepted: the
   reserved slot prevents any card resize, and a repeat visit inside the
   five-minute window is served from the browser cache.
-- **A widget that resolves as disabled collapses its skeleton** → Only happens
+- **A widget that resolves as disabled collapses its skeleton** -> Only happens
   when Turnstile or Google is turned off, which is not the deployed
   configuration; the collapse occurs once per cold load.
-- **A toggle can be missed for up to five minutes** → The `max-age=300` window
+- **A toggle can be missed for up to five minutes** -> The `max-age=300` window
   bounds it; the risky case is a cached "disabled" config while the server has
   just enabled a widget, which resolves on the next load after expiry.
-- **A framework layer could override `Cache-Control`** → A route test asserts
+- **A framework layer could override `Cache-Control`** -> A route test asserts
   the header on the handler response and the e2e suite checks it against the
   real server.
-- **`size: 'flexible'` changes the widget footprint** → Covered by the Playwright
+- **`size: 'flexible'` changes the widget footprint** -> Covered by the Playwright
   visual snapshots at 1280 px and 390 px; if the widget cannot span the width,
   it is centered in the same slot.
-- **Moving `PasswordInput` touches profile tests** → Import-only change for the
+- **Moving `PasswordInput` touches profile tests** -> Import-only change for the
   profile form; existing tests continue to assert the eye toggle behaviour.
-- **Visual snapshots change** → All four auth snapshots are regenerated
+- **Visual snapshots change** -> All four auth snapshots are regenerated
   intentionally and reviewed in the same task as the markup change.
-- **The fake widget can drift from the real Cloudflare widget** → It exists only
+- **The fake widget can drift from the real Cloudflare widget** -> It exists only
   to make the slot visible and stable in visual tests; the real widget stays in
   production and functional tests still exercise the real integration contract.
 

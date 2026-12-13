@@ -12,7 +12,7 @@ vi.mock('@/components/charges/multi-apartment-period-card', () => ({
 
 const PERIODS = ['202502', '202501', '202412'];
 
-describe('MultiChargesDisplay — expanding', () => {
+describe('MultiChargesDisplay - expanding', () => {
   it('keeps all months collapsed by default', () => {
     render(<MultiChargesDisplay periods={PERIODS} chargesByPeriod={{}} />);
 

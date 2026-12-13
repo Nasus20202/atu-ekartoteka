@@ -21,7 +21,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Whole-number input with styled −/+ buttons instead of native spinners. */
+/** Whole-number input with styled -/+ buttons instead of native spinners. */
 export function NumberStepper({
   id,
   value,

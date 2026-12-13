@@ -11,7 +11,7 @@
 Write unit tests for business logic and every hook, and an e2e test for every
 user flow. SPA unit coverage is enforced at 95%; the Go code has its own
 table-driven tests next to each package (`make test`), asserting with testify
-(`require` for preconditions, `assert` for checks — enforced by testifylint
+(`require` for preconditions, `assert` for checks - enforced by testifylint
 and forbidigo in `make lint`), with a 95% statement-coverage gate (`make cover`).
 
 ## Unit tests
@@ -27,8 +27,8 @@ SPA tests run in jsdom and do not need a database. Put a test in the
 `__tests__` folder beside the file it covers; Go tests are `_test.go` files
 next to the code they cover.
 
-A run must be silent. Anything a test prints through `stderr` or `stdout` — a
-React `act` or suspension warning, a jsdom "not implemented" —
+A run must be silent. Anything a test prints through `stderr` or `stdout` - a
+React `act` or suspension warning, a jsdom "not implemented" -
 is a defect to fix, not noise to scroll past. Run `CI=1 pnpm test` to get the
 whole log in one pass:
 
@@ -92,7 +92,7 @@ Run one browser at a time: all browsers share the same databases.
 
 `E2E_SLOT` (a whole number, default `0`) moves a run to its own ports and
 databases, so runs in different checkouts do not meet. Every port moves by
-`10 × slot` and both database names get a `_s<slot>` suffix on the server
+`10 x slot` and both database names get a `_s<slot>` suffix on the server
 named by `DATABASE_URL`:
 
 | Slot | Functional | Visual | Integrations | Mocks HTTP / SMTP | Databases                 |

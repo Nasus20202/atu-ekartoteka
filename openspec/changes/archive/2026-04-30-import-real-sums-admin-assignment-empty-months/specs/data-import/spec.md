@@ -26,11 +26,11 @@ The system SHALL store all monetary values from imported files (`nal_czynsz.txt`
 
 ### Requirement: Naliczenia Import Validation
 
-The system SHALL validate each entry in `nal_czynsz.txt` before committing to the database. The cross-file balance and Wplaty closing-balance checks SHALL abort the HOA import on failure. The line-total identity check (`totalAmount ≈ quantity × unitPrice`) SHALL be reported as a warning only and SHALL NOT abort the import.
+The system SHALL validate each entry in `nal_czynsz.txt` before committing to the database. The cross-file balance and Wplaty closing-balance checks SHALL abort the HOA import on failure. The line-total identity check (`totalAmount ~ quantity x unitPrice`) SHALL be reported as a warning only and SHALL NOT abort the import.
 
 #### Scenario: Line total mismatch reported as warning, import continues
 
-- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity × unitPrice` within ±0.01
+- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity x unitPrice` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** a warning is recorded in the per-HOA result identifying the offending line and the difference
 - **AND** the import continues using the file-provided `totalAmount` as the persisted value
@@ -38,7 +38,7 @@ The system SHALL validate each entry in `nal_czynsz.txt` before committing to th
 
 #### Scenario: Valid line totals produce no warning
 
-- **GIVEN** all entries in `nal_czynsz.txt` have `totalAmount ≈ quantity × unitPrice`
+- **GIVEN** all entries in `nal_czynsz.txt` have `totalAmount ~ quantity x unitPrice`
 - **WHEN** import validation runs
 - **THEN** no warnings are recorded for line totals and the import proceeds normally
 

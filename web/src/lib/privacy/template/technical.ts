@@ -1,6 +1,6 @@
 import { placeholder as p } from '@/lib/privacy/rules/placeholders';
 
-/** Sections 16–18: cookies, security measures and changes to the policy. */
+/** Sections 16-18: cookies, security measures and changes to the policy. */
 export const TECHNICAL = `## Pliki cookies i podobne technologie
 
 Pliki cookies to niewielkie pliki zapisywane w Twojej przeglądarce. Podobnie działa pamięć lokalna przeglądarki (local storage): przechowuje niewielkie dane po stronie Twojego urządzenia.

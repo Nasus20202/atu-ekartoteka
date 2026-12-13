@@ -5,13 +5,13 @@
 Add an admin tool that identifies apartments without an associated user account and allows the admin to create those accounts in bulk. The feature consists of:
 
 1. A new admin page that lists apartments with no assigned user, grouped by HOA.
-2. Selectable rows — per individual apartment or all apartments within a HOA at once.
+2. Selectable rows - per individual apartment or all apartments within a HOA at once.
 3. A confirm action that creates a user account with a temporary password for each selected apartment owner email.
 4. An activation email sent to each created user containing the temporary password and a requirement to change it on first login.
 
 ## Why
 
-Currently, the only way for tenants to access the system is through self-registration followed by admin approval, or through individual admin user creation. When the initial dataset is imported from legacy HOA files, apartments already contain owner email addresses. Admins have no efficient way to bootstrap accounts for those owners — they must create accounts one by one. This feature eliminates that bottleneck and enables a smooth onboarding after a data import.
+Currently, the only way for tenants to access the system is through self-registration followed by admin approval, or through individual admin user creation. When the initial dataset is imported from legacy HOA files, apartments already contain owner email addresses. Admins have no efficient way to bootstrap accounts for those owners - they must create accounts one by one. This feature eliminates that bottleneck and enables a smooth onboarding after a data import.
 
 ## Non-goals
 

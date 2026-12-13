@@ -2,7 +2,7 @@
 
 ## Why
 
-The `Razem` footer in the payment table sums only the twelve monthly columns, while its `Saldo` cell shows the closing balance, which already includes the opening balance. As a result `Wpłaty razem − Naliczenia razem ≠ Saldo` (e.g. 7270,00 − 8189,41 = −919,41 zł, but the footer shows −838,76 zł), which confuses tenants reading the table.
+The `Razem` footer in the payment table sums only the twelve monthly columns, while its `Saldo` cell shows the closing balance, which already includes the opening balance. As a result `Wpłaty razem − Naliczenia razem ≠ Saldo` (e.g. 7270,00 - 8189,41 = -919,41 zł, but the footer shows -838,76 zł), which confuses tenants reading the table.
 
 ## What Changes
 

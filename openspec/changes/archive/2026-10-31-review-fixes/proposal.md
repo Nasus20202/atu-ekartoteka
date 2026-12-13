@@ -12,7 +12,7 @@ A review of the `feat/client-feedback-2026-10` branch found behaviour that diffe
 
 ## What Changes
 
-- Apartments get a database-generated `shareRatio` column; the `Udział` sort and every share display use it instead of computing numerator ÷ denominator in each view, which had drifted into different rules for unknown and zero shares (and printed `Brak%` / `-%`).
+- Apartments get a database-generated `shareRatio` column; the `Udział` sort and every share display use it instead of computing numerator / denominator in each view, which had drifted into different rules for unknown and zero shares (and printed `Brak%` / `-%`).
 - PDF generation dates and the notice filename use the browser's local date; notice pages are grouped by HOA and label.
 - The settings API answers a malformed JSON body with 400.
 - The spec states that a previous month outside the window is not shown on the dashboard (current behaviour, kept on purpose).

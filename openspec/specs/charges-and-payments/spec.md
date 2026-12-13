@@ -157,7 +157,7 @@ The system SHALL display the opening balance (`Saldo początkowe`) in a colour t
 
 #### Scenario: Non-negative opening balance shown in green
 
-- **GIVEN** a payment record with an opening balance ≥ 0
+- **GIVEN** a payment record with an opening balance >= 0
 - **WHEN** the tenant views the payment detail page
 - **THEN** the opening balance value is displayed in green
 
@@ -402,7 +402,7 @@ The system SHALL compute the `Razem` row of the payment table, in both the web v
 
 #### Scenario: Razem row adds up to Saldo
 
-- **GIVEN** a payment record whose closing balance equals `openingSurplus − openingDebt + Σ monthly payments − Σ monthly charges`
+- **GIVEN** a payment record whose closing balance equals `openingSurplus - openingDebt + sum monthly payments - sum monthly charges`
 - **WHEN** the tenant views the payment table
 - **THEN** the `Razem` `Wpłaty` value minus the `Razem` `Naliczenia` value equals the `Razem` `Saldo` value
 

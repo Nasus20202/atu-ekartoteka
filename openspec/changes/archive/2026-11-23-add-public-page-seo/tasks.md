@@ -3,7 +3,7 @@
 ## 1. Metadata Helper
 
 - [x] 1.1 Add `src/lib/framework/seo.ts` with `PUBLIC_PAGES` (path, title, description for login, register, forgot-password, privacy), `publicPageMetadata()` and the site description; verify with `src/lib/framework/__tests__/seo.test.ts`
-- [x] 1.2 Test the helper: relative canonical per page, `index, follow`, Open Graph type/site name/locale/title/description, `summary` Twitter card, no image fields, four distinct descriptions — verify with `pnpm vitest --run src/lib/framework/__tests__/seo.test.ts`
+- [x] 1.2 Test the helper: relative canonical per page, `index, follow`, Open Graph type/site name/locale/title/description, `summary` Twitter card, no image fields, four distinct descriptions - verify with `pnpm vitest --run src/lib/framework/__tests__/seo.test.ts`
 
 ## 2. Public Pages
 

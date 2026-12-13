@@ -43,7 +43,7 @@ into the static HTML. Two consequences shape the design:
 `PUBLIC_PAGES` (path, title, description) and `publicPageMetadata(page)`, which
 returns the `Metadata` object. Each public layout exports it. Framework layer
 because the file imports Next's `Metadata` type and is the Next edge; the
-alternative — `generateMetadata` — would make the pages request-time.
+alternative - `generateMetadata` - would make the pages request-time.
 
 **No `metadataBase`, so no absolute-URL fields.** Canonical links are relative
 paths (`/login`), which the HTML specification allows and Google resolves
@@ -69,15 +69,15 @@ the preview cannot drift apart.
 
 ## Risks / Trade-offs
 
-- [Links shared on social networks have no image] → Accepted: an image URL
+- [Links shared on social networks have no image] -> Accepted: an image URL
   needs the host. Restoring it later means allowing one build-time value or a
   request-time metadata route; the helper is the single place to change.
-- [No `sitemap.xml`] → Accepted for four public pages that are reachable from
+- [No `sitemap.xml`] -> Accepted for four public pages that are reachable from
   `/`, which redirects a signed-out visitor to `/login`. Google discovers them
   by crawling. A sitemap would need absolute URLs.
-- [Other crawlers may ignore a relative canonical] → Google, Bing and Yandex
+- [Other crawlers may ignore a relative canonical] -> Google, Bing and Yandex
   resolve it against the page URL; the alternative (a wrong absolute URL) is
   strictly worse.
-- [`/privacy` stays request-time] → Unchanged by this work: the saved policy is
+- [`/privacy` stays request-time] -> Unchanged by this work: the saved policy is
   read per request with `connection()`. Its metadata is static, so the canonical
   and preview tags are still emitted.

@@ -30,11 +30,11 @@ The system SHALL add a warning to the per-HOA import result for each owner+apart
 
 ### Requirement: Naliczenia Import Validation
 
-The system SHALL validate each entry in `nal_czynsz.txt` before committing to the database. The cross-file balance and Wplaty closing-balance checks SHALL abort the HOA import on failure. The cross-file balance check SHALL compare charges per owner, apartment and billing period. The line-total identity check (`totalAmount ≈ quantity × unitPrice`) SHALL be reported as a warning only and SHALL NOT abort the import.
+The system SHALL validate each entry in `nal_czynsz.txt` before committing to the database. The cross-file balance and Wplaty closing-balance checks SHALL abort the HOA import on failure. The cross-file balance check SHALL compare charges per owner, apartment and billing period. The line-total identity check (`totalAmount ~ quantity x unitPrice`) SHALL be reported as a warning only and SHALL NOT abort the import.
 
 #### Scenario: Line total mismatch reported as warning, import continues
 
-- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity × unitPrice` within ±0.01
+- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity x unitPrice` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** a warning is recorded in the per-HOA result identifying the offending line and the difference
 - **AND** the import continues using the file-provided `totalAmount` as the persisted value
@@ -86,7 +86,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 
 #### Scenario: Closing balance identity check
 
-- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments − totalCharges` within ±0.01
+- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments - totalCharges` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 
@@ -99,7 +99,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 #### Scenario: Cross-year opening/closing balance mismatch aborts
 
 - **GIVEN** a payment entry for year N+1 where the database contains a complete payment record for year N (ending on 31 December) with a different closing balance
-- **WHEN** the imported opening balance for year N+1 does not match the stored closing balance for year N within ±0.01
+- **WHEN** the imported opening balance for year N+1 does not match the stored closing balance for year N within +/-0.01
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 
 #### Scenario: Cross-year balance passes when year N does not exist

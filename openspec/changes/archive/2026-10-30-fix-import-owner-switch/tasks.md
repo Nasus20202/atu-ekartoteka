@@ -34,7 +34,7 @@
   - `lok.txt` with the current owner only;
   - `nal_czynsz.txt` under the current owner for a few periods;
   - `wplaty.txt` with a former-owner balance-transfer row (zero charges) plus the current owner's row, both balancing.
-  - Verify by checking the files against the per-row WPLATY balance rule (opening + payments − charges = closing).
+  - Verify by checking the files against the per-row WPLATY balance rule (opening + payments - charges = closing).
 - [x] 3.2 Add `e2e/admin/import-owner-change.spec.ts`, following `import-cross-year.spec.ts`: upload TEST05, click `Importuj`, assert there is no `Wspólnoty z błędami` section and that the result reports a successful import.
   - Verify: `pnpm playwright test e2e/admin/import-owner-change.spec.ts` passes.
 

@@ -2,7 +2,7 @@
 
 ## 1. Shared totals helper
 
-- [x] 1.1 Add `getPaymentTotals(payment)` to `src/lib/utils/payment-months.ts`, returning `yearPayments`, `yearCharges`, `totalPayments` (`openingSurplus + yearPayments`) and `totalCharges` (`openingDebt + yearCharges`); verify with new cases in `src/lib/utils/__tests__/payment-months.test.ts` covering zero opening values, non-zero `openingSurplus`, non-zero `openingDebt`, and `totalPayments − totalCharges = closingBalance` for a consistent record
+- [x] 1.1 Add `getPaymentTotals(payment)` to `src/lib/utils/payment-months.ts`, returning `yearPayments`, `yearCharges`, `totalPayments` (`openingSurplus + yearPayments`) and `totalCharges` (`openingDebt + yearCharges`); verify with new cases in `src/lib/utils/__tests__/payment-months.test.ts` covering zero opening values, non-zero `openingSurplus`, non-zero `openingDebt`, and `totalPayments - totalCharges = closingBalance` for a consistent record
 
 ## 2. Web payment table
 

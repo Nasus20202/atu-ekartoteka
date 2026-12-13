@@ -34,7 +34,7 @@ The import already processes HOAs with `mapWithConcurrency` and `IMPORT_HOA_CONC
 
 **Owner records.** An apartment record is one flat held by one owner: the import identifies it by owner and apartment. An owner change creates a new record with its own opening balance from the import. Balances are not linked between owner records, so a change of owner is not a validation error, and the mismatch is compared per record.
 
-**Tolerance.** The mismatch uses `WPLATY_BALANCE_TOLERANCE` (±0.01), the same tolerance as the drift warnings.
+**Tolerance.** The mismatch uses `WPLATY_BALANCE_TOLERANCE` (+/-0.01), the same tolerance as the drift warnings.
 
 **Concurrency.** `validateDatabase` calls `mapWithConcurrency(hoas, IMPORT_HOA_CONCURRENCY, validateHoa)`. The results keep the HOA order because the query orders by `externalId` and the helper keeps input order.
 
@@ -52,9 +52,9 @@ The import already processes HOAs with `mapWithConcurrency` and `IMPORT_HOA_CONC
 
 ## Risks / Trade-offs
 
-- [Offsetting errors hidden by sums] → per-apartment drift warnings remain; the grid states that its values are HOA totals.
-- [Wide grid for many years] → the grid scrolls inside its own container; the years are the years stored in the database.
-- [Concurrency gives little speed-up on a small database] → the limit is the same as the import, so validation stays within the pool size used by import.
+- [Offsetting errors hidden by sums] -> per-apartment drift warnings remain; the grid states that its values are HOA totals.
+- [Wide grid for many years] -> the grid scrolls inside its own container; the years are the years stored in the database.
+- [Concurrency gives little speed-up on a small database] -> the limit is the same as the import, so validation stays within the pool size used by import.
 
 ## Migration Plan
 

@@ -23,7 +23,7 @@ The system SHALL parse charge records from a NAL-CZYNSZ format file and upsert t
 - **THEN** the second row is stored with `externalLineNo = originalLineNo + 1000000` to make it unique
 - **AND** the parser logs an info-level message documenting the synthetic line number for auditability (server log, not user-visible warning)
 
-#### Scenario: No duplicates — no modification
+#### Scenario: No duplicates - no modification
 
 - **GIVEN** a `nal_czynsz.txt` with all unique `apartmentId + period + externalLineNo` combinations
 - **WHEN** the charge parser processes the file
@@ -57,7 +57,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 
 #### Scenario: Closing balance identity check
 
-- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments − totalCharges` within ±0.01
+- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments - totalCharges` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 
@@ -70,7 +70,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 #### Scenario: Cross-year opening/closing balance mismatch aborts
 
 - **GIVEN** a payment entry for year N+1 where the database contains a payment record for year N with a different closing balance
-- **WHEN** the imported opening balance for year N+1 does not match the stored closing balance for year N within ±0.01
+- **WHEN** the imported opening balance for year N+1 does not match the stored closing balance for year N within +/-0.01
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 
 #### Scenario: Cross-year balance passes when year N does not exist

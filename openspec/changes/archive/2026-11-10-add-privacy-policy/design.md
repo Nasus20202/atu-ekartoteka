@@ -65,7 +65,7 @@ The proxy: `'/privacy'` is added to `ALLOWED_PREFIXES`. `matchesPrefix` is segme
 
 ### 4. Rendering a Markdown subset without a library
 
-`src/lib/privacy/markdown.ts` parses text into blocks (`heading` 1–3, `paragraph`, `list` with `ordered` and items) whose inline parts are `text`, `bold` or `link`. A blank line ends a block; `#`, `##`, `###` start a heading; `- ` or `* ` lines form a bulleted list; `1. ` lines a numbered list; anything else is a paragraph, with consecutive lines joined by a space. `**text**` is bold; `[text](target)` is a link when `target` is `https:`, `http:`, `mailto:` or a path starting with a single `/`; any other target keeps the whole `[text](target)` as plain text.
+`src/lib/privacy/markdown.ts` parses text into blocks (`heading` 1-3, `paragraph`, `list` with `ordered` and items) whose inline parts are `text`, `bold` or `link`. A blank line ends a block; `#`, `##`, `###` start a heading; `- ` or `* ` lines form a bulleted list; `1. ` lines a numbered list; anything else is a paragraph, with consecutive lines joined by a space. `**text**` is bold; `[text](target)` is a link when `target` is `https:`, `http:`, `mailto:` or a path starting with a single `/`; any other target keeps the whole `[text](target)` as plain text.
 
 `src/components/privacy/policy-text.tsx` maps the blocks to elements with Tailwind classes. No `dangerouslySetInnerHTML`, so raw HTML is shown as text and no CSP change is needed. External links get `target="_blank"` and `rel="noopener noreferrer"`. An optional `highlightPlaceholders` prop wraps every `[[…]]` match in a `<mark>`, which the editor preview uses.
 
@@ -101,7 +101,7 @@ Sections, in order, all in the second person:
 10. `Czy dane trafiają poza EOG`: Cloudflare and Google, safeguards as a `[[…]]` to confirm.
 11. `Jak długo przechowujemy dane`: `[[…]]` per category, and the automatic removal of expired verification and reset tokens.
 12. `Zautomatyzowane decyzje i profilowanie`: none; account approval is manual.
-13. `Twoje prawa`: Art. 15–22 and withdrawal of consent, each in one plain sentence, and the complaint to the President of the Personal Data Protection Office (`ul. Stawki 2, 00-193 Warszawa`).
+13. `Twoje prawa`: Art. 15-22 and withdrawal of consent, each in one plain sentence, and the complaint to the President of the Personal Data Protection Office (`ul. Stawki 2, 00-193 Warszawa`).
 14. `Jak skorzystać z praw`: channels, identification, one month (two more months for complex requests), free of charge unless manifestly unfounded or excessive.
 15. `Dostałem wiadomość, której się nie spodziewałem`.
 16. `Pliki cookies i podobne technologie` (Art. 399 of the Electronic Communications Law).
@@ -130,13 +130,13 @@ Alternatives considered: a fixed corner (covers content while scrolling, and a b
 
 ## Risks / Trade-offs
 
-- [An old override goes stale when the app changes what it processes] → The override replaces the whole text, so the card says to review it when processing changes, and the template can be reloaded for comparison.
-- [The template is published with unfilled placeholders] → `parsePrivacyPolicy` rejects text containing `[[…]]`, and the preview highlights them with a count.
-- [Legal wording is wrong for a specific controller] → The template is generic, and the docs say it needs the operator's review. Nothing about a real deployment is in the repository.
-- [Hand-written Markdown parser has edge cases] → The subset is documented in the editor hint, input is admin-only and rendered as React elements, so the worst case is odd formatting. Unit tests cover the subset and the unsafe-link and raw-HTML cases.
-- [Changing `Page` and three layouts touches every page] → Existing page and layout tests, the visual baselines and new e2e checks (footer at the bottom of a short page, under a long one, no horizontal scroll on a phone) cover it.
-- [A policy page that reads the database could be prerendered] → The section calls `await connection()`, and the build output is checked for `/privacy` being dynamic.
-- [Changing `parse` and the readers touches every settings consumer] → The existing registry, query, `tenant-history` and action tests are updated in the same task.
+- [An old override goes stale when the app changes what it processes] -> The override replaces the whole text, so the card says to review it when processing changes, and the template can be reloaded for comparison.
+- [The template is published with unfilled placeholders] -> `parsePrivacyPolicy` rejects text containing `[[…]]`, and the preview highlights them with a count.
+- [Legal wording is wrong for a specific controller] -> The template is generic, and the docs say it needs the operator's review. Nothing about a real deployment is in the repository.
+- [Hand-written Markdown parser has edge cases] -> The subset is documented in the editor hint, input is admin-only and rendered as React elements, so the worst case is odd formatting. Unit tests cover the subset and the unsafe-link and raw-HTML cases.
+- [Changing `Page` and three layouts touches every page] -> Existing page and layout tests, the visual baselines and new e2e checks (footer at the bottom of a short page, under a long one, no horizontal scroll on a phone) cover it.
+- [A policy page that reads the database could be prerendered] -> The section calls `await connection()`, and the build output is checked for `/privacy` being dynamic.
+- [Changing `parse` and the readers touches every settings consumer] -> The existing registry, query, `tenant-history` and action tests are updated in the same task.
 
 ## Migration Plan
 

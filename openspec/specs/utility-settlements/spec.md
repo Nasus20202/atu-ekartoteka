@@ -468,7 +468,7 @@ The tenant page and the admin apartment page SHALL name the chosen view by the `
 
 ### Requirement: Utility View
 
-The `Media` view SHALL show the period result with the sums of advances and consumption, and one card per utility with its meter line `Licznik nr <serial>, odczyty: <start> → <end> <unit>`, consumption against advance, the result as `nadpłata` or `niedopłata`, and expandable line details. Results SHALL NOT rely on colour alone.
+The `Media` view SHALL show the period result with the sums of advances and consumption, and one card per utility with its meter line `Licznik nr <serial>, odczyty: <start> -> <end> <unit>`, consumption against advance, the result as `nadpłata` or `niedopłata`, and expandable line details. Results SHALL NOT rely on colour alone.
 
 #### Scenario: Overpayment
 

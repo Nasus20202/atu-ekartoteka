@@ -102,7 +102,7 @@ describe('computeGroups', () => {
     const twin = makeApt('1', 'A', '1', email, { hasTwinWithTenant: true });
     const other1 = makeApt('2', 'A', '2', email);
     const other2 = makeApt('3', 'A', '3', email);
-    // twin is excluded from remaining before email grouping → only 2 left → no email group
+    // twin is excluded from remaining before email grouping -> only 2 left -> no email group
     const result = computeGroups([twin, other1, other2]);
 
     expect(result.occupiedTwins).toHaveLength(1);

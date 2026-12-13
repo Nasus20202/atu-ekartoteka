@@ -107,7 +107,7 @@ The system SHALL parse charge records from a NAL-CZYNSZ format file and upsert t
 - **THEN** the second row is stored with `externalLineNo = originalLineNo + 1000000` to make it unique
 - **AND** the parser logs an info-level message documenting the synthetic line number for auditability (server log, not user-visible warning)
 
-#### Scenario: No duplicates — no modification
+#### Scenario: No duplicates - no modification
 
 - **GIVEN** a `nal_czynsz.txt` with all unique `apartmentId + period + externalLineNo` combinations
 - **WHEN** the charge parser processes the file
@@ -728,11 +728,11 @@ After an import the summary SHALL be read again. The per-association totals SHAL
 
 ### Requirement: Naliczenia Import Validation Severity
 
-The system SHALL validate each entry in `nal_czynsz.txt` before committing to the database. The Wplaty closing-balance check SHALL abort the HOA import on failure. The line-total identity check (`totalAmount ≈ quantity × unitPrice`) SHALL be reported as a warning only and SHALL NOT abort the import.
+The system SHALL validate each entry in `nal_czynsz.txt` before committing to the database. The Wplaty closing-balance check SHALL abort the HOA import on failure. The line-total identity check (`totalAmount ~ quantity x unitPrice`) SHALL be reported as a warning only and SHALL NOT abort the import.
 
 #### Scenario: Line total mismatch reported as warning, import continues
 
-- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity × unitPrice` within ±0.01
+- **GIVEN** a `nal_czynsz.txt` entry where `totalAmount` does not equal `quantity x unitPrice` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** a warning is recorded in the per-HOA result identifying the offending line and the difference
 - **AND** the import continues using the file-provided `totalAmount` as the persisted value
@@ -797,7 +797,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 
 #### Scenario: Closing balance identity check
 
-- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments − totalCharges` within ±0.01
+- **GIVEN** a `wplaty.txt` entry where `closingBalance` does not equal `openingBalance + totalPayments - totalCharges` within +/-0.01
 - **WHEN** import validation runs
 - **THEN** an error is recorded for that HOA and the import is aborted without writing to the database
 
@@ -810,7 +810,7 @@ The system SHALL validate the closing balance of each entry in `wplaty.txt` befo
 #### Scenario: Cross-year opening/closing balance mismatch warns
 
 - **GIVEN** a payment entry for year N+1 where the database contains a complete payment record for year N (ending on 31 December) with a different stored closing balance
-- **WHEN** the imported opening balance for year N+1 does not match the stored closing balance for year N within ±0.01
+- **WHEN** the imported opening balance for year N+1 does not match the stored closing balance for year N within +/-0.01
 - **THEN** a warning naming the apartment and both values is recorded for that HOA and the import continues
 
 #### Scenario: Cross-year balance passes when year N does not exist
@@ -872,7 +872,7 @@ The system SHALL, in addition to the existing payment import validation, compare
 #### Scenario: Year-to-year balance drift reported as warning
 
 - **GIVEN** a payment entry for year N+1 where the database contains a complete payment record for year N
-- **WHEN** the imported opening balance for year N+1 differs from the derived closing balance of year N by more than ±0.01
+- **WHEN** the imported opening balance for year N+1 differs from the derived closing balance of year N by more than +/-0.01
 - **THEN** a warning naming the apartment and both values is recorded and the import continues
 
 #### Scenario: Matching balances produce no warning
@@ -1064,7 +1064,7 @@ The system SHALL, for each HOA and each year stored for it, return the opening b
 
 ### Requirement: Year Balance Mismatch Marker
 
-A calculated closing balance SHALL be marked as mismatching when the next stored year of the same HOA differs from it by more than ±0.01, comparing only the apartments that have both years. The mismatching closing balance SHALL be shown in red with a text marker and the next year's opening balance, and the page SHALL explain in text what the red means. The last stored year of an HOA has no next year and SHALL NOT be marked.
+A calculated closing balance SHALL be marked as mismatching when the next stored year of the same HOA differs from it by more than +/-0.01, comparing only the apartments that have both years. The mismatching closing balance SHALL be shown in red with a text marker and the next year's opening balance, and the page SHALL explain in text what the red means. The last stored year of an HOA has no next year and SHALL NOT be marked.
 
 #### Scenario: Owner change
 
@@ -1074,13 +1074,13 @@ A calculated closing balance SHALL be marked as mismatching when the next stored
 
 #### Scenario: Matching balance between years
 
-- **GIVEN** the calculated closing balance of 2024 equals the loaded opening balance of 2025 within ±0.01
+- **GIVEN** the calculated closing balance of 2024 equals the loaded opening balance of 2025 within +/-0.01
 - **WHEN** validation runs
 - **THEN** the 2024 closing balance is not marked
 
 #### Scenario: Mismatch with the next year is red
 
-- **GIVEN** the calculated closing balance of 2024 differs from the loaded opening balance of 2025 by more than ±0.01
+- **GIVEN** the calculated closing balance of 2024 differs from the loaded opening balance of 2025 by more than +/-0.01
 - **WHEN** validation runs
 - **THEN** the 2024 closing balance is shown in red with a text marker and the 2025 opening balance
 

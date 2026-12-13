@@ -2,7 +2,7 @@
 
 ## Why
 
-The session work proved the point twice: a direct `role === UserRole.ADMIN` in an API route bypassed the database check, and four `status !== AccountStatus.APPROVED` comparisons had to be found by hand. The codebase also declares "no raw SQL" as a rule, but the only enforcement was review — a health check still used `$queryRaw`, and nothing stopped the next one.
+The session work proved the point twice: a direct `role === UserRole.ADMIN` in an API route bypassed the database check, and four `status !== AccountStatus.APPROVED` comparisons had to be found by hand. The codebase also declares "no raw SQL" as a rule, but the only enforcement was review - a health check still used `$queryRaw`, and nothing stopped the next one.
 
 ## What Changes
 

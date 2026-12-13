@@ -134,7 +134,7 @@ The system SHALL let an admin manage the policy on the `Ustawienia` page at `/ad
 
 #### Scenario: Unresolved placeholders
 
-- **GIVEN** a text that still contains a `[[` … `]]` placeholder
+- **GIVEN** a text that still contains a `[[` ... `]]` placeholder
 - **WHEN** it is shown in the preview
 - **THEN** each placeholder is highlighted and the modal footer shows how many remain
 - **AND** saving is rejected with a message telling the admin to fill in or remove the fields marked with double square brackets, and nothing is stored

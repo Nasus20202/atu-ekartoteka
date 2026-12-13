@@ -45,5 +45,5 @@ Alternative considered: an API route that renders the PDF on the server. Rejecte
 
 ## Risks / Trade-offs
 
-- [Long HOA header text overflows the page] → `react-pdf` wraps the text and moves overflow to the next page automatically. Each apartment's content starts on a new page.
-- [`AdminPaymentsList` drops the `currentYear` prop] → Small internal API change. The admin page tests are updated in the same task.
+- [Long HOA header text overflows the page] -> `react-pdf` wraps the text and moves overflow to the next page automatically. Each apartment's content starts on a new page.
+- [`AdminPaymentsList` drops the `currentYear` prop] -> Small internal API change. The admin page tests are updated in the same task.

@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md — Why. The project already runs ESLint flat config with `eslint-config-next`, `simple-import-sort`, `unused-imports`, `import` and `prettier`. Generic plugins cannot express either rule: `no-restricted-syntax` would flag `response.status === 200` for the status rule and cannot see which import a member comes from.
+See proposal.md - Why. The project already runs ESLint flat config with `eslint-config-next`, `simple-import-sort`, `unused-imports`, `import` and `prettier`. Generic plugins cannot express either rule: `no-restricted-syntax` would flag `response.status === 200` for the status rule and cannot see which import a member comes from.
 
 ## Goals / Non-Goals
 
@@ -32,9 +32,9 @@ The predicate modules are excluded in the `files`/`ignores` block in `eslint.con
 
 ## Risks / Trade-offs
 
-- **A future enum value that grants access is not covered** → extend the checks table in `prefer-access-helpers.mjs` when a new access-granting value appears.
-- **A false positive forces an edit** → the message names the predicate; if the comparison is genuinely not an access check, the file is added to the config allowlist with a comment, which is a deliberate review step.
-- **`RuleTester` inside Vitest relies on the global `describe`/`it`** → the Vitest config sets `globals: true`; the rule test file fails loudly if that changes.
+- **A future enum value that grants access is not covered** -> extend the checks table in `prefer-access-helpers.mjs` when a new access-granting value appears.
+- **A false positive forces an edit** -> the message names the predicate; if the comparison is genuinely not an access check, the file is added to the config allowlist with a comment, which is a deliberate review step.
+- **`RuleTester` inside Vitest relies on the global `describe`/`it`** -> the Vitest config sets `globals: true`; the rule test file fails loudly if that changes.
 
 ## Migration Plan
 

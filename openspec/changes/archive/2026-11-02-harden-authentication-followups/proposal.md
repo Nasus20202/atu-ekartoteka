@@ -6,7 +6,7 @@ A review of the authentication framework found a set of small, independent gaps
 around the pieces that were not covered by the session-hardening change:
 
 - Email lookups are case-sensitive, registration does not normalise the address,
-  and forgot-password lowercases it — so a mixed-case registration can create a
+  and forgot-password lowercases it - so a mixed-case registration can create a
   duplicate account and can never reset its password.
 - The first-admin bootstrap checks for an existing admin and creates the user in
   two separate statements, so two concurrent requests can both pass.

@@ -3,7 +3,7 @@
 ## 1. App settings storage
 
 - [x] 1.1 Add the key/value `AppSetting` model to `prisma/schema.prisma` and generate migration `add_app_setting` with `pnpm prisma migrate dev`. Verify that the migration SQL only creates the new table and that `prisma generate` succeeds.
-- [x] 1.2 Add `src/lib/settings/constants.ts` (`DEFAULT_TENANT_HISTORY_YEARS_BACK`, `MIN_`/`MAX_TENANT_HISTORY_YEARS_BACK`, `parseYearsBack`) and the `src/lib/settings/registry.ts` setting registry (`resolveAppSettings`, `parseAppSettingsUpdate`). Unit tests in `src/lib/settings/__tests__` cover integers 0–20, negatives, values above 20, decimals, strings, null, defaults, invalid stored values, and unknown or inherited keys.
+- [x] 1.2 Add `src/lib/settings/constants.ts` (`DEFAULT_TENANT_HISTORY_YEARS_BACK`, `MIN_`/`MAX_TENANT_HISTORY_YEARS_BACK`, `parseYearsBack`) and the `src/lib/settings/registry.ts` setting registry (`resolveAppSettings`, `parseAppSettingsUpdate`). Unit tests in `src/lib/settings/__tests__` cover integers 0-20, negatives, values above 20, decimals, strings, null, defaults, invalid stored values, and unknown or inherited keys.
 - [x] 1.3 Add `getAppSettings` in `src/lib/queries/settings/`, cached and falling back to the default. Add `updateAppSettings` in `src/lib/mutations/settings/`, which upserts each given key in one transaction. Unit tests with mocked Prisma cover the defaults when there are no rows, the stored value, and the upsert arguments.
 
 ## 2. History window helpers and tenant queries

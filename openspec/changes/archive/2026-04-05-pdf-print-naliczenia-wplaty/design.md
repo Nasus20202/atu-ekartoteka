@@ -2,7 +2,7 @@
 
 Tenants can view per-apartment charge detail (`/dashboard/charges/[apartmentId]`) and per-apartment payment detail (`/dashboard/payments/[apartmentId]/[year]`). Both pages are `'use client'` components that fetch data via `fetch()` and render it using existing shadcn/ui-based components (`PeriodCard`, `PaymentTable`, summary cards).
 
-Admins view the same data inline on `/admin/apartments/[hoaId]/[apartmentId]` — a single `'use client'` page with four cards: "Naliczenia" (charges grouped by period), "Historia wpłat" (one section per payment year using the shared `PaymentTable`), "Powiadomienia czynszowe", and apartment info. This page fetches all data in one call to `GET /api/admin/apartments/[apartmentId]`.
+Admins view the same data inline on `/admin/apartments/[hoaId]/[apartmentId]` - a single `'use client'` page with four cards: "Naliczenia" (charges grouped by period), "Historia wpłat" (one section per payment year using the shared `PaymentTable`), "Powiadomienia czynszowe", and apartment info. This page fetches all data in one call to `GET /api/admin/apartments/[apartmentId]`.
 
 There is currently no mechanism for either role to export or print this data. The addition requires a PDF generation strategy that fits the client-side-only, App Router architecture.
 
@@ -51,8 +51,8 @@ async function handleDownload() {
 
 Two top-level PDF document components are created:
 
-- `src/components/pdf/charge-pdf-document.tsx` — renders the charges PDF (header + period sections + line item table).
-- `src/components/pdf/payment-pdf-document.tsx` — renders the payments PDF (header + summary section + monthly table).
+- `src/components/pdf/charge-pdf-document.tsx` - renders the charges PDF (header + period sections + line item table).
+- `src/components/pdf/payment-pdf-document.tsx` - renders the payments PDF (header + summary section + monthly table).
 
 Shared primitive wrappers (styled `View`, `Text`, `Page`) go in `src/components/pdf/primitives.tsx` to avoid duplication and keep individual document files under 200 lines.
 
@@ -75,7 +75,7 @@ The pages already receive all necessary data through their existing fetch calls.
 
 ## Risks / Trade-offs
 
-- **Bundle size** → `@react-pdf/renderer` adds ~600 kB gzipped. Mitigation: import-on-demand (Decision 2) ensures this is only loaded when the user clicks the button. The initial page load is unaffected.
-- **Font loading** → Polish characters require a registered TTF font; missing glyphs render as boxes. Mitigation: Decision 6 — embed Roboto subset; add a test PDF with diacritics to E2E suite.
-- **Layout differences** → PDF layout uses `react-pdf`'s flexbox subset, not Tailwind/CSS. PDF documents must be styled independently. Mitigation: keep PDF components separate from UI components; keep them simple (text + tables, no complex nested flex).
-- **`@react-pdf/renderer` + React 19** → the library targets React 17/18; React 19 introduces minor breaking changes. Mitigation: verify compatibility on install; the library's peer dep range generally accepts React ≥17. If incompatible, pin a compatible version or use `--legacy-peer-deps`.
+- **Bundle size** -> `@react-pdf/renderer` adds ~600 kB gzipped. Mitigation: import-on-demand (Decision 2) ensures this is only loaded when the user clicks the button. The initial page load is unaffected.
+- **Font loading** -> Polish characters require a registered TTF font; missing glyphs render as boxes. Mitigation: Decision 6 - embed Roboto subset; add a test PDF with diacritics to E2E suite.
+- **Layout differences** -> PDF layout uses `react-pdf`'s flexbox subset, not Tailwind/CSS. PDF documents must be styled independently. Mitigation: keep PDF components separate from UI components; keep them simple (text + tables, no complex nested flex).
+- **`@react-pdf/renderer` + React 19** -> the library targets React 17/18; React 19 introduces minor breaking changes. Mitigation: verify compatibility on install; the library's peer dep range generally accepts React >=17. If incompatible, pin a compatible version or use `--legacy-peer-deps`.

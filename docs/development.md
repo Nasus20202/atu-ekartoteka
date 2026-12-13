@@ -35,7 +35,7 @@ check and unit tests with coverage, the browser suites and a security scan.
 Running these first saves a round trip:
 
 ```bash
-PATH=… make lint && make test && pnpm lint && pnpm tsc && pnpm test --run
+PATH=... make lint && make test && pnpm lint && pnpm tsc && pnpm test --run
 ```
 
 Commit messages follow Conventional Commits (`feat(import): ...`,

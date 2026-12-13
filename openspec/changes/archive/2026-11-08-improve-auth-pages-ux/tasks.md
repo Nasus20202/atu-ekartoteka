@@ -43,15 +43,15 @@ src/components/auth/__tests__/turnstile-field.test.tsx`.
       tests for all three states; verify with `pnpm vitest run
 src/components/auth/__tests__/google-sign-in.test.tsx`.
 - [x] 2.5 Update `src/app/login/page.tsx`: instructional placeholders,
-      `PasswordInput` for the password, action order submit → `Lub` divider →
-      Google → register link, `bg-card` divider label, `AnimatedAlert` for the
+      `PasswordInput` for the password, action order submit -> `Lub` divider ->
+      Google -> register link, `bg-card` divider label, `AnimatedAlert` for the
       error, spinner + `Logowanie...` while submitting; extend
       `src/app/login/__tests__/page.test.tsx` for field placeholders, password
       toggle, action order, loading state and Google slot; verify with
       `pnpm vitest run src/app/login/__tests__/page.test.tsx`.
 - [x] 2.6 Extend `e2e/auth/login.spec.ts` with a browser test for the
-      instructional placeholders, the `Pokaż hasło` toggle, the submit →
-      Google → register order, and the `Cache-Control` header returned by
+      instructional placeholders, the `Pokaż hasło` toggle, the submit ->
+      Google -> register order, and the `Cache-Control` header returned by
       `/api/config/turnstile`; verify with `pnpm build && pnpm exec playwright
 test e2e/auth/login.spec.ts --project='chromium*'`.
 

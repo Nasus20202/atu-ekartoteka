@@ -16,7 +16,7 @@ export const APPROVED_ACCOUNT = {
   authMethod: 'CREDENTIALS',
 };
 
-/** Answers `fetch` from a path → response table; unknown paths answer 404. */
+/** Answers `fetch` from a path -> response table; unknown paths answer 404. */
 export function mockApiFetch(routes: Record<string, MockRoute>) {
   const fetchMock = vi.fn(async (url: string) => {
     const route = routes[url];

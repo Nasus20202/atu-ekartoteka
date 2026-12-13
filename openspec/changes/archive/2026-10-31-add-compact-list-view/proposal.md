@@ -2,7 +2,7 @@
 
 ## Why
 
-The admin apartments and users lists show one large card per item, so a screen fits only 6–8 apartments or 3–4 users. With infinite scrolling the lists are now one long page, and admins who scan many items (a HOA with 150 apartments, a long pending queue) have to scroll a lot. The client asked for a compact view they can switch to, with sortable columns.
+The admin apartments and users lists show one large card per item, so a screen fits only 6-8 apartments or 3-4 users. With infinite scrolling the lists are now one long page, and admins who scan many items (a HOA with 150 apartments, a long pending queue) have to scroll a lot. The client asked for a compact view they can switch to, with sortable columns.
 
 ## What Changes
 
@@ -28,7 +28,7 @@ None.
 
 ### Modified Capabilities
 
-- `visual-design`: adds the cards/table switch convention for admin lists — the shared segmented control, its accessibility, the view-change animation and remembering the choice per browser.
+- `visual-design`: adds the cards/table switch convention for admin lists - the shared segmented control, its accessibility, the view-change animation and remembering the choice per browser.
 - `apartment-management`: adds the apartment table content, sorting and row links.
 - `user-management`: adds the user table content, sorting and actions.
 

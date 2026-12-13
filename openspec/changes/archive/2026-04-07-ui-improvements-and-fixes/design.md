@@ -39,7 +39,7 @@ Key constraints:
 
 **Decision**: Client-side accordion using shadcn/ui `Collapsible` or `Accordion` components. Years are top-level collapsible rows; months are nested items inside.
 
-**Rationale**: The existing `period-card.tsx` renders flat items. Wrapping in an `Accordion` requires no new data fetch — periods are already grouped by a `YYYY-MM` string. The year is extracted via `period.slice(0, 4)`.
+**Rationale**: The existing `period-card.tsx` renders flat items. Wrapping in an `Accordion` requires no new data fetch - periods are already grouped by a `YYYY-MM` string. The year is extracted via `period.slice(0, 4)`.
 
 **Alternative considered**: Paginated server-side year filter. Rejected as overkill for the typical data volume (< 36 periods per apartment).
 
@@ -47,17 +47,17 @@ Key constraints:
 
 ### 2. Opening Balance Colour Coding
 
-**Decision**: Apply Tailwind conditional classes `text-red-600` (balance < 0) and `text-green-600` (balance ≥ 0) to the `Saldo początkowe` value wherever it is displayed (tenant payment detail page, admin apartment detail page).
+**Decision**: Apply Tailwind conditional classes `text-red-600` (balance < 0) and `text-green-600` (balance >= 0) to the `Saldo początkowe` value wherever it is displayed (tenant payment detail page, admin apartment detail page).
 
 **Rationale**: No new component needed; purely presentational. Uses existing shadcn/ui colour conventions.
 
 ---
 
-### 3. Wpłaty → Naliczenia Link
+### 3. Wpłaty -> Naliczenia Link
 
 **Decision**: In `src/components/payment-table.tsx`, each month row's charge cell becomes a Next.js `<Link>` pointing to `/dashboard/charges/[apartmentId]?month=YYYY-MM`. The charges page reads the `month` query param and auto-expands (or scrolls to) that period.
 
-**Alternative considered**: Separate modal overlay. Rejected — navigation is simpler and preserves deep-linkability.
+**Alternative considered**: Separate modal overlay. Rejected - navigation is simpler and preserves deep-linkability.
 
 ---
 
@@ -68,9 +68,9 @@ Key constraints:
 #### `nal_czynsz.txt` validation rules
 
 - `quantity` must be > 0.
-- `unitPrice` must be ≥ 0.
-- `totalAmount` must equal `quantity × unitPrice` within ±`NAL_AMOUNT_TOLERANCE` (constant, default `0.01`).
-- `dateFrom` must be ≤ `dateTo`.
+- `unitPrice` must be >= 0.
+- `totalAmount` must equal `quantity x unitPrice` within +/-`NAL_AMOUNT_TOLERANCE` (constant, default `0.01`).
+- `dateFrom` must be <= `dateTo`.
 - `apartmentExternalId` must reference a known apartment in the current HOA (cross-checked against parsed `lok.txt` entries).
 - `id` must be unique within the file.
 
@@ -84,11 +84,11 @@ closingBalance = openingBalance + totalPayments - totalCharges
 
 where:
 
-- `openingBalance = openingSurplus - openingDebt` (fields 7 − 6)
+- `openingBalance = openingSurplus - openingDebt` (fields 7 - 6)
 - `totalPayments = sum of monthly payments` (fields at positions 11, 13, 15, ..., 33 in 1-based indexing)
 - `totalCharges = sum of monthly charges` (fields at positions 10, 12, 14, ..., 32 in 1-based indexing)
 
-The computed closing balance must match the file's `closingBalance` (field 34) within ±`WPLATY_BALANCE_TOLERANCE` (constant, default `0.01`).
+The computed closing balance must match the file's `closingBalance` (field 34) within +/-`WPLATY_BALANCE_TOLERANCE` (constant, default `0.01`).
 
 This cross-file sum check catches truncated files, corrupt field values, and off-by-one parsing errors before any data reaches the DB.
 
@@ -100,9 +100,9 @@ This cross-file sum check catches truncated files, corrupt field values, and off
 
 **Decision**: The three `.wmb` files map to specific data types by name:
 
-- `lokal_ost_wys.wmb` → apartments
-- `nalicz_ost_wys.wmb` → charges
-- `pow_czynsz_ost_wys.wmb` → notifications
+- `lokal_ost_wys.wmb` -> apartments
+- `nalicz_ost_wys.wmb` -> charges
+- `pow_czynsz_ost_wys.wmb` -> notifications
 
 Each contains a single line with a `YYYYMMDD` date string (e.g. `20251130`).
 
@@ -110,7 +110,7 @@ Each contains a single line with a `YYYYMMDD` date string (e.g. `20251130`).
 
 ```ts
 interface ImportFileGroup {
-  // existing…
+  // existing...
   apartmentsWmbFile?: File;
   chargesWmbFile?: File;
   notificationsWmbFile?: File;
@@ -123,14 +123,14 @@ The parsed dates are **stored in the DB** on the `HomeownersAssociation` model:
 
 ```prisma
 model HomeownersAssociation {
-  // existing…
+  // existing...
   apartmentsDataDate     DateTime?
   chargesDataDate        DateTime?
   notificationsDataDate  DateTime?
 }
 ```
 
-**DB migration**: `prisma migrate dev --name add-hoa-wmb-data-dates`. All three fields are nullable — existing rows get `NULL`, populated on first import. Updated on every reimport (same as header/footer).
+**DB migration**: `prisma migrate dev --name add-hoa-wmb-data-dates`. All three fields are nullable - existing rows get `NULL`, populated on first import. Updated on every reimport (same as header/footer).
 
 The import handler writes these dates inside the HOA transaction alongside other import operations. The admin import result card reads them from `HOAImportResult` (populated from the parsed files, not re-queried from DB) and renders them per entity type.
 
@@ -138,18 +138,18 @@ The import handler writes these dates inside the HOA transaction alongside other
 
 ```ts
 interface HOAImportResult {
-  // existing…
+  // existing...
   apartmentsDataDate?: Date;
   chargesDataDate?: Date;
   notificationsDataDate?: Date;
 }
 ```
 
-**Rationale**: Storing as `DateTime` in the DB means the dates are available at any time for audit purposes, not only during the import response. Each data type may have a different snapshot date — per-type storage preserves this granularity.
+**Rationale**: Storing as `DateTime` in the DB means the dates are available at any time for audit purposes, not only during the import response. Each data type may have a different snapshot date - per-type storage preserves this granularity.
 
 ---
 
-### 6. HOA Header/Footer — Saved on Notification Import
+### 6. HOA Header/Footer - Saved on Notification Import
 
 **Decision**: The `pow_czynsz.txt` file contains the header (lines before the first standalone `#` separator) and footer (lines between the first and second `#` separator). The current parser (`parsePowCzynszFile`) already returns `header: string[]` and `footer: string[]` in its `ParseResult` but these are discarded by the import handler.
 
@@ -165,23 +165,23 @@ await tx.homeownersAssociation.update({
 });
 ```
 
-This means every notification reimport overwrites the stored header/footer with the latest file contents — intentional, as `pow_czynsz.txt` is the authoritative source.
+This means every notification reimport overwrites the stored header/footer with the latest file contents - intentional, as `pow_czynsz.txt` is the authoritative source.
 
-**DB migration**: `prisma migrate dev --name add-hoa-header-footer`. Adds `header String?` and `footer String?` to `HomeownersAssociation`. Both are nullable with no default — existing rows get `NULL`, which is correct (header/footer populated on first import).
+**DB migration**: `prisma migrate dev --name add-hoa-header-footer`. Adds `header String?` and `footer String?` to `HomeownersAssociation`. Both are nullable with no default - existing rows get `NULL`, which is correct (header/footer populated on first import).
 
 **Display**: Charge notifications sidebar (`notifications-sidebar.tsx`) and card (`charge-notifications-card.tsx`) read `header` from the HOA record (available via `apartment.homeownersAssociation`) and render it above the notification list when present.
 
 ---
 
-### 6a. Bilans Otwarcia — Real Wpłaty/Naliczenia Values
+### 6a. Bilans Otwarcia - Real Wpłaty/Naliczenia Values
 
-**Problem**: The "Bilans otwarcia" row in `payment-table.tsx` and `payment-pdf-document.tsx` hardcodes `-` for the Wpłaty and Naliczenia columns. The `wplaty.txt` file contains `openingDebt` (field 6) and `openingSurplus` (field 7) — currently parsed but used only to compute `openingBalance = openingSurplus - openingDebt`. These raw values are not stored.
+**Problem**: The "Bilans otwarcia" row in `payment-table.tsx` and `payment-pdf-document.tsx` hardcodes `-` for the Wpłaty and Naliczenia columns. The `wplaty.txt` file contains `openingDebt` (field 6) and `openingSurplus` (field 7) - currently parsed but used only to compute `openingBalance = openingSurplus - openingDebt`. These raw values are not stored.
 
 **Decision**: Store `openingDebt` and `openingSurplus` as dedicated fields on the `Payment` model:
 
 ```prisma
 model Payment {
-  // existing…
+  // existing...
   openingDebt    Float  @default(0)
   openingSurplus Float  @default(0)
 }
@@ -198,7 +198,7 @@ Migration: `prisma migrate dev --name add-payment-opening-debt-surplus`.
 
 ---
 
-### 7. Charge Notification Amounts — Fix Parser (Root Cause)
+### 7. Charge Notification Amounts - Fix Parser (Root Cause)
 
 **Root cause**: In `parsePowCzynszFile`, the `quantity` and `unitPrice` fields are parsed with plain `parseFloat` without replacing the comma decimal separator first. Since the source file uses Polish locale formatting (e.g. `45,89` and `1,2300`), `parseFloat` stops at the comma and truncates to an integer (`45` and `1`). Only `totalAmount` correctly applies `.replace(',', '.')`. The values are stored as truncated integers in the DB.
 
@@ -212,18 +212,18 @@ const totalAmount = parseFloat(parts[7].replace(',', '.').trim());
 
 **Data repair**: Existing `ChargeNotification` records in the DB have incorrect `quantity` and `unitPrice` values. These are corrected automatically on the next import run (upsert logic in `importNotifications` detects changes via `hasNotificationChanged` and updates the record).
 
-**Display**: The `.toFixed(2)` calls in `notifications-sidebar.tsx` and `charge-notifications-card.tsx` are correct for formatting — no display change needed once the stored values are accurate floats.
+**Display**: The `.toFixed(2)` calls in `notifications-sidebar.tsx` and `charge-notifications-card.tsx` are correct for formatting - no display change needed once the stored values are accurate floats.
 
 ---
 
 ### 8. User Listing: Apartment Data
 
-**Decision**: The existing user card in `src/app/admin/users/page.tsx` already fetches assigned apartments (lines 470–492). Extend the displayed data per apartment to include all relevant fields from the `Apartment` model:
+**Decision**: The existing user card in `src/app/admin/users/page.tsx` already fetches assigned apartments (lines 470-492). Extend the displayed data per apartment to include all relevant fields from the `Apartment` model:
 
 - Address line: `{address} {building}/{number}, {postalCode} {city}`
 - Ownership share: `{shareNumerator}/{shareDenominator}` (udziały), shown only when both values are present
 - External IDs: `externalOwnerId` and `externalApartmentId` for admin reference
-- Active status: `isActive` badge — "Aktywny" (green) or "Nieaktywny" (grey)
+- Active status: `isActive` badge - "Aktywny" (green) or "Nieaktywny" (grey)
 
 The API query for the user list must be extended to `include` these apartment fields if they are not already selected.
 
@@ -231,12 +231,12 @@ The API query for the user list must be extended to `include` these apartment fi
 
 ### 9. Mathematical Apartment Sorting
 
-**Decision**: Replace current sort in `src/app/api/admin/apartments/route.ts` (line 94–111) with a natural sort comparator that:
+**Decision**: Replace current sort in `src/app/api/admin/apartments/route.ts` (line 94-111) with a natural sort comparator that:
 
 1. Compares `building` values using `localeCompare` with `numeric: true` option.
 2. If buildings are equal, compares `number` values using `localeCompare` with `numeric: true`.
 
-Apply the same comparator to any client-side sort (user management apartment picker in `src/app/admin/users/page.tsx` lines 261–282).
+Apply the same comparator to any client-side sort (user management apartment picker in `src/app/admin/users/page.tsx` lines 261-282).
 
 **BREAKING**: Sort order changes for apartments whose building or number fields contain mixed numeric/alpha values (e.g., "10" now sorts after "9" instead of before it).
 
@@ -248,10 +248,10 @@ Apply the same comparator to any client-side sort (user management apartment pic
 
 **Decision**:
 
-- The `UnassignedApartment` type in `HoaCard.tsx` is extended with `isActive: boolean`. The API endpoint (`GET /api/admin/unassigned-apartments?mode=creatable`) already has access to this field via the `Apartment` model — include it in the response.
+- The `UnassignedApartment` type in `HoaCard.tsx` is extended with `isActive: boolean`. The API endpoint (`GET /api/admin/unassigned-apartments?mode=creatable`) already has access to this field via the `Apartment` model - include it in the response.
 - In `HoaCard.tsx`, apartments where `isActive === false` are rendered visually disabled: muted styling, a "Nieaktywny" badge, and the checkbox is non-interactive by default.
 - When the admin clicks on a disabled (inactive) apartment row, an `AlertDialog` (shadcn/ui) is shown asking for confirmation before adding it to the selection.
-- If the admin confirms, the apartment is added to the selection and treated like any other — it can then be submitted for account creation.
+- If the admin confirms, the apartment is added to the selection and treated like any other - it can then be submitted for account creation.
 - Inactive apartments that have not been explicitly confirmed remain unselectable and are never submitted.
 
 **Confirmation dialog copy**:
@@ -283,15 +283,15 @@ Response:
 }
 ```
 
-Implementation queries `Payment` and `Charge` tables grouped by HOA → apartment, aggregates in Prisma. Displayed in the existing HOA card.
+Implementation queries `Payment` and `Charge` tables grouped by HOA -> apartment, aggregates in Prisma. Displayed in the existing HOA card.
 
 ## Risks / Trade-offs
 
-- **Mathematical sort breaking existing expectations** → Communicate breaking change clearly in commit message and release notes. Sort change is isolated to the API route and one client-side comparator function.
-- **WMB date parsing fragility** → If `.wmb` format varies across HOAs, date extraction may fail silently. Mitigation: treat missing/unparseable date as `undefined` and display "Nieznana" in the UI rather than crashing.
-- **Validation strictness** → Legacy source files may have accumulated floating-point rounding inconsistencies (e.g. `totalAmount` slightly off from `quantity × unitPrice`, or `closingBalance` off by a cent). Mitigation: use configurable tolerance constants (`NAL_AMOUNT_TOLERANCE`, `WPLATY_BALANCE_TOLERANCE`, both default `0.01`) and log the exact delta with each validation failure so it can be tuned if needed.
-- **HOA header/footer overwrite on reimport** → Every notification reimport overwrites `header`/`footer`. This is intentional — the file is the source of truth. Admins cannot manually edit these fields.
-- **Per-HOA financial summary performance** → Aggregating across all apartments and years could be slow for large HOAs. Mitigation: limit query to the most recent year; add DB index on `Payment(apartmentId, year)` if needed.
+- **Mathematical sort breaking existing expectations** -> Communicate breaking change clearly in commit message and release notes. Sort change is isolated to the API route and one client-side comparator function.
+- **WMB date parsing fragility** -> If `.wmb` format varies across HOAs, date extraction may fail silently. Mitigation: treat missing/unparseable date as `undefined` and display "Nieznana" in the UI rather than crashing.
+- **Validation strictness** -> Legacy source files may have accumulated floating-point rounding inconsistencies (e.g. `totalAmount` slightly off from `quantity x unitPrice`, or `closingBalance` off by a cent). Mitigation: use configurable tolerance constants (`NAL_AMOUNT_TOLERANCE`, `WPLATY_BALANCE_TOLERANCE`, both default `0.01`) and log the exact delta with each validation failure so it can be tuned if needed.
+- **HOA header/footer overwrite on reimport** -> Every notification reimport overwrites `header`/`footer`. This is intentional - the file is the source of truth. Admins cannot manually edit these fields.
+- **Per-HOA financial summary performance** -> Aggregating across all apartments and years could be slow for large HOAs. Mitigation: limit query to the most recent year; add DB index on `Payment(apartmentId, year)` if needed.
 
 ## Migration Plan
 
@@ -306,14 +306,14 @@ All migrations MUST preserve existing data. The following rules apply to every m
 
 Adds `header String?` and `footer String?` to `HomeownersAssociation`.
 
-- Existing rows: `NULL` for both — correct, fields are populated on first notification import.
+- Existing rows: `NULL` for both - correct, fields are populated on first notification import.
 - Rollback: drop both columns (no data loss, values come from reimport).
 
 ### Migration 2: `add-hoa-wmb-data-dates`
 
 Adds `apartmentsDataDate DateTime?`, `chargesDataDate DateTime?`, `notificationsDataDate DateTime?` to `HomeownersAssociation`.
 
-- Existing rows: `NULL` for all three — correct, populated on first reimport.
+- Existing rows: `NULL` for all three - correct, populated on first reimport.
 - Rollback: drop the three columns.
 
 ### Migration 3: `add-payment-opening-debt-surplus`
@@ -325,4 +325,4 @@ Adds `openingDebt Float @default(0)` and `openingSurplus Float @default(0)` to `
 
 ## Open Questions
 
-- Should the per-HOA financial summary use the latest available year per apartment, or a fixed current year? → Assuming latest available year per apartment for maximum accuracy.
+- Should the per-HOA financial summary use the latest available year per apartment, or a fixed current year? -> Assuming latest available year per apartment for maximum accuracy.

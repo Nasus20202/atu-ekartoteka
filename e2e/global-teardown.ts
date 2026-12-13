@@ -23,11 +23,11 @@ async function globalTeardown() {
 
   const databaseUrl = getFunctionalDatabaseUrl(process.env.DATABASE_URL);
 
-  console.log('🧹 Cleaning up test data...');
+  console.log('Cleaning up test data...');
   await cleanTestData(databaseUrl);
   await cleanTestData(getVisualDatabaseUrl(databaseUrl));
 
-  console.log('✅ Cleanup complete');
+  console.log('Cleanup complete');
 }
 
 export default globalTeardown;

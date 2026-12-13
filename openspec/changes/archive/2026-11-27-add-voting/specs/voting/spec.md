@@ -23,7 +23,7 @@ A voting SHALL belong to exactly one HOA, have a title, an optional description,
 
 ### Requirement: Voting Lifecycle
 
-A voting SHALL move through `DRAFT` (Wersja robocza), `ACTIVE` (Aktywne), `RESULTS_PUBLISHED` (Pokaż wyniki) and `ARCHIVED` (Zarchiwizowane). The allowed transitions SHALL be `DRAFT → ACTIVE`, `ACTIVE → RESULTS_PUBLISHED`, `ACTIVE → ARCHIVED` and `RESULTS_PUBLISHED → ARCHIVED`. Only a draft SHALL be editable or deletable.
+A voting SHALL move through `DRAFT` (Wersja robocza), `ACTIVE` (Aktywne), `RESULTS_PUBLISHED` (Pokaż wyniki) and `ARCHIVED` (Zarchiwizowane). The allowed transitions SHALL be `DRAFT -> ACTIVE`, `ACTIVE -> RESULTS_PUBLISHED`, `ACTIVE -> ARCHIVED` and `RESULTS_PUBLISHED -> ARCHIVED`. Only a draft SHALL be editable or deletable.
 
 #### Scenario: Draft is edited
 

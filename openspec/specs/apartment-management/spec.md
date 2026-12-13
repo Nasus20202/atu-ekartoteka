@@ -44,7 +44,7 @@ The system SHALL allow admins to list apartments with filtering, search, and pag
 
 - **GIVEN** any apartment listing request
 - **WHEN** apartments are returned
-- **THEN** they are sorted by building ascending using natural (numeric-aware) sort, then by apartment number ascending using natural sort — so `"10"` sorts after `"9"`, not before it
+- **THEN** they are sorted by building ascending using natural (numeric-aware) sort, then by apartment number ascending using natural sort - so `"10"` sorts after `"9"`, not before it
 
 ---
 

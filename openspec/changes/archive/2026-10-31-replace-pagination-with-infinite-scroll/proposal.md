@@ -7,9 +7,9 @@ Admins browse long lists (a HOA's apartments, users, bulk-creation HOAs) and tod
 ## What Changes
 
 - Introduce a shared infinite-scroll mechanism: a client hook that accumulates pages from the existing paginated APIs, and a sentinel component that loads the next page automatically when it scrolls into view (with a keyboard/screen-reader-accessible fallback button and a loading indicator).
-- **BREAKING (UI)**: HOA apartments list (`/admin/apartments/[hoaId]`) — remove the numbered page controls (`Poprzednia` / page numbers / `Następna`); apartments are appended as the admin scrolls. The `page` query parameter is no longer written to or read from the URL; `search` and `activeOnly` remain in the URL and reset the list to the first page.
-- **BREAKING (UI)**: Admin users list (`/admin/users`) — remove `Poprzednia` / `Strona X z Y` / `Następna`; users are appended as the admin scrolls. Changing filter or search resets to the first page. After an approve/assign/reject/create action the already-loaded range is refreshed in place instead of jumping back to page 1.
-- Bulk user management (`/admin/users/management`) — the "Pokaż więcej wspólnot" button becomes automatic loading on scroll; the current selection is still kept.
+- **BREAKING (UI)**: HOA apartments list (`/admin/apartments/[hoaId]`) - remove the numbered page controls (`Poprzednia` / page numbers / `Następna`); apartments are appended as the admin scrolls. The `page` query parameter is no longer written to or read from the URL; `search` and `activeOnly` remain in the URL and reset the list to the first page.
+- **BREAKING (UI)**: Admin users list (`/admin/users`) - remove `Poprzednia` / `Strona X z Y` / `Następna`; users are appended as the admin scrolls. Changing filter or search resets to the first page. After an approve/assign/reject/create action the already-loaded range is refreshed in place instead of jumping back to page 1.
+- Bulk user management (`/admin/users/management`) - the "Pokaż więcej wspólnot" button becomes automatic loading on scroll; the current selection is still kept.
 - Duplicate-active-address highlighting on the apartments list now considers every loaded apartment, not just the current page.
 - Delete the now-unused pagination components, `getPageItems` helper and their tests.
 
@@ -29,9 +29,9 @@ None.
 
 ### Modified Capabilities
 
-- `visual-design`: adds the shared infinite scrolling convention for admin lists — trigger, loading/end states, reset on filter/search change, accessible fallback, race safety.
+- `visual-design`: adds the shared infinite scrolling convention for admin lists - trigger, loading/end states, reset on filter/search change, accessible fallback, race safety.
 - `apartment-management`: admin HOA apartment listing UI switches from page controls to infinite scroll (API pagination stays).
-- `hoa-management`: HOA-scoped apartment browsing says "pagination" — becomes infinite scroll.
+- `hoa-management`: HOA-scoped apartment browsing says "pagination" - becomes infinite scroll.
 - `user-management`: user list filter-switch scenario resets the loaded list instead of a page index; "Load more HOAs" becomes automatic on scroll; the documented default user page size is corrected from 20 to 50 to match the API.
 - `charges-and-payments`: the "Pagination on Admin User List" requirement (page controls) is replaced by infinite scrolling.
 

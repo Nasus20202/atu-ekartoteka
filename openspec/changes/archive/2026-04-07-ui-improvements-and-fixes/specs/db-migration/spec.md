@@ -17,7 +17,7 @@ The system SHALL ensure all database schema migrations preserve existing data wi
 #### Scenario: Non-nullable column without default requires backfill
 
 - **WHEN** a migration must add a non-nullable column with no safe default
-- **THEN** a two-step process is used: (1) add as nullable, (2) backfill all rows, (3) apply NOT NULL constraint — and the migration is never deployed before backfill completes
+- **THEN** a two-step process is used: (1) add as nullable, (2) backfill all rows, (3) apply NOT NULL constraint - and the migration is never deployed before backfill completes
 
 #### Scenario: Destructive change requires documented plan
 

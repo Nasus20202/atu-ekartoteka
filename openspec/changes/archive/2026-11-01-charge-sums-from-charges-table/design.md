@@ -1,9 +1,9 @@
 ## Context
 
-- Staging analysis (2024–2026): `Charge` lines are right once duplicates are excluded; the file's monthly charges miss settlement lines (`Wyrównanie zaliczek ZW/CW/CO` in April, June, September, December, plus other negative year-end lines in December) in closed years; the closing balance in the file is built on them. 2026 files match. File opening balances are the books' state and are trusted.
+- Staging analysis (2024-2026): `Charge` lines are right once duplicates are excluded; the file's monthly charges miss settlement lines (`Wyrównanie zaliczek ZW/CW/CO` in April, June, September, December, plus other negative year-end lines in December) in closed years; the closing balance in the file is built on them. 2026 files match. File opening balances are the books' state and are trusted.
 - Payment views read `Payment.<month>Charges` and `closingBalance` through `getNonEmptyMonths`, `getPaymentTotals`, `getPaymentSummary`, `toPaymentPdfDto`, dashboard data, `payment-table`, PDF and charts. The admin HOA financial summary sums `closingBalance` with `payment.aggregate`.
 - `Charge` is indexed on `apartmentId` and `period` (`YYYYMM`).
-- AGENTS.md: aggregation in Prisma queries, no raw SQL, files ≤ 200 lines, no magic strings.
+- AGENTS.md: aggregation in Prisma queries, no raw SQL, files <= 200 lines, no magic strings.
 
 ## Goals / Non-Goals
 
@@ -30,19 +30,19 @@ prisma.charge.groupBy({
 
 ### 2. Derived figures from one pure function, legacy fields renamed
 
-**Rename (compile-time guard).** In `schema.prisma` the unreliable fields are renamed with `@map`, so database columns stay the same and no migration SQL is produced: `januaryCharges` … `decemberCharges` become `legacyJanuaryCharges` … `legacyDecemberCharges` (`@map("januaryCharges")` etc.) and `closingBalance` becomes `legacyClosingBalance` (`@map("closingBalance")`). Each carries a comment, e.g. "Loaded from wplaty.txt. The exporter omits settlement lines, so this value is incorrect and is never presented; use the figures derived from `Charge` records." After regeneration, any code that still reads the old names fails type-checking, which finds every use at once.
+**Rename (compile-time guard).** In `schema.prisma` the unreliable fields are renamed with `@map`, so database columns stay the same and no migration SQL is produced: `januaryCharges` ... `decemberCharges` become `legacyJanuaryCharges` ... `legacyDecemberCharges` (`@map("januaryCharges")` etc.) and `closingBalance` becomes `legacyClosingBalance` (`@map("closingBalance")`). Each carries a comment, e.g. "Loaded from wplaty.txt. The exporter omits settlement lines, so this value is incorrect and is never presented; use the figures derived from `Charge` records." After regeneration, any code that still reads the old names fails type-checking, which finds every use at once.
 
 **Derived figures.** `src/lib/utils/payment-balances.ts`:
 
 ```ts
 computePaymentFigures(payment, chargeSumsByPeriod, maxPeriod) => {
   monthlyCharges: Decimal[12];     // sums per month, 0 after maxPeriod
-  monthlyBalances: Decimal[12];    // opening + cum. payments − cum. charges
+  monthlyBalances: Decimal[12];    // opening + cum. payments - cum. charges
   closingBalance: Decimal;         // last of the above (opening if no months)
 }
 ```
 
-`applyDerivedFigures(payment, sums, maxPeriod)` returns the payment without the `legacy*` fields and with `calculatedJanuaryCharges` … `calculatedDecemberCharges` and `calculatedClosingBalance` set to the derived values (type `DerivedPayment<T>`). It is applied at the query boundary, so `getNonEmptyMonths`, `getPaymentTotals`, `getPaymentSummary`, DTOs, the payment table, PDF, charts and dashboard use the `calculated*` names and see only derived data. `openingBalance`/`openingDebt`/`openingSurplus` are untouched.
+`applyDerivedFigures(payment, sums, maxPeriod)` returns the payment without the `legacy*` fields and with `calculatedJanuaryCharges` ... `calculatedDecemberCharges` and `calculatedClosingBalance` set to the derived values (type `DerivedPayment<T>`). It is applied at the query boundary, so `getNonEmptyMonths`, `getPaymentTotals`, `getPaymentSummary`, DTOs, the payment table, PDF, charts and dashboard use the `calculated*` names and see only derived data. `openingBalance`/`openingDebt`/`openingSurplus` are untouched.
 
 **Lint guard (access control).** The compiler cannot stop a view query from selecting a `legacy*` field deliberately, so ESLint `no-restricted-syntax` (selector on any identifier starting with `legacy`, so the prefix itself is the convention for "do not use outside import code") reports an error everywhere except `src/lib/import/**`, the on-demand validation module, `src/lib/queries/payments/**` (where derivation happens), tests and the generated client. It runs in lint-staged and CI like the other lint rules.
 
@@ -56,7 +56,7 @@ Tenant lists, dashboard anchor and every balance use `dateToPeriod(now)` as `max
 
 ### 4. Admin HOA financial summary
 
-`financial-summary/route.ts` currently sums `closingBalance`. New total = Σ opening + Σ payments (twelve `_sum` columns in one `payment.aggregate` per distinct latest year, as today) − `charge.aggregate({ _sum: totalAmount })` with one `OR` clause per `(year, apartmentIds)` and `period` between `<year>01` and `min(<year>12, current period)`. All in Prisma queries.
+`financial-summary/route.ts` currently sums `closingBalance`. New total = sum opening + sum payments (twelve `_sum` columns in one `payment.aggregate` per distinct latest year, as today) - `charge.aggregate({ _sum: totalAmount })` with one `OR` clause per `(year, apartmentIds)` and `period` between `<year>01` and `min(<year>12, current period)`. All in Prisma queries.
 
 ### 5. Validation: severity and rollup
 

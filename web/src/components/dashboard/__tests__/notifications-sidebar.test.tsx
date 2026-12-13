@@ -49,7 +49,7 @@ describe('NotificationsSidebar', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  describe('groupByHoa — single HOA', () => {
+  describe('groupByHoa - single HOA', () => {
     it('renders total amount and one HOA card', () => {
       const notifications = [
         makeNotification('n1', '100', 'hoa-1', 'Wspólnota Alpha'),
@@ -169,7 +169,7 @@ describe('NotificationsSidebar', () => {
     });
   });
 
-  describe('groupByHoa — multiple HOAs', () => {
+  describe('groupByHoa - multiple HOAs', () => {
     it('renders a card per HOA when notifications span multiple HOAs', () => {
       const notifications = [
         makeNotification('n1', '100', 'hoa-1', 'Wspólnota Alpha'),

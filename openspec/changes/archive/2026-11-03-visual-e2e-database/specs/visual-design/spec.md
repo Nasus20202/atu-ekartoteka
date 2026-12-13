@@ -4,11 +4,11 @@
 
 ### Requirement: Responsive layout
 
-The application SHALL be fully usable on mobile viewports (≥ 375 px) as well as desktop (≥ 1024 px). No element SHALL overflow its container or cause the page body to scroll horizontally. Layouts SHALL adapt at Tailwind's `sm` (640 px) and `md` (768 px) breakpoints.
+The application SHALL be fully usable on mobile viewports (>= 375 px) as well as desktop (>= 1024 px). No element SHALL overflow its container or cause the page body to scroll horizontally. Layouts SHALL adapt at Tailwind's `sm` (640 px) and `md` (768 px) breakpoints.
 
 #### Scenario: Page body horizontal scroll
 
-- **WHEN** any page is viewed at any viewport width ≥ 375 px
+- **WHEN** any page is viewed at any viewport width >= 375 px
 - **THEN** the page body does not scroll horizontally; all content is contained within the viewport
 
 #### Scenario: Page wrapper padding on mobile
@@ -18,7 +18,7 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 
 #### Scenario: Page wrapper padding on desktop
 
-- **WHEN** any admin or dashboard page is rendered on a viewport ≥ 768 px
+- **WHEN** any admin or dashboard page is rendered on a viewport >= 768 px
 - **THEN** the `<Page>` wrapper applies `p-8` padding
 
 #### Scenario: Wide data table on mobile
@@ -33,7 +33,7 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 
 #### Scenario: Summary stat grid on desktop
 
-- **WHEN** a grid of summary stat cards is rendered on a viewport ≥ 640 px
+- **WHEN** a grid of summary stat cards is rendered on a viewport >= 640 px
 - **THEN** the grid displays 2 columns
 
 #### Scenario: Info detail grid on mobile
@@ -44,14 +44,14 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 #### Scenario: Charge row on mobile
 
 - **WHEN** a charge item row is rendered on a viewport narrower than 640 px
-- **THEN** the price details (quantity × unit price, total amount) appear below the charge description; the row does not overflow
+- **THEN** the price details (quantity x unit price, total amount) appear below the charge description; the row does not overflow
 
 #### Scenario: Charge row on desktop
 
-- **WHEN** a charge item row is rendered on a viewport ≥ 640 px
+- **WHEN** a charge item row is rendered on a viewport >= 640 px
 - **THEN** the description and price details appear on a single horizontal line
 
-#### Scenario: Page header action bar — contextual actions
+#### Scenario: Page header action bar - contextual actions
 
 - **WHEN** a page header contains 2 or more contextual action buttons (create, navigate, etc.)
 - **THEN** those actions are presented in a `DropdownMenu` triggered by a single button, keeping the header clean at all viewport widths
@@ -83,5 +83,5 @@ The application SHALL be fully usable on mobile viewports (≥ 375 px) as well a
 
 #### Scenario: Admin user cards with unbroken text
 
-- **WHEN** an admin user card shows a name, email or apartment label that contains no spaces, on a viewport ≥ 360 px
+- **WHEN** an admin user card shows a name, email or apartment label that contains no spaces, on a viewport >= 360 px
 - **THEN** the text wraps inside the card, the cards list keeps the width of the page, and the page body does not scroll horizontally

@@ -34,5 +34,5 @@
 
 ## Risks / Trade-offs
 
-- [The schema scale changes and the constant is not updated] → The comment links them. A unit test asserts the value 4, so any change has to be deliberate.
-- [The first re-import after deploy] → No data changes, so there is no migration risk. The counts simply drop to the real number of changed records.
+- [The schema scale changes and the constant is not updated] -> The comment links them. A unit test asserts the value 4, so any change has to be deliberate.
+- [The first re-import after deploy] -> No data changes, so there is no migration risk. The counts simply drop to the real number of changed records.

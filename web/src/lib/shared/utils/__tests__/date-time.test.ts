@@ -12,7 +12,7 @@ describe('date and time value', () => {
     });
   });
 
-  it.each(['', '2026-12-31', 'soon'])('has no parts in „%s”', (value) => {
+  it.each(['', '2026-12-31', 'soon'])('has no parts in "%s"', (value) => {
     expect(splitDateTime(value)).toBeNull();
   });
 

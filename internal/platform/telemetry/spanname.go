@@ -33,7 +33,7 @@ func normalizeSpanPath(requestURL string) string {
 	return numericSegment.ReplaceAllString(path, dynamicSegmentPlaceholder)
 }
 
-// routeOf returns the path part of a route pattern ("GET /login" → "/login").
+// routeOf returns the path part of a route pattern ("GET /login" -> "/login").
 func routeOf(pattern string) string {
 	if index := strings.IndexByte(pattern, '/'); index >= 0 {
 		return pattern[index:]

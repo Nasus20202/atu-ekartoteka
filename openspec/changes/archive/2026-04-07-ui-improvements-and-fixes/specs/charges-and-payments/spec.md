@@ -30,7 +30,7 @@ The system SHALL display the opening balance (`Saldo początkowe`) in a colour t
 
 #### Scenario: Non-negative opening balance shown in green
 
-- **GIVEN** a payment record with an opening balance ≥ 0
+- **GIVEN** a payment record with an opening balance >= 0
 - **WHEN** the tenant views the payment detail page
 - **THEN** the opening balance value is displayed in green
 

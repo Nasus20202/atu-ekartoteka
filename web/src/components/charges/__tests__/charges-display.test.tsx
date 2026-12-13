@@ -37,7 +37,7 @@ const baseProps = {
   hoaName: 'Wspólnota Testowa',
 };
 
-describe('ChargesDisplay — groupByYear', () => {
+describe('ChargesDisplay - groupByYear', () => {
   it('renders a year group for each unique year, descending', () => {
     const periods = ['2025-03', '2025-01', '2024-12'];
 
@@ -81,7 +81,7 @@ describe('ChargesDisplay — groupByYear', () => {
   });
 });
 
-describe('ChargesDisplay — toggleYear', () => {
+describe('ChargesDisplay - toggleYear', () => {
   it('calls onOpenChange when a year collapsible is toggled', async () => {
     const periods = ['2025-01', '2024-12'];
 
@@ -94,7 +94,7 @@ describe('ChargesDisplay — toggleYear', () => {
     expect(yearButton).toBeDefined();
     await userEvent.click(yearButton!);
 
-    // Year toggle ran without error — month row still rendered
+    // Year toggle ran without error - month row still rendered
     expect(screen.getByText('2025-01')).toBeInTheDocument();
   });
 
@@ -116,7 +116,7 @@ describe('ChargesDisplay — toggleYear', () => {
   });
 });
 
-describe('ChargesDisplay — activeMonth', () => {
+describe('ChargesDisplay - activeMonth', () => {
   it('applies active styling to the active month trigger', () => {
     const periods = ['2025-01', '2025-02'];
     const chargesByPeriod = {

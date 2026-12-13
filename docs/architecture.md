@@ -5,7 +5,7 @@
 - **One Go binary** (`cmd/ekartoteka`) serves the API, the page shell and the
   built SPA. Subcommands: `serve` (default), `migrate`, `routes`. Package rules
   are enforced by `internal/archtest` tests.
-- **React SPA** (`web/`) — Vite, React 19, TanStack Router (loaders read through
+- **React SPA** (`web/`) - Vite, React 19, TanStack Router (loaders read through
   TanStack Query with intent preload, `beforeLoad` guards), Tailwind v4,
   TanStack Query (`useInfiniteQuery` for paged lists), TanStack Form with zod
   schemas, TanStack Table, react-markdown for the privacy policy (never raw
@@ -82,10 +82,10 @@ screens and queries use figures derived from the charge lines instead.
    token endpoint exists; the session cookie is `SameSite=Lax`).
 2. **Page requests** (`GET`/`HEAD` outside `/api/**` and assets) run the same
    guard chain the old proxy ran, in this order, and answer `307` where it
-   redirected: `mustChangePassword` → `/change-password`; no session on
-   `/dashboard/**` or `/admin/**` → `/login?callbackUrl=<path>`;
-   `/admin` → `/admin/apartments`; `/admin/**` for a caller who is not an
-   approved admin (read from the database) → `/dashboard`. Otherwise the shell
+   redirected: `mustChangePassword` -> `/change-password`; no session on
+   `/dashboard/**` or `/admin/**` -> `/login?callbackUrl=<path>`;
+   `/admin` -> `/admin/apartments`; `/admin/**` for a caller who is not an
+   approved admin (read from the database) -> `/dashboard`. Otherwise the shell
    is served with the head for the route; an unknown path gets the shell with
    status 404. The route table is `internal/platform/webshell/routes.json`,
    generated from the SPA's route manifest, and a test fails when they differ.
