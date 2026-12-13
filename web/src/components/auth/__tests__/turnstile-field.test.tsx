@@ -56,8 +56,18 @@ describe('useTurnstile', () => {
     expect(result.current.token).toBeNull();
   });
 
-  it('never blocks when turnstile is disabled or loading', () => {
+  it('blocks the submit while the config loads', () => {
     config.current = null;
+    expect(renderHook(() => useTurnstile()).result.current.isPending).toBe(
+      true
+    );
+  });
+
+  it.each([
+    { siteKey: null, enabled: false },
+    { siteKey: null, enabled: true },
+  ])('never blocks when no challenge is shown (%o)', (value) => {
+    config.current = value;
     expect(renderHook(() => useTurnstile()).result.current.isPending).toBe(
       false
     );

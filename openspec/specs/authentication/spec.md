@@ -725,6 +725,14 @@ Turnstile is disabled or no site key is configured.
 - **WHEN** an auth page renders
 - **THEN** no Turnstile widget and no empty captcha slot are shown
 
+#### Scenario: Submit waits for the Turnstile configuration
+
+- **GIVEN** an auth form whose Turnstile configuration has not loaded yet
+- **WHEN** the user tries to submit it
+- **THEN** the submit button stays disabled until the configuration is known,
+  and stays disabled while a shown challenge is unsolved, so no request is
+  sent without a required token
+
 #### Scenario: Height is stable across challenge states
 
 - **GIVEN** a rendered Turnstile widget
