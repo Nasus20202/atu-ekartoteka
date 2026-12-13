@@ -18,6 +18,11 @@ const (
 	robotsPublic   = "index, follow"
 	robotsNotFound = "noindex"
 
+	// BrowserTelemetryMeta names the meta tag that tells the SPA where to
+	// send its telemetry; the SPA reads the same name.
+	BrowserTelemetryMeta = "browser-telemetry"
+	browserTelemetryPath = "/api/telemetry"
+
 	headStart = "<!--app-head:start-->"
 	headEnd   = "<!--app-head:end-->"
 )
@@ -91,4 +96,14 @@ func injectHead(shell, head string) string {
 		return shell
 	}
 	return shell[:start] + head + shell[start+end+len(headEnd):]
+}
+
+// browserTelemetryHead announces the telemetry endpoints when they forward.
+func browserTelemetryHead(enabled bool) string {
+	if !enabled {
+		return ""
+	}
+	var head headWriter
+	head.meta("name", BrowserTelemetryMeta, browserTelemetryPath)
+	return head.String()
 }

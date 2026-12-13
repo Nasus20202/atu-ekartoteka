@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtrace"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	systemstore "github.com/nasus20202/atu-ekartoteka/internal/platform/system/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
@@ -52,6 +54,7 @@ func setupTelemetry(ctx context.Context, cfg config.Config) (Telemetry, error) {
 		HTTPMiddleware:  telemetry.HTTPMiddleware,
 		DatabaseOptions: []database.Option{database.WithQueryTracer(dbtrace.QueryTracer)},
 		TraceID:         telemetry.ActiveTraceID,
+		Browser:         telemetry.NewBrowser(ctx, telemetry.Config{Settings: settings, Version: Version, Logger: logging.New("otel.browser")}),
 		Shutdown:        shutdown,
 		enabled:         true,
 	}, nil
@@ -84,4 +87,34 @@ func startDatabaseMetrics(ctx context.Context, t Telemetry, db *database.DB) (st
 		stopRows()
 		_ = registration.Unregister()
 	}, nil
+}
+
+// Per address, the SPA's telemetry posts: a batch every few seconds per tab.
+const (
+	browserTelemetryPerMinute = 60
+	browserTelemetryBurst     = 30
+)
+
+// registerBrowserTelemetry installs the endpoints the SPA posts its spans and
+// web vitals to. Without telemetry they accept and drop the data (the SPA
+// does not send then, as the page head does not announce them).
+func registerBrowserTelemetry(r *httpx.Router, browser *telemetry.Browser) {
+	traces, logs := telemetry.DiscardBrowser, telemetry.DiscardBrowser
+	if browser != nil {
+		traces, logs = browser.Traces, browser.Logs
+	}
+	r.Post(httpx.Public, telemetry.BrowserTracesPath, httpx.RateLimit(browserTelemetryPerMinute, browserTelemetryBurst, ""), traces)
+	r.Post(httpx.Public, telemetry.BrowserLogsPath, httpx.RateLimit(browserTelemetryPerMinute, browserTelemetryBurst, ""), logs)
+	const access = "Public endpoint, rate-limited per address. The body is an OTLP/HTTP protobuf export; " +
+		"every record is validated and rebuilt from allowed fields under the server's own resource, " +
+		"an export with an invalid record is refused whole, and nothing is forwarded when telemetry is off."
+	errors := []string{httpx.CodeInvalid, httpx.CodeFailed}
+	r.RegisterSchema(http.MethodPost, telemetry.BrowserTracesPath, httpx.RouteSchema{
+		OperationID: "postBrowserTraces", Summary: "Send the SPA's page and API call spans",
+		Description: access, SuccessStatus: http.StatusNoContent, ErrorCodes: errors,
+	})
+	r.RegisterSchema(http.MethodPost, telemetry.BrowserLogsPath, httpx.RouteSchema{
+		OperationID: "postBrowserWebVitals", Summary: "Send the SPA's web vitals",
+		Description: access, SuccessStatus: http.StatusNoContent, ErrorCodes: errors,
+	})
 }

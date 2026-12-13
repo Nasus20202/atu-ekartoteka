@@ -191,6 +191,16 @@ quietly and the app is unaffected; set the variable to your own collector to
 send the data elsewhere. Metrics are pushed every 60 seconds; set
 `OTEL_METRIC_EXPORT_INTERVAL` (milliseconds) to change that.
 
+With telemetry on, the browser sends its traces and web vitals too, through
+the app: `POST /api/telemetry/traces` and `/api/telemetry/logs` (same origin,
+no CSP change). Each page view is a `page <route>` span with its API calls
+under it, joined to the server spans; web vitals arrive as `browser.web_vital`
+log records. They appear as service `<OTEL_SERVICE_NAME>-web`. The server
+validates every record, keeps only the method, path and status of calls and
+the web vital values, refuses an export with anything else, and rate-limits
+the endpoints (60 posts a minute per address). Calls
+to Turnstile and Google are client spans under the request that made them.
+
 ## Email
 
 Without `SMTP_HOST` the app does not send email; each skipped message is

@@ -85,6 +85,8 @@ GET     /api/privacy-policy                                        Public
 GET     /api/settlements/apartments/:apartmentId                   User    
 GET     /api/settlements/default-apartment                         User    
 GET     /api/setup/check                                           Public  
+POST    /api/telemetry/logs                                        Public  
+POST    /api/telemetry/traces                                      Public  
 GET     /api/tracking                                              Public  
 GET     /api/version                                               Public  
 GET     /api/votings                                               User    

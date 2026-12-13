@@ -11,6 +11,7 @@ import (
 const (
 	dynamicSegmentPlaceholder = "/*"
 	healthPath                = "/api/health"
+	browserTelemetryPath      = "/api/telemetry"
 	apiPrefix                 = "/api/"
 )
 
@@ -20,12 +21,18 @@ var (
 	numericSegment = regexp.MustCompile(`/\d+`)
 )
 
+// isUnder reports a path equal to prefix or below it.
+func isUnder(urlPath, prefix string) bool {
+	return urlPath == prefix || strings.HasPrefix(urlPath, prefix+"/")
+}
+
 // shouldIgnoreRequest is true for everything but the API: pages are the
 // static shell and files are static, so only /api/ requests do work worth a
-// span. The health probes (/api/health and below) are skipped too. Only the
+// span. The health probes (/api/health and below) and the browser's own
+// telemetry posts (/api/telemetry) are skipped too. Only the
 // path counts, so a query that mentions the probe is still traced.
 func shouldIgnoreRequest(urlPath string) bool {
-	if urlPath == healthPath || strings.HasPrefix(urlPath, healthPath+"/") {
+	if isUnder(urlPath, healthPath) || isUnder(urlPath, browserTelemetryPath) {
 		return true
 	}
 	return !strings.HasPrefix(urlPath, apiPrefix)

@@ -52,7 +52,7 @@
       "eslint --fix"
     ],
     "*.go": [
-      "golangci-lint fmt"
+      "go tool -modfile=tools/go.mod golangci-lint fmt"
     ],
     "*.{json,css,md,sql}": [
       "prettier --write"

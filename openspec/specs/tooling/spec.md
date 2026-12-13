@@ -110,13 +110,13 @@ Go code SHALL be formatted with gofmt and SHALL pass golangci-lint v2 with the c
 
 - **GIVEN** the Go sources
 - **WHEN** `make lint` is run
-- **THEN** it refuses any golangci-lint that is not version 2 and otherwise runs `golangci-lint run ./...`
+- **THEN** it runs `golangci-lint run ./...` with `go tool` from the tools module `tools/go.mod`
 
 #### Scenario: Formatting on commit
 
 - **GIVEN** a staged `.go` file
 - **WHEN** a git commit is made
-- **THEN** `golangci-lint fmt` (the pinned version, gofmt + goimports) runs on it via lint-staged
+- **THEN** `golangci-lint fmt` (the version in `tools/go.mod`, gofmt + goimports) runs on it via lint-staged
 
 #### Scenario: Enabled linters
 
@@ -630,7 +630,7 @@ CI SHALL report on a pull request in one comment, `CI results`, in which every j
 
 ### Requirement: Dependency Updates With Renovate
 
-Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, and every tool version pinned outside `package.json`/`go.mod` (golangci-lint, govulncheck, deadcode, k6) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
+Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, the Go tools (golangci-lint, govulncheck, deadcode) SHALL be `tool` directives in the separate module `tools/go.mod`, run with `go tool -modfile`, so the gomod manager updates them, and every other tool version pinned outside `package.json`/`go.mod` (k6) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
 
 #### Scenario: Go module bump tidies the module
 
@@ -638,9 +638,15 @@ Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path
 - **WHEN** Renovate prepares the branch
 - **THEN** `go mod tidy` has run, so `go.mod` and `go.sum` are consistent
 
+#### Scenario: Go tool is tracked as a module
+
+- **GIVEN** `tools/go.mod` with a `tool` directive for golangci-lint
+- **WHEN** Renovate scans the repository
+- **THEN** a newer golangci-lint is proposed like any other Go module, the tool module is tidied, and the app's `go.mod` is unchanged
+
 #### Scenario: Pinned tool version is tracked
 
-- **GIVEN** a workflow pinning golangci-lint with a renovate annotation comment
+- **GIVEN** a workflow pinning k6 with a renovate annotation comment
 - **WHEN** Renovate scans the repository
 - **THEN** the pinned version is proposed for update like any other dependency
 
@@ -648,13 +654,13 @@ Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path
 
 - **GIVEN** the `golang` builder and the `gcr.io/distroless/static:nonroot` runner, both on unversioned tags that follow the current Debian and pinned by digest
 - **WHEN** a new Debian release becomes the default of those tags
-- **THEN** Renovate's digest update moves the image to it, with no custom manager; the distroless digest PR carries the `base-image` label so a Debian move is noticed
+- **THEN** Renovate's digest update moves the image to it, with no custom manager
 
-#### Scenario: Runner labels move together
+#### Scenario: Runner labels are tracked
 
 - **GIVEN** `ubuntu-NN.NN` runner labels in the workflows, including `-arm` labels inside matrix expressions
 - **WHEN** GitHub offers a newer Ubuntu runner
-- **THEN** one `GitHub runners` pull request moves every label; Renovate's built-in runner detection is off so the labels are not proposed twice
+- **THEN** the regex custom manager proposes the newer label; Renovate's built-in runner detection is off so the labels are not proposed twice
 
 ---
 

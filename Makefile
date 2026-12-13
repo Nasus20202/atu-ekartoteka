@@ -1,6 +1,8 @@
 GO ?= go
 SQLC ?= sqlc
-GOLANGCI_LINT ?= golangci-lint
+# Go tools run with `go tool` from tools/go.mod, so their dependencies stay out
+# of go.mod; Renovate updates them like any module.
+tool = $(GO) tool -modfile=tools/go.mod $(1)
 # Every build, test and lint run of this project is CGO_ENABLED=0: the
 # server binary is fully static.
 export CGO_ENABLED ?= 0
@@ -56,25 +58,17 @@ cover:
 		awk -v t="$$pct" -v m="$(COVER_MIN)" 'BEGIN { if (t+0 < m) { print "coverage below minimum"; exit 1 } }'
 
 lint:
-	@$(GOLANGCI_LINT) version --short 2>/dev/null | grep -Eq '^v?2\.' || { \
-		echo "golangci-lint v2 is required, found: $$($(GOLANGCI_LINT) version --short 2>&1 | head -1)" >&2; \
-		exit 1; \
-	}
-	$(GOLANGCI_LINT) run ./...
+	$(call tool,golangci-lint) run ./...
 
 # Known-vulnerability scan of the module's dependencies and the standard library
 # calls it reaches; exits non-zero when a reachable vulnerability is found.
-# renovate: datasource=github-releases depName=golang/govulncheck packageName=golang.org/x/vuln/cmd/govulncheck extractVersion=^v(?<version>.+)$
-GOVULNCHECK_VERSION = 1.11.0
 vulncheck:
-	$(GO) run golang.org/x/vuln/cmd/govulncheck@v$(GOVULNCHECK_VERSION) ./...
+	$(call tool,govulncheck) ./...
 
 # Functions and methods no entry point reaches (tests count as entry points).
 # Generated sqlc code is filtered out; any other line of output fails the target.
-# renovate: datasource=github-releases depName=golang/tools packageName=golang.org/x/tools/cmd/deadcode extractVersion=^v(?<version>.+)$
-DEADCODE_VERSION = 0.54.0
 deadcode:
-	@set -e; out=$$($(GO) run golang.org/x/tools/cmd/deadcode@v$(DEADCODE_VERSION) -test ./...); \
+	@set -e; out=$$($(call tool,deadcode) -test ./...); \
 		findings=$$(printf '%s\n' "$$out" | grep -v '\.sql\.go:' | grep -v '^$$' || true); \
 		if [ -n "$$findings" ]; then printf '%s\n' "$$findings"; echo "deadcode: unreachable code found" >&2; exit 1; fi
 

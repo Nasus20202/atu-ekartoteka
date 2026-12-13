@@ -40,6 +40,7 @@ func NewRouter(cfg config.Config, db *database.DB, parts Parts, telemetry Teleme
 			TrackingOrigins: cfg.TrackingOrigins,
 			Development:     cfg.IsDevelopment(),
 		},
+		BrowserTelemetry: telemetry.Browser != nil,
 	}, parts.PageAccess, parts.AdminChecker, logging.New("webshell"))
 
 	router.Use(httpx.AccessLog(logging.New("http"), func(c *gin.Context) string {
@@ -67,6 +68,7 @@ func NewRouter(cfg config.Config, db *database.DB, parts Parts, telemetry Teleme
 	})
 
 	registerVersion(router)
+	registerBrowserTelemetry(router, telemetry.Browser)
 	parts.Register(router)
 	swagger.Register(router, Version)
 	return router

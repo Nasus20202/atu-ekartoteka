@@ -4849,6 +4849,94 @@
         "x-error-codes": ["failed"]
       }
     },
+    "/api/telemetry/logs": {
+      "post": {
+        "tags": ["System"],
+        "summary": "Send the SPA's web vitals",
+        "description": "Public endpoint, rate-limited per address. The body is an OTLP/HTTP protobuf export; every record is validated and rebuilt from allowed fields under the server's own resource, an export with an invalid record is refused whole, and nothing is forwarded when telemetry is off.",
+        "operationId": "postBrowserWebVitals",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Malformed or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (or a cross-origin mutation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": ["invalid", "failed", "forbidden"]
+      }
+    },
+    "/api/telemetry/traces": {
+      "post": {
+        "tags": ["System"],
+        "summary": "Send the SPA's page and API call spans",
+        "description": "Public endpoint, rate-limited per address. The body is an OTLP/HTTP protobuf export; every record is validated and rebuilt from allowed fields under the server's own resource, an export with an invalid record is refused whole, and nothing is forwarded when telemetry is off.",
+        "operationId": "postBrowserTraces",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Malformed or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (or a cross-origin mutation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": ["invalid", "failed", "forbidden"]
+      }
+    },
     "/api/tracking": {
       "get": {
         "tags": ["System"],

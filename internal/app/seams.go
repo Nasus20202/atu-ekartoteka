@@ -30,6 +30,8 @@ type Telemetry struct {
 	// Shutdown flushes the exporters.
 	Shutdown func(ctx context.Context) error
 
+	// Browser forwards the SPA's telemetry; nil when telemetry is off.
+	Browser *telemetry.Browser
 	// enabled starts the pool metrics and the database gauges.
 	enabled bool
 }

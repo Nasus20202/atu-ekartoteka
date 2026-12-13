@@ -25,6 +25,7 @@ const ScopeName = "github.com/nasus20202/atu-ekartoteka/internal/platform/databa
 func QueryTracer(poolName string) pgx.QueryTracer {
 	poolAttr := attribute.String(attrPoolName, poolName)
 	return tracer{Tracer: otelpgx.NewTracer(
+		otelpgx.WithSpanNameCtxFunc(spanName),
 		otelpgx.WithMetricOperationName(otelpgx.SQLOperationName),
 		otelpgx.WithTracerAttributes(poolAttr),
 		otelpgx.WithMeterAttributes(poolAttr),

@@ -45,7 +45,7 @@ context: |
   - E2E: Playwright in `e2e/`, with Chromium, Firefox and WebKit projects, mobile and admin projects, and a visual suite on its own database. The E2E stack includes a lagging read replica, and the suite also runs against it.
   - Performance: k6 scenarios in `perf/`, run against the production image in CI.
   - Static checks: golangci-lint v2 (`make lint`) and gofmt; ESLint flat config with simple-import-sort, unused-imports, prettier and playwright plugins; Prettier (single quotes, semicolons, trailing commas es5, 80 columns, LF; SQL formatted by prettier-plugin-sql).
-  - Target checks: deadcode (Go) and knip (web) for unused code and govulncheck. Not all are wired into CI yet.
+  - Target checks: deadcode (Go) and knip (web) for unused code and govulncheck; the Go tools run with `go tool` from the separate module `tools/go.mod`.
   - Pre-commit (husky): `lint-staged` (Prettier/ESLint for TypeScript, `golangci-lint fmt` for Go), then `go vet ./...`, `go test ./... -short`, OpenAPI regeneration with a drift check on `web/openapi.json` and `schema.d.ts`, the web test run and `tsc`. Commits are blocked on failures.
 
   ## Conventions
