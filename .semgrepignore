@@ -1,0 +1,14 @@
+# Generated test/output artifacts, never source.
+playwright-report/
+web/coverage/
+# Renovate config: JSON cannot carry a nosemgrep comment, and the flagged
+# minimumReleaseAge is already set ("1 day" is not parsed by the rule).
+renovate.json
+# Dependency and build outputs (semgrep's built-in defaults, restated
+# because a custom ignore file replaces them).
+**/node_modules/
+.git/
+bin/
+dist/
+web/dist/
+coverage/

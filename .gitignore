@@ -12,14 +12,10 @@ node_modules
 
 # testing
 /coverage
-/playwright-report/
-/test-results/
-/blob-report/
+playwright-report/
+test-results/
+blob-report/
 /e2e/utils/test-data-ids.json
-
-# next.js
-/.next/
-/out/
 
 # production
 /build
@@ -40,21 +36,22 @@ yarn-error.log*
 .env.*.local
 .env.prod
 
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
-/src/generated/prisma
 
-# Prisma
-prisma/*.db
-prisma/*.db-journal
 
 # CI lint caches
 .cache/
 
 # k6 performance test results
 /perf-results
+
+# Go
+/bin/
+/web/dist/
+/web/coverage
+
+/cover.out
+/cover-gate.txt

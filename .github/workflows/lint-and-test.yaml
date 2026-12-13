@@ -5,31 +5,48 @@ on:
 
 jobs:
   lint-and-test:
-    name: Run
+    name: Go
     runs-on: ubuntu-26.04
+
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
-      - name: Generate Prisma Client
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/dbname
-        run: pnpm db:generate
+      - name: Install golangci-lint
+        # Built from source with the runner's Go 1.27.5: prebuilt binaries
+        # bundle an x/tools too old to read Go 1.27 export data.
+        run: |
+          # renovate: datasource=github-releases depName=golangci/golangci-lint packageName=github.com/golangci/golangci-lint/v2/cmd/golangci-lint extractVersion=^v(?<version>.+)$
+          GOLANGCI_LINT_VERSION=2.16.0
+          go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v${GOLANGCI_LINT_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Restore lint and type cache
+      - name: Restore golangci-lint cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            .cache
-            tsconfig.tsbuildinfo
-          key: lint-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: .cache
+          key: lint-cache-${{ runner.os }}-go-${{ hashFiles('go.sum', '.golangci.yml') }}
           restore-keys: |
-            lint-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            lint-cache-${{ runner.os }}-
+            lint-cache-${{ runner.os }}-go-
 
       - name: Check for unarchived OpenSpec changes
         run: |
@@ -39,11 +56,79 @@ jobs:
             exit 1
           fi
 
+      - name: Check modules are tidy
+        run: go mod tidy -diff
+
+      - name: Check for conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<<|>>>>>>>)' -- .; then
+            echo "::error::Unresolved merge conflict markers found"
+            exit 1
+          fi
+
+      - name: Run Go lint
+        run: make lint GOLANGCI_LINT=golangci-lint
+
+      - name: Run Go tests with coverage gate
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:55432/postgres
+        run: make cover
+
+      - name: Comment Go coverage on the PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PCT=$(cat cover-gate.txt)
+          echo "Go statement coverage: ${PCT}% (gate: 95%; excludes generated sqlc code, cmd/ and test helpers)" >> coverage-comment.md
+          gh pr comment "${{ github.event.number }}" --body-file coverage-comment.md
+
+      - name: Check the OpenAPI spec is fresh
+        run: |
+          make openapi
+          git diff --exit-code -- web/openapi.json
+
+      - name: Check Go dependencies for known vulnerabilities
+        run: make vulncheck
+
+      - name: Check for unused Go code
+        run: make deadcode
+
+      - name: Check for references to the retired stack
+        run: make oldrefs
+
+  web-lint-and-test:
+    name: Web
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Restore lint and type cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            .cache
+            web/tsconfig.tsbuildinfo
+          key: lint-cache-${{ runner.os }}-web-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            lint-cache-${{ runner.os }}-web-${{ hashFiles('pnpm-lock.yaml') }}-
+            lint-cache-${{ runner.os }}-web-
+
       - name: Run ESLint
         run: pnpm lint --cache --cache-location .cache/eslint/
 
       - name: Check formatting
         run: pnpm format:check --cache --cache-location .cache/prettier
+
+      - name: Check the generated API types are fresh
+        run: |
+          pnpm --filter web generate:api
+          git diff --exit-code -- web/src/platform/api/schema.d.ts
 
       - name: Run tests with coverage
         run: pnpm test:coverage
@@ -52,10 +137,13 @@ jobs:
         if: always() && github.event_name == 'pull_request'
         uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2
         with:
-          json-summary-path: './coverage/coverage-summary.json'
-          json-final-path: './coverage/coverage-final.json'
-          vite-config-path: './vitest.config.ts'
+          json-summary-path: './web/coverage/coverage-summary.json'
+          json-final-path: './web/coverage/coverage-final.json'
+          vite-config-path: './web/vitest.config.ts'
           file-coverage-mode: 'changes'
 
       - name: Run TypeScript compiler
         run: pnpm tsc
+
+      - name: Check for unused files, exports and dependencies
+        run: pnpm --filter web knip
