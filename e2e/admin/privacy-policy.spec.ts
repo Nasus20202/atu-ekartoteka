@@ -12,6 +12,7 @@ import {
   setPrivacyPolicy,
   waitForSavedPrivacyPolicy,
 } from '../utils/privacy-policy';
+import { mustChangePasswordEmail } from '../utils/test-credentials';
 
 const NOT_PUBLISHED = 'Polityka prywatności nie została jeszcze opublikowana.';
 const POLICY =
@@ -23,7 +24,9 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async () => {
   await setPrivacyPolicy(null);
-  await createMustChangePasswordUser();
+  await createMustChangePasswordUser(
+    mustChangePasswordEmail(test.info().project.name)
+  );
 });
 
 test.afterAll(async () => {

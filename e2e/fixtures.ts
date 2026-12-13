@@ -10,8 +10,8 @@ import { FIXED_NOW_HEADER } from './support/fixed-now';
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
-  MUST_CHANGE_PASSWORD_EMAIL,
   MUST_CHANGE_PASSWORD_PASSWORD,
+  mustChangePasswordEmail,
   PROFILE_EMAIL,
   PROFILE_PASSWORD,
   USER_EMAIL,
@@ -215,12 +215,12 @@ export const test = base.extend<{
    * Page logged in as user with mustChangePassword=true,
    * landed on /change-password after login.
    */
-  mustChangePasswordPage: async ({ browser }, use) => {
+  mustChangePasswordPage: async ({ browser }, use, testInfo) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await login(
       page,
-      MUST_CHANGE_PASSWORD_EMAIL,
+      mustChangePasswordEmail(testInfo.project.name),
       MUST_CHANGE_PASSWORD_PASSWORD
     );
     await use(page);

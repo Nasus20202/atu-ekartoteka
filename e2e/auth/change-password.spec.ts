@@ -7,11 +7,14 @@ import { createMustChangePasswordUser } from '../utils/create-must-change-passwo
 import {
   MUST_CHANGE_PASSWORD_NEW_PASSWORD,
   MUST_CHANGE_PASSWORD_PASSWORD,
+  mustChangePasswordEmail,
 } from '../utils/test-credentials';
+
+const projectEmail = () => mustChangePasswordEmail(test.info().project.name);
 
 test.describe.serial('Change Password', () => {
   test.beforeEach(async () => {
-    await createMustChangePasswordUser();
+    await createMustChangePasswordUser(projectEmail());
   });
 
   test('change password page shows correct UI', async ({
@@ -128,9 +131,7 @@ test.describe.serial('Change Password', () => {
     const freshPage = await context.newPage();
 
     await freshPage.goto('/login');
-    await freshPage
-      .getByLabel('Email')
-      .fill('must-change-password@e2e-test.com');
+    await freshPage.getByLabel('Email').fill(projectEmail());
     await freshPage
       .getByLabel('Hasło', { exact: true })
       .fill(MUST_CHANGE_PASSWORD_NEW_PASSWORD);
@@ -166,9 +167,7 @@ test.describe.serial('Change Password', () => {
     const freshPage = await context.newPage();
 
     await freshPage.goto('/login');
-    await freshPage
-      .getByLabel('Email')
-      .fill('must-change-password@e2e-test.com');
+    await freshPage.getByLabel('Email').fill(projectEmail());
     await freshPage
       .getByLabel('Hasło', { exact: true })
       .fill(MUST_CHANGE_PASSWORD_PASSWORD);
