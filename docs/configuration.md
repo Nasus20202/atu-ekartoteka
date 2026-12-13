@@ -109,6 +109,12 @@ Only add a script you trust. An analytics script that stores or reads data in th
 browser needs the visitor's consent first, and the privacy policy must describe
 it (see [privacy policy](privacy-policy.md)).
 
+## Reverse proxy
+
+| Variable          | Default | Notes                                                                                                                                                                                                                                                                                   |
+| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRUSTED_PROXIES` | empty   | Comma-separated addresses or CIDR ranges of the proxies in front of the app. The client address (used by the per-address rate limits) is taken from `X-Forwarded-For` only for requests that come through one of them. Empty: the connection address is used and the header is ignored. |
+
 ## Logging and telemetry
 
 | Variable                          | Default                                           | Notes                                                                          |
