@@ -49,7 +49,7 @@ openapi:
 COVER_MIN ?= 95
 
 cover:
-	$(GO) test ./... -count=1 -coverprofile=cover.out -covermode=atomic
+	$(GO) test $(GO_TEST_FLAGS) ./... -count=1 -coverprofile=cover.out -covermode=atomic
 	@pct=$$(awk 'NR>1 { if ($$1 ~ /\/cmd\// || $$1 ~ /\/store\/(db|models|queries\.sql)\.go:/ || $$1 ~ /\/(dbtest|logtest|settlementtest)\//) next; tot+=$$2; if ($$3>0) cov+=$$2 } END { printf "%.1f", (tot ? 100*cov/tot : 0) }' cover.out); \
 		echo "$$pct" > cover-gate.txt; \
 		echo "Go statement coverage (excluding generated/cmd/test helpers): $$pct% (minimum $(COVER_MIN)%)"; \

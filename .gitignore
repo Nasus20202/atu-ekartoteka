@@ -58,3 +58,6 @@ yarn-error.log*
 
 # Python bytecode
 __pycache__/
+go-test.json
+go-tests.md
+web/test-results.json

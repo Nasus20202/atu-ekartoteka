@@ -622,6 +622,12 @@ CI SHALL report on a pull request in one comment, `CI results`, in which every j
 - **WHEN** one write overwrites the other
 - **THEN** each job reads the comment back and writes again until its section is there, and a second report comment created by the race is merged into the oldest and deleted
 
+#### Scenario: What failed
+
+- **GIVEN** a Go, web or E2E job that finished, passing or failing
+- **WHEN** it writes its section
+- **THEN** the section lists the job's failed steps (any check, not only the tests), the number of tests passed, failed and skipped (and flaky for E2E), and the names of the failed and flaky tests (at most 20), as `.github/scripts/test-summary.py` reads them from `go test -json`, the vitest JSON reporter and Playwright's output
+
 ### Requirement: Dependency Updates With Renovate
 
 Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, and every tool version pinned outside `package.json`/`go.mod` (golangci-lint, govulncheck, deadcode, k6) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.

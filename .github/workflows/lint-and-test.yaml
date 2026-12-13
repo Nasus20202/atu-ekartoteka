@@ -72,22 +72,13 @@ jobs:
       - name: Run Go tests with coverage gate
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:55432/postgres
-        run: make cover
-
-      - name: Report Go tests on the PR
-        if: always() && github.event_name == 'pull_request'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.number }}
-          OUTCOME: ${{ job.status }}
+        # JSON for the PR report; the summary prints failed tests' output here
         run: |
-          if [ -f cover-gate.txt ]; then
-            echo "Coverage: **$(cat cover-gate.txt)%** of statements (gate 95%; excludes generated sqlc code, cmd/ and test helpers)" > go-report.md
-          else
-            echo "Coverage was not measured: an earlier step failed." > go-report.md
-          fi
-          .github/scripts/ci-report.py go-coverage "Go: lint and tests" "$OUTCOME" go-report.md
+          status=0
+          make cover GO_TEST_FLAGS=-json > go-test.json || status=$?
+          grep -v '^{' go-test.json || true
+          .github/scripts/test-summary.py go go-test.json > go-tests.md
+          exit $status
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
@@ -102,6 +93,23 @@ jobs:
 
       - name: Check for unused Go code
         run: make deadcode
+
+      - name: Report the Go job on the PR
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.number }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          {
+            .github/scripts/test-summary.py steps; echo
+            cat go-tests.md 2>/dev/null || echo "Tests did not run: an earlier step failed."; echo
+            if [ -f cover-gate.txt ]; then
+              echo "Coverage: **$(cat cover-gate.txt)%** of statements (gate 95%; excludes generated sqlc code, cmd/ and test helpers)"
+            fi
+          } > go-report.md
+          .github/scripts/ci-report.py go-coverage "Go: lint and tests" "$OUTCOME" go-report.md
 
   web-lint-and-test:
     name: Web
@@ -137,9 +145,15 @@ jobs:
           git diff --exit-code -- web/src/platform/api/schema.d.ts
 
       - name: Run tests with coverage
-        run: pnpm test:coverage
+        run: pnpm test:coverage --reporter=default --reporter=json --outputFile.json=test-results.json
 
-      - name: Report web tests on the PR
+      - name: Run TypeScript compiler
+        run: pnpm tsc
+
+      - name: Check for unused files, exports and dependencies
+        run: pnpm --filter web knip
+
+      - name: Report the web job on the PR
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
@@ -147,19 +161,19 @@ jobs:
           PR_NUMBER: ${{ github.event.number }}
           OUTCOME: ${{ job.status }}
         run: |
-          if [ -f web/coverage/coverage-summary.json ]; then
-            jq -r '.total | "Coverage (gate 95%):\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n| \(.statements.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.lines.pct)% |"' \
-              web/coverage/coverage-summary.json > web-report.md
-          else
-            echo "Coverage was not measured: an earlier step failed." > web-report.md
-          fi
+          {
+            .github/scripts/test-summary.py steps; echo
+            if [ -f web/test-results.json ]; then
+              (cd web && ../.github/scripts/test-summary.py vitest test-results.json); echo
+            else
+              echo "Tests did not run: an earlier step failed."; echo
+            fi
+            if [ -f web/coverage/coverage-summary.json ]; then
+              jq -r '.total | "Coverage (gate 95%):\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n| \(.statements.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.lines.pct)% |"' \
+                web/coverage/coverage-summary.json
+            fi
+          } > web-report.md
           .github/scripts/ci-report.py web-coverage "Web: lint and tests" "$OUTCOME" web-report.md
-
-      - name: Run TypeScript compiler
-        run: pnpm tsc
-
-      - name: Check for unused files, exports and dependencies
-        run: pnpm --filter web knip
 
   # The required status check of the main branch: passes only when both the Go
   # and the web jobs pass.
