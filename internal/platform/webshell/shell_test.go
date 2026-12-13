@@ -362,3 +362,18 @@ func TestShellAnswersOnlyGetAndHead(t *testing.T) {
 	assert.Equal(t, http.StatusOK, head.Code, "HEAD /login: %d body %q", head.Code, head.Body.String())
 	assert.Equal(t, 0, head.Body.Len(), "HEAD /login: %d body %q", head.Code, head.Body.String())
 }
+
+func TestBrowserTelemetryIsAnnouncedOnlyWhenOn(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte(indexHTML), 0o600))
+	for _, on := range []bool{true, false} {
+		shell := webshell.New(webshell.Config{WebDir: dir, BrowserTelemetry: on}, fakeStores{}, fakeStores{}, logging.New("webshell"))
+		router := httpx.NewRouter(fakeStores{}, fakeStores{}, logging.New("test"))
+		webshell.Register(router, shell)
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/login", nil))
+		announced := strings.Contains(recorder.Body.String(), `<meta name="browser-telemetry" content="/api/telemetry"/>`)
+		assert.Equal(t, on, announced, "on=%v: %s", on, recorder.Body.String())
+	}
+}

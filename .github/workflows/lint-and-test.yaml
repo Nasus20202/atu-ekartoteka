@@ -29,16 +29,9 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.sum
-
-      - name: Install golangci-lint
-        # Built from source with the runner's Go 1.27.5: prebuilt binaries
-        # bundle an x/tools too old to read Go 1.27 export data.
-        run: |
-          # renovate: datasource=github-releases depName=golangci/golangci-lint packageName=github.com/golangci/golangci-lint/v2/cmd/golangci-lint extractVersion=^v(?<version>.+)$
-          GOLANGCI_LINT_VERSION=2.16.0
-          go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v${GOLANGCI_LINT_VERSION}"
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
 
       - name: Restore golangci-lint cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -57,7 +50,9 @@ jobs:
           fi
 
       - name: Check modules are tidy
-        run: go mod tidy -diff
+        run: |
+          go mod tidy -diff
+          (cd tools && go mod tidy -diff)
 
       - name: Check for conflict markers
         run: |
@@ -67,7 +62,7 @@ jobs:
           fi
 
       - name: Run Go lint
-        run: make lint GOLANGCI_LINT=golangci-lint
+        run: make lint
 
       - name: Run Go tests with coverage gate
         env:

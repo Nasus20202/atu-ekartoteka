@@ -42,8 +42,10 @@ CI runs four checks that need no database. Run them from the repository root:
 | `make deadcode`          | Functions and methods no entry point reaches, tests included (deadcode)                               | any finding, except in generated `*.sql.go` files |
 | `pnpm --filter web knip` | Unused files, exports and production dependencies of the SPA (knip, `web/knip.json`)                  | any finding                                       |
 
-`make vulncheck` and `make deadcode` run the latest release of their tool with
-`go run`, so the first run downloads it.
+The Go tools (golangci-lint, govulncheck, deadcode) run with `go tool` from the
+separate module `tools/go.mod`, so their dependencies stay out of the app's
+`go.mod` and Renovate updates them like any other module. The first run
+downloads and builds the tool.
 
 ## Browser tests
 

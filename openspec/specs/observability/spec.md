@@ -92,7 +92,7 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 
 #### Scenario: Only the API is traced
 
-- **GIVEN** a request outside `/api/`: a page (the static shell), a static file, or any other path
+- **GIVEN** a request outside `/api/` (a page, the static shell; a static file; any other path) or a browser telemetry post to `/api/telemetry`
 - **WHEN** the request is instrumented
 - **THEN** no span and no request metric is recorded for it
 
@@ -106,7 +106,7 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 
 - **GIVEN** a SQL statement run through the pgx pool
 - **WHEN** the query is traced by `otelpgx`
-- **THEN** a span is created for the statement under the context it was run with
+- **THEN** a span is created for the statement under the context it was run with, named `OPERATION QueryName` from the sqlc `-- name:` comment (such as `SELECT GetAccountByID`), or the bare operation for any other statement; the `db.operation.name` on metrics stays the bare operation
 
 #### Scenario: Runtime metrics
 
@@ -119,6 +119,48 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 - **GIVEN** the process receives a termination signal
 - **WHEN** the server shuts down
 - **THEN** the returned shutdown function flushes and stops the trace, metric and log exporters before the process exits
+
+#### Scenario: Calls to third-party APIs
+
+- **GIVEN** a request that calls Turnstile or Google
+- **WHEN** the call is made
+- **THEN** it is a CLIENT span named `METHOD host` under the request's span, no trace context is sent to the third party, and the recorded URL carries no query
+
+---
+
+### Requirement: Browser Telemetry
+
+When telemetry is on, the server SHALL announce `/api/telemetry` to the SPA in the page head, and the SPA SHALL send one span per page view with the page's `/api/` calls under it (their trace context continues on the server) to `/api/telemetry/traces`, and the web vitals to `/api/telemetry/logs`, as OTLP/HTTP protobuf. The server SHALL treat the data as untrusted: it rebuilds every record from validated fields only, under its own resource (service `<service>-web`) and scope, and refuses an export with any invalid record whole.
+
+#### Scenario: Telemetry off
+
+- **GIVEN** telemetry is not configured
+- **WHEN** a page is served
+- **THEN** the head does not announce the endpoint, the SPA neither loads the telemetry code nor sends anything, and the endpoints accept and drop what they get
+
+#### Scenario: One trace per page view
+
+- **GIVEN** telemetry is on and a signed-in user opens a page
+- **WHEN** the page calls the API
+- **THEN** each call is a CLIENT span under a `page <route>` span (the route pattern of the target path, such as `page /dashboard/charges/$apartmentId`, named when the navigation starts) and the server spans of the calls belong to the same trace; navigating to another path starts a new trace, and other URLs (files, third parties) are not traced
+
+#### Scenario: Validation
+
+- **GIVEN** an export to `/api/telemetry/traces` or `/api/telemetry/logs`
+- **WHEN** a record has a bad trace or span id, a span kind other than internal or client, a time more than an hour from now or a span longer than an hour, a name other than `page <route>` or an HTTP method, a fetch span to a URL outside `/api/` or with an unknown method or status, or is a log record other than a known web vital with a valid name, rating, value and id
+- **THEN** the export is refused with 400 and nothing of it is forwarded
+
+#### Scenario: Only allowed fields are forwarded
+
+- **GIVEN** a valid export carrying other attributes, events, a resource or a body
+- **WHEN** it is forwarded
+- **THEN** spans keep only the method, the URL path and the status (page spans the route), a fetch span is renamed `METHOD /api/path` with UUID, cuid and numeric segments replaced by `/*`, like a server span, web vitals only their name, rating, value, delta, id and navigation type, and the resource is the server's
+
+#### Scenario: Limits
+
+- **GIVEN** posts to the browser telemetry endpoints
+- **WHEN** one address sends more than 60 a minute, a body is over 256 KiB or an export has more than 512 records
+- **THEN** the request is refused (429, 413 or 400) and nothing is forwarded
 
 ---
 

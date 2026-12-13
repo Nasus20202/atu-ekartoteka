@@ -18,7 +18,7 @@ in the codebase day to day.
 | `pnpm test`                           | SPA unit and component tests (Vitest, watch mode).                                   |
 | `pnpm test:coverage`                  | Same, once, with the coverage thresholds.                                            |
 | `make test`                           | Go tests.                                                                            |
-| `make lint`                           | golangci-lint (pinned v2.1.6, reads Go 1.27 export data) over the Go code.           |
+| `make lint`                           | golangci-lint over the Go code (`go tool`, version in `tools/go.mod`).               |
 | `pnpm test:e2e*`                      | Browser tests. See [Testing](testing.md).                                            |
 | `pnpm test:perf`                      | k6 load test. Seed first with `perf/seed/seed-perf-data.ts`.                         |
 

@@ -34,6 +34,9 @@ func TestOpenAPISpecIsComplete(t *testing.T) {
 		"POST /api/auth/session":         true,
 		"POST /api/auth/logout":          true,
 		"POST /api/account/verification": true,
+		// OTLP protobuf, not JSON
+		"POST /api/telemetry/traces": true,
+		"POST /api/telemetry/logs":   true,
 	}
 	seenIDs := map[string]string{}
 	for path, rawItem := range paths {

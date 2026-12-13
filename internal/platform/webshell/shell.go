@@ -53,16 +53,20 @@ type PageAccess interface {
 type Config struct {
 	WebDir   string
 	Security SecurityConfig
+	// BrowserTelemetry announces /api/telemetry to the SPA in the page head.
+	BrowserTelemetry bool
 }
 
 // Shell answers page requests and static files.
 type Shell struct {
 	webDir string
 	csp    string
-	routes Routes
-	access PageAccess
-	admins httpx.AdminChecker
-	logger *zap.Logger
+	// extraHead is added to every page's head (the telemetry announcement).
+	extraHead string
+	routes    Routes
+	access    PageAccess
+	admins    httpx.AdminChecker
+	logger    *zap.Logger
 
 	mu          sync.Mutex
 	shell       string
@@ -73,12 +77,13 @@ type Shell struct {
 // New creates the shell.
 func New(cfg Config, access PageAccess, admins httpx.AdminChecker, logger *zap.Logger) *Shell {
 	return &Shell{
-		webDir: cfg.WebDir,
-		csp:    ContentSecurityPolicy(cfg.Security),
-		routes: LoadRoutes(),
-		access: access,
-		admins: admins,
-		logger: logger,
+		webDir:    cfg.WebDir,
+		csp:       ContentSecurityPolicy(cfg.Security),
+		extraHead: browserTelemetryHead(cfg.BrowserTelemetry),
+		routes:    LoadRoutes(),
+		access:    access,
+		admins:    admins,
+		logger:    logger,
 	}
 }
 
@@ -117,7 +122,7 @@ func (s *Shell) index() string {
 }
 
 func (s *Shell) serveShell(w http.ResponseWriter, r *http.Request, route *Route, status int) {
-	body := injectHead(s.index(), renderHead(route))
+	body := injectHead(s.index(), renderHead(route)+s.extraHead)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.WriteHeader(status)

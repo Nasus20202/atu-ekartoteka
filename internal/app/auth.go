@@ -12,6 +12,7 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/session"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/webshell"
 	userstore "github.com/nasus20202/atu-ekartoteka/internal/users/store"
 )
@@ -26,6 +27,7 @@ func newAuthService(cfg config.Config, db *database.DB, shared Shared, sessions 
 		Mail:   email.NewService(email.ConfigFromEnv(), logging.New("email.service"), email.WithRecorder(shared.Metrics.EmailRecorder())),
 		Turnstile: gateway.NewTurnstile(gateway.Config{
 			SiteKey: cfg.Turnstile.SiteKey, SecretKey: cfg.Turnstile.SecretKey, VerifyURL: cfg.Turnstile.VerifyURL,
+			Client: telemetry.OutgoingClient(gateway.DefaultTimeout),
 		}, logging.New("turnstile")),
 		Metrics: shared.Metrics.Auth,
 		Logger:  logging.New,
@@ -38,6 +40,7 @@ func newAuthService(cfg config.Config, db *database.DB, shared Shared, sessions 
 		service.Google = gateway.NewGoogle(gateway.GoogleConfig{
 			ClientID: cfg.Google.ClientID, ClientSecret: cfg.Google.ClientSecret, IssuerURL: cfg.Google.IssuerURL,
 			RedirectURL: sessions.Origin() + googleCallbackPath,
+			Client:      telemetry.OutgoingClient(gateway.DefaultTimeout),
 		}, logging.New("auth.google"))
 	}
 	return service
