@@ -1,9 +1,11 @@
 # Dependencies and build outputs
 node_modules
-.next
-out
+web/node_modules
+web/dist
+web/coverage
 coverage
 perf-results
+bin
 
 # Git and local tooling
 .git
@@ -46,15 +48,11 @@ compose*.yaml
 *.spec.ts
 *.spec.tsx
 e2e/*
+!e2e/package.json
 !e2e/mocks/
 !e2e/mocks/**
 e2e/mocks/node_modules
 playwright.config.ts
-vitest.config.ts
-vitest.setup.ts
-
-# Local generated Prisma client (rebuilt in image)
-src/generated
 
 # Misc config not required at runtime build
 renovate.json
