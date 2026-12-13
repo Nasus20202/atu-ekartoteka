@@ -46,12 +46,12 @@ func Register(r *httpx.Router, deps Deps) {
 	registerSchemas(r)
 }
 
-func writeResult[T any](w http.ResponseWriter, result sharedusecase.Result[T]) {
+func writeResult[T any](c *gin.Context, result sharedusecase.Result[T]) {
 	if result.Code == usecase.CodeForbidden {
-		httpx.WriteErrorCode(w, http.StatusForbidden, forbiddenMessage, httpx.CodeForbidden)
+		httpx.WriteErrorCode(c, http.StatusForbidden, forbiddenMessage, httpx.CodeForbidden)
 		return
 	}
-	httpx.WriteResult(w, result)
+	httpx.WriteResult(c, result)
 }
 
 // readParam reads one non-empty value of a query parameter; a repeated
@@ -79,12 +79,12 @@ func readSelection(values url.Values) settlements.Selection {
 
 func (h *handlers) defaultApartment(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.DefaultApartment(c.Request.Context(), identity.UserID))
+	writeResult(c, h.Service.DefaultApartment(c.Request.Context(), identity.UserID))
 }
 
 func (h *handlers) apartmentSettlements(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.ApartmentSettlements(
+	writeResult(c, h.Service.ApartmentSettlements(
 		c.Request.Context(), identity.UserID, c.Param(apartmentParam),
 		readSelection(c.Request.URL.Query()), clock.Now(c.Request.Context()),
 	))

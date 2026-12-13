@@ -13,6 +13,7 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/session"
@@ -40,7 +41,7 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 	parts.Register = func(r *httpx.Router) {
 		r.Get(httpx.User, "/api/test/whoami", func(c *gin.Context) {
 			identity, _ := httpx.Session(c.Request.Context())
-			httpx.WriteJSON(c.Writer, http.StatusOK, identity)
+			c.JSON(http.StatusOK, identity)
 		})
 	}
 	router := NewRouter(cfg, shared.DB, parts, Telemetry{})
@@ -83,7 +84,7 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 		{"tampered cookie", cookie.Name + "=" + string(tampered), 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
 		{"cookie of another secret", cookie.Name + "=" + foreign.Value, 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
 		{"token under the name of a plain deployment", "ekartoteka_session=" + cookie.Value, 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
-		{"token under the old Auth.js name", "authjs.session-token=" + cookie.Value, 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
+		{"token under the Auth.js cookie name", "authjs.session-token=" + cookie.Value, 401, `{"code":"unauthenticated","message":"You must be signed in"}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -93,7 +94,7 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 			}
 			answer := httptest.NewRecorder()
 			router.ServeHTTP(answer, request)
-			if answer.Code != c.status || strings.TrimSpace(answer.Body.String()) != c.body {
+			if answer.Code != c.status || !httpxtest.JSONEqual(strings.TrimSpace(answer.Body.String()), c.body) {
 				t.Errorf("got %d %s", answer.Code, answer.Body.String())
 			}
 			if len(answer.Header().Values("Set-Cookie")) != 0 {
@@ -114,7 +115,7 @@ func TestSessionSettings(t *testing.T) {
 		{"production, no secret", map[string]string{"APP_ENV": "production", "AUTH_URL": "https://x.example"}, errWeakSecret},
 		{"production, 31 byte secret", map[string]string{"APP_ENV": "production", "AUTH_SECRET": strings.Repeat("s", 31), "AUTH_URL": "https://x.example"}, errWeakSecret},
 		{"production, 32 byte secret", map[string]string{"APP_ENV": "production", "AUTH_SECRET": strings.Repeat("s", 32), "AUTH_URL": "https://x.example"}, nil},
-		{"production, the older variable names", map[string]string{"APP_ENV": "production", "NEXTAUTH_SECRET": testAuthSecret, "NEXTAUTH_URL": "https://x.example"}, errWeakSecret},
+		{"production, the legacy variable names", map[string]string{"APP_ENV": "production", "NEXTAUTH_SECRET": testAuthSecret, "NEXTAUTH_URL": "https://x.example"}, errWeakSecret},
 		{"production, no public URL", map[string]string{"APP_ENV": "production", "AUTH_SECRET": testAuthSecret}, errNoPublicURL},
 		{"development, nothing set", map[string]string{"APP_ENV": "development"}, nil},
 		{"development, short secret", map[string]string{"APP_ENV": "development", "AUTH_SECRET": "short"}, nil},

@@ -10,6 +10,7 @@ import (
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/settings"
 	"github.com/nasus20202/atu-ekartoteka/internal/settings/httpapi"
@@ -57,7 +58,7 @@ func TestSettingsAndPrivacyEndpoints(t *testing.T) {
 
 	// The public policy is readable signed out, and null before publishing.
 	rec := call(router, "GET", "/api/privacy", "", "")
-	if rec.Code != http.StatusOK || rec.Body.String() != `{"privacyPolicy":null}` {
+	if rec.Code != http.StatusOK || !httpxtest.JSONEqual(rec.Body.String(), `{"privacyPolicy":null}`) {
 		t.Errorf("public privacy: %d %s", rec.Code, rec.Body.String())
 	}
 	if rec := call(router, "GET", "/api/admin/settings", "tenant-1", ""); rec.Code != http.StatusForbidden {
@@ -66,16 +67,16 @@ func TestSettingsAndPrivacyEndpoints(t *testing.T) {
 
 	rec = call(router, "PUT", "/api/admin/settings", "admin-1",
 		`{"tenantHistoryYearsBack":4,"privacyPolicy":"Tekst"}`)
-	if rec.Code != http.StatusOK || rec.Body.String() != `{"privacyPolicy":"Tekst","tenantHistoryYearsBack":4}` {
+	if rec.Code != http.StatusOK || !httpxtest.JSONEqual(rec.Body.String(), `{"privacyPolicy":"Tekst","tenantHistoryYearsBack":4}`) {
 		t.Errorf("update: %d %s", rec.Code, rec.Body.String())
 	}
 
 	rec = call(router, "GET", "/api/privacy", "", "")
-	if rec.Body.String() != `{"privacyPolicy":"Tekst"}` {
+	if !httpxtest.JSONEqual(rec.Body.String(), `{"privacyPolicy":"Tekst"}`) {
 		t.Errorf("privacy after save: %s", rec.Body.String())
 	}
 	rec = call(router, "GET", "/api/admin/settings", "admin-1", "")
-	if rec.Body.String() != `{"tenantHistoryYearsBack":4,"privacyPolicy":"Tekst"}` {
+	if !httpxtest.JSONEqual(rec.Body.String(), `{"tenantHistoryYearsBack":4,"privacyPolicy":"Tekst"}`) {
 		t.Errorf("settings: %s", rec.Body.String())
 	}
 
@@ -87,11 +88,11 @@ func TestSettingsAndPrivacyEndpoints(t *testing.T) {
 
 	// Clearing the text unpublishes, and the answer keeps the null.
 	rec = call(router, "PATCH", "/api/admin/settings", "admin-1", `{"privacyPolicy":" "}`)
-	if rec.Code != http.StatusOK || rec.Body.String() != `{"privacyPolicy":null}` {
+	if rec.Code != http.StatusOK || !httpxtest.JSONEqual(rec.Body.String(), `{"privacyPolicy":null}`) {
 		t.Errorf("unpublish: %d %s", rec.Code, rec.Body.String())
 	}
 	rec = call(router, "GET", "/api/privacy-policy", "", "")
-	if rec.Body.String() != `{"privacyPolicy":null}` {
+	if !httpxtest.JSONEqual(rec.Body.String(), `{"privacyPolicy":null}`) {
 		t.Errorf("alias privacy: %s", rec.Body.String())
 	}
 }

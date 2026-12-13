@@ -12,16 +12,16 @@ import (
 )
 
 func (h *handlers) tenantList(c *gin.Context) {
-	writeResult(c.Writer, h.Service.TenantVotings(c.Request.Context(), userID(c.Request),
+	writeResult(c, h.Service.TenantVotings(c.Request.Context(), userID(c.Request),
 		voting.TenantVisibleStatuses, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) dashboardVotings(c *gin.Context) {
-	writeResult(c.Writer, h.Service.DashboardVotings(c.Request.Context(), userID(c.Request), clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.DashboardVotings(c.Request.Context(), userID(c.Request), clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) tenantDetail(c *gin.Context) {
-	writeResult(c.Writer, h.Service.TenantDetail(c.Request.Context(), userID(c.Request),
+	writeResult(c, h.Service.TenantDetail(c.Request.Context(), userID(c.Request),
 		c.Param(votingIDParam), clock.Now(c.Request.Context())))
 }
 
@@ -34,18 +34,18 @@ func (h *handlers) voteAction(c *gin.Context) {
 	}
 	switch {
 	case c.Param(votingIDParam) == confirmSegment:
-		writeResult(c.Writer, h.Service.ConfirmVote(c.Request.Context(), userID(c.Request),
+		writeResult(c, h.Service.ConfirmVote(c.Request.Context(), userID(c.Request),
 			c.Param(actionParam), declared(body["declared"]), clock.Now(c.Request.Context())))
 	case c.Param(actionParam) == confirmationAction:
-		writeResult(c.Writer, h.Service.RequestConfirmation(c.Request.Context(), userID(c.Request),
+		writeResult(c, h.Service.RequestConfirmation(c.Request.Context(), userID(c.Request),
 			c.Param(votingIDParam), body["answers"], clock.Now(c.Request.Context())))
 	default:
-		httpx.WriteError(c.Writer, http.StatusNotFound, "Not found")
+		httpx.WriteError(c, http.StatusNotFound, "Not found")
 	}
 }
 
 func (h *handlers) voteLink(c *gin.Context) {
-	writeResult(c.Writer, h.Service.ResolveLink(c.Request.Context(), userID(c.Request),
+	writeResult(c, h.Service.ResolveLink(c.Request.Context(), userID(c.Request),
 		c.Param(tokenParam), clock.Now(c.Request.Context())))
 }
 

@@ -42,10 +42,10 @@ func adminID(r *http.Request) string {
 func (h *handlers) list(c *gin.Context) {
 	result := h.Service.List(c.Request.Context(), c.Request.URL.Query())
 	if !result.OK {
-		httpx.WriteError(c.Writer, resultStatus(result), result.Message)
+		httpx.WriteError(c, resultStatus(result), result.Message)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, result.Data)
+	c.JSON(http.StatusOK, result.Data)
 }
 
 func resultStatus[T any](result sharedusecase.Result[T]) int {
@@ -75,7 +75,7 @@ func (h *handlers) create(c *gin.Context) {
 	}
 	email := rawString(body.Email)
 	password := rawString(body.Password)
-	httpx.WriteResult(c.Writer, h.Service.Create(c.Request.Context(), usecase.CreateInput{
+	httpx.WriteResult(c, h.Service.Create(c.Request.Context(), usecase.CreateInput{
 		AdminID: adminID(c.Request), Email: email, Password: password,
 		Name: body.Name, Role: body.Role, Status: body.Status,
 	}))
@@ -93,7 +93,7 @@ func (h *handlers) updateStatus(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.UpdateStatus(c.Request.Context(), usecase.StatusInput{
+	httpx.WriteResult(c, h.Service.UpdateStatus(c.Request.Context(), usecase.StatusInput{
 		AdminID: adminID(c.Request), UserID: body.UserID, Status: body.Status, ApartmentIDs: body.ApartmentIDs,
 	}))
 }
@@ -106,12 +106,12 @@ type bulkRequest struct {
 func decodeBulkIDs(c *gin.Context) ([]string, bool) {
 	var body bulkRequest
 	if err := httpx.BindJSONValue(c, &body); err != nil {
-		httpx.WriteResult(c.Writer, sharedusecase.Invalid[struct{}](usecase.NoApartmentsMessage))
+		httpx.WriteResult(c, sharedusecase.Invalid[struct{}](usecase.NoApartmentsMessage))
 		return nil, false
 	}
 	var ids []string
 	if err := json.Unmarshal(body.ApartmentIDs, &ids); err != nil || len(ids) == 0 {
-		httpx.WriteResult(c.Writer, sharedusecase.Invalid[struct{}](usecase.NoApartmentsMessage))
+		httpx.WriteResult(c, sharedusecase.Invalid[struct{}](usecase.NoApartmentsMessage))
 		return nil, false
 	}
 	return ids, true
@@ -122,7 +122,7 @@ func (h *handlers) bulkCreate(c *gin.Context) {
 	if !ok {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.BulkCreate(c.Request.Context(), ids))
+	httpx.WriteResult(c, h.Service.BulkCreate(c.Request.Context(), ids))
 }
 
 func (h *handlers) bulkAssign(c *gin.Context) {
@@ -130,7 +130,7 @@ func (h *handlers) bulkAssign(c *gin.Context) {
 	if !ok {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.BulkAssign(c.Request.Context(), ids))
+	httpx.WriteResult(c, h.Service.BulkAssign(c.Request.Context(), ids))
 }
 
 func rawString(raw json.RawMessage) string {

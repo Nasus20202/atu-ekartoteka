@@ -27,8 +27,8 @@ func TestContentSecurityPolicy(t *testing.T) {
 	}
 }
 
-// Every response carries every security header. The old proxy skipped any
-// path that looked like a static file, and the trailing-slash redirect.
+// Every response carries every security header, redirects and static files
+// included.
 func TestSecurityHeaders(t *testing.T) {
 	server := newServer(t, webshell.SecurityConfig{})
 	want := map[string]string{

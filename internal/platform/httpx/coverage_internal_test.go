@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net"
@@ -40,14 +41,6 @@ func TestBindJSONValueAndLimit(t *testing.T) {
 	}
 }
 
-func TestWriteJSONEncodeErrorAnswers500(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	WriteJSON(recorder, http.StatusOK, make(chan int))
-	if recorder.Code != http.StatusInternalServerError {
-		t.Errorf("status = %d, want 500 for unmarshalable value", recorder.Code)
-	}
-}
-
 func TestCodeForStatusMapping(t *testing.T) {
 	cases := map[int]string{
 		http.StatusBadRequest:          CodeInvalid,
@@ -58,10 +51,14 @@ func TestCodeForStatusMapping(t *testing.T) {
 		http.StatusInternalServerError: CodeFailed,
 	}
 	for status, want := range cases {
-		recorder := httptest.NewRecorder()
-		WriteError(recorder, status, "msg")
-		if !strings.Contains(recorder.Body.String(), `"code":"`+want+`"`) {
-			t.Errorf("status %d body = %s, want code %s", status, recorder.Body.String(), want)
+		c, recorder := newTestContext()
+		WriteError(c, status, "msg")
+		var body errorBody
+		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+			t.Fatalf("status %d body %q: %v", status, recorder.Body.String(), err)
+		}
+		if recorder.Code != status || body.Code != want || body.Message != "msg" {
+			t.Errorf("status %d = %d %+v, want code %s", status, recorder.Code, body, want)
 		}
 	}
 }
@@ -358,11 +355,19 @@ func TestStickyWriterDisabledAndValidation(t *testing.T) {
 }
 
 func TestWriteResultUnknownCodeIs500(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	WriteResult(recorder, sharedusecase.Result[string]{Code: sharedusecase.Code("bogus"), Message: "boom"})
+	c, recorder := newTestContext()
+	WriteResult(c, sharedusecase.Result[string]{Code: sharedusecase.Code("bogus"), Message: "boom"})
 	if recorder.Code != http.StatusInternalServerError {
 		t.Errorf("unknown code status = %d, want 500", recorder.Code)
 	}
+}
+
+func newTestContext() (*gin.Context, *httptest.ResponseRecorder) {
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	return c, recorder
 }
 
 type probeBody struct {

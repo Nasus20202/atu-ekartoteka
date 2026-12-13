@@ -144,7 +144,7 @@ func TestAdminUserEndpoints(t *testing.T) {
 		t.Fatalf("list body: %s err=%v", rec.Body.String(), err)
 	}
 
-	// Create answers with the old action's CreatedUser shape.
+	// Create answers with the CreatedUser shape.
 	rec = e.call(t, "POST", "/api/admin/users", "admin-1",
 		`{"email":"Made@Example.com","password":"password123","name":"Made"}`)
 	if rec.Code != http.StatusOK {
@@ -155,7 +155,7 @@ func TestAdminUserEndpoints(t *testing.T) {
 		t.Errorf("created = %v", created)
 	}
 	if _, present := created["mustChangePassword"]; present {
-		t.Errorf("created = %v, want the old select without mustChangePassword", created)
+		t.Errorf("created = %v, want no mustChangePassword field", created)
 	}
 	stored, err := e.users.FindByEmail(context.Background(), "made@example.com")
 	if err != nil || stored == nil || !stored.MustChangePassword {

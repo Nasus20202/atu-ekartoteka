@@ -12,6 +12,7 @@ import (
 
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 )
 
@@ -60,7 +61,7 @@ func (c *client) do(method, path, body string) *client {
 
 func (c *client) expect(status int, body string) {
 	c.t.Helper()
-	if c.status != status || (body != "" && c.body != body) {
+	if c.status != status || (body != "" && !httpxtest.JSONEqual(c.body, body)) {
 		c.t.Errorf("got %d %s, want %d %s", c.status, c.body, status, body)
 	}
 }

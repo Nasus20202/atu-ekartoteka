@@ -86,7 +86,7 @@ func New(cfg Config, access PageAccess, admins httpx.AdminChecker, logger *zap.L
 // for everything no route matches.
 func Register(r *httpx.Router, shell *Shell) {
 	r.Use(shell.Middleware)
-	r.Fallback(shell)
+	r.Fallback(shell.Serve)
 }
 
 // index returns index.html, re-read when the build changes.

@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
@@ -79,15 +80,15 @@ type sessionUser struct {
 	MustChangePassword bool     `json:"mustChangePassword" description:"True when the account must set a new password at next sign-in (initial or forced change); authorization always re-reads this from the database." example:"true" required:"true"`
 }
 
-func writeSession(w http.ResponseWriter, current session.Session) {
-	httpx.WriteJSON(w, http.StatusOK, sessionBody{
+func writeSession(c *gin.Context, current session.Session) {
+	c.JSON(http.StatusOK, sessionBody{
 		User:    sessionUser{ID: current.UserID, MustChangePassword: current.MustChangePassword},
 		Expires: isotime.Format(current.Expires),
 	})
 }
 
-func writeNoSession(w http.ResponseWriter) {
-	httpx.WriteJSON(w, http.StatusOK, nil)
+func writeNoSession(c *gin.Context) {
+	c.JSON(http.StatusOK, nil)
 }
 
 func toSessionIdentity(id usecase.Identity) session.Identity {

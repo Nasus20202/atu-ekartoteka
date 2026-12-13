@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
@@ -201,6 +203,15 @@ func TestImportEndpointsReject(t *testing.T) {
 	}
 }
 
+// testGinContext wraps a request and recorder in a gin context for a helper
+// that answers through one.
+func testGinContext(rec *httptest.ResponseRecorder, req *http.Request) *gin.Context {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = req
+	return c
+}
+
 type failingBodyReader struct{}
 
 func (failingBodyReader) Read([]byte) (int, error) { return 0, errors.New("read boom") }
@@ -210,7 +221,7 @@ func TestReadUploadRequestGuards(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/settlements/import", strings.NewReader("{}"))
 	req.ContentLength = maxSettlementBodyBytes + 1
 	rec := httptest.NewRecorder()
-	if _, _, ok := readUploadRequest(rec, req); ok || rec.Code != http.StatusRequestEntityTooLarge {
+	if _, _, ok := readUploadRequest(testGinContext(rec, req)); ok || rec.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("oversized: ok=%v code=%d, want 413 refusal", ok, rec.Code)
 	}
 
@@ -218,7 +229,7 @@ func TestReadUploadRequestGuards(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPost, "/api/admin/settlements/import", failingBodyReader{})
 	req.ContentLength = 10
 	rec = httptest.NewRecorder()
-	if _, _, ok := readUploadRequest(rec, req); ok || rec.Code != http.StatusBadRequest {
+	if _, _, ok := readUploadRequest(testGinContext(rec, req)); ok || rec.Code != http.StatusBadRequest {
 		t.Errorf("failing body: ok=%v code=%d, want 400 refusal", ok, rec.Code)
 	}
 }

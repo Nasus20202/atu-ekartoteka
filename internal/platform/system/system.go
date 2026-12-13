@@ -108,7 +108,7 @@ func (h *handlers) health(c *gin.Context) {
 	case degraded:
 		status = "degraded"
 	}
-	httpx.WriteJSON(c.Writer, code, healthBody{
+	c.JSON(code, healthBody{
 		Status: status, Timestamp: now,
 		Checks: &healthChecks{Database: databaseOK, Application: &alive},
 	})
@@ -127,7 +127,7 @@ func (h *handlers) checkDatabase(ctx context.Context, logger *zap.Logger, messag
 
 // liveness reports that the process is running; it checks no dependency.
 func (h *handlers) liveness(c *gin.Context) {
-	httpx.WriteJSON(c.Writer, http.StatusOK, healthBody{Status: "alive", Timestamp: timestamp()})
+	c.JSON(http.StatusOK, healthBody{Status: "alive", Timestamp: timestamp()})
 }
 
 // readiness reports whether the application can serve traffic. A failing
@@ -144,7 +144,7 @@ func (h *handlers) readiness(c *gin.Context) {
 	case degraded:
 		status = "degraded"
 	}
-	httpx.WriteJSON(c.Writer, code, healthBody{
+	c.JSON(code, healthBody{
 		Status: status, Timestamp: now, Checks: &healthChecks{Database: databaseOK},
 	})
 }
@@ -169,7 +169,7 @@ func (h *handlers) turnstile(c *gin.Context) {
 		body.SiteKey = &h.Settings.TurnstileSiteKey
 	}
 	c.Writer.Header().Set("Cache-Control", configCacheControl)
-	httpx.WriteJSON(c.Writer, http.StatusOK, body)
+	c.JSON(http.StatusOK, body)
 }
 
 type googleBody struct {
@@ -179,7 +179,7 @@ type googleBody struct {
 
 func (h *handlers) google(c *gin.Context) {
 	c.Writer.Header().Set("Cache-Control", configCacheControl)
-	httpx.WriteJSON(c.Writer, http.StatusOK, googleBody{
+	c.JSON(http.StatusOK, googleBody{
 		Enabled: h.Settings.GoogleClientID != "" && h.Settings.GoogleClientSecret != "",
 	})
 }
@@ -195,10 +195,10 @@ func (h *handlers) setupCheck(c *gin.Context) {
 	adminExists, err := h.Admins.AdminExists(c.Request.Context())
 	if err != nil {
 		logging.FromContext(c.Request.Context(), h.setupLogger).Error("Failed to check admin existence", zap.Error(err))
-		httpx.WriteError(c.Writer, http.StatusInternalServerError, setupCheckFailed)
+		httpx.WriteError(c, http.StatusInternalServerError, setupCheckFailed)
 		return
 	}
 
 	logging.FromContext(c.Request.Context(), h.setupLogger).Info("Checked if admin user exists", zap.Any("adminExists", adminExists))
-	httpx.WriteJSON(c.Writer, http.StatusOK, setupBody{NeedsSetup: !adminExists, HasAdmin: adminExists})
+	c.JSON(http.StatusOK, setupBody{NeedsSetup: !adminExists, HasAdmin: adminExists})
 }

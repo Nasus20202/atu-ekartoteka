@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 )
@@ -53,7 +54,7 @@ func TestCrossOrigin(t *testing.T) {
 			if rec.Code != tc.want {
 				t.Fatalf("status = %d, want %d", rec.Code, tc.want)
 			}
-			if tc.want == http.StatusForbidden && rec.Body.String() != `{"code":"forbidden","message":"Forbidden"}` {
+			if tc.want == http.StatusForbidden && !httpxtest.JSONEqual(rec.Body.String(), `{"code":"forbidden","message":"Forbidden"}`) {
 				t.Errorf("body = %s", rec.Body.String())
 			}
 		})

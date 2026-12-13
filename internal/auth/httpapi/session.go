@@ -23,7 +23,7 @@ const (
 func (h *handlers) readSession(c *gin.Context) {
 	current, ok := h.Sessions.Read(c.Request)
 	if !ok {
-		writeNoSession(c.Writer)
+		writeNoSession(c)
 		return
 	}
 	refreshed, err := h.Sessions.Refresh(c.Writer, current, current.Identity)
@@ -31,7 +31,7 @@ func (h *handlers) readSession(c *gin.Context) {
 		logging.FromContext(c.Request.Context(), h.logger).Error("Session refresh failed", zap.Error(err), zap.Any("user_id", current.UserID))
 		refreshed = current
 	}
-	writeSession(c.Writer, refreshed)
+	writeSession(c, refreshed)
 }
 
 // refreshSession re-reads the forced password change flag from the database
@@ -39,27 +39,27 @@ func (h *handlers) readSession(c *gin.Context) {
 func (h *handlers) refreshSession(c *gin.Context) {
 	current, ok := h.Sessions.Read(c.Request)
 	if !ok {
-		writeNoSession(c.Writer)
+		writeNoSession(c)
 		return
 	}
 	identity, exists, err := h.Service.RefreshSession(c.Request.Context(), current.UserID)
 	if err != nil {
 		logging.FromContext(c.Request.Context(), h.logger).Error("Session refresh failed", zap.Error(err), zap.Any("user_id", current.UserID))
-		httpx.WriteErrorCode(c.Writer, http.StatusInternalServerError, sessionFailedMessage, httpx.CodeFailed)
+		httpx.WriteErrorCode(c, http.StatusInternalServerError, sessionFailedMessage, httpx.CodeFailed)
 		return
 	}
 	if !exists {
 		h.Sessions.SignOut(c.Writer)
-		writeNoSession(c.Writer)
+		writeNoSession(c)
 		return
 	}
 	refreshed, err := h.Sessions.Refresh(c.Writer, current, toSessionIdentity(identity))
 	if err != nil {
 		logging.FromContext(c.Request.Context(), h.logger).Error("Session refresh failed", zap.Error(err), zap.Any("user_id", current.UserID))
-		httpx.WriteErrorCode(c.Writer, http.StatusInternalServerError, sessionFailedMessage, httpx.CodeFailed)
+		httpx.WriteErrorCode(c, http.StatusInternalServerError, sessionFailedMessage, httpx.CodeFailed)
 		return
 	}
-	writeSession(c.Writer, refreshed)
+	writeSession(c, refreshed)
 }
 
 type loginRequest struct {
@@ -73,7 +73,7 @@ type loginRequest struct {
 func (h *handlers) login(c *gin.Context) {
 	var body loginRequest
 	if err := httpx.BindJSONValue(c, &body); err != nil {
-		httpx.WriteErrorCode(c.Writer, http.StatusUnauthorized, invalidCredentialsMessage, httpx.CodeInvalidCredentials)
+		httpx.WriteErrorCode(c, http.StatusUnauthorized, invalidCredentialsMessage, httpx.CodeInvalidCredentials)
 		return
 	}
 	identity, ok, err := h.Service.Login(c.Request.Context(), usecase.LoginInput{
@@ -81,25 +81,25 @@ func (h *handlers) login(c *gin.Context) {
 	})
 	if err != nil {
 		logging.FromContext(c.Request.Context(), h.logger).Error("Sign-in failed", zap.Error(err))
-		httpx.WriteErrorCode(c.Writer, http.StatusInternalServerError, signInFailedMessage, httpx.CodeFailed)
+		httpx.WriteErrorCode(c, http.StatusInternalServerError, signInFailedMessage, httpx.CodeFailed)
 		return
 	}
 	if !ok {
-		httpx.WriteErrorCode(c.Writer, http.StatusUnauthorized, invalidCredentialsMessage, httpx.CodeInvalidCredentials)
+		httpx.WriteErrorCode(c, http.StatusUnauthorized, invalidCredentialsMessage, httpx.CodeInvalidCredentials)
 		return
 	}
-	h.signIn(c.Writer, c.Request, identity)
+	h.signIn(c, identity)
 }
 
 // signIn sets the session cookie and answers the session.
-func (h *handlers) signIn(w http.ResponseWriter, r *http.Request, identity usecase.Identity) {
-	current, err := h.Sessions.SignIn(w, toSessionIdentity(identity))
+func (h *handlers) signIn(c *gin.Context, identity usecase.Identity) {
+	current, err := h.Sessions.SignIn(c.Writer, toSessionIdentity(identity))
 	if err != nil {
-		logging.FromContext(r.Context(), h.logger).Error("Sign-in failed", zap.Error(err), zap.Any("user_id", identity.UserID))
-		httpx.WriteErrorCode(w, http.StatusInternalServerError, signInFailedMessage, httpx.CodeFailed)
+		logging.FromContext(c.Request.Context(), h.logger).Error("Sign-in failed", zap.Error(err), zap.Any("user_id", identity.UserID))
+		httpx.WriteErrorCode(c, http.StatusInternalServerError, signInFailedMessage, httpx.CodeFailed)
 		return
 	}
-	writeSession(w, current)
+	writeSession(c, current)
 }
 
 func (h *handlers) logout(c *gin.Context) {

@@ -77,7 +77,7 @@ func readJSONBody(c *gin.Context) (importBody, bool) {
 // readImportRequest reads the import upload (JSON or multipart); options
 // come only from the JSON body.
 func readImportRequest(c *gin.Context) ([]dataimport.File, dataimport.ImportOptions, bool) {
-	w, r := c.Writer, c.Request
+	r := c.Request
 	options := dataimport.ImportOptions{Now: nowOf(r)}
 	if isJSON(r) {
 		body, failed := readJSONBody(c)
@@ -88,23 +88,23 @@ func readImportRequest(c *gin.Context) ([]dataimport.File, dataimport.ImportOpti
 		options.SkipValidation = flagTrue(body.SkipValidation)
 		options.ConfirmedChargeRemovals = validate.ConfirmedChargeRemovals(body.ConfirmedChargeRemovals)
 		if len(body.Files) == 0 {
-			httpx.WriteError(w, http.StatusBadRequest, noFilesMessage)
+			httpx.WriteError(c, http.StatusBadRequest, noFilesMessage)
 			return nil, options, true
 		}
 		files, err := decodeFiles(body.Files)
 		if err != nil {
-			httpx.WriteError(w, http.StatusBadRequest, unreadableMessage)
+			httpx.WriteError(c, http.StatusBadRequest, unreadableMessage)
 			return nil, options, true
 		}
 		return files, options, false
 	}
-	files, err := readMultipartFiles(w, r)
+	files, err := readMultipartFiles(c.Writer, r)
 	if err != nil {
-		writeBodyError(w, err)
+		writeBodyError(c, err)
 		return nil, options, true
 	}
 	if len(files) == 0 {
-		httpx.WriteError(w, http.StatusBadRequest, noFilesMessage)
+		httpx.WriteError(c, http.StatusBadRequest, noFilesMessage)
 		return nil, options, true
 	}
 	return files, options, false
@@ -150,16 +150,16 @@ type validateRequest struct {
 // readValidateRequest reads a database validation request ({skipFullValidation})
 // or, when files are sent, a file validation request in the import format.
 func readValidateRequest(c *gin.Context) (validateRequest, bool) {
-	w, r := c.Writer, c.Request
+	r := c.Request
 	request := validateRequest{options: dataimport.ImportOptions{Now: nowOf(r)}}
 	if isJSON(r) {
 		var body importBody
 		if err := httpx.BindJSONValueLimit(c, &body, maxBodyBytes); err != nil && !errors.Is(err, io.EOF) {
 			var maxErr *http.MaxBytesError
 			if errors.As(err, &maxErr) {
-				writeBodyError(w, err)
+				writeBodyError(c, err)
 			} else {
-				httpx.WriteError(w, http.StatusBadRequest, unreadableMessage)
+				httpx.WriteError(c, http.StatusBadRequest, unreadableMessage)
 			}
 			return request, true
 		}
@@ -170,16 +170,16 @@ func readValidateRequest(c *gin.Context) (validateRequest, bool) {
 		}
 		files, err := decodeFiles(body.Files)
 		if err != nil {
-			httpx.WriteError(w, http.StatusBadRequest, unreadableMessage)
+			httpx.WriteError(c, http.StatusBadRequest, unreadableMessage)
 			return request, true
 		}
 		request.files = files
 		return request, false
 	}
 	if strings.Contains(r.Header.Get("Content-Type"), "multipart/form-data") {
-		files, err := readMultipartFiles(w, r)
+		files, err := readMultipartFiles(c.Writer, r)
 		if err != nil {
-			writeBodyError(w, err)
+			writeBodyError(c, err)
 			return request, true
 		}
 		if len(files) > 0 {
@@ -189,11 +189,11 @@ func readValidateRequest(c *gin.Context) (validateRequest, bool) {
 	return request, false
 }
 
-func writeBodyError(w http.ResponseWriter, err error) {
+func writeBodyError(c *gin.Context, err error) {
 	var maxErr *http.MaxBytesError
 	if errors.As(err, &maxErr) {
-		httpx.WriteError(w, http.StatusRequestEntityTooLarge, tooLargeMessage)
+		httpx.WriteError(c, http.StatusRequestEntityTooLarge, tooLargeMessage)
 		return
 	}
-	httpx.WriteError(w, http.StatusBadRequest, unreadableMessage)
+	httpx.WriteError(c, http.StatusBadRequest, unreadableMessage)
 }

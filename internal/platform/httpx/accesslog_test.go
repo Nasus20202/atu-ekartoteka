@@ -19,7 +19,7 @@ func accessEngine() *gin.Engine {
 	engine.Use(httpx.RequestID())
 	engine.Use(httpx.AccessLog(logging.New("http")))
 	engine.GET("/api/things/:id", func(c *gin.Context) {
-		httpx.WriteJSON(c.Writer, http.StatusOK, map[string]string{"id": c.Param("id")})
+		c.JSON(http.StatusOK, map[string]string{"id": c.Param("id")})
 	})
 	engine.GET("/api/health/readiness", func(c *gin.Context) {
 		c.Status(http.StatusOK)

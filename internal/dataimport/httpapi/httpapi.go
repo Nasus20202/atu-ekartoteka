@@ -67,11 +67,11 @@ func (h *handlers) importFiles(c *gin.Context) {
 	h.logger().Info("Import initiated", zap.Any("adminId", identity.UserID), zap.Int("fileCount", len(files)), zap.Any("cleanImport", options.CleanImport), zap.Any("skipValidation", options.SkipValidation))
 	result := h.Service.Import(c.Request.Context(), files, options)
 	if !result.OK {
-		httpx.WriteError(c.Writer, http.StatusInternalServerError, importFailedMessage)
+		httpx.WriteError(c, http.StatusInternalServerError, importFailedMessage)
 		return
 	}
 	h.logger().Info("Import completed", zap.Any("adminId", identity.UserID), zap.Int("hoaCount", len(result.Data.Results)))
-	httpx.WriteJSON(c.Writer, http.StatusOK, result.Data)
+	c.JSON(http.StatusOK, result.Data)
 }
 
 func (h *handlers) validate(c *gin.Context) {
@@ -86,21 +86,21 @@ func (h *handlers) validate(c *gin.Context) {
 	if request.files != nil {
 		fileResult := h.Service.ValidateFiles(c.Request.Context(), request.files, request.options)
 		if !fileResult.OK {
-			httpx.WriteError(c.Writer, http.StatusInternalServerError, validateFailedMessage)
+			httpx.WriteError(c, http.StatusInternalServerError, validateFailedMessage)
 			return
 		}
 		batch = fileResult.Data
 	} else {
 		result = h.Service.ValidateDatabase(c.Request.Context(), request.skipFull)
 		if !result.OK {
-			httpx.WriteResult(c.Writer, sharedusecase.Failure[validationResponse](result))
+			httpx.WriteResult(c, sharedusecase.Failure[validationResponse](result))
 			return
 		}
 		batch = result.Data.Result
 		skipped = result.Data.FullValidationSkipped
 	}
 	h.logger().Info("Database validation completed", zap.Any("adminId", identity.UserID), zap.Int("hoaCount", len(batch.Results)), zap.Any("skipFullValidation", request.skipFull))
-	httpx.WriteJSON(c.Writer, http.StatusOK, validationResponse{BatchImportResult: batch, FullValidationSkipped: skipped})
+	c.JSON(http.StatusOK, validationResponse{BatchImportResult: batch, FullValidationSkipped: skipped})
 }
 
 func nowOf(r *http.Request) *time.Time {

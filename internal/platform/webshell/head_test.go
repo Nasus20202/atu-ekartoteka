@@ -14,7 +14,7 @@ const (
 	loginDescription = "Zaloguj się do ekartoteki ATU i sprawdź naliczenia oraz wpłaty swojego mieszkania."
 )
 
-// The tags and their order are the ones the Next.js build rendered.
+// The tags and their order are part of the page contract.
 func TestHead(t *testing.T) {
 	server := newServer(t, webshell.SecurityConfig{})
 	loginHead := `<title>Logowanie | ATU Ekartoteka</title>` +
@@ -92,8 +92,8 @@ func TestRouteTable(t *testing.T) {
 			t.Errorf("Match(%s) = %s, want no route", path, route.Pattern)
 		}
 	}
-	// A fixed redirect behind the "user" guard would send a caller the target
-	// page refuses on a second hop (the old /admin did).
+	// A redirect behind the "user" guard would send a caller to a target page
+	// that refuses them on a second hop.
 	for _, route := range routes {
 		if route.Redirect == "" {
 			continue
