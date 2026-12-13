@@ -9,11 +9,11 @@ import {
   formatTotalShare,
 } from '@/components/votings/ballot-apartment';
 import { BallotSharedNote } from '@/components/votings/ballot-shared-note';
+import type { VotingQuestionDto } from '@/lib/voting/dto/voting-dto';
 import type {
   ApartmentProgress,
   DraftAnswers,
-} from '@/components/votings/use-ballot';
-import type { VotingQuestionDto } from '@/lib/voting/dto/voting-dto';
+} from '@/lib/voting/rules/ballot-progress';
 import { formatApartmentShare } from '@/lib/voting/rules/results';
 import type { VoteChoice } from '@/lib/voting/types/voting';
 

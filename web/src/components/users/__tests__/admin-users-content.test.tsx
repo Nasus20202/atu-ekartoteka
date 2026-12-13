@@ -248,7 +248,9 @@ describe('AdminUsersContent', () => {
     await user.click(screen.getByRole('button', { name: /^utwórz$/i }));
 
     expect(screen.getByText(/dodaj nowego użytkownika/i)).toBeInTheDocument();
-    expect(alert).toHaveBeenCalledWith('Email i hasło są wymagane');
+    expect(
+      await screen.findAllByText('Email i hasło są wymagane')
+    ).toHaveLength(2);
   });
 
   it('opens approval dialog and loads apartments for pending user', async () => {

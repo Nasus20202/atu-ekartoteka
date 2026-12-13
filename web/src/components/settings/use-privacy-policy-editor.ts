@@ -1,8 +1,10 @@
+import { useForm, useStore } from '@tanstack/react-form';
 import { useState } from 'react';
 
 import { useConfirm } from '@/components/providers/confirm-dialog';
 import type { SaveStatus } from '@/components/settings/use-app-settings';
 import { countPlaceholders } from '@/lib/privacy/rules/placeholders';
+import { privacyPolicySchema } from '@/lib/privacy/validation/privacy-policy-schema';
 import { updateSettings } from '@/mutations/settings/settings';
 
 const SAVE_ERROR = 'Nie udało się zapisać ustawień';
@@ -13,13 +15,40 @@ type EditorTab = 'preview' | 'edit';
 export function usePrivacyPolicyEditor(initialPolicy: string | null) {
   const confirm = useConfirm();
   const [saved, setSaved] = useState(initialPolicy ?? '');
-  const [draft, setDraft] = useState(saved);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<EditorTab>('preview');
-  const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<SaveStatus>({ kind: 'idle' });
 
+  const form = useForm({
+    defaultValues: { privacyPolicy: saved },
+    validators: { onSubmit: privacyPolicySchema },
+    onSubmit: async ({ value }) => {
+      try {
+        const result = await updateSettings({
+          privacyPolicy: value.privacyPolicy,
+        });
+
+        if (!result.ok) {
+          setStatus({ kind: 'error', message: result.error || SAVE_ERROR });
+          return;
+        }
+
+        setSaved(result.data.privacyPolicy ?? '');
+        setStatus({ kind: 'saved' });
+        setOpen(false);
+      } catch {
+        setStatus({ kind: 'error', message: SAVE_ERROR });
+      }
+    },
+  });
+
+  const draft = useStore(form.store, (state) => state.values.privacyPolicy);
+  const saving = useStore(form.store, (state) => state.isSubmitting);
   const isDirty = draft.trim() !== saved;
+
+  function setDraft(text: string) {
+    form.setFieldValue('privacyPolicy', text);
+  }
 
   function openEditor() {
     setDraft(saved);
@@ -63,26 +92,6 @@ export function usePrivacyPolicyEditor(initialPolicy: string | null) {
     setStatus({ kind: 'idle' });
   }
 
-  async function save() {
-    setSaving(true);
-    try {
-      const result = await updateSettings({ privacyPolicy: draft });
-
-      if (!result.ok) {
-        setStatus({ kind: 'error', message: result.error || SAVE_ERROR });
-        return;
-      }
-
-      setSaved(result.data.privacyPolicy ?? '');
-      setStatus({ kind: 'saved' });
-      setOpen(false);
-    } catch {
-      setStatus({ kind: 'error', message: SAVE_ERROR });
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return {
     saved,
     draft,
@@ -99,7 +108,7 @@ export function usePrivacyPolicyEditor(initialPolicy: string | null) {
     openEditor,
     requestClose,
     loadTemplate,
-    save,
+    save: () => form.handleSubmit(),
   };
 }
 

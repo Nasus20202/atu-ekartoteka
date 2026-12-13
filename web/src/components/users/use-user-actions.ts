@@ -1,13 +1,11 @@
 import { useCallback, useState } from 'react';
 
 import { useConfirm } from '@/components/providers/confirm-dialog';
-import { createEmptyNewUserData } from '@/components/users/constants';
 import type { EditMode, NewUserFormData } from '@/components/users/types';
 import {
   createUserRequest,
   updateUserRequest,
 } from '@/components/users/user-requests';
-import { CREDENTIALS_REQUIRED_MESSAGE } from '@/lib/auth/rules/credential-validation';
 import { AccountStatus } from '@/lib/auth/types/account';
 import type { UserDto } from '@/lib/users/dto/user-dto';
 
@@ -19,9 +17,6 @@ export function useUserActions(refresh: () => Promise<void>) {
   const [apartmentSearch, setApartmentSearch] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [editMode, setEditMode] = useState<EditMode>(null);
-  const [newUserData, setNewUserData] = useState<NewUserFormData>(
-    createEmptyNewUserData()
-  );
 
   const closeDialog = useCallback(() => {
     setSelectedUser(null);
@@ -39,13 +34,11 @@ export function useUserActions(refresh: () => Promise<void>) {
   }, []);
 
   const openCreateDialog = useCallback(() => {
-    setNewUserData(createEmptyNewUserData());
     setEditMode('create-user');
   }, []);
 
   const closeCreateDialog = useCallback(() => {
     setEditMode(null);
-    setNewUserData(createEmptyNewUserData());
   }, []);
 
   const handleUpdateUser = useCallback(
@@ -63,22 +56,20 @@ export function useUserActions(refresh: () => Promise<void>) {
     [closeDialog, refresh]
   );
 
-  const handleCreateUser = useCallback(async () => {
-    if (!newUserData.email || !newUserData.password) {
-      alert(CREDENTIALS_REQUIRED_MESSAGE);
-      return;
-    }
-
-    setActionLoading(true);
-    const error = await createUserRequest(newUserData);
-    if (error) {
-      alert(error);
-    } else {
-      await refresh();
-      closeCreateDialog();
-    }
-    setActionLoading(false);
-  }, [closeCreateDialog, newUserData, refresh]);
+  const handleCreateUser = useCallback(
+    async (data: NewUserFormData) => {
+      setActionLoading(true);
+      const error = await createUserRequest(data);
+      if (error) {
+        alert(error);
+      } else {
+        await refresh();
+        closeCreateDialog();
+      }
+      setActionLoading(false);
+    },
+    [closeCreateDialog, refresh]
+  );
 
   const handleRejectFromStatusDialog = useCallback(async () => {
     if (!selectedUser) {
@@ -111,8 +102,6 @@ export function useUserActions(refresh: () => Promise<void>) {
     setApartmentSearch,
     actionLoading,
     editMode,
-    newUserData,
-    setNewUserData,
     closeDialog,
     openUserDialog,
     openCreateDialog,
