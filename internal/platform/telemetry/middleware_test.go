@@ -159,8 +159,7 @@ func TestMiddlewareNamesSpansBehindARequestCopy(t *testing.T) {
 	assert.Equal(t, "GET /api/account/me", spans[0].Name, "spans %v", spans)
 }
 
-// The span and the request metric carry the status the handlers wrote:
-// handlers and gin write to c.Writer, not to the writer otelhttp passes on.
+// The span and the request metric carry the status the handlers wrote.
 func TestMiddlewareRecordsTheWrittenStatus(t *testing.T) {
 	exporter := useTracing(t)
 	gin.SetMode(gin.TestMode)

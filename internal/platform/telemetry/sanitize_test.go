@@ -107,3 +107,11 @@ func TestSanitizingExporterDelegatesShutdown(t *testing.T) {
 	require.NoError(t, err, "shutdown not delegated: %v", err)
 	assert.True(t, inner.shutdown, "shutdown not delegated: %v", err)
 }
+
+func TestSanitizeDropsAnEmptyRoute(t *testing.T) {
+	t.Parallel()
+	got := sanitizeSpanAttributes([]attribute.KeyValue{attribute.String("http.route", ""), attribute.String("url.path", "/api/x")})
+	assert.Equal(t, map[string]string{"url.path": "/api/x"}, attributeMap(attribute.NewSet(got...)), "got %v", got)
+	kept := sanitizeSpanAttributes([]attribute.KeyValue{attribute.String("http.route", "/api/x")})
+	assert.Len(t, kept, 1, "got %v", kept)
+}
