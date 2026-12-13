@@ -6233,7 +6233,7 @@
           "name": "prometheus",
           "pluginId": "prometheus",
           "refresh": "onDashboardLoad",
-          "regex": "",
+          "regex": "/^(?!grafanacloud-usage$).*/",
           "current": {
             "text": "",
             "value": ""
@@ -6253,7 +6253,7 @@
           "name": "loki",
           "pluginId": "loki",
           "refresh": "onDashboardLoad",
-          "regex": "",
+          "regex": "/^(?!.*(alert-state-history|usage-insights)).*/",
           "current": {
             "text": "",
             "value": ""
