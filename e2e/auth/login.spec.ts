@@ -9,6 +9,7 @@ import {
   USER_NAME,
   USER_PASSWORD,
 } from '../utils/test-credentials';
+import { waitForAnimations } from '../utils/wait-for-animations';
 
 test.describe('Login', () => {
   test.describe('Admin', () => {
@@ -121,6 +122,8 @@ test.describe('Login', () => {
       await page.goto('/login');
       // The toggle only reacts to a tap once the form has hydrated
       await waitForLoginFormReady(page);
+      // The card scales in; coordinates measured mid-animation miss the toggle
+      await waitForAnimations(page);
 
       const password = page.getByLabel('Hasło', { exact: true });
       const rect = await password.evaluate((field) => {

@@ -363,6 +363,12 @@ hydration before interacting.
 - **WHEN** the click is lost, the reload is aborted, or the document is too short to scroll past the header
 - **THEN** the test retries the action until the content it needs is on screen, instead of failing on the first attempt
 
+#### Scenario: Measurements wait for animations
+
+- **GIVEN** a test that measures an element or clicks at measured coordinates
+- **WHEN** the page is still animating in
+- **THEN** the test waits for every finite animation to end before measuring
+
 #### Scenario: Tests act on data they own
 
 - **GIVEN** projects that run in parallel against one database and specs that create and delete their own HOA
