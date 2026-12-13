@@ -642,7 +642,7 @@ Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path
 
 - **GIVEN** the `golang` builder and the `gcr.io/distroless/static:nonroot` runner, both on unversioned tags that follow the current Debian and pinned by digest
 - **WHEN** a new Debian release becomes the default of those tags
-- **THEN** Renovate's digest update moves the image to it, with no custom manager
+- **THEN** Renovate's digest update moves the image to it, with no custom manager; the distroless digest PR carries the `base-image` label so a Debian move is noticed
 
 #### Scenario: Runner labels move together
 
