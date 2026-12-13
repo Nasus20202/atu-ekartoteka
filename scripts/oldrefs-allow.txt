@@ -1,0 +1,6 @@
+
+web/src/components/charts/chart-data.ts:decimal.js
+web/src/lib/shared/utils/decimal.ts:decimal.js
+web/src/lib/shared/utils/sum.ts:decimal.js
+web/src/lib/platform/logging/logger.ts:pino
+internal/platform/system/system.go:javascript

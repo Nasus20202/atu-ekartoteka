@@ -8827,7 +8827,7 @@
   "info": {
     "description": "The JSON API of eKartoteka, served by the Go server.\n\n**Authentication** is the session cookie (`ekartoteka_session`, or `__Host-ekartoteka_session` on HTTPS) set at sign-in; sign in through the web UI first and this page sends the cookie with every request. Public operations carry no security requirement; User operations need a signed-in account, Admin operations an approved administrator.\n\n**CSRF**: unsafe (non-GET) requests from a browser origin other than the app's own are refused (403, code `forbidden`) by the cross-origin check; there is no token.\n\n**Read-your-writes**: after a successful mutation the client reads from the writer for a short window, so lists reflect writes immediately even while a read replica lags.\n\nEvery error answer uses the shared `Error` schema with a stable `code`. Full documentation lives in `docs/` of the repository. This documentation is served only when ENABLE_SWAGGER=true (development and staging).",
     "title": "eKartoteka API",
-    "version": "0.11.3-67-gb03aa379-dirty"
+    "version": "dev"
   },
   "openapi": "3.0.3",
   "paths": {

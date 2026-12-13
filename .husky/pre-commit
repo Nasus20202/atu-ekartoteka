@@ -1,3 +1,8 @@
 pnpm lint-staged
-pnpm test -- run
+go vet ./...
+go test ./... -short
+make openapi
+pnpm --filter web generate:api
+git diff --exit-code -- web/openapi.json web/src/platform/api/schema.d.ts
+pnpm --filter web test -- run
 pnpm tsc

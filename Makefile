@@ -37,8 +37,8 @@ test:
 # Regenerates web/openapi.json from the registered routes; the SPA types in
 # web/src/platform/api/schema.d.ts follow with `pnpm --dir web generate:api`.
 # CI fails when either file drifts from the routes.
-openapi: build
-	./$(BIN) openapi > web/openapi.json
+openapi:
+	CGO_ENABLED=0 $(GO) run -trimpath ./cmd/ekartoteka openapi > web/openapi.json
 
 # Statement-coverage gate over everything except generated sqlc code
 # (store db.go/models.go/queries.sql.go), cmd/ wiring and test helpers
@@ -63,13 +63,17 @@ lint:
 
 # Known-vulnerability scan of the module's dependencies and the standard library
 # calls it reaches; exits non-zero when a reachable vulnerability is found.
+# renovate: datasource=github-releases depName=golang/govulncheck packageName=golang.org/x/vuln/cmd/govulncheck extractVersion=^v(?<version>.+)$
+GOVULNCHECK_VERSION = 1.11.0
 vulncheck:
-	$(GO) run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+	$(GO) run golang.org/x/vuln/cmd/govulncheck@v$(GOVULNCHECK_VERSION) ./...
 
 # Functions and methods no entry point reaches (tests count as entry points).
 # Generated sqlc code is filtered out; any other line of output fails the target.
+# renovate: datasource=github-releases depName=golang/tools packageName=golang.org/x/tools/cmd/deadcode extractVersion=^v(?<version>.+)$
+DEADCODE_VERSION = 0.54.0
 deadcode:
-	@set -e; out=$$($(GO) run golang.org/x/tools/cmd/deadcode@v0.54.0 -test ./...); \
+	@set -e; out=$$($(GO) run golang.org/x/tools/cmd/deadcode@v$(DEADCODE_VERSION) -test ./...); \
 		findings=$$(printf '%s\n' "$$out" | grep -v '\.sql\.go:' | grep -v '^$$' || true); \
 		if [ -n "$$findings" ]; then printf '%s\n' "$$findings"; echo "deadcode: unreachable code found" >&2; exit 1; fi
 

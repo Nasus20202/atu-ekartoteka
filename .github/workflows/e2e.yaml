@@ -69,12 +69,18 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
 
-      - name: Generate Prisma Client
-        run: pnpm db:generate
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build Go binaries
+        run: CGO_ENABLED=0 make build
 
       - name: Get Playwright version
         id: playwright-version
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(pnpm --filter @atu-ekartoteka/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         id: playwright-cache
@@ -85,14 +91,14 @@ jobs:
 
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install ${{ matrix.browser }} --with-deps
+        run: pnpm --filter @atu-ekartoteka/e2e exec playwright install ${{ matrix.browser }} --with-deps
 
       - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps ${{ matrix.browser }}
+        run: pnpm --filter @atu-ekartoteka/e2e exec playwright install-deps ${{ matrix.browser }}
 
       - name: Run E2E tests against the Docker image
-        run: pnpm exec playwright test ${{ matrix.projects }}
+        run: pnpm --filter @atu-ekartoteka/e2e exec playwright test ${{ matrix.projects }}
         env:
           CI: true
           PLAYWRIGHT_BASE_URL: http://localhost:3000
