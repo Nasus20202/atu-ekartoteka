@@ -478,6 +478,12 @@ Admin lists backed by a paginated API SHALL show the first page on load and SHAL
 - **WHEN** the list renders the new page
 - **THEN** the following page is requested without the admin scrolling again
 
+#### Scenario: End of the list moves into view without a scroll
+
+- **GIVEN** more items to load and the end of the list just outside the view
+- **WHEN** the layout settles and moves it into view, with no scroll and no new render (WebKit reports no intersection change then)
+- **THEN** the next page is requested within half a second
+
 #### Scenario: No page controls rendered
 
 - **GIVEN** any admin list covered by this capability
