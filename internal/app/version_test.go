@@ -15,8 +15,8 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
+// Not parallel: it sets the package-level Version.
 func TestVersionEndpointReturnsInjectedVersion(t *testing.T) {
-	t.Parallel()
 	previous := Version
 	Version = "0.12.0"
 	defer func() { Version = previous }()
@@ -30,8 +30,8 @@ func TestVersionEndpointReturnsInjectedVersion(t *testing.T) {
 	assert.JSONEq(t, `{"version":"0.12.0"}`, body, "body = %s", body)
 }
 
+// Not parallel: it sets the package-level Version.
 func TestVersionCommandPrintsVersion(t *testing.T) {
-	t.Parallel()
 	previous := Version
 	Version = "0.12.0"
 	defer func() { Version = previous }()
