@@ -57,3 +57,21 @@ The system SHALL expose a readiness endpoint that confirms the application is re
 - **GIVEN** OpenTelemetry tracing is enabled
 - **WHEN** a health check endpoint is called
 - **THEN** the request is not recorded as a trace span to avoid noise in observability data
+
+---
+
+### Requirement: Container Healthcheck Command
+
+The binary SHALL provide a `healthcheck` command that probes the readiness endpoint of the running server and exits 0 only on a 200 answer, so container images without a shell (distroless) can use it as their HEALTHCHECK.
+
+#### Scenario: Server healthy
+
+- **GIVEN** a running server listening on the configured port
+- **WHEN** `ekartoteka healthcheck` runs
+- **THEN** it exits 0
+
+#### Scenario: Server down
+
+- **GIVEN** no server listening on the configured port
+- **WHEN** `ekartoteka healthcheck` runs
+- **THEN** it exits non-zero

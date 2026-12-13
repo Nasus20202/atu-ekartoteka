@@ -1,35 +1,55 @@
 # Testing
 
-| Kind                 | Tool                    | Where                     | Needs               |
-| -------------------- | ----------------------- | ------------------------- | ------------------- |
-| Unit and component   | Vitest, Testing Library | `__tests__/` next to code | nothing             |
-| Browser (functional) | Playwright              | `e2e/`                    | PostgreSQL, a build |
-| Visual               | Playwright snapshots    | `e2e/visual/`             | PostgreSQL, a build |
-| Load                 | k6                      | `perf/`                   | the Docker stack    |
+| Kind                 | Tool                                 | Where                       | Needs                    |
+| -------------------- | ------------------------------------ | --------------------------- | ------------------------ |
+| Unit and component   | Vitest, Testing Library              | `__tests__/` next to code   | nothing                  |
+| Browser (functional) | Playwright                           | `e2e/`                      | PostgreSQL, a build      |
+| Visual               | Playwright snapshots                 | `e2e/visual/`               | PostgreSQL, a build      |
+| Load                 | k6                                   | `perf/`                     | the Docker stack         |
+| Static checks        | govulncheck, deadcode, knip, oldrefs | `Makefile`, `web/knip.json` | network for the Go tools |
 
 Write unit tests for business logic and every hook, and an e2e test for every
-user flow. Unit coverage is enforced at 95%.
+user flow. SPA unit coverage is enforced at 95%; the Go code has its own
+table-driven tests next to each package (`make test`).
 
 ## Unit tests
 
 ```bash
-pnpm test            # watch mode
+pnpm test            # watch mode (SPA, Vitest)
 pnpm test --run      # once
 pnpm test:coverage   # once, with thresholds
+make test            # Go tests
 ```
 
-Tests run in jsdom and do not need a database. Put a test in the
-`__tests__` folder beside the file it covers.
+SPA tests run in jsdom and do not need a database. Put a test in the
+`__tests__` folder beside the file it covers; Go tests are `_test.go` files
+next to the code they cover.
 
 A run must be silent. Anything a test prints through `stderr` or `stdout` — a
-React `act` or suspension warning, a jsdom "not implemented", a Prisma error —
+React `act` or suspension warning, a jsdom "not implemented" —
 is a defect to fix, not noise to scroll past. Run `CI=1 pnpm test` to get the
 whole log in one pass:
 
+## Static checks
+
+CI runs four checks that need no database. Run them from the repository root:
+
+| Check                    | What it finds                                                                                          | Fails when                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `make vulncheck`         | Known vulnerabilities in Go dependencies and the standard library that the code reaches (govulncheck)  | a reachable vulnerability is found                     |
+| `make deadcode`          | Functions and methods no entry point reaches, tests included (deadcode)                                | any finding, except in generated `*.sql.go` files      |
+| `make oldrefs`           | Mentions of the retired Next.js, Prisma and Node stack, and their wording, in non-test Go and SPA code | a match that `scripts/oldrefs-allow.txt` does not list |
+| `pnpm --filter web knip` | Unused files, exports and production dependencies of the SPA (knip, `web/knip.json`)                   | any finding                                            |
+
+`make vulncheck` and `make deadcode` run the latest release of their tool with
+`go run`, so the first run downloads it. `make oldrefs` searches tracked files
+with `git grep`. To accept a match on purpose, add a line
+`path:matched text` to `scripts/oldrefs-allow.txt`.
+
 ## Browser tests
 
-The suites sign in as seeded users and click through the real app, started with
-`next start` on a production build. They catch what unit tests cannot: broken
+The suites sign in as seeded users and click through the real app: the Go
+server (`bin/ekartoteka serve`) serving the built SPA from `web/dist`. They catch what unit tests cannot: broken
 pages, wrong redirects, access rules, layout changes.
 
 Specs are grouped by who uses the page and then by topic: `e2e/auth/`,
@@ -50,21 +70,48 @@ pnpm test:e2e:webkit       # WebKit (Safari engine): functional, admin and phone
 pnpm test:e2e:ui           # Playwright UI mode
 ```
 
-These scripts run `pnpm build` first. To run one project or one file, build
-once and call Playwright directly:
+These scripts run `pnpm build:e2e` first, which is `make build` (the Go
+binary in `bin/ekartoteka`) and `pnpm --filter web build` (the SPA in
+`web/dist`). To run one project or one file, build once and call Playwright
+directly:
 
 ```bash
-pnpm build
+pnpm build:e2e
 pnpm exec playwright test --project=chromium e2e/dashboard/payments.spec.ts
 pnpm exec playwright test --project=visual-desktop --grep "charges"
 ```
 
+Without `bin/ekartoteka` or `web/dist/index.html` the run stops at once and
+names the command to run.
+
 Run one browser at a time: all browsers share the same databases.
+
+#### Several runs on one machine
+
+`E2E_SLOT` (a whole number, default `0`) moves a run to its own ports and
+databases, so runs in different checkouts do not meet. Every port moves by
+`10 × slot` and both database names get a `_s<slot>` suffix on the server
+named by `DATABASE_URL`:
+
+| Slot | Functional | Visual | Integrations | Mocks HTTP / SMTP | Databases                 |
+| ---- | ---------- | ------ | ------------ | ----------------- | ------------------------- |
+| 0    | 3000       | 3001   | 3002         | 4010 / 1025       | `e2e`, `e2e_visual`       |
+| 7    | 3070       | 3071   | 3072         | 4080 / 1095       | `e2e_s7`, `e2e_visual_s7` |
+
+```bash
+E2E_SLOT=7 pnpm exec playwright test --project=chromium e2e/auth
+```
+
+The database name in `DATABASE_URL` is ignored; only its server is used.
+`e2e/config/endpoints.ts` derives the ports and `e2e/utils/database-urls.ts`
+the database names. `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_VISUAL_BASE_URL`,
+`PLAYWRIGHT_INTEGRATIONS_BASE_URL`, `MOCK_URL` and `MOCK_HOST` still override
+the derived addresses.
 
 A failed run leaves traces and screenshots in `test-results/`. Open the report
 with `pnpm exec playwright show-report`. If a run is killed, stop leftover
-servers with `pkill -f "next start"`, otherwise the next run reuses them and
-may serve an old build.
+servers with `pkill -f "bin/ekartoteka serve"`, otherwise the next run reuses
+them and may serve an old build.
 
 ### How it is set up
 
@@ -83,7 +130,7 @@ Each Playwright project picks tests, a browser and an app instance:
 | `webkit-mobile`            | WebKit, phone   | 3000     | Layout on an iPhone                                    |
 | `firefox-mobile`           | Firefox, phone  | 3000     | Layout at phone width (no touch emulation)             |
 
-Three app instances run from the same build:
+Ports are those of slot 0. Three app instances run from the same build:
 
 - **Functional** (3000, database `e2e`) has email, Turnstile and Google off, so
   tests do not depend on them.
@@ -97,9 +144,10 @@ Three app instances run from the same build:
   every 2 seconds (`OTEL_METRIC_EXPORT_INTERVAL` in `playwright.config.ts`)
   instead of every minute, so the wait is short.
 
-Global setup creates both databases if missing, applies migrations, removes
-earlier test data and seeds fresh data, so every run starts from the same
-state. The seed SQL is in `e2e/test-data/seed/*.sql`; load it with `loadSql()`
+Before the first server starts, Playwright creates both databases if missing
+and applies the migrations with `bin/ekartoteka migrate`
+(`e2e/prepare-databases.ts`). Global setup then removes earlier test data and
+seeds fresh data, so every run starts from the same state. The seed SQL is in `e2e/test-data/seed/*.sql`; load it with `loadSql()`
 instead of writing queries inline (ESLint enforces this). Sample import files are
 in `e2e/test-data/import/`.
 
@@ -111,8 +159,9 @@ another spec owns can disappear between the render and the click, and the page
 then shows "not found".
 
 `e2e/fixtures.ts` wraps `page.goto`, so a navigation the browser aborts does not
-fail the test: the wrapper waits for the navigation that won, then for streamed
-content to settle and the page to hydrate. A server redirect and a soft
+fail the test: the wrapper waits for the navigation that won, then for React to
+mount on `#root` and for every loading skeleton on the page to be replaced by
+its data (`e2e/utils/wait-for-settled-page.ts`). A server redirect and a soft
 navigation the app is still running both abort the request; Chromium resolves
 the redirected page, Firefox rejects it with `NS_ERROR_FAILURE`,
 `NS_BINDING_ABORTED` or, when it has no message for the code, `<unknown error>`.
@@ -120,7 +169,9 @@ the redirected page, Firefox rejects it with `NS_ERROR_FAILURE`,
 `e2e/mocks` is a small server Playwright starts for the integrations project: it
 captures email (SMTP on port 1025), serves a sign-in form for Google's OpenID
 endpoints and verifies Turnstile tokens, and receives OpenTelemetry exports as
-OTLP/HTTP JSON at `/otlp/v1/{traces,metrics,logs}` (HTTP on port 4010). The specs
+OTLP/HTTP JSON at `/otlp/v1/{traces,metrics,logs}` (HTTP on port 4010; both
+move with `E2E_SLOT`, which Playwright passes as `MOCK_HTTP_PORT` and
+`MOCK_SMTP_PORT`). The specs
 read them back from `/otlp/captured/{signal}`. It logs JSON lines to stdout; set
 `LOG_LEVEL` (default `info`) to change how much. `pnpm mocks` runs it on its own.
 Its dependencies are listed in
@@ -211,7 +262,7 @@ from the frozen clock, so the output is the same on every run. Both libraries
 are pinned to exact versions; after bumping either one, run this test before
 merging.
 
-To change a PDF on purpose: edit the component in `src/components/pdf`, run
+To change a PDF on purpose: edit the PDF component, run
 `pnpm test:e2e:visual:update`, and check each changed page for the text, figures,
 bold weight and Polish characters.
 

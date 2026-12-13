@@ -604,3 +604,13 @@ The database statistics on `/admin/import` SHALL show the numbers of utility set
 - **GIVEN** stored utility settlements whose periods run from 1 May 2024 to 30 September 2025
 - **WHEN** the statistics are shown
 - **THEN** the utility settlements row shows the range `01.05.2024 – 30.09.2025`
+
+### Requirement: Tenant Settlements JSON Endpoints
+
+The tenant settlements pages SHALL read their data from JSON endpoints scoped to the signed-in user's own apartments and to the tenant history window (`/api/settlements/default-apartment`, `/api/settlements/apartments/{id}` with the selection applied server-side). Monetary amounts SHALL be decimal strings and dates `YYYY-MM-DD`. An apartment of another user, or a selected record outside the window, SHALL answer 404; a caller who is not an approved tenant SHALL be refused.
+
+#### Scenario: Foreign apartment is refused
+
+- **GIVEN** a signed-in tenant
+- **WHEN** they request the settlements of an apartment assigned to another user
+- **THEN** the endpoint answers 404 and no settlement data is returned

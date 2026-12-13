@@ -4,6 +4,7 @@ How to get the app running on your machine and sign in as an administrator.
 
 ## Requirements
 
+- **Go** - the version in `go.mod`.
 - **Node.js** - the version in `.node-version`.
 - **pnpm** - the version is pinned in `package.json` (`packageManager`), so
   `corepack enable` is enough.
@@ -32,7 +33,7 @@ How to get the app running on your machine and sign in as an administrator.
 ## Set up
 
 ```bash
-pnpm install          # also generates the Prisma client
+pnpm install
 cp .env.example .env
 ```
 
@@ -48,15 +49,28 @@ Cloudflare's test keys. The captcha widget script still loads from Cloudflare,
 so the machine needs internet access for it. To use real services, see
 [Configuration](configuration.md).
 
-Create the tables and start the dev server:
+Create the tables and start the server:
 
 ```bash
-pnpm db:migrate
-pnpm dev
+make build              # bin/ekartoteka and bin/e2etool
+bin/ekartoteka migrate  # apply the SQL migrations in migrations/
+bin/ekartoteka serve    # serves web/dist on http://localhost:3000
 ```
 
-The app is on http://localhost:3000. Use `pnpm dev:pretty` if you want the JSON
-logs formatted for reading.
+`serve` expects the built SPA in `web/dist` (the `WEB_DIR` variable points
+somewhere else). Build it with:
+
+```bash
+pnpm --filter web build
+```
+
+While you work on the SPA, `pnpm dev` (Vite on http://localhost:3040) proxies
+API calls to the server on :3000 and hot-reloads the browser code; the Go
+server serves the API and page metadata. Rebuild the SPA when you are done to
+see it through `bin/ekartoteka serve`.
+
+Logs are JSON on stdout. Use `pnpm dev` in a terminal where you want them, or
+pipe through a JSON formatter.
 
 ## Create the first administrator
 

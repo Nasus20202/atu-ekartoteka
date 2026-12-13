@@ -114,7 +114,7 @@ The system SHALL end every page of the auth group, the tenant panel, the admin p
 
 ### Requirement: Admin Policy Editor
 
-The system SHALL let an admin manage the policy on the `Ustawienia` page at `/admin/settings`: a card shows whether a policy is published, and a modal opened from it edits the text through an admin-only Server Action.
+The system SHALL let an admin manage the policy on the `Ustawienia` page at `/admin/settings`: a card shows whether a policy is published, and a modal opened from it edits the text through the admin-only settings endpoint.
 
 #### Scenario: Status card
 

@@ -2,8 +2,9 @@
 
 How to run the app on a server, upgrade it, and see what it is doing.
 
-The app ships as a Docker image (`ghcr.io/nasus20202/atu-ekartoteka`). It needs
-a PostgreSQL database and nothing else. There are two compose files:
+The app ships as a Docker image (`ghcr.io/nasus20202/atu-ekartoteka`): one Go
+binary and the built SPA. It needs a PostgreSQL database and nothing else.
+There are two compose files:
 
 | File                       | Use it for                                                                                                                                               |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +20,8 @@ cp .env.docker.example .env
 Edit `.env`. At minimum:
 
 - `POSTGRES_PASSWORD` - a strong password for the database.
-- `AUTH_SECRET` - `openssl rand -base64 32`.
+- `AUTH_SECRET` - `openssl rand -base64 32` (at least 32 bytes; the server
+  refuses to start in production without it).
 - `AUTH_URL` and `APP_URL` - the public URL, for example
   `https://ekartoteka.example.com`.
 - `SMTP_*`, `EMAIL_FROM` - so the app can send email. See
@@ -38,8 +40,8 @@ docker compose -f docker-compose.prod.yaml ps
 
 The app listens on `APP_PORT` (default 3000). Put a reverse proxy with HTTPS in
 front of it; the app sends HSTS and Content Security Policy headers, so it
-is meant to be served over HTTPS. The compose files set `AUTH_TRUST_HOST=true`
-so the proxy's forwarded host is accepted.
+is meant to be served over HTTPS. Set `AUTH_URL` to the public `https://`
+address: the app does not read the proxy's forwarded headers.
 
 Register the first account at `/register`: while no administrator exists it
 becomes one. Do this right after deploying, before anyone else can.
@@ -48,8 +50,8 @@ becomes one. Do this right after deploying, before anyone else can.
 
 | Service                 | What it does                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------ |
-| `db`                    | PostgreSQL 18 with a named volume (`postgres_data`).                                 |
-| `ekartoteka-migrations` | Runs `prisma migrate deploy` once and exits. The app starts only after it succeeds.  |
+| `db`                    | PostgreSQL with a named volume (`postgres_data`).                                    |
+| `ekartoteka-migrations` | Runs `bin/ekartoteka migrate` once and exits. The app starts only after it succeeds. |
 | `ekartoteka`            | The app. Healthy when `/api/health/readiness` answers.                               |
 | `otel-lgtm`             | Optional Grafana stack. Start it with `--profile otel`, see [Telemetry](#telemetry). |
 
@@ -58,6 +60,55 @@ up in `docker compose logs ekartoteka-migrations` instead of looping the app. If
 you prefer the app to migrate itself, set `RUN_MIGRATIONS_ON_STARTUP=true`; with
 several app containers each will try to migrate, so use it for a single
 instance only.
+
+### The migration job
+
+The job runs `bin/ekartoteka migrate`, which applies the pending SQL
+migrations from `migrations/` (goose format, embedded in the binary) under a
+database session lock. Migration history is in the `goose_db_version` table.
+The schema is one baseline migration; there is no adoption of older
+migration histories.
+
+**Staging reset for this release:** staging is rebuilt from scratch — drop
+the staging database, run the migrations job on the empty database, then
+re-import the data through the admin import. Production has no database to
+carry over. The Kubernetes migrations job runs
+`/app/bin/ekartoteka migrate` directly.
+
+### Read replicas (staging)
+
+Staging runs CloudNativePG with async streaming replication:
+`DATABASE_URL` points at the `-rw` service and `DATABASE_REPLICA_URLS` at
+the `-ro` service. Lag on the replica is real (seconds), so routing
+follows the rule in `AGENTS.md`: display reads may use the replica, every
+read that guards a write uses the writer, and a client that just mutated
+data reads from the writer for `READER_STICKY_WINDOW` (default `5s`).
+A replica that cannot be reached falls back to the writer with a warning
+log and the `db_reader_fallback_total` metric (labelled by pool); health
+and readiness then report `degraded`, not failure. A writer outage still
+fails readiness. Set `DATABASE_MAX_REPLICA_LAG` (for example `10s`) to
+skip replicas lagging further than that; `db.replica.lag_seconds` is
+exported per reader pool.
+
+Verify the split on staging:
+
+- Grafana: DB spans and pool metrics carry `db.client.connection.pool.name`
+  (`writer`, `reader-0`, …); `db_reader_fallback_total` stays at 0 and
+  `db.replica.lag_seconds` shows the current lag.
+- Make a change in the admin UI and immediately reload the list: it must
+  show the change (sticky window), then keep showing it from the replica.
+
+## Releasing
+
+The version is the git tag (`vX.Y.Z`); no package.json carries a version
+field. `.github/workflows/release.yaml` (manual dispatch on `main`, with
+a major/minor/patch increment) computes the next tag from the latest one,
+prepends the `CHANGELOG.md` entry, commits it as
+`ci: bump version to vX.Y.Z`, tags and publishes the GitHub release. The
+image build stamps that version into the binary (`VERSION` build-arg →
+`-ldflags -X`), `GET /api/version` reports it, and the SPA footer shows
+it from the API. Latest tag when this was written: v0.11.3, so the next
+minor release is v0.12.0.
 
 ## Upgrade
 
@@ -75,8 +126,8 @@ instance only.
 Migrations only go forward. To go back to an earlier version, restore the
 backup taken in step 2.
 
-Without Docker, run `pnpm db:deploy` against the production database before
-starting the new build.
+Without Docker, run `bin/ekartoteka migrate` against the production database
+before starting the new build.
 
 ## Backups
 
@@ -113,14 +164,17 @@ still runs once per tick.
 
 ## Logs
 
-The app writes JSON logs to stdout. Every line has a `context` such as `auth`,
-`import:handler` or `cron:scheduler`, which makes filtering easy. Set
-`LOG_LEVEL` to change the amount.
+The app writes structured logs to stdout: production JSON with `ts`
+(RFC3339), `level`, `logger` (such as `auth`, `import:handler` or
+`cron.scheduler`), `caller`, `msg` and `error`, plus `trace_id`,
+`span_id`, `request_id` and `user_id` from the request context when
+present; in development a readable console form of the same fields.
+Set `LOG_LEVEL` to change the amount.
 
 Passwords, tokens and secrets are not logged. Failed sign-ins are logged as
-warnings with the reason and the email address, so treat the logs as personal
-data. The browser only ever sees a generic message, so the login page does not
-reveal which accounts exist.
+warnings with the reason, identifying the account by ID, so treat the logs as
+personal data. The browser only ever sees a generic message, so the login page
+does not reveal which accounts exist.
 
 With `docker compose logs -f ekartoteka` you can follow them live.
 
@@ -139,7 +193,16 @@ send the data elsewhere. Metrics are pushed every 60 seconds; set
 
 ## Email
 
-Without `SMTP_HOST` the app does not send email; it logs the recipient and
-subject of each skipped message. Test the SMTP settings by registering an
+Without `SMTP_HOST` the app does not send email; each skipped message is
+logged with its type only (the full text is logged in development). Test the SMTP settings by registering an
 account and checking that the verification email arrives, and make sure
 `EMAIL_FROM` is allowed by your provider.
+
+## API documentation (Swagger UI)
+
+Set `ENABLE_SWAGGER=true` to serve the OpenAPI documentation at
+`/swagger/index.html` (spec at `/swagger/doc.json`), generated from the
+registered routes. It is behind the admin policy, so only a signed-in admin
+can open it. Enable it in development and on staging for testing; leave it
+unset in production. The container image is distroless static Debian 13 (`gcr.io/distroless/static-debian13:nonroot`, pinned by digest; the binary is fully static, so no glibc is needed); its HEALTHCHECK
+runs the binary's own `healthcheck` command against the readiness endpoint.

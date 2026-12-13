@@ -6,10 +6,11 @@ Defines the testing strategy, tooling, and conventions for the application. All 
 
 ## Stack
 
-- **Unit / integration tests**: Vitest + React Testing Library (`vitest.config.ts`)
+- **Server unit and integration tests**: `go test` with `_test.go` files next to the code; store tests run against PostgreSQL
+- **SPA unit and component tests**: Vitest + React Testing Library (`web/vitest.config.ts`)
 - **E2E tests**: Playwright (`playwright.config.ts`)
 - **Performance tests**: k6 (`perf/`), see `openspec/specs/performance-testing/spec.md`
-- **Coverage threshold**: 95% lines, branches, functions, and statements (enforced by Vitest)
+- **Coverage thresholds**: the SPA must reach 95% lines, branches, functions, and statements (Vitest); the server must reach 75% statement coverage (`make cover`)
 
 ---
 
@@ -19,17 +20,23 @@ Defines the testing strategy, tooling, and conventions for the application. All 
 
 The system SHALL co-locate unit and integration tests with the implementation files they cover.
 
-#### Scenario: Business logic test location
+#### Scenario: Server business logic test location
 
-- **GIVEN** a module with business logic (API route, parser, importer, utility, React component)
+- **GIVEN** a Go package with business logic (use case, parser, validator, importer, store)
+- **WHEN** tests are written for it
+- **THEN** the test file is a `_test.go` file in the same package directory
+
+#### Scenario: SPA business logic test location
+
+- **GIVEN** a module with business logic (hook, parser, utility, React component) in `web/src`
 - **WHEN** tests are written for it
 - **THEN** the test file is placed in a `__tests__` folder adjacent to the implementation file, not in a centralised test directory
 
 #### Scenario: Test file naming
 
-- **GIVEN** an implementation file (e.g., `route.ts`, `parser.ts`, `MyComponent.tsx`)
+- **GIVEN** an implementation file (e.g., `service.go`, `parser.ts`, `MyComponent.tsx`)
 - **WHEN** a test file is created for it
-- **THEN** the test file is named `<implementation-name>.test.ts` (or `.test.tsx` for React components)
+- **THEN** the test file is named `<implementation-name>_test.go` for Go, `<implementation-name>.test.ts` for TypeScript, or `.test.tsx` for React components
 
 ---
 
@@ -37,11 +44,17 @@ The system SHALL co-locate unit and integration tests with the implementation fi
 
 The system SHALL have unit tests for all non-trivial business logic.
 
-#### Scenario: API route handler tests
+#### Scenario: HTTP handler tests
 
-- **GIVEN** an API route handler (Next.js App Router `route.ts`)
+- **GIVEN** an `httpapi` handler
 - **WHEN** tests are written
-- **THEN** each HTTP method is tested with mocked dependencies (Prisma, auth session, email), covering success paths, error paths, and authorization checks
+- **THEN** the handler is exercised with `net/http/httptest` and fake dependencies (stores, mail, session), covering success paths, error paths, and authorization checks
+
+#### Scenario: Database-backed store tests
+
+- **GIVEN** a store test that needs PostgreSQL
+- **WHEN** it runs
+- **THEN** it creates a throwaway database on the server named by `TEST_DATABASE_URL` (a local default when unset) and drops it afterwards
 
 #### Scenario: Parser and importer tests
 
@@ -71,13 +84,13 @@ The system SHALL provide a shared setup for all unit tests.
 
 - **GIVEN** any unit test file
 - **WHEN** the test runs
-- **THEN** the DOM environment is jsdom (configured in `vitest.config.ts`) so React components can be rendered without a browser
+- **THEN** the DOM environment is jsdom (configured in `web/vitest.config.ts`) so React components can be rendered without a browser
 
 #### Scenario: Global test setup
 
 - **GIVEN** tests that assert DOM state
 - **WHEN** the suite initialises
-- **THEN** `@testing-library/jest-dom` matchers are loaded via `src/__tests__/setup.ts`, so assertions like `toBeInTheDocument()` are available globally
+- **THEN** `@testing-library/jest-dom` matchers are loaded via `web/src/__tests__/setup.ts`, so assertions like `toBeInTheDocument()` are available globally
 
 ---
 
@@ -148,7 +161,7 @@ The system SHALL provide global setup and teardown that prepares known database 
 - **GIVEN** an E2E helper or spec that reads or writes the database directly
 - **WHEN** it runs a query
 - **THEN** the SQL is loaded from a file in `e2e/test-data/seed/` with `loadSql`, not written inline in TypeScript
-- **AND** ESLint reports a `query()` call with an inline string or template literal in `e2e/` (helpers written before the rule are listed in `eslint-rules/e2e-sql-configs.mjs` until their queries move to files)
+- **AND** ESLint reports SQL written inline in `e2e/` code
 
 #### Scenario: Functional and visual data are separate
 
@@ -160,7 +173,7 @@ The system SHALL provide global setup and teardown that prepares known database 
 
 - **GIVEN** a developer runs the E2E suite from one checkout without `PLAYWRIGHT_SKIP_WEBSERVER`
 - **WHEN** the E2E script runs the production build and Playwright starts its web servers
-- **THEN** the same build is served by `next start` for the functional app on port 3000 against `e2e`, the visual app on port 3001 against `e2e_visual`, and the integrations app on port 3002 against `e2e`
+- **THEN** the same build of the Go server (`bin/ekartoteka serve`, serving `web/dist`) runs for the functional app on port 3000 against `e2e`, the visual app on port 3001 against `e2e_visual`, and the integrations app on port 3002 against `e2e`; `E2E_SLOT` moves all three ports and database names together
 
 ### Requirement: E2E Test Scope
 
@@ -207,13 +220,14 @@ The system SHALL run the functional E2E tests on Chromium, Firefox and WebKit, e
 
 - **GIVEN** the Playwright configuration
 - **WHEN** tests are executed
-- **THEN** the `chromium`, `firefox` and `webkit` projects run the same functional tests on their `Desktop Chrome`, `Desktop Firefox` and `Desktop Safari` profiles, with the admin tests in matching `*-admin` projects
+- **THEN** the `chromium`, `firefox` and `webkit` projects run the functional tests on their `Desktop Chrome`, `Desktop Firefox` and `Desktop Safari` profiles
+- **AND** the admin tests run in `chromium-admin`, `firefox-admin` and `webkit-admin`, one test at a time, because they share seeded state
 
 #### Scenario: Phone projects
 
 - **GIVEN** the Playwright configuration
 - **WHEN** tests are executed
-- **THEN** the `webkit-mobile` project runs the functional tests, except the cron tests, on the `iPhone 13` profile, and the `firefox-mobile` project runs them on Firefox at a phone viewport without touch emulation
+- **THEN** the `chromium-mobile` (Pixel 7), `webkit-mobile` (iPhone 13) and `firefox-mobile` (Firefox at the Pixel 7 viewport, without touch emulation) projects run the functional tests, except the cron tests
 
 #### Scenario: Default local run is Chromium only
 

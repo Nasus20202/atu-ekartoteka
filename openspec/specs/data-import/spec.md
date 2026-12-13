@@ -471,14 +471,14 @@ The system SHALL store all monetary values from imported files (`nal_czynsz.txt`
 #### Scenario: Sub-grosz precision preserved end-to-end
 
 - **GIVEN** any monetary value in a source file with up to 4 decimal digits (for example `1,2345`)
-- **WHEN** the value is parsed, persisted, and read back via the Prisma client
+- **WHEN** the value is parsed, persisted, and read back via the pgx store
 - **THEN** the round-tripped value has the same 4-decimal-digit representation, with no float-induced drift
 
 #### Scenario: Diff comparison uses Decimal equality
 
 - **GIVEN** a previously imported `Charge` row and a re-imported file row with identical decimal values
 - **WHEN** the importer compares them to decide between create, update, or skip
-- **THEN** equality is determined via `Prisma.Decimal.equals()` and an unchanged row is correctly classified as `unchanged` rather than `updated`
+- **THEN** equality is determined via `decimal.Decimal.Equal()` and an unchanged row is correctly classified as `unchanged` rather than `updated`
 
 #### Scenario: Rounding-only difference is not an update
 
@@ -605,7 +605,7 @@ Below the summary, a section `Według wspólnot` SHALL show, closed by default, 
 
 The per-association totals are not part of the summary request. They SHALL be requested with `GET /api/admin/stats?associations=true` the first time the section is opened. Closing the section and opening it again SHALL NOT send a new request. Only the exact value `true` includes them: any other value, or a missing parameter, returns the summary alone. While they load, the section SHALL show its own skeleton. If the first load fails, the section SHALL show the message `Nie udało się pobrać statystyk wspólnot`. If a later refresh fails, the rows already shown SHALL stay. In both cases, and while the associations load, the summary already shown SHALL stay on screen.
 
-The per-association totals SHALL be computed with a fixed number of database queries, whatever the number of associations. The database groups the records per apartment, and the application combines the groups into one row per association, because Prisma cannot group by a field of a related record. Each apartment's counts are attributed to its association through the apartment list. The summary queries and the per-association queries SHALL run one group after the other, so they do not compete for the database connection pool.
+The per-association totals SHALL be computed with a fixed number of database queries, whatever the number of associations. The database groups the records per apartment, and the application combines the groups into one row per association, because SQL cannot group by a field of a related record in one query. Each apartment's counts are attributed to its association through the apartment list. The summary queries and the per-association queries SHALL run one group after the other, so they do not compete for the database connection pool.
 
 Only one layout SHALL be rendered at a time, chosen by the viewport and animated when it changes. The summary SHALL be a table from `sm` (640 px) and a stacked card per data type below it. The association table SHALL be shown from `lg` (1024 px), where all its columns fit without horizontal scrolling inside the 4xl page, and a stacked card per association below it. No table SHALL scroll horizontally on any viewport, and the page body SHALL NOT scroll horizontally.
 

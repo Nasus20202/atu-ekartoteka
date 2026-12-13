@@ -334,7 +334,7 @@ The system SHALL represent all monetary fields on `Charge` and `Payment` records
 
 #### Scenario: Display formatter accepts Decimal, string, or number
 
-- **GIVEN** a UI component receiving a monetary value as `Prisma.Decimal`, a numeric string, or a number
+- **GIVEN** a UI component receiving a monetary value as a decimal string (shopspring `decimal.Decimal` on the server) or a number
 - **WHEN** the component renders the value via `formatCurrency`
 - **THEN** the helper accepts all three forms and produces the same `pl-PL` PLN-formatted output (e.g. `"142,10 zł"`) without precision loss
 
@@ -904,3 +904,19 @@ The `Razem` row, the summary tiles, the dashboard `Saldo wpłat` card and balanc
 - **GIVEN** a payment year whose imported closing balance differs from the derived closing balance
 - **WHEN** the payment summary tiles render
 - **THEN** the closing balance tile shows the derived closing balance
+
+### Requirement: Tenant Dashboard, Charges and Payments JSON Endpoints
+
+The tenant dashboard sections, the charges overview and detail pages, and the payments overview and detail pages SHALL read their data from JSON endpoints (`/api/dashboard/*`, `/api/charges/*`, `/api/payments/*`) scoped to the signed-in user's own apartments. Monetary amounts SHALL be decimal strings. A page for an apartment the caller does not own, or a payment year outside the tenant history window or without stored payments, SHALL answer 404; a caller who is not an approved tenant SHALL be refused on the charges and payments pages.
+
+#### Scenario: Foreign apartment is refused
+
+- **GIVEN** a signed-in tenant
+- **WHEN** they request the charges or a payment year of an apartment assigned to another user
+- **THEN** the endpoint answers 404 and no charge or payment data is returned
+
+#### Scenario: Unapproved tenant is refused
+
+- **GIVEN** a signed-in user whose account is not approved
+- **WHEN** they request the charges overview or the payments overview
+- **THEN** the endpoint refuses the request and the page sends them to the dashboard

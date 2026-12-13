@@ -148,7 +148,7 @@ The system SHALL allow users to reset a forgotten password via email. A reset to
 - **GIVEN** a user account exists with the provided email
 - **WHEN** the user submits a forgot-password request
 - **THEN** a time-limited password reset link is sent to their email
-- **AND** the email is sent after the response has been returned (`after()` from `next/server`, passed in by the Server Action), so the response does not wait for SMTP. A small timing difference remains for a registered address, which still stores a token in one database transaction; Turnstile limits how far that can be probed
+- **AND** the email is sent after the response has been returned (the handler schedules it after answering, via the platform's after-response hook), so the response does not wait for SMTP. A small timing difference remains for a registered address, which still stores a token in one database transaction; Turnstile limits how far that can be probed
 - **AND** the send is awaited inside that deferred task, so its outcome is logged: `Password reset email sent`, or an error with the failure `reason`
 
 #### Scenario: Reset password with valid token
@@ -263,7 +263,7 @@ The system SHALL redirect users who must change their password away from all rou
 #### Scenario: Allowlisted routes pass through
 
 - **GIVEN** an authenticated user with `mustChangePassword: true`
-- **WHEN** they navigate to `/change-password` or `/privacy`, or submit the profile Server Action from the change-password page
+- **WHEN** they navigate to `/change-password` or `/privacy`, or submit the profile endpoint from the change-password page
 - **THEN** the request proceeds normally without a redirect
 
 #### Scenario: Privacy path matches whole segments
@@ -282,11 +282,11 @@ The system SHALL redirect users who must change their password away from all rou
 
 - **GIVEN** a user on `/change-password` who has just saved a new password
 - **WHEN** the request succeeds
-- **THEN** the session is refreshed from the database through the auth session endpoint and the user is taken to `/dashboard` by client-side navigation, without a Server Action
+- **THEN** the session is refreshed from the database through the auth session endpoint and the user is taken to `/dashboard` by client-side navigation, without a server round-trip to an action endpoint
 
 ### Requirement: Return To The Requested Page After Login
 
-The proxy SHALL send an anonymous visitor who reads (`GET` or `HEAD`) a page under `/dashboard` or `/admin` to `/login?callbackUrl=<path and query>`, and the login page SHALL open that path after a successful credentials or Google sign-in, and when an already signed-in user lands on it. The target SHALL be accepted only as a path of this application: a value that is another origin, protocol-relative, contains a backslash or control character, or leads to `/login`, `/api` or `/logout` SHALL be ignored in favour of `/dashboard`. Server Action posts SHALL NOT be redirected.
+The proxy SHALL send an anonymous visitor who reads (`GET` or `HEAD`) a page under `/dashboard` or `/admin` to `/login?callbackUrl=<path and query>`, and the login page SHALL open that path after a successful credentials or Google sign-in, and when an already signed-in user lands on it. The target SHALL be accepted only as a path of this application: a value that is another origin, protocol-relative, contains a backslash or control character, or leads to `/login`, `/api` or `/logout` SHALL be ignored in favour of `/dashboard`. Mutations under /api SHALL NOT be redirected to the login page.
 
 #### Scenario: Anonymous visitor opens a protected page
 
@@ -473,15 +473,15 @@ Admin pages run the check in their own `page.tsx` before rendering any content.
 - **WHEN** the dashboard loads
 - **THEN** the user is signed out without a redirect loop
 
-### Requirement: Server Action Authorization Guard
+### Requirement: API Endpoint Authorization Guard
 
 Every module that declares `'use server'` SHALL resolve the caller's identity through a shared action guard (`requireUserAction` or `requireAdminAction`) before reading or writing data, and SHALL return the same denial as the route guards (unauthenticated, not allowed). A module that does neither SHALL fail linting, unless it carries a file-level `eslint-disable local/require-action-auth-guard` comment with a stated reason.
 
 #### Scenario: Public authentication action
 
 - **GIVEN** a signed-out visitor registers, verifies an email or resets a password
-- **WHEN** the Server Action runs
-- **THEN** it runs without a session, applies the same validation and Turnstile check as before, and returns the same Polish messages on failure
+- **WHEN** an API handler runs
+- **THEN** it runs without a session, applies the same validation and Turnstile check as before, and returns English API messages, which the SPA displays as the same Polish texts as before
 
 #### Scenario: Unguarded module without a reason
 
@@ -506,7 +506,7 @@ Every module that declares `'use server'` SHALL resolve the caller's identity th
 - **WHEN** it imports neither guard
 - **THEN** `pnpm lint` fails and names the module
 
-### Requirement: Public Server Actions Limited to Signed-Out Flows
+### Requirement: Public Auth Endpoints Limited to Signed-Out Flows
 
 A `'use server'` module that skips the action guard with a stated reason SHALL be limited to signed-out flows (registration, email verification, password reset), protected by server-side Turnstile checks where enabled.
 
@@ -524,7 +524,7 @@ A `'use server'` module that skips the action guard with a stated reason SHALL b
 
 ### Requirement: Action Authorization Read From the Database
 
-Authorization in Server Actions SHALL come from the database, never from client-supplied arguments.
+Authorization in API handlers SHALL come from the database, never from client-supplied arguments.
 
 #### Scenario: Client-supplied role ignored
 

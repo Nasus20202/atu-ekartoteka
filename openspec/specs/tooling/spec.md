@@ -6,12 +6,12 @@ Defines the tools, package manager, frameworks, and code quality standards used 
 
 ## Stack
 
-- **Package manager**: pnpm
-- **Framework**: Next.js 16 (App Router, TypeScript, standalone output)
-- **Formatter**: Prettier
-- **Linter**: ESLint (flat config)
-- **Build tool / bundler**: Vite (via `@vitejs/plugin-react`, used by Vitest)
-- **Unit test runner**: Vitest
+- **Server**: Go (`go.mod`), Gin behind `internal/platform/httpx`, goose migrations, sqlc queries, zap logging, golangci-lint v2
+- **Package manager**: pnpm (workspace with one lockfile)
+- **SPA**: React 19 and TypeScript, built with Vite 8, styled with Tailwind CSS v4 and shadcn/ui primitives
+- **Formatter**: Prettier (SQL through `prettier-plugin-sql`), gofmt for Go
+- **Linter**: ESLint (flat config) for TypeScript, golangci-lint for Go
+- **Unit test runner**: Vitest (web) and `go test` (server)
 - **E2E test runner**: Playwright
 
 ---
@@ -20,7 +20,7 @@ Defines the tools, package manager, frameworks, and code quality standards used 
 
 ### Requirement: Package Manager
 
-The project SHALL use pnpm as the sole package manager.
+The project SHALL use pnpm as the sole package manager for the web workspace and its tooling.
 
 #### Scenario: Installing dependencies
 
@@ -30,73 +30,103 @@ The project SHALL use pnpm as the sole package manager.
 
 #### Scenario: Running scripts
 
-- **GIVEN** any npm script defined in `package.json`
+- **GIVEN** any script defined in a `package.json`
 - **WHEN** a developer or CI pipeline runs it
 - **THEN** it is invoked with `pnpm <script>` (e.g., `pnpm dev`, `pnpm build`, `pnpm test`)
 
-#### Scenario: pnpm overrides and build dependencies
+#### Scenario: Workspace packages
 
-- **GIVEN** the `pnpm` field in `package.json`
-- **WHEN** pnpm resolves the dependency graph
-- **THEN** `@auth/core` is resolved via the `overrides` field, and only the packages listed in `onlyBuiltDependencies` are permitted to run install scripts
+- **GIVEN** the root `pnpm-workspace.yaml`
+- **WHEN** pnpm resolves the workspace
+- **THEN** the packages are the root (`.`), `e2e/mocks`, `perf` and `web`, which share the single `pnpm-lock.yaml`
 
----
+#### Scenario: Install scripts
 
-### Requirement: Next.js
+- **GIVEN** the `allowBuilds` list in `pnpm-workspace.yaml`
+- **WHEN** pnpm installs dependencies
+- **THEN** only the packages listed there run their install scripts
 
-The project SHALL use Next.js with the App Router and TypeScript.
+### Requirement: Go Toolchain and Build
 
-#### Scenario: Development server
+The server SHALL be built with the Go toolchain declared in `go.mod`, with cgo disabled, into one binary `bin/ekartoteka` plus the E2E helper `bin/e2etool`.
 
-- **GIVEN** a developer working locally
-- **WHEN** they run `pnpm dev`
-- **THEN** the Next.js development server starts with Turbopack enabled
+#### Scenario: Building the binaries
 
-#### Scenario: Production build
+- **GIVEN** a developer or CI environment
+- **WHEN** `make build` is run
+- **THEN** `bin/ekartoteka` and `bin/e2etool` are written, with `CGO_ENABLED=0` and the version stamped into the server from the git tag (`git describe --tags --always --dirty` locally, the release tag in CI)
 
-- **GIVEN** the project is built for deployment
-- **WHEN** `pnpm build` is run
-- **THEN** Next.js produces a `standalone` output suitable for Docker/container deployment
-
-#### Scenario: External packages
-
-- **GIVEN** server-side code using `pino` or `pino-pretty`
-- **WHEN** the Next.js build processes server components and API routes
-- **THEN** these packages are treated as `serverExternalPackages` and not bundled by Next.js
-
-#### Scenario: Health check request logging suppressed
-
-- **GIVEN** the Next.js logging configuration
-- **WHEN** a request is made to `/api/health`
-- **THEN** it is excluded from incoming request logs to avoid noise in production
-
-#### Scenario: Deployment identifier
-
-- **GIVEN** the `DEPLOYMENT_ID` environment variable is set during `pnpm build`
-- **WHEN** the application runs on several replicas during a rolling update
-- **THEN** the build carries that value as its deployment ID so a browser on an older deployment is detected and reloaded instead of failing on navigation
-
-#### Scenario: Container image deployment identifier
+#### Scenario: Production image build
 
 - **GIVEN** the CI pipeline builds the container image
-- **WHEN** the image is built
-- **THEN** the commit SHA is passed as the `DEPLOYMENT_ID` build argument, so every tag of that image shares one deployment ID
+- **WHEN** the image is built from `docker/Dockerfile`
+- **THEN** the Go binary is built in a `golang` builder stage and the SPA in a `node` builder stage, and the runtime stage is `distroless/cc` with the `nonroot` user
 
-#### Scenario: No deployment identifier locally
+### Requirement: Make Targets
 
-- **GIVEN** `DEPLOYMENT_ID` is not set
-- **WHEN** the application is built or started for development or tests
-- **THEN** no deployment ID is configured
+The repository SHALL provide Make targets for the server build, code generation, migrations, tests, coverage, linting and the OpenAPI spec.
+
+#### Scenario: Code generation
+
+- **GIVEN** a `sqlc.yaml` file under `internal/`
+- **WHEN** `make generate` is run
+- **THEN** `sqlc generate` runs once for each configuration file
+
+#### Scenario: New migration
+
+- **GIVEN** a snake_case name such as `add_meter_notes`
+- **WHEN** `make migration NAME=add_meter_notes` is run
+- **THEN** an empty goose migration stamped with the UTC time is created under `migrations/`, and an invalid name fails with a message
+
+#### Scenario: Server tests
+
+- **GIVEN** a developer or CI environment
+- **WHEN** `make test` is run
+- **THEN** `go test ./... -count=1` runs the whole server suite
+
+#### Scenario: Coverage gate
+
+- **GIVEN** `make cover` is run
+- **WHEN** the statement coverage of the Go packages is below `COVER_MIN` (75 by default)
+- **THEN** the target fails with "coverage below minimum"
+
+#### Scenario: OpenAPI spec
+
+- **GIVEN** the registered routes
+- **WHEN** `make openapi` is run
+- **THEN** the binary prints the OpenAPI document to `web/openapi.json`
+
+### Requirement: Go Lint and Format
+
+Go code SHALL be formatted with gofmt and SHALL pass golangci-lint v2 with the configuration in `.golangci.yml`.
+
+#### Scenario: Linting
+
+- **GIVEN** the Go sources
+- **WHEN** `make lint` is run
+- **THEN** it refuses any golangci-lint that is not version 2 and otherwise runs `golangci-lint run ./...`
+
+#### Scenario: Formatting on commit
+
+- **GIVEN** a staged `.go` file
+- **WHEN** a git commit is made
+- **THEN** `gofmt -l -w` runs on it via lint-staged
+
+#### Scenario: Enabled linters
+
+- **GIVEN** `.golangci.yml`
+- **WHEN** golangci-lint runs
+- **THEN** the standard linters run together with `gosec`, `gocritic`, `errorlint`, `noctx`, `revive`, `unparam` and `rowserrcheck`, among others
 
 ### Requirement: Prettier
 
-All source files SHALL be formatted with Prettier using the project configuration.
+All web and documentation files SHALL be formatted with Prettier using the project configuration.
 
-#### Scenario: Formatting on save / pre-commit
+#### Scenario: Formatting on commit
 
 - **GIVEN** any staged `.js`, `.jsx`, `.ts`, `.tsx`, or `.mjs` file
 - **WHEN** a git commit is made
-- **THEN** `prettier --write` is run on it via lint-staged before the commit is recorded
+- **THEN** `prettier --write` and `eslint --fix` run on it via lint-staged before the commit is recorded
 
 #### Scenario: Prettier configuration
 
@@ -104,9 +134,15 @@ All source files SHALL be formatted with Prettier using the project configuratio
 - **WHEN** Prettier formats any file
 - **THEN** it applies: single quotes, semicolons, trailing commas (`es5`), 80-character print width, 2-space indent, no tabs, `lf` line endings, and arrow function parentheses always
 
-#### Scenario: JSON and Markdown formatting
+#### Scenario: SQL formatting
 
-- **GIVEN** staged `.json`, `.css`, or `.md` files
+- **GIVEN** a `.sql` file
+- **WHEN** Prettier formats it
+- **THEN** `prettier-plugin-sql` is used with PostgreSQL syntax and upper-case keywords
+
+#### Scenario: JSON, CSS and Markdown formatting
+
+- **GIVEN** staged `.json`, `.css`, `.md`, or `.sql` files
 - **WHEN** a git commit is made
 - **THEN** `prettier --write` is run on them via lint-staged
 
@@ -120,13 +156,7 @@ All source files SHALL be formatted with Prettier using the project configuratio
 
 ### Requirement: ESLint
 
-All source files SHALL pass ESLint with zero errors.
-
-#### Scenario: Linting on pre-commit
-
-- **GIVEN** any staged `.js`, `.jsx`, `.ts`, `.tsx`, or `.mjs` file
-- **WHEN** a git commit is made
-- **THEN** `eslint --fix` is run on it via lint-staged; the commit is blocked if unfixable errors remain
+All TypeScript sources SHALL pass ESLint with zero errors.
 
 #### Scenario: Import sorting
 
@@ -140,9 +170,9 @@ All source files SHALL pass ESLint with zero errors.
 - **WHEN** ESLint runs
 - **THEN** `unused-imports` reports and auto-removes unused import statements and unused variables (except those prefixed with `_`)
 
-#### Scenario: No relative imports
+#### Scenario: No relative imports in the SPA
 
-- **GIVEN** any source file outside of `e2e/`
+- **GIVEN** any source file under `web/`
 - **WHEN** ESLint runs
 - **THEN** imports using `../` or `./` patterns are forbidden; the `@/` alias must be used instead (e.g., `@/components/...`)
 
@@ -158,6 +188,24 @@ All source files SHALL pass ESLint with zero errors.
 - **WHEN** ESLint runs
 - **THEN** `eslint-plugin-prettier` reports formatting violations as ESLint errors, making Prettier the single source of formatting truth
 
+#### Scenario: Module size limit
+
+- **GIVEN** a non-test source file under `web/src/`
+- **WHEN** ESLint runs
+- **THEN** a file with more than 200 lines of code (blank lines and comments not counted) is reported as an error
+
+#### Scenario: Server-only packages refused in the SPA
+
+- **GIVEN** a source file under `web/src/` that imports `next`, `next-auth` or `next-themes`
+- **WHEN** ESLint runs
+- **THEN** `no-restricted-imports` reports an error, because the SPA has no server framework
+
+#### Scenario: Identifiers named legacy refused
+
+- **GIVEN** a non-test source file under `web/src/` that declares an identifier starting with `legacy`
+- **WHEN** ESLint runs
+- **THEN** it reports an error, because such fields hold incorrect imported values and screens use figures derived from charge records
+
 #### Scenario: TypeScript `any` allowed in tests
 
 - **GIVEN** a test file (`**/__tests__/**` or `**/*.test.ts/tsx`)
@@ -168,85 +216,86 @@ All source files SHALL pass ESLint with zero errors.
 
 - **GIVEN** a file in `e2e/**`
 - **WHEN** ESLint runs
-- **THEN** `eslint-plugin-playwright` rules are applied: `expect-expect` is an error, `no-focused-test` is an error, `valid-expect` is an error, `no-conditional-in-test` is a warning, `no-skipped-test` is a warning, `no-wait-for-timeout` is a warning
+- **THEN** `eslint-plugin-playwright` rules are applied: `expect-expect` is an error, `no-focused-test` is an error, `valid-expect` is an error, `no-conditional-in-test` is an error, `no-skipped-test` is a warning, `no-wait-for-timeout` is a warning
 
-#### Scenario: Framework boundary enforced
+### Requirement: Vite Build and Dev Server
 
-- **GIVEN** a module under `src/lib/` outside `src/lib/framework/` and `src/lib/platform/email/`
-- **WHEN** ESLint runs
-- **THEN** `no-restricted-imports` rejects `next`, `next/*`, `next-auth`, `next-auth/*`, `react` and `react-dom`, so the domain layer stays runnable outside a request
+Vite SHALL build the SPA into `web/dist` and SHALL run the development server on port 3040 (`WEB_PORT`), proxying the API to the Go server.
 
-#### Scenario: Writes only through actions
+#### Scenario: Development server
 
-- **GIVEN** a file under `src/app/` or `src/components/`
-- **WHEN** ESLint runs
-- **THEN** importing `@/lib/*/mutations/*` is an error; reads may still import `@/lib/*/queries/*`
+- **GIVEN** a developer runs `pnpm dev`
+- **WHEN** a request is made to `/api/*`
+- **THEN** Vite forwards it to `WEB_API_TARGET` (default `http://localhost:3000`), the Go server
 
----
+#### Scenario: Public auth form posts
 
-### Requirement: Vite
+- **GIVEN** a `POST` to `/register`, `/forgot-password`, `/reset-password` or `/verify-email` on the development server
+- **WHEN** the request is received
+- **THEN** it is forwarded to the Go server, while page loads of the same paths stay with Vite
 
-Vite SHALL be used as the build and transform layer for unit tests via Vitest.
+#### Scenario: Production build
 
-#### Scenario: React plugin
-
-- **GIVEN** the `vitest.config.ts`
-- **WHEN** Vitest processes `.tsx` files
-- **THEN** `@vitejs/plugin-react` transforms JSX so React components can be imported and rendered in tests
+- **GIVEN** `pnpm build` is run
+- **WHEN** the build completes
+- **THEN** the SPA is written to `web/dist`, which the Go server serves from `WEB_DIR`
 
 #### Scenario: Path alias resolution
 
 - **GIVEN** source files using `@/` imports
-- **WHEN** Vitest resolves modules
-- **THEN** `@` is aliased to `./src` in the Vite resolver config, mirroring the TypeScript `paths` config
-
----
+- **WHEN** Vite or Vitest resolves modules
+- **THEN** the aliases are taken from the shared `web/aliases.ts`, which also mirrors the TypeScript `paths` config
 
 ### Requirement: Vitest
 
-Unit and integration tests SHALL be run with Vitest.
+Web unit and component tests SHALL be run with Vitest in a jsdom environment.
 
 #### Scenario: Running tests
 
 - **GIVEN** a developer or CI environment
 - **WHEN** `pnpm test` is run
-- **THEN** Vitest runs all test files matching the default glob, excluding `e2e/`, `node_modules/`, and `.next/`
+- **THEN** Vitest runs the test files under `web/src`
 
 #### Scenario: Running tests once (CI mode)
 
 - **GIVEN** a CI pipeline
 - **WHEN** `pnpm test:coverage` is run
-- **THEN** Vitest runs once (`--run`) and generates coverage reports in `text`, `json`, `json-summary`, `html`, and `lcov` formats under `./coverage/`
+- **THEN** Vitest runs once and generates coverage reports in `text`, `json`, `json-summary`, `html`, and `lcov` formats under `web/coverage/`
 
 #### Scenario: Pre-commit test run
 
 - **GIVEN** a git commit is triggered
-- **WHEN** the `precommit` script runs
-- **THEN** lint-staged runs first, then `vitest --run` executes the full unit test suite; the commit is blocked if any test fails
+- **WHEN** the pre-commit hook runs
+- **THEN** lint-staged runs first, then `pnpm test -- run` executes the web suite and `pnpm tsc` type-checks; the commit is blocked if any step fails
 
 #### Scenario: Coverage thresholds
 
-- **GIVEN** the coverage configuration in `vitest.config.ts`
+- **GIVEN** the coverage configuration in `web/vitest.config.ts`
 - **WHEN** coverage is collected
 - **THEN** lines, branches, functions, and statements must each reach 95%; Vitest fails if any threshold is not met
 
----
-
 ### Requirement: Playwright
 
-End-to-end tests SHALL be run with Playwright against the Chromium browser.
+End-to-end tests SHALL be run with Playwright from the `e2e/` folder against the built application.
 
-#### Scenario: Running E2E tests locally
+#### Scenario: Browser projects
 
-- **GIVEN** a running Next.js server (or reuse of an existing one)
-- **WHEN** `pnpm test:e2e` is run
-- **THEN** Playwright discovers all `*.spec.ts` files under `e2e/`, reuses an existing server at `http://localhost:3000` if available, and executes tests with up to 4 workers
+- **GIVEN** the Playwright configuration
+- **WHEN** the suite runs
+- **THEN** the desktop projects are `chromium`, `firefox` and `webkit` with their `-admin` variants (admin specs run one at a time), the phone projects are `chromium-mobile`, `webkit-mobile` and `firefox-mobile`, and the `chromium-integrations`, `visual-desktop` and `visual-mobile` projects cover the mock-backed flows and the screenshots
+- **AND** each `pnpm test:e2e*` script selects a subset of them; the default `pnpm test:e2e` runs the Chromium and visual projects
+
+#### Scenario: Application server
+
+- **GIVEN** a local run of `pnpm test:e2e`
+- **WHEN** Playwright starts its web servers
+- **THEN** the application is built first (`pnpm build:e2e`), the server fails fast if the binary or the SPA build is missing, and otherwise `bin/ekartoteka serve` is started; an already running server is reused
 
 #### Scenario: Running E2E tests in CI
 
-- **GIVEN** the CI environment variable `CI=true`
-- **WHEN** `pnpm test:e2e` is run
-- **THEN** Playwright starts a fresh `pnpm dev` server, uses 4 workers, retries each failing test up to 2 times, and outputs GitHub Actions annotations alongside the HTML report
+- **GIVEN** the environment variable `CI` is set
+- **WHEN** Playwright runs
+- **THEN** it starts its own servers, uses 4 workers, retries each failing test up to 2 times, and reports with the GitHub annotations, the list reporter and the HTML report
 
 #### Scenario: Trace and screenshot on failure
 
@@ -254,17 +303,29 @@ End-to-end tests SHALL be run with Playwright against the Chromium browser.
 - **WHEN** Playwright captures diagnostics
 - **THEN** the trace of the first failing attempt is kept and a screenshot is taken on failure, so a test that only passes on a retry still leaves a trace of its failure
 
-#### Scenario: External services disabled
+#### Scenario: External services disabled by default
 
-- **GIVEN** the Playwright `webServer` environment overrides
-- **WHEN** the dev server is started for E2E tests
-- **THEN** `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, and `SMTP_HOST` are set to empty strings so Cloudflare Turnstile and email sending are disabled
+- **GIVEN** the Playwright `webServer` environment for the functional projects
+- **WHEN** the application server is started
+- **THEN** `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, and `SMTP_HOST` are set to empty strings, so Turnstile and email sending are disabled
+
+#### Scenario: Retries that pass are failures
+
+- **GIVEN** a test that passes only on a retry
+- **WHEN** the run finishes
+- **THEN** the run fails (`failOnFlakyTests`), so the flake is fixed rather than hidden
+
+#### Scenario: Integrations project
+
+- **GIVEN** the `chromium-integrations` project
+- **WHEN** the application server is started
+- **THEN** SMTP, Turnstile, Google sign-in and OpenTelemetry point at the local mock server
 
 #### Scenario: Timeouts
 
 - **GIVEN** the Playwright configuration
 - **WHEN** tests run
-- **THEN** each test has a 60-second timeout and each `expect` assertion has a 10-second timeout
+- **THEN** each test has a 30-second timeout, each `expect` assertion has a 5-second timeout, and the web servers have 120 seconds to start
 
 ### Requirement: Unarchived OpenSpec Change Check
 
@@ -288,26 +349,9 @@ The CI lint job SHALL fail when any directory other than `archive/` exists under
 - **WHEN** a change directory has been added since
 - **THEN** the check still fails, because it reads the directory on every run
 
-### Requirement: Request-Time Streaming
+### Requirement: Runtime Configuration Without Rebuild
 
-Pages that load data SHALL send their layout and loading states without waiting for the
-data, by placing request-time work (session, database) behind `Suspense` boundaries and
-route `loading` states. The application SHALL NOT depend on Next.js Cache Components.
-
-#### Scenario: Slow data
-
-- **WHEN** a signed-in user requests a page whose data takes time to load
-- **THEN** the first bytes of the response arrive before the data does and the sections follow as they resolve
-
-#### Scenario: Production build
-
-- **WHEN** the production build runs
-- **THEN** it succeeds and every route is rendered on demand
-
-### Requirement: Runtime Configuration At Request Time
-
-Routes and components that read runtime environment variables SHALL opt into
-request time so the values are not frozen into the build.
+The SPA SHALL read the values that differ per deployment (the Turnstile site key, the Google sign-in configuration and the analytics tracking snippet) from public server endpoints at run time, so the same build runs in every environment.
 
 #### Scenario: Turnstile and Google configuration
 
@@ -315,105 +359,81 @@ request time so the values are not frozen into the build.
 - **WHEN** `/api/config/turnstile` or `/api/config/google` is requested
 - **THEN** the response reflects the container's values
 
-#### Scenario: Tracking script
+#### Scenario: Tracking snippet
 
-- **GIVEN** `TRACKING_SCRIPT` is set only at runtime
-- **WHEN** any page is rendered
-- **THEN** the page references `/api/tracking` as a deferred script
-- **AND** `/api/tracking` returns the configured snippet as JavaScript, read on each request
-- **AND** the layout and pages stay statically rendered
+- **GIVEN** `TRACKING_SCRIPT` is set at run time
+- **WHEN** `/api/tracking` is requested
+- **THEN** the configured snippet is returned as JavaScript with `Cache-Control: public, max-age=3600`
 
-### Requirement: Module-Level Server Actions
+### Requirement: Typed API Client
 
-Server Actions SHALL be exported functions of `'use server'` modules that receive
-explicit, validated arguments. Inline actions that capture variables SHALL NOT be
-used, so no closure is encrypted and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is not
-required. Reads SHALL NOT use Server Actions. Server Actions SHALL live in
-`src/actions/<feature>/` (for example `auth`, `account`, `users`, `apartments`,
-`settings`) with their tests in that folder's `__tests__`.
+The SPA SHALL call the JSON API through a client typed from the OpenAPI document that the Go server generates from its routes, and CI SHALL fail when either generated artifact is out of date.
 
-#### Scenario: Inline action
+#### Scenario: Spec generation
 
-- **GIVEN** a component that defines an action inside its body
-- **WHEN** `pnpm lint` runs
-- **THEN** it fails
+- **GIVEN** a change to the routes or their Go types
+- **WHEN** `make openapi` is run
+- **THEN** `web/openapi.json` is regenerated, and CI fails if the committed file differs
 
-#### Scenario: Three replicas, one image
+#### Scenario: Client types
 
-- **WHEN** the same image runs on several replicas
-- **THEN** an action invoked on any replica works without a shared encryption key
+- **GIVEN** `web/openapi.json`
+- **WHEN** `pnpm --filter web generate:api` is run
+- **THEN** openapi-typescript writes `web/src/platform/api/schema.d.ts`, and the SPA calls the API through openapi-fetch; CI fails if the committed file differs
 
-### Requirement: Client Reads With SWR
+### Requirement: Client Reads With TanStack Query
 
-Data a Client Component fetches by itself SHALL be read with SWR through a `GET` route, using the shared options in `src/lib/platform/swr`. A client-side config read such as the Google sign-in config SHALL also use SWR. A list seeded with server-loaded data SHALL NOT request that first page again on mount and SHALL sit in a `SwrScope`.
-
-#### Scenario: Stable API write
-
-- **GIVEN** a Client Component submits to a stable JSON API route such as `/api/admin/import`
-- **WHEN** the mutation is written
-- **THEN** it uses `useSWRMutation` with `jsonPoster` and the server's `error` message is shown on failure
-
-#### Scenario: New write
-
-- **GIVEN** a developer adds a mutation that is not a stable API route
-- **WHEN** the mutation is written
-- **THEN** it is a Server Action, not a `useSWRMutation` call
-
-#### Scenario: Server-loaded first page
-
-- **GIVEN** an admin list rendered with its first page from the server
-- **WHEN** the list mounts and the admin loads more
-- **THEN** only the following page is requested, and the first page is not fetched
-
-#### Scenario: Revisiting a list
-
-- **GIVEN** an admin changed a record and returns to a list they visited before
-- **WHEN** the page renders
-- **THEN** the list shows the data the server just loaded, not a cached earlier page
+Data that a client component fetches by itself SHALL be read with TanStack Query, using the shared options in `web/src/platform/api/query-options.ts`.
 
 #### Scenario: Shared options
 
 - **GIVEN** a client query
-- **WHEN** the window regains focus or the network reconnects
-- **THEN** nothing is refetched, and a failed request is shown instead of being retried in the background
+- **WHEN** the data is older than 30 seconds, the window regains focus or the network reconnects
+- **THEN** the query is revalidated in the background, the stale data stays on screen meanwhile
 
-#### Scenario: Changed query
+#### Scenario: Retry policy
 
-- **GIVEN** a list with several pages loaded
-- **WHEN** the search text or a filter changes
-- **THEN** the list starts again from the first page of the new query and ignores responses to the old one
+- **GIVEN** a query whose request fails
+- **WHEN** the failure is a network error or a 5xx response
+- **THEN** it is retried once, with a delay of 100 ms to 1 s; a 4xx response is not retried
 
-### Requirement: Client Writes Are Server Actions
+#### Scenario: Resource-only query keys
 
-Mutations SHALL be Server Actions, except the stable JSON API write routes `/api/admin/import`, `/api/admin/import/validate`, `/api/admin/import/settlements` and `/api/admin/import/settlements/preview`, which SHALL be sent with `useSWRMutation` using the shared `jsonPoster` fetcher. Public (signed-out) mutations SHALL be Server Actions that carry a file-level `eslint-disable local/require-action-auth-guard` comment stating the reason.
+- **GIVEN** a feature that reads a resource
+- **WHEN** its query key is built
+- **THEN** the key names the resource and its parameters only, so cached pages render from the cache when they are visited again
 
-#### Scenario: Validation route uses the shared poster
+### Requirement: Client Writes Use Mutations
 
-- **GIVEN** a Client Component that submits to `/api/admin/import/validate`
+Writes from the SPA SHALL be TanStack `useMutation` hooks in `web/src/mutations/<feature>/`, calling the typed API client. The large JSON import routes `/api/admin/import`, `/api/admin/import/validate`, `/api/admin/import/settlements` and `/api/admin/import/settlements/preview` SHALL be sent with `useMutation` and the shared `jsonPoster` function.
+
+#### Scenario: Ordinary write
+
+- **GIVEN** a developer adds a write to a feature
+- **WHEN** the write is written
+- **THEN** it is a `useMutation` hook in `web/src/mutations/<feature>/` that calls the typed client
+
+#### Scenario: Import route uses the shared poster
+
+- **GIVEN** a component that submits to `/api/admin/import/validate`
 - **WHEN** the mutation is written
-- **THEN** it uses `useSWRMutation` with `jsonPoster`
-
-#### Scenario: Public mutation is a guarded-exempt Server Action
-
-- **GIVEN** a signed-out registration mutation
-- **WHEN** it is written
-- **THEN** it is a Server Action whose module carries the file-level disable comment with a reason
+- **THEN** it uses `useMutation` with `jsonPoster`, and the server's `error` message is shown on failure
 
 #### Scenario: Settlement routes use the shared poster
 
-- **GIVEN** a Client Component that submits settlement files
+- **GIVEN** a component that submits settlement files
 - **WHEN** the mutation is written
-- **THEN** it uses `useSWRMutation` with `jsonPoster`
+- **THEN** it uses `useMutation` with `jsonPoster`
 
 ### Requirement: E2E Mock Server
 
-The repository SHALL contain a local mock server for E2E that Playwright and Docker Compose both start.
+The repository SHALL contain a local mock server for E2E that Playwright, Docker Compose and the `pnpm mocks` script all start.
 
 #### Scenario: Mock services
 
 - **GIVEN** the mock server is running
 - **WHEN** a test or the app talks to it
-- **THEN** it provides an SMTP endpoint that stores received messages, an HTTP API to list and clear messages by recipient, an OIDC provider for Google sign-in, and the Turnstile siteverify endpoint
+- **THEN** it provides an SMTP endpoint that stores received messages, an HTTP API to list and clear messages by recipient, an OIDC provider for Google sign-in, the Turnstile siteverify endpoint, and an OTLP receiver for telemetry
 
 #### Scenario: Started with the suite
 
@@ -425,25 +445,24 @@ The repository SHALL contain a local mock server for E2E that Playwright and Doc
 
 - **GIVEN** a developer wants the mocks without Playwright or Docker
 - **WHEN** they run `pnpm mocks`
-- **THEN** the mock server starts with the same entry point as the mocks image, on ports 4010 (HTTP) and 1025 (SMTP)
+- **THEN** the mock server starts from `e2e/mocks/main.ts` on ports 4010 (HTTP, `MOCK_HTTP_PORT`) and 1025 (SMTP, `MOCK_SMTP_PORT`)
 
 #### Scenario: Mocks image ships only mock runtime dependencies
 
 - **GIVEN** the mocks image is built from `docker/Dockerfile.mocks`
 - **WHEN** its dependencies are installed
-- **THEN** only the production dependencies of the `e2e/mocks` workspace package are copied into the image, not the application's development dependencies
+- **THEN** only the production dependencies of the `e2e/mocks` workspace package are copied into the image, not the application's development dependencies, and the container runs as the `node` user
 
 #### Scenario: Mock server logging
 
 - **GIVEN** the mock server is running
-- **WHEN** it handles a request, captures an email, issues or exchanges a Google code, verifies a Turnstile token, or hits an error
-- **THEN** it writes a JSON log line through pino with a `name` of `mock:<subsystem>` (`mock:http`, `mock:smtp`, `mock:google`, `mock:turnstile`), filtered by `LOG_LEVEL` (default `info`)
-- **AND** request lines carry method, path (without the query string), status and duration, and health probes log at `debug`
+- **WHEN** it handles a request, captures an email, issues or exchanges a Google code, verifies a Turnstile token, receives telemetry or hits an error
+- **THEN** it writes a JSON log line through pino with a `name` of `mock:<subsystem>` (`mock:http`, `mock:smtp`, `mock:google`, `mock:turnstile`, `mock:otlp`, `mock:main`), filtered by `LOG_LEVEL` (default `info`)
 - **AND** log lines never contain email bodies, Turnstile tokens, authorization codes or access tokens
 
 #### Scenario: Browser-side Turnstile
 
-- **GIVEN** a spec on the integrations app
+- **GIVEN** a spec on the integrations project
 - **WHEN** the page requests the Cloudflare widget script
 - **THEN** Playwright serves a mock script that issues a valid or an invalid token, so the production CSP is unchanged
 
@@ -460,7 +479,6 @@ The repository SHALL contain a local mock server for E2E that Playwright and Doc
 - **GIVEN** the mock server is running and no identity is queued through `POST /google/identity`
 - **WHEN** `GET /google/authorize` is called with a `redirect_uri`
 - **THEN** it answers 200 with the static sign-in page `e2e/mocks/google-login/index.html`, a form asking for an email (required) and a name (optional)
-- **AND** the page's script `login-form.js` adds every original query parameter to the form as a hidden field, setting the values as DOM properties rather than writing them into the HTML
 - **AND** submitting the form redirects back to `redirect_uri` with a code, as the queued flow does
 - **AND** the email is trimmed and lowercased, the name defaults to the part before `@`, and `sub` is derived from the email, so one address is always one Google account
 - **AND** a queued identity takes priority over the form, and a request without `redirect_uri` answers 400
@@ -486,24 +504,24 @@ The repository SHALL contain a local mock server for E2E that Playwright and Doc
 - **THEN** the `mocks` service is built from `docker/Dockerfile.mocks`, publishes ports 4010 (HTTP) and 1025 (SMTP) on all network interfaces (`4010:4010` and `1025:1025`), so the captured mail and its sign-in links are readable by anyone on the network, and restarts unless stopped
 - **AND** `pnpm mocks` starts the same server without Docker
 
-### Requirement: No Personal Data In Log Calls
+### Requirement: Log Lines Carry No Personal Data
 
-ESLint SHALL fail on a logger call whose context object has a key that names personal data, so such fields cannot be added to logs unnoticed.
+Server logs SHALL identify people by account ID only. The zap logger SHALL replace the fields `email`, `to`, `name`, `password` and `token` with a redaction marker at the top level and one level below, as a backstop for code that logs them by mistake.
 
-#### Scenario: Personal key is rejected
+#### Scenario: Pseudonymous fields are logged
 
-- **GIVEN** a call such as `logger.info({ email }, 'x')`, `logger.warn({ adminEmail: a }, 'x')`, `logger.error({ to }, 'x')` or one with a `token`, `password` or `ip` key, including shorthand properties
-- **WHEN** ESLint runs
-- **THEN** it reports an error naming the key
+- **GIVEN** a log call that records `user_id` or `admin_id`
+- **WHEN** the line is written
+- **THEN** the account ID is kept unchanged
 
-#### Scenario: Pseudonymous keys are allowed
+#### Scenario: Censored fields
 
-- **GIVEN** a call with `userId`, `adminId`, `tokenLength`, `tokenFingerprint`, `hasName`, `mustChangePassword` or a task `task`
-- **WHEN** ESLint runs
-- **THEN** it reports nothing
+- **GIVEN** a log call with an `email`, `to`, `name`, `password` or `token` field at the top level or one level below it
+- **WHEN** the line is written
+- **THEN** the field's value is replaced by the redaction marker and the rest of the line is kept
 
-#### Scenario: Tests are exempt
+#### Scenario: Errors are logged as error fields
 
-- **GIVEN** a test file that calls a mocked logger with a personal key
-- **WHEN** ESLint runs
-- **THEN** it reports nothing
+- **GIVEN** a failure reported to the logger
+- **WHEN** the line is written
+- **THEN** the error is logged under the `error` key, so its message is reduced by the serializer

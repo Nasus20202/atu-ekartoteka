@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides structured logging, distributed tracing, and metrics collection so that the application's behaviour can be understood, debugged, and monitored in production. All three signals are emitted via OpenTelemetry and exported to a configurable OTLP collector. The system degrades gracefully: if no collector endpoint is configured, telemetry is disabled and no errors are raised.
+Provides structured logging, distributed tracing, and metrics collection so that the application's behaviour can be understood, debugged, and monitored in production. Logs are written by zap, traces and metrics are produced with the OpenTelemetry Go SDK, and all of them are exported over OTLP/HTTP to a configurable collector. The system degrades gracefully: if no collector endpoint is configured, telemetry is disabled and no errors are raised.
 
 ---
 
@@ -10,91 +10,97 @@ Provides structured logging, distributed tracing, and metrics collection so that
 
 ### Requirement: Structured Logging
 
-The application SHALL emit structured JSON logs via `pino`.
+The server SHALL emit structured logs with zap as JSON lines on stdout, carrying the message, level, UTC timestamp and the logger name.
 
 #### Scenario: Log output format
 
-- **GIVEN** any server-side code that calls `createLogger`
+- **GIVEN** any server code that logs through `logging.New`
 - **WHEN** a log statement is emitted
-- **THEN** it is written as a single JSON object including at minimum `level`, `time`, `name` (the logger name), `msg`, and any extra fields passed as the first argument
+- **THEN** it is written as a single JSON object with the keys `msg`, `level`, `ts` (UTC, millisecond ISO form), `logger` (the logger name) and `caller`, plus the fields passed to the call
 
 #### Scenario: Log levels
 
 - **GIVEN** the `LOG_LEVEL` environment variable
-- **WHEN** the application starts
-- **THEN** only log entries at or above the configured level are emitted; when `LOG_LEVEL` is unset the default level applies
+- **WHEN** the server starts
+- **THEN** only entries at or above the configured level are written; without `LOG_LEVEL` the level is `info`, or `debug` when `APP_ENV` is `development`
 
 #### Scenario: Logger naming
 
 - **GIVEN** a module that needs logging
-- **WHEN** it calls `createLogger('auth:providers')`
-- **THEN** every log line from that module includes `"name": "auth:providers"` so log aggregation tools can filter by subsystem
+- **WHEN** it calls `logging.New("auth.google")`
+- **THEN** every line from that module carries `"logger": "auth.google"`, so log aggregation can filter by subsystem
 
-#### Scenario: Console output
+#### Scenario: Request correlation
 
-- **GIVEN** the server runs in production
-- **WHEN** application code or Next.js writes with `console.debug`, `console.log`, `console.info`, `console.warn` or `console.error`
-- **THEN** the line is emitted as a pino record at the matching level (`log` maps to `info`), with terminal colour codes and e-mail addresses removed and an `Error` argument logged as `error`
+- **GIVEN** a log line written while a request is handled
+- **WHEN** the request has a request ID, a trace or a signed-in account
+- **THEN** the line carries `request_id`, `trace_id` and `user_id` for the fields that are known
 
-#### Scenario: Expected framework errors
-
-- **GIVEN** Next.js rejects a request because of the caller, such as an unknown Server Action ID ("The Server Reference ID did not match the expected format") or a failed Server Action origin check ("Invalid Server Actions request")
-- **WHEN** the message reaches `console.error`
-- **THEN** the unknown Server Action ID is logged at `info` and the failed origin check at `warn`, instead of `error`
-
-#### Scenario: Pino instrumentation
+#### Scenario: Trace correlation with OpenTelemetry
 
 - **GIVEN** OpenTelemetry is initialised (OTLP endpoint set)
-- **WHEN** a Pino log entry is emitted
-- **THEN** `PinoInstrumentation` injects the active trace context (`traceId`, `spanId`) into the log record so logs and traces can be correlated
+- **WHEN** a log entry is emitted with a context that carries a span
+- **THEN** the record also carries the active `trace_id` and `span_id`, so logs and traces can be correlated
+
+#### Scenario: Access log
+
+- **GIVEN** any request handled by the server
+- **WHEN** the response is written
+- **THEN** the request produces one access log line from the HTTP layer
 
 ---
 
 ### Requirement: Distributed Tracing
 
-The application SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
+The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 
 #### Scenario: SDK initialisation
 
-- **GIVEN** `OTEL_EXPORTER_ENDPOINT` is set at application start
-- **WHEN** `initTracing()` is called
-- **THEN** the OpenTelemetry `NodeSDK` starts with OTLP trace, metric, and log exporters all pointing to `{OTEL_EXPORTER_ENDPOINT}/v1/{traces|metrics|logs}`
+- **GIVEN** `OTEL_EXPORTER_ENDPOINT` is set at server start
+- **WHEN** telemetry is set up
+- **THEN** the trace, metric and log exporters send OTLP/HTTP to `{OTEL_EXPORTER_ENDPOINT}/v1/traces`, `/v1/metrics` and `/v1/logs`
 
 #### Scenario: No endpoint configured
 
 - **GIVEN** `OTEL_EXPORTER_ENDPOINT` is absent or empty
-- **WHEN** `initTracing()` is called
-- **THEN** the SDK is not started; a single info log "OTEL_EXPORTER_ENDPOINT not set, skipping OpenTelemetry" is emitted; the application continues normally
+- **WHEN** telemetry is set up
+- **THEN** no SDK is started; a single info log "OTEL_EXPORTER_ENDPOINT not set, skipping OpenTelemetry" is written; the server continues normally
 
 #### Scenario: HTTP instrumentation
 
-- **GIVEN** an incoming HTTP request to any route except `/api/health` and `/_next`
+- **GIVEN** an incoming HTTP request
 - **WHEN** the request is processed
-- **THEN** `HttpInstrumentation` creates a span with a normalised name of the form `{METHOD} {path}` where dynamic segments (UUIDs, CUIDs, numeric IDs) are replaced with `/*`
+- **THEN** a server span is created, named `METHOD /route` with the matched route pattern; when no specific pattern matched, the name is `METHOD` followed by the path with UUID, cuid and numeric segments replaced by `/*`
+
+#### Scenario: Query strings are dropped from span names
+
+- **GIVEN** a request with a query string
+- **WHEN** its span name is built
+- **THEN** the query string is removed from the name
 
 #### Scenario: Health check exclusion
 
-- **GIVEN** an incoming request to `/api/health` or any `/_next` path
-- **WHEN** `HttpInstrumentation` evaluates `ignoreIncomingRequestHook`
+- **GIVEN** an incoming request to `/api/health` or a path below it
+- **WHEN** the request is instrumented
 - **THEN** no span is created for that request
 
 #### Scenario: Database query tracing
 
-- **GIVEN** Prisma executing a SQL query via the `pg` driver
-- **WHEN** `PgInstrumentation` is active
-- **THEN** a child span is created for the query under the current request span, recording the operation and database name
+- **GIVEN** a SQL statement run through the pgx pool
+- **WHEN** the query is traced by `otelpgx`
+- **THEN** a span is created for the statement under the context it was run with
 
 #### Scenario: Runtime metrics
 
-- **GIVEN** the SDK is started
-- **WHEN** the Node.js runtime executes
-- **THEN** `RuntimeNodeInstrumentation` emits event-loop lag, heap usage, and GC metrics automatically
+- **GIVEN** telemetry is set up
+- **WHEN** the Go runtime runs
+- **THEN** the Go runtime instrumentation exports runtime metrics (goroutines, memory and garbage collection) through the metric pipeline
 
 #### Scenario: Graceful shutdown
 
-- **GIVEN** the process receives `SIGTERM`
-- **WHEN** the shutdown handler fires
-- **THEN** `sdk.shutdown()` is awaited; on success an info log is emitted; on error it is logged at `error` level; `process.exit(0)` is called in both cases
+- **GIVEN** the process receives a termination signal
+- **WHEN** the server shuts down
+- **THEN** the returned shutdown function flushes and stops the trace, metric and log exporters before the process exits
 
 ---
 
@@ -106,12 +112,12 @@ Telemetry signals SHALL be tagged with resource attributes that identify the ser
 
 - **GIVEN** any exported span, metric, or log record
 - **WHEN** it arrives at the collector
-- **THEN** it carries `service.name` (defaulting to `atu-ekartoteka`, overridable via `OTEL_SERVICE_NAME`) and `service.version` (read from `package.json`)
+- **THEN** it carries `service.name` (defaulting to `atu-ekartoteka`, overridable via `OTEL_SERVICE_NAME`) and `service.version` (the version stamped into the binary from `package.json` at build time)
 
 #### Scenario: Kubernetes attributes
 
 - **GIVEN** `K8S_NAMESPACE` and `K8S_POD_NAME` environment variables are set
-- **WHEN** the SDK initialises
+- **WHEN** telemetry is set up
 - **THEN** the resource also includes `k8s.namespace.name` and `k8s.pod.name`
 
 ---
@@ -123,7 +129,7 @@ Authentication events SHALL be counted and exposed as OTLP metrics under the `ek
 #### Scenario: Login counter
 
 - **GIVEN** a login attempt completes (success or failure)
-- **WHEN** `authMetrics.recordLogin(provider, result, reason?)` is called
+- **WHEN** the login is recorded
 - **THEN** the `ekartoteka.auth.login` counter is incremented with attributes:
   - `provider`: `credentials` | `google`
   - `result`: `success` | `failure`
@@ -132,25 +138,25 @@ Authentication events SHALL be counted and exposed as OTLP metrics under the `ek
 #### Scenario: Registration counter
 
 - **GIVEN** a new user account is created
-- **WHEN** `authMetrics.recordRegistration(provider, result)` is called
+- **WHEN** the registration is recorded
 - **THEN** the `ekartoteka.auth.registration` counter is incremented with `provider` and `result`
 
 #### Scenario: Password reset counter
 
 - **GIVEN** a password reset is requested or completed
-- **WHEN** `authMetrics.recordPasswordReset(result)` is called
+- **WHEN** the result is recorded
 - **THEN** the `ekartoteka.auth.password_reset` counter is incremented with `result`
 
 #### Scenario: Email verification counter
 
 - **GIVEN** an email verification attempt is processed
-- **WHEN** `authMetrics.recordEmailVerification(result)` is called
+- **WHEN** the result is recorded
 - **THEN** the `ekartoteka.auth.email_verification` counter is incremented with `result`
 
 #### Scenario: Invite counter
 
 - **GIVEN** an administrator invites the owners of unassigned apartments and the accounts are created
-- **WHEN** `authMetrics.recordInvites(counts)` is called once for the batch
+- **WHEN** the batch is recorded once
 - **THEN** the `ekartoteka.auth.invite` counter is incremented by the number of accounts for each `result` above zero:
   - `success`: the account was created and its activation email delivered
   - `email_failed`: the account was created but the activation email was not delivered
@@ -161,14 +167,14 @@ Authentication events SHALL be counted and exposed as OTLP metrics under the `ek
 #### Scenario: Account status counter
 
 - **GIVEN** an administrator changes the status of an account and the update is saved
-- **WHEN** `authMetrics.recordAccountStatusChange(status)` is called
+- **WHEN** the change is recorded
 - **THEN** the `ekartoteka.auth.account_status` counter is incremented with `status`: `pending`, `approved` or `rejected`
 - **AND** a refused or failed update is not counted
 
 #### Scenario: Assignment counter
 
 - **GIVEN** an administrator assigns unassigned apartments to existing accounts
-- **WHEN** `authMetrics.recordAssignments(counts)` is called once for the batch
+- **WHEN** the batch is recorded once
 - **THEN** the `ekartoteka.auth.assignment` counter is incremented by the number of apartments for each `result` above zero: `success`, `skipped` (no account for the e-mail, or already assigned) or `failure`
 
 #### Scenario: Invites on the dashboard
@@ -185,7 +191,7 @@ Every email send attempt SHALL be counted (see also: `email-notifications/spec.m
 
 #### Scenario: Email sent counter
 
-- **GIVEN** `emailMetrics.recordEmailSent(type, result)` is called after any send attempt
+- **GIVEN** an email send attempt finishes
 - **WHEN** the metric is exported
 - **THEN** the `ekartoteka.email.sent` counter is incremented with:
   - `type`: one of `verification`, `password_reset`, `account_approved`, `account_activation`, `admin_notification`, `vote_confirmation`, `voting_notification`, `other`
@@ -208,9 +214,9 @@ Import runs SHALL be counted, timed and summarised as OTLP metrics under the `ek
 
 #### Scenario: Failed run
 
-- **GIVEN** an import run throws
+- **GIVEN** an import run returns an error
 - **WHEN** the run is measured
-- **THEN** it is counted with `result` `failure` and the error is rethrown unchanged
+- **THEN** it is counted with `result` `failure` and the error is returned unchanged
 
 #### Scenario: Records written
 
@@ -247,10 +253,10 @@ Row counts for core database tables SHALL be exposed as an observable gauge.
 
 #### Scenario: Table row counts exported
 
-- **GIVEN** OpenTelemetry is initialised
+- **GIVEN** telemetry is set up
 - **WHEN** the metric reader collects from the `ekartoteka.db.size` gauge
 - **THEN** it returns the cached row count for each of the following tables, each as a separate data point with a `table` attribute:
-  `homeownersAssociation`, `apartment`, `charge`, `chargeNotification`, `payment`, `user`, `utilitySettlement`, `meterReading`, `annualCostSettlement`, `voting`, `votingBallot`, `votingConfirmation`
+  `homeownersAssociation`, `apartment`, `charge`, `chargeNotification`, `payment`, `utilitySettlement`, `meterReading`, `annualCostSettlement`, `user`, `voting`, `votingBallot`, `votingConfirmation`
 
 #### Scenario: Count refresh interval
 
@@ -260,10 +266,10 @@ Row counts for core database tables SHALL be exposed as an observable gauge.
 
 #### Scenario: Metric export interval
 
-- **GIVEN** the `PeriodicExportingMetricReader` configuration
-- **WHEN** the SDK is running
-- **THEN** metrics are pushed to the OTLP endpoint every 60 seconds
-- **AND** `OTEL_METRIC_EXPORT_INTERVAL` (milliseconds, a positive integer) overrides the interval, and the export timeout never exceeds it; an invalid value falls back to 60 seconds
+- **GIVEN** the metric pipeline is running
+- **WHEN** metrics are pushed
+- **THEN** they are sent to the OTLP endpoint every 60 seconds
+- **AND** `OTEL_METRIC_EXPORT_INTERVAL` (milliseconds, a positive integer) overrides the interval, and the export timeout never exceeds it (at most 30 seconds); an invalid value falls back to 60 seconds
 
 #### Scenario: Choosing the datasources
 
@@ -378,21 +384,9 @@ The application SHALL NOT write e-mail addresses, names, passwords, tokens, IP a
 - **WHEN** it is logged
 - **THEN** the entry holds the provider's error codes and never the token
 
-#### Scenario: Authentication library debug output
-
-- **GIVEN** the authentication library emits a debug message with metadata
-- **WHEN** it is logged
-- **THEN** only the message is written and the metadata is dropped
-
 ### Requirement: Errors Are Logged Safely
 
-The application SHALL log errors through one serializer that keeps the error name, its code and a message with e-mail addresses replaced and the text truncated, and SHALL NOT log raw error objects or the arguments of a failed query.
-
-#### Scenario: Database error
-
-- **GIVEN** a database error whose message echoes the values of the failed call
-- **WHEN** it is logged as `{ error }`
-- **THEN** the entry holds the error name and code and no argument value
+The application SHALL log errors as an `error` field that the logger reduces to the error's message, with e-mail addresses in the message replaced, and SHALL NOT log the arguments of a failed query.
 
 #### Scenario: Mail transport error
 
@@ -400,15 +394,15 @@ The application SHALL log errors through one serializer that keeps the error nam
 - **WHEN** it is logged
 - **THEN** the address is replaced by `[redacted-email]`
 
-#### Scenario: Request error path
+#### Scenario: Error field
 
-- **GIVEN** a failed request whose URL has a query string
-- **WHEN** the request error is logged
-- **THEN** the path is logged without the query string
+- **GIVEN** a failure passed to the logger as an `error` or `err` field
+- **WHEN** the line is written
+- **THEN** the field is serialized to the error's message, and the raw error object is not written
 
 ### Requirement: Known Personal Fields Are Censored
 
-The logger SHALL censor the fields `email`, `to`, `name`, `password` and `token` at the top level of a log object and one level below it, so a mistake cannot leak them, and the OTLP log export SHALL carry the censored value.
+The logger SHALL replace the fields `email`, `to`, `name`, `password` and `token` with `[redacted]` at the top level of a log call and one level below it, so a mistake cannot leak them. The same filter SHALL apply to the records exported over OTLP.
 
 #### Scenario: Backstop
 
@@ -418,7 +412,7 @@ The logger SHALL censor the fields `email`, `to`, `name`, `password` and `token`
 
 #### Scenario: Exported logs
 
-- **GIVEN** OpenTelemetry is initialised
+- **GIVEN** telemetry is set up
 - **WHEN** the same log call is emitted
 - **THEN** the exported record also carries `[redacted]`
 
@@ -436,48 +430,29 @@ HTTP spans SHALL NOT carry a URL query string or a client IP address in any attr
 
 - **GIVEN** a request that arrived through a proxy with an `X-Forwarded-For` header
 - **WHEN** its span is exported
-- **THEN** no attribute of the span holds an IP address
+- **THEN** no attribute of the span holds an IP address (`client.address`, `http.client_ip` and `net.peer.ip` are removed)
 
 #### Scenario: Span name unchanged
 
 - **GIVEN** the same request
 - **WHEN** its span is exported
-- **THEN** its name is still the method and the normalised path
+- **THEN** its name is still the method and the route or normalised path
 
 ### Requirement: Import Run Logs
 
-Both import pipelines SHALL log their progress at info level, and a blocked or rejected unit at warn level, with account IDs, counts and kinds only. The text-file import (`import:handler`) SHALL log, per HOA, the start with the number of files of each kind and the `cleanImport` and `skipValidation` options, the parsed row counts, a validation block with the error kinds and counts, the number of removed charges, a rolled back transaction at error level, and the completion with the warning count and duration. The settlement import (`settlements:import`, `settlements:clean-import`) SHALL log the start with the file count and options, each saved file with its document type and created, updated and unchanged counts, each rejected file with the error kinds and count, and the clean import outcome. Logs SHALL NOT contain file names, file contents, owner names or e-mail addresses.
-
-#### Scenario: Text-file import is traceable
-
-- **GIVEN** an import of one HOA that parses, validates and writes
-- **WHEN** it completes
-- **THEN** the log holds a start line with the file counts and options, a line with the parsed row counts, and a completion line with the statistics, warning count and duration
-
-#### Scenario: Blocked HOA is logged
-
-- **GIVEN** a HOA whose files fail validation
-- **WHEN** the import stops before the transaction
-- **THEN** a warn line records the HOA ID and the error kinds with their counts
+The import pipelines SHALL log their progress at info level, and a blocked or rolled back HOA at warn or error level, with account IDs, HOA IDs, counts and error kinds only. Logs SHALL NOT contain file names, file contents, owner names or e-mail addresses.
 
 #### Scenario: Rollback is logged
 
-- **GIVEN** a HOA whose transaction fails
-- **WHEN** it is rolled back
-- **THEN** an error line records the HOA ID, the error and the duration, and states that nothing was saved
-
-#### Scenario: Removed charges are logged
-
-- **GIVEN** an import that prunes charges
-- **WHEN** the transaction finishes
-- **THEN** an info line records the HOA ID and the removed count
-- **AND** the line is at warn level when the removal needed the admin's confirmation
+- **GIVEN** an HOA whose import fails
+- **WHEN** its transaction is rolled back
+- **THEN** an error line records the HOA ID and the error, and states that nothing was saved
 
 #### Scenario: Settlement files are logged without names
 
-- **GIVEN** a settlement import with one saved and one rejected file
+- **GIVEN** a settlement import with saved and rejected files
 - **WHEN** the run completes
-- **THEN** the log holds an info line with the saved file's document type and counts and a warn line with the rejected file's error kinds
+- **THEN** the log holds the counts and the error kinds
 - **AND** no line contains a file name
 
 ### Requirement: Held Back Charge Removal Is Logged
@@ -488,16 +463,17 @@ When an association's import is rolled back because its charge removal needs con
 
 - **GIVEN** an import that would remove 55 charges of one association without confirmation
 - **WHEN** the association is rolled back
-- **THEN** a warn line records the association ID and the count 55
+- **THEN** a warn line "Charge removal needs confirmation, HOA rolled back" records the HOA ID and the removed count 55
 - **AND** the `ekartoteka.import.records` counter is not incremented for that association
 - **AND** the `ekartoteka.import.findings` counter counts one error of kind `charge-removal-unconfirmed`
 
 ## Environment variables
 
-| Variable                 | Required | Default          | Description                                                                                          |
-| ------------------------ | -------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
-| `OTEL_EXPORTER_ENDPOINT` | No       | —                | Base URL of the OTLP collector (e.g., `http://otel-collector:4318`); omitting disables all telemetry |
-| `OTEL_SERVICE_NAME`      | No       | `atu-ekartoteka` | Value of the `service.name` resource attribute                                                       |
-| `K8S_NAMESPACE`          | No       | —                | Kubernetes namespace; sets `k8s.namespace.name` on all signals                                       |
-| `K8S_POD_NAME`           | No       | —                | Kubernetes pod name; sets `k8s.pod.name` on all signals                                              |
-| `LOG_LEVEL`              | No       | pino default     | Minimum log level (`trace`, `debug`, `info`, `warn`, `error`, `fatal`)                               |
+| Variable                      | Required | Default                         | Description                                                                                          |
+| ----------------------------- | -------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `OTEL_EXPORTER_ENDPOINT`      | No       | —                               | Base URL of the OTLP collector (e.g., `http://otel-collector:4318`); omitting disables all telemetry |
+| `OTEL_SERVICE_NAME`           | No       | `atu-ekartoteka`                | Value of the `service.name` resource attribute                                                       |
+| `OTEL_METRIC_EXPORT_INTERVAL` | No       | `60000`                         | Metric export interval in milliseconds                                                               |
+| `K8S_NAMESPACE`               | No       | —                               | Kubernetes namespace; sets `k8s.namespace.name` on all signals                                       |
+| `K8S_POD_NAME`                | No       | —                               | Kubernetes pod name; sets `k8s.pod.name` on all signals                                              |
+| `LOG_LEVEL`                   | No       | `info` (`debug` in development) | Minimum log level (`trace`, `debug`, `info`, `warn`, `error`, `fatal`)                               |
