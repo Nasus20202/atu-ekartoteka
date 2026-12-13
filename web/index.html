@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="preload"
+      href="/src/fonts/07a39a8a4660cc7c.p.woff2"
+      as="font"
+      crossorigin=""
+      type="font/woff2"
+    />
+    <link
+      rel="preload"
+      href="/src/fonts/605ce01b664af129.p.woff2"
+      as="font"
+      crossorigin=""
+      type="font/woff2"
+    />
+    <!--app-head:start-->
+    <title>ATU Ekartoteka</title>
+    <!--app-head:end-->
+    <link rel="icon" href="/favicon.ico" sizes="256x256" type="image/x-icon" />
+    <script>
+      !function(){try{var d=document.documentElement,c=d.classList;c.remove('light','dark');var e=localStorage.getItem('theme');if('system'===e||(!e&&true)){var t='(prefers-color-scheme: dark)',m=window.matchMedia(t);if(m.media!==t||m.matches){d.style.colorScheme = 'dark';c.add('dark')}else{d.style.colorScheme = 'light';c.add('light')}}else if(e){c.add(e|| '')}if(e==='light'||e==='dark')d.style.colorScheme=e}catch(e){}}()
+    </script>
+  </head>
+  <body class="font-geist-sans-variable font-geist-mono-variable antialiased">
+    <script src="/api/tracking" defer></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

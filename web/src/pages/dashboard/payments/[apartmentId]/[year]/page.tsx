@@ -1,0 +1,38 @@
+import { Suspense } from 'react';
+
+import { Page } from '@/components/layout/page';
+import { PaymentApartmentSection } from '@/components/payments/payment-apartment-section';
+import { PaymentChartSection } from '@/components/payments/payment-chart-section';
+import { PaymentChartSkeleton } from '@/components/payments/payment-chart-skeleton';
+import { PaymentDetailsHeader } from '@/components/payments/payment-details-header';
+import { PaymentSummarySection } from '@/components/payments/payment-summary-section';
+import { PaymentSummarySkeleton } from '@/components/payments/payment-summary-skeleton';
+import { PaymentTableSection } from '@/components/payments/payment-table-section';
+import { CardListSkeleton } from '@/components/skeletons/card-list-skeleton';
+import { PageHeaderSkeleton } from '@/components/skeletons/page-header-skeleton';
+import { SkeletonCard } from '@/components/skeletons/skeleton-card';
+
+export default function PaymentDetailsPage() {
+  return (
+    <Page maxWidth="4xl">
+      <Suspense fallback={<PageHeaderSkeleton />}>
+        <PaymentDetailsHeader />
+      </Suspense>
+
+      <div className="space-y-6">
+        <Suspense fallback={<PaymentSummarySkeleton />}>
+          <PaymentSummarySection />
+        </Suspense>
+        <Suspense fallback={<PaymentChartSkeleton />}>
+          <PaymentChartSection />
+        </Suspense>
+        <Suspense fallback={<CardListSkeleton cards={1} rows={6} />}>
+          <PaymentTableSection />
+        </Suspense>
+        <Suspense fallback={<SkeletonCard description={false} />}>
+          <PaymentApartmentSection />
+        </Suspense>
+      </div>
+    </Page>
+  );
+}

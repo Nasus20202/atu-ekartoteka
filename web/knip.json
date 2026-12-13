@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/main.tsx!"],
+  "project": ["src/**/*.{ts,tsx}!", "!src/**/__tests__/**"],
+  "ignore": ["src/platform/api/schema.d.ts"],
+  "ignoreIssues": {
+    "src/pages/routes.tsx": ["exports"],
+    "src/platform/title/routes.ts": ["exports"],
+    "src/platform/router/segment.tsx": ["exports"]
+  }
+}

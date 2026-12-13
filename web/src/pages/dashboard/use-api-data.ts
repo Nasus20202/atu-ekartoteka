@@ -1,0 +1,42 @@
+import { useQuery } from '@tanstack/react-query';
+
+import { ApiError, HTTP_STATUS } from '@/platform/api/api-error';
+import { apiFetch } from '@/platform/api/api-fetch';
+import { type ApiKey, apiKey } from '@/platform/api/api-keys';
+import { QUERY_OPTIONS } from '@/platform/api/query-options';
+import { notFound } from '@/platform/router/signals';
+
+const fetchKey = <T>([, path]: ApiKey) => apiFetch<T>(path);
+
+/**
+ * A non-suspending read for the sections of a page: each section shows its
+ * own skeleton while loading and decides what an `ApiError` means (404 hides
+ * a dashboard section, 403 goes to the dashboard, 404 on a detail page is the
+ * not-found view), which the suspending `useApi` cannot express. Keys are
+ * resource paths only, so revisiting shows cached data and revalidates.
+ */
+export function useApiData<T>(path: string | null) {
+  const key = path ? apiKey(path) : null;
+
+  const { data, error, isLoading } = useQuery<T, Error>({
+    queryKey: key ?? [],
+    queryFn: ({ queryKey }) => fetchKey<T>(queryKey as ApiKey),
+    enabled: key !== null,
+    ...QUERY_OPTIONS,
+  });
+
+  return { data, error, isLoading } as const;
+}
+
+export function isApiForbidden(error: unknown): boolean {
+  return error instanceof ApiError && error.status === HTTP_STATUS.forbidden;
+}
+
+export function isApiNotFoundError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === HTTP_STATUS.notFound;
+}
+
+/** Shows the route's not-found page. */
+export function throwNotFound(): never {
+  return notFound();
+}
