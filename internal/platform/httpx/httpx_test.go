@@ -259,10 +259,9 @@ func TestBindJSON(t *testing.T) {
 func TestSessionHelpers(t *testing.T) {
 	_, signedIn := httpx.Session(context.Background())
 	assert.False(t, signedIn, "a bare context has no session")
-	identity, signedIn := httpx.Session(httpx.WithIdentity(context.Background(), httpx.Identity{UserID: "u", MustChangePassword: true}))
+	identity, signedIn := httpx.Session(httpx.WithIdentity(context.Background(), httpx.Identity{UserID: "u"}))
 	assert.True(t, signedIn, "WithIdentity: %+v %v", identity, signedIn)
 	assert.Equal(t, "u", identity.UserID, "WithIdentity: %+v %v", identity, signedIn)
-	assert.True(t, identity.MustChangePassword, "WithIdentity: %+v %v", identity, signedIn)
 	_, signedIn = (httpx.AnonymousAuthenticator{}).Authenticate(nil)
 	assert.False(t, signedIn, "the stand-in authenticator signs nobody in")
 	allowed, _ := (httpx.DenyAdminChecker{}).HasAdminAccess(context.Background(), "x")

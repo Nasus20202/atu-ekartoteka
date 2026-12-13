@@ -131,14 +131,21 @@ func TestForcedPasswordChangeThroughTheServer(t *testing.T) {
 	c.do(http.MethodPatch, "/api/account/profile", `{"newPassword":"NewPassword1!"}`)
 	require.Equal(t, http.StatusOK, c.status, "profile = %d %s", c.status, c.body)
 	require.Equal(t, false, c.field("mustChangePassword"), "profile = %d %s", c.status, c.body)
-	// The token still says so until the session is refreshed from the database.
+	// The same session is let through at once: the flag is read from the database.
 	c.do(http.MethodGet, "/api/auth/session", "")
 	user, _ = c.field("user").(map[string]any)
-	assert.Equal(t, true, user["mustChangePassword"], "session before refresh = %s", c.body)
-	c.do(http.MethodPost, "/api/auth/session", "")
-	user, _ = c.field("user").(map[string]any)
-	require.Equal(t, false, user["mustChangePassword"], "session after refresh = %s", c.body)
+	require.Equal(t, false, user["mustChangePassword"], "session after the change = %s", c.body)
 	c.do(http.MethodPost, "/api/account/verification", "").expect(http.StatusOK, "")
+
+	// A change forced on an account already signed in holds the session back
+	// on its next request.
+	_, err = db.DB.Writer().Exec(context.Background(), `UPDATE "User" SET "mustChangePassword" = true WHERE id = 'u1'`)
+	require.NoError(t, err)
+	c.do(http.MethodPost, "/api/account/verification", "").
+		expect(http.StatusForbidden, `{"code":"password-change-required","message":"Password change required"}`)
+	c.do(http.MethodGet, "/api/auth/session", "")
+	user, _ = c.field("user").(map[string]any)
+	require.Equal(t, true, user["mustChangePassword"], "session after a forced change = %s", c.body)
 
 	// A deleted account loses its session on the next refresh.
 	_, _ = db.DB.Writer().Exec(context.Background(), `DELETE FROM "User" WHERE id = 'u1'`)

@@ -13,11 +13,11 @@ const (
 	UnauthorizedMessage = "Forbidden"
 )
 
-// Identity is the caller as the session token names them. Roles and status
-// are never part of it: they are read from the database on every check.
+// Identity is the caller as the session token names them: the account ID
+// only. Role, status and the forced password change are read from the
+// database on every check.
 type Identity struct {
-	UserID             string
-	MustChangePassword bool
+	UserID string
 }
 
 // Authenticator resolves the session of a request (the session cookie codec).

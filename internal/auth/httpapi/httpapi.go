@@ -50,7 +50,7 @@ func Register(r *httpx.Router, deps Deps) {
 	h := &handlers{Deps: deps, logger: deps.Logger(moduleAuth)}
 
 	r.Get(httpx.Public, "/api/auth/session", h.readSession)
-	r.Post(httpx.Public, "/api/auth/session", h.refreshSession)
+	r.Post(httpx.Public, "/api/auth/session", h.readSession)
 	r.Post(httpx.Public, "/api/auth/login", httpx.RateLimit(600, 60, "email"), h.login)
 	r.Post(httpx.Public, "/api/auth/logout", h.logout)
 	r.Get(httpx.Public, "/api/auth/google", h.startGoogle)
@@ -77,14 +77,14 @@ type sessionBody struct {
 }
 
 type sessionUser struct {
-	_                  struct{} `description:"Session identity carried by the cookie: account id and the mustChangePassword redirect hint (never authorization)."`
+	_                  struct{} `description:"The signed-in account: its id from the session cookie and the forced password change as the database has it."`
 	ID                 string   `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
 	MustChangePassword bool     `json:"mustChangePassword" description:"True when the account must set a new password at next sign-in (initial or forced change); authorization always re-reads this from the database." example:"true" required:"true"`
 }
 
-func writeSession(c *gin.Context, current session.Session) {
+func writeSession(c *gin.Context, current session.Session, mustChangePassword bool) {
 	c.JSON(http.StatusOK, sessionBody{
-		User:    sessionUser{ID: current.UserID, MustChangePassword: current.MustChangePassword},
+		User:    sessionUser{ID: current.UserID, MustChangePassword: mustChangePassword},
 		Expires: isotime.Format(current.Expires),
 	})
 }
@@ -94,7 +94,7 @@ func writeNoSession(c *gin.Context) {
 }
 
 func toSessionIdentity(id usecase.Identity) session.Identity {
-	return session.Identity{UserID: id.UserID, MustChangePassword: id.MustChangePassword}
+	return session.Identity{UserID: id.UserID}
 }
 
 type emptyData struct{}
@@ -110,13 +110,13 @@ func registerSchemas(r *httpx.Router) {
 	_ = unused
 	r.RegisterSchema(http.MethodGet, "/api/auth/session", httpx.RouteSchema{
 		OperationID: "getSession", Summary: "Read the current session",
-		Description: "Public endpoint; no session is required. Answers the signed-in account from the session cookie without touching the database, re-issuing the cookie once a day; a null body means no session. The mustChangePassword flag is only a hint: authorization always re-reads the account from the database.",
+		Description: "Public endpoint; no session is required. Answers the signed-in account: the id from the session cookie and mustChangePassword from the database. Re-issues the cookie once a day; a deleted account is signed out, and a null body means no session.",
 		Response:    (*sessionBody)(nil),
 		ErrorCodes:  []string{httpx.CodeFailed},
 	})
 	r.RegisterSchema(http.MethodPost, "/api/auth/session", httpx.RouteSchema{
 		OperationID: "refreshSession", Summary: "Refresh the session from the database",
-		Description: "Public endpoint; no session is required. Re-reads the account (including mustChangePassword) from the database and re-issues the cookie; a deleted account is signed out and answered with null.",
+		Description: "Public endpoint; no session is required. Same answer as GET, for callers that must not share an in-flight read (after a password change).",
 		Response:    (*sessionBody)(nil),
 		ErrorCodes:  []string{httpx.CodeFailed},
 	})

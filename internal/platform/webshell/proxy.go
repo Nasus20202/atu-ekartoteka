@@ -65,18 +65,18 @@ const (
 	refuse
 )
 
-// passwordChangeDecision is the forced password change. The token's flag is
-// only a hint: it redirects page reads to the change page and refuses API
+// passwordChangeDecision is the forced password change, with the flag as the
+// database has it: it redirects page reads to the change page and refuses API
 // calls outside the allowlist with a JSON answer, never with a redirect to an
 // HTML page. A signed-in user without the flag has nothing to do on the
 // change page.
-func passwordChangeDecision(identity httpx.Identity, signedIn bool, method, pathname string) (outcome, string) {
+func passwordChangeDecision(mustChangePassword, signedIn bool, method, pathname string) (outcome, string) {
 	if !signedIn {
 		return pass, ""
 	}
 	pageRead := isPageRead(method, pathname)
 
-	if !identity.MustChangePassword {
+	if !mustChangePassword {
 		if pageRead && weburl.MatchesPrefix(pathname, changePasswordPath) {
 			return redirectTo, dashboardPath
 		}

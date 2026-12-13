@@ -18,25 +18,10 @@ const (
 	sessionFailedMessage      = "Failed to refresh the session"
 )
 
-// readSession answers the session of the cookie without touching the
-// database, re-issuing the cookie once a day so an active user stays signed in.
+// readSession answers the session of the cookie with the forced password
+// change read from the database, ends the session of a deleted account and
+// re-issues the cookie once a day so an active user stays signed in.
 func (h *handlers) readSession(c *gin.Context) {
-	current, ok := h.Sessions.Read(c.Request)
-	if !ok {
-		writeNoSession(c)
-		return
-	}
-	refreshed, err := h.Sessions.Refresh(c.Writer, current, current.Identity)
-	if err != nil {
-		logging.FromContext(c.Request.Context(), h.logger).Error("Session refresh failed", zap.Error(err), zap.Any("user_id", current.UserID))
-		refreshed = current
-	}
-	writeSession(c, refreshed)
-}
-
-// refreshSession re-reads the forced password change flag from the database
-// (after a password change) and ends the session of a deleted account.
-func (h *handlers) refreshSession(c *gin.Context) {
 	current, ok := h.Sessions.Read(c.Request)
 	if !ok {
 		writeNoSession(c)
@@ -56,10 +41,9 @@ func (h *handlers) refreshSession(c *gin.Context) {
 	refreshed, err := h.Sessions.Refresh(c.Writer, current, toSessionIdentity(identity))
 	if err != nil {
 		logging.FromContext(c.Request.Context(), h.logger).Error("Session refresh failed", zap.Error(err), zap.Any("user_id", current.UserID))
-		httpx.WriteErrorCode(c, http.StatusInternalServerError, sessionFailedMessage, httpx.CodeFailed)
-		return
+		refreshed = current
 	}
-	writeSession(c, refreshed)
+	writeSession(c, refreshed, identity.MustChangePassword)
 }
 
 type loginRequest struct {
@@ -99,7 +83,7 @@ func (h *handlers) signIn(c *gin.Context, identity usecase.Identity) {
 		httpx.WriteErrorCode(c, http.StatusInternalServerError, signInFailedMessage, httpx.CodeFailed)
 		return
 	}
-	writeSession(c, current)
+	writeSession(c, current, identity.MustChangePassword)
 }
 
 func (h *handlers) logout(c *gin.Context) {

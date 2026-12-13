@@ -34,14 +34,14 @@ var accounts = map[string]webshell.Account{
 	"empty":   {Role: "TENANT", Status: "APPROVED"},
 	"pending": {Role: "TENANT", Status: "PENDING"},
 	"exadmin": {Role: "ADMIN", Status: "REJECTED"},
-	"must":    {Role: "TENANT", Status: "APPROVED"},
+	"must":    {Role: "TENANT", Status: "APPROVED", MustChangePassword: true},
 }
 
 type fakeStores struct{}
 
 func (fakeStores) Authenticate(r *http.Request) (httpx.Identity, bool) {
 	user := r.Header.Get("X-Test-User")
-	return httpx.Identity{UserID: user, MustChangePassword: user == "must"}, user != ""
+	return httpx.Identity{UserID: user}, user != ""
 }
 
 func (fakeStores) HasAdminAccess(_ context.Context, userID string) (bool, error) {

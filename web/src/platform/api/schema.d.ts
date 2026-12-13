@@ -689,13 +689,13 @@ export interface paths {
     };
     /**
      * Read the current session
-     * @description Public endpoint; no session is required. Answers the signed-in account from the session cookie without touching the database, re-issuing the cookie once a day; a null body means no session. The mustChangePassword flag is only a hint: authorization always re-reads the account from the database.
+     * @description Public endpoint; no session is required. Answers the signed-in account: the id from the session cookie and mustChangePassword from the database. Re-issues the cookie once a day; a deleted account is signed out, and a null body means no session.
      */
     get: operations['getSession'];
     put?: never;
     /**
      * Refresh the session from the database
-     * @description Public endpoint; no session is required. Re-reads the account (including mustChangePassword) from the database and re-issues the cookie; a deleted account is signed out and answered with null.
+     * @description Public endpoint; no session is required. Same answer as GET, for callers that must not share an in-flight read (after a password change).
      */
     post: operations['refreshSession'];
     delete?: never;
@@ -3888,7 +3888,7 @@ export interface components {
       /** @description The account this section describes; see the user schema for its fields. */
       user: components['schemas']['SessionUser'];
     };
-    /** @description Session identity carried by the cookie: account id and the mustChangePassword redirect hint (never authorization). */
+    /** @description The signed-in account: its id from the session cookie and the forced password change as the database has it. */
     SessionUser: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.

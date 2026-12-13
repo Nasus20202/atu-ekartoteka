@@ -54,7 +54,7 @@ func (p pageAccess) FindAccount(ctx context.Context, userID string) (webshell.Ac
 	if err != nil || fields == nil {
 		return webshell.Account{}, false, err
 	}
-	return webshell.Account{Role: string(fields.Role), Status: string(fields.Status)}, true, nil
+	return webshell.Account{Role: string(fields.Role), Status: string(fields.Status), MustChangePassword: fields.MustChangePassword}, true, nil
 }
 
 // DefaultApartmentID implements webshell.PageAccess.

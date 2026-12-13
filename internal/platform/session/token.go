@@ -18,15 +18,12 @@ const (
 	RefreshAfter = 24 * time.Hour
 	// clockSkew is how far in the future a token may claim to be issued.
 	clockSkew = time.Minute
-
-	mustChangePasswordClaim = "mustChangePassword"
 )
 
-// Identity is the signed-in account as the token names it. It never carries
-// a role or a status.
+// Identity is the signed-in account as the token names it: the account ID
+// only. Everything else about the account is read from the database.
 type Identity struct {
-	UserID             string
-	MustChangePassword bool
+	UserID string
 }
 
 // Session is an identity with the lifetime of its token.
@@ -42,7 +39,6 @@ func (m *Manager) signSession(s Session) (string, error) {
 		Subject(s.UserID).
 		IssuedAt(s.IssuedAt).
 		Expiration(s.Expires).
-		Claim(mustChangePasswordClaim, s.MustChangePassword).
 		Build()
 	if err != nil {
 		return "", err
@@ -103,13 +99,11 @@ func (m *Manager) readSession(token string) (Session, bool) {
 	subject, hasSubject := parsed.Subject()
 	issuedAt, hasIssuedAt := parsed.IssuedAt()
 	expiresAt, hasExpiresAt := parsed.Expiration()
-	flag, flagErr := jwt.Get[bool](parsed, mustChangePasswordClaim)
-	hasFlag := flagErr == nil
-	if !hasSubject || subject == "" || !hasFlag || !hasIssuedAt || !hasExpiresAt {
+	if !hasSubject || subject == "" || !hasIssuedAt || !hasExpiresAt {
 		return Session{}, false
 	}
 	s := Session{
-		Identity: Identity{UserID: subject, MustChangePassword: flag},
+		Identity: Identity{UserID: subject},
 		IssuedAt: issuedAt.UTC(),
 		Expires:  expiresAt.UTC(),
 	}
