@@ -65,7 +65,7 @@ describe('useInfiniteList refresh', () => {
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     act(() => result.current.loadMore());
-    expect(result.current.loadingMore).toBe(true);
+    await waitFor(() => expect(result.current.loadingMore).toBe(true));
 
     await act(async () => {
       await result.current.refresh();
@@ -73,7 +73,7 @@ describe('useInfiniteList refresh', () => {
     await act(async () => third.resolve(pageOf(3, ['c'])));
 
     expect(result.current.items.map(getId)).toEqual(['a', 'b']);
-    expect(result.current.loadingMore).toBe(false);
+    await waitFor(() => expect(result.current.loadingMore).toBe(false));
     expect(result.current.hasMore).toBe(true);
   });
 

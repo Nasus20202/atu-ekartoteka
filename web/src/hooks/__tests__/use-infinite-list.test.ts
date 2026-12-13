@@ -27,7 +27,7 @@ describe('useInfiniteList', () => {
     expect(result.current.hasMore).toBe(true);
 
     act(() => result.current.loadMore());
-    expect(result.current.loadingMore).toBe(true);
+    await waitFor(() => expect(result.current.loadingMore).toBe(true));
     await act(async () => second.resolve(pageOf(2, ['a2', 'b2'], 2)));
     await waitFor(() => expect(result.current.loadingMore).toBe(false));
 

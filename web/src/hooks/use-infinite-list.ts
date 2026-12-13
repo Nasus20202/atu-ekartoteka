@@ -1,11 +1,5 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useState } from 'react';
 
 import { QUERY_OPTIONS } from '@/platform/api';
 
@@ -50,51 +44,35 @@ export function useInfiniteList<T>({
   const [initialKey] = useState(() =>
     initialPage !== undefined ? queryKey : null
   );
-  const fetchRef = useRef(fetchPage);
-
-  useLayoutEffect(() => {
-    fetchRef.current = fetchPage;
-  });
-
   const startsFromServer = initialPage !== undefined && queryKey === initialKey;
-  const fetchGuard = useRef(false);
-  // Set synchronously by loadMore, so the spinner shows in the same render
-  // that asked for the page; the query's own fetching flag follows later.
-  const [loadingMoreRequested, setLoadingMoreRequested] = useState(false);
-  const mountedRef = useRef(true);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  const { data, error, isLoading, isFetchingNextPage, fetchNextPage, refetch } =
-    useInfiniteQuery<
-      InfinitePage<T>,
-      Error,
-      { pages: InfinitePage<T>[]; pageParams: number[] },
-      [string],
-      number
-    >({
-      queryKey: [queryKey],
-      queryFn: ({ pageParam }) => fetchRef.current(pageParam),
-      initialPageParam: FIRST_PAGE,
-      getNextPageParam: (lastPage) =>
-        lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
-      placeholderData: keepPreviousData,
-      ...QUERY_OPTIONS,
-      // The list owns its retry (the retry button); a failed page must not
-      // silently fetch again behind it.
-      retry: false,
-      initialData: startsFromServer
+  const {
+    data,
+    error,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteQuery({
+    queryKey: [queryKey],
+    queryFn: ({ pageParam }) => fetchPage(pageParam),
+    initialPageParam: FIRST_PAGE,
+    getNextPageParam: (lastPage) =>
+      lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
+    placeholderData: keepPreviousData,
+    ...QUERY_OPTIONS,
+    // The list owns its retry (the retry button); a failed page must not
+    // silently fetch again behind it.
+    retry: false,
+    initialData:
+      startsFromServer && initialPage
         ? { pages: [initialPage], pageParams: [FIRST_PAGE] }
         : undefined,
-      staleTime: startsFromServer ? Infinity : QUERY_OPTIONS.staleTime,
-    });
+    staleTime: startsFromServer ? Infinity : QUERY_OPTIONS.staleTime,
+  });
 
-  const pages = (data?.pages ?? []).filter((page) => page !== undefined);
+  const pages = data?.pages ?? [];
   const items = mergeUnique(
     pages.flatMap((page) => page.items),
     getId
@@ -103,22 +81,15 @@ export function useInfiniteList<T>({
   const loading = isLoading && items.length === 0;
   // A first page that failed can be requested again like any later page
   const hasMore =
-    !isLoading &&
-    (last === undefined ? error !== null : last.page < last.totalPages);
-  const loadingMore = loadingMoreRequested || isFetchingNextPage;
+    !isLoading && (last === undefined ? error !== null : hasNextPage);
 
   const loadMore = useCallback(() => {
-    if (!hasMore || loadingMore || fetchGuard.current) return;
-    fetchGuard.current = true;
-    setLoadingMoreRequested(true);
-    void fetchNextPage().finally(() => {
-      fetchGuard.current = false;
-      if (mountedRef.current) setLoadingMoreRequested(false);
-    });
-  }, [hasMore, loadingMore, fetchNextPage]);
+    if (!hasMore) return;
+    // Joins the request already in flight instead of starting a second one.
+    void fetchNextPage({ cancelRefetch: false });
+  }, [hasMore, fetchNextPage]);
 
   const refresh = useCallback(async () => {
-    fetchGuard.current = false;
     await refetch();
   }, [refetch]);
 
@@ -126,7 +97,7 @@ export function useInfiniteList<T>({
     items,
     total: last?.total ?? null,
     loading,
-    loadingMore,
+    loadingMore: isFetchingNextPage,
     hasMore,
     error: error ? LOAD_MORE_FAILED : null,
     loadMore,
