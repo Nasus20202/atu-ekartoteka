@@ -94,8 +94,8 @@ func TestVerificationTokens(t *testing.T) {
 	assert.False(t, auth.IsVerificationExpired(now, now), "expiry check wrong")
 }
 
+// Not parallel: it sets the package-level time.Local.
 func TestVerificationExpirationFollowsWallClock(t *testing.T) {
-	t.Parallel()
 	warsaw, err := time.LoadLocation("Europe/Warsaw")
 	if err != nil {
 		t.Skip("no tzdata")
