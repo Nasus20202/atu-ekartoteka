@@ -150,6 +150,10 @@ export async function waitForLoginFormReady(page: Page) {
  */
 async function waitForSignedInPage(page: Page) {
   await page.getByRole('heading', { level: 1 }).first().waitFor();
+  // The heading can show before the redirect that follows sign-in has
+  // finished; a goto() issued then is overtaken by that navigation
+  await page.waitForLoadState('load');
+  await waitForSettledPage(page);
 }
 
 async function freezeVisualDate(page: Page) {
