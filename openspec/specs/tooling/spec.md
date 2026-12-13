@@ -307,7 +307,7 @@ End-to-end tests SHALL be run with Playwright from the `e2e/` folder against the
 
 - **GIVEN** the environment variable `CI` is set
 - **WHEN** Playwright runs
-- **THEN** it starts its own servers, uses 4 workers, retries each failing test up to 2 times, and reports with the GitHub annotations, the list reporter and the HTML report
+- **THEN** it starts its own servers, uses 3 workers, retries each failing test up to 2 times, and reports with the GitHub annotations, the list reporter and the HTML report
 
 #### Scenario: Trace and screenshot on failure
 
