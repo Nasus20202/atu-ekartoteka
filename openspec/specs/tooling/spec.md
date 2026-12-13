@@ -46,6 +46,12 @@ The project SHALL use pnpm as the sole package manager for the web workspace and
 - **WHEN** pnpm installs dependencies
 - **THEN** only the packages listed there run their install scripts
 
+#### Scenario: Tool versions with mise
+
+- **GIVEN** the root `mise.toml`
+- **WHEN** a developer runs `mise install`
+- **THEN** mise installs Go from `go.mod`, Node.js from `.node-version` and pnpm from `packageManager` in `package.json`; `mise.toml` pins no version of its own
+
 ### Requirement: Go Toolchain and Build
 
 The server SHALL be built with the Go toolchain declared in `go.mod`, with cgo disabled, into one binary `bin/ekartoteka` plus the E2E helper `bin/e2etool`.
