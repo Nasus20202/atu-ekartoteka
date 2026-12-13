@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.1] - 2026-12-13
+
+- fix(e2e): settle the forced password change page after login too
+- fix(e2e): wait for the post-login redirect to settle; run 3 CI workers
+- chore(deps): update pnpm to v12.29.0 (#1106)
+- chore(deps): update dependency globals to v16.5.0 (#1117)
+- ci(build): keep stamping and checking the app version in the per-arch build
+- fix(e2e): measure the Turnstile widget after the card animation ends
+- fix(web): load the next page when the scroll sentinel stays in view
+- test(go): run the tests that write package globals serially
+- ci(build): build arm64 natively on the arm runner and merge the architectures
+- chore(deps): pin dependencies (#1110)
+- chore(deps): update dependency jsdom to v31.1.0 (#1109)
+
 ## [0.12.0] - 2026-12-13
 
 - fix(e2e): one forced-password-change account per Playwright project
