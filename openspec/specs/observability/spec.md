@@ -74,7 +74,7 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 
 #### Scenario: HTTP instrumentation
 
-- **GIVEN** an incoming HTTP request
+- **GIVEN** an incoming request to a path under `/api/`
 - **WHEN** the request is processed
 - **THEN** a server span is created, named `METHOD /route` with the matched route pattern; when no specific pattern matched, the name is `METHOD` followed by the path with UUID, cuid and numeric segments replaced by `/*`
 
@@ -90,15 +90,15 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 - **WHEN** the request is instrumented
 - **THEN** no span is created for that request
 
-#### Scenario: Static files are not traced
+#### Scenario: Only the API is traced
 
-- **GIVEN** a request outside `/api/` whose last path segment has a file extension (`/assets/index-abc.js`, `/favicon.ico`, `/robots.txt`, or a probe such as `/.env`)
+- **GIVEN** a request outside `/api/`: a page (the static shell), a static file, or any other path
 - **WHEN** the request is instrumented
-- **THEN** no span and no request metric is recorded for it; pages and every `/api/` path are still traced
+- **THEN** no span and no request metric is recorded for it
 
 #### Scenario: Status code of the answer
 
-- **GIVEN** a traced request answered with any status (200, a 404 from the page shell or from an unknown route, a 500)
+- **GIVEN** a traced request answered with any status (200, a 404 from an unknown route, a 500)
 - **WHEN** its span and request metric are recorded
 - **THEN** `http.response.status_code` is the status the client received
 

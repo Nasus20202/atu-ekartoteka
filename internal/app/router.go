@@ -46,7 +46,7 @@ func NewRouter(cfg config.Config, db *database.DB, parts Parts, telemetry Teleme
 		return shell.Pattern(c.Request)
 	}))
 	if telemetry.HTTPMiddleware != nil {
-		router.Use(telemetry.HTTPMiddleware(routePattern(shell)))
+		router.Use(telemetry.HTTPMiddleware())
 	}
 	router.Use(httpx.Recover(logging.New("http.recover"), telemetry.TraceID))
 	router.Use(crossOriginOf(parts))
