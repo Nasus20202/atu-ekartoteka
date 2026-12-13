@@ -1,7 +1,7 @@
 # Multi-stage build of the Go server and the React SPA. The server is a
 # fully static binary (CGO_ENABLED=0, pure-Go PDF reader, no dlopen), so
-# the runner is distroless static Debian (nonroot, uid 65532): no glibc is
-# needed, and the builder follows whatever Debian the golang image uses. The migration job calls `/app/bin/ekartoteka migrate`
+# the runner is distroless static (nonroot, uid 65532): no glibc is needed.
+# Both unversioned tags follow the current Debian, so a digest update moves it. The migration job calls `/app/bin/ekartoteka migrate`
 # directly.
 
 FROM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS go-builder
@@ -38,7 +38,7 @@ COPY web/public ./web/public
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm --filter web build
 
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS runner
+FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS runner
 
 ENV APP_ENV=production \
     PORT=3000 \

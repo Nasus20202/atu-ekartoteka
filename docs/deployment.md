@@ -204,5 +204,5 @@ The OpenAPI documentation is served at `/swagger/index.html` (spec at
 `/swagger/doc.json`), generated from the registered routes. It is behind the
 admin policy, so only a signed-in admin can open it, in every environment.
 
-The container image is distroless static Debian (`gcr.io/distroless/static-debianNN:nonroot`, pinned by digest; Renovate moves both the Debian release and the digest; the binary is fully static, so no glibc is needed); its HEALTHCHECK
+The container image is distroless static (`gcr.io/distroless/static:nonroot`, pinned by digest; the tag follows the current Debian, so Renovate's digest updates move it; the binary is fully static, so no glibc is needed); its HEALTHCHECK
 runs the binary's own `healthcheck` command against the readiness endpoint.
