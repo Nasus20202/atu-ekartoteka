@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.2] - 2026-12-13
+
+- chore: mise reads the pinned toolchain; drop the deprecated @types/mailparser
+- chore(deps): update dependency typescript-eslint to v8.75.0 (#1118)
+- chore(deps): pin registry docker tag to 478f5cb (#1121)
+- perf(web): split vendor and PDF libraries into their own chunks
+- chore(deps): update dependency corepack to v0.37.0 (#1116)
+- fix(deps): update dependency mailparser to v3.15.4 (#1104)
+
 ## [0.12.1] - 2026-12-13
 
 - fix(e2e): settle the forced password change page after login too
