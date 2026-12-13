@@ -80,8 +80,8 @@ func TestStripDtoAndPascal(t *testing.T) {
 	assert.Equal(t, "decimal", got, "pkgName(decimal) = %q", got)
 }
 
+// Not parallel: it writes httpx.EnumTypes, which the other tests read.
 func TestEnumTypesAreInlinedWithTheirValues(t *testing.T) {
-	t.Parallel()
 	httpx.EnumTypes[reflect.TypeOf(testKind(""))] = []string{"alpha", "beta"}
 	defer delete(httpx.EnumTypes, reflect.TypeOf(testKind("")))
 
