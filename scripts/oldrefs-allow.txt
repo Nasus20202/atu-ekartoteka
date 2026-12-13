@@ -7,3 +7,4 @@ internal/platform/system/system.go:javascript
 web/src/mutations/apartments/apartments.ts:the old
 web/src/mutations/apartments/hoa.ts:the old
 web/src/pages/routes.tsx:the old
+web/src/components/privacy/policy-text.tsx:javascript
