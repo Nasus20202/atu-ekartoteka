@@ -65,6 +65,18 @@ test.describe('Visual: public pages', () => {
     await page.setViewportSize(NARROW_PHONE_VIEWPORT);
     await page.goto('/login');
     await expect(fakeTurnstile(page)).toBeVisible();
+    // The card scales in; measuring mid-animation skews both edges
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.effect?.getComputedTiming().endTime !== Infinity
+          )
+          .map((animation) => animation.finished)
+      )
+    );
 
     const field = await edges(page.getByLabel('Hasło', { exact: true }));
     const widget = await edges(fakeTurnstile(page));
