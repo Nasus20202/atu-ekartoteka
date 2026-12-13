@@ -56,7 +56,9 @@ func Register(r *httpx.Router, deps Deps) {
 	r.Get(httpx.Public, "/api/auth/google", h.startGoogle)
 	r.Get(httpx.Public, "/api/auth/callback/google", h.finishGoogle)
 
-	r.Post(httpx.Public, "/api/auth/register", httpx.RateLimit(6, 3, "email"), h.register)
+	// The edge allows 10 registrations a minute per client; a burst of the
+	// same size keeps several people behind one address (an office, CI) working.
+	r.Post(httpx.Public, "/api/auth/register", httpx.RateLimit(10, 10, "email"), h.register)
 	r.Post(httpx.Public, "/api/auth/password/forgot", httpx.RateLimit(4, 2, "email"), h.forgotPassword)
 	r.Post(httpx.Public, "/api/auth/password/reset", httpx.RateLimit(8, 4, ""), h.resetPassword)
 	r.Post(httpx.Public, "/api/auth/email/verify", httpx.RateLimit(8, 4, ""), h.verifyEmail)
