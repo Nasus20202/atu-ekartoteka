@@ -22,6 +22,8 @@ in the codebase day to day.
 | `pnpm test:e2e*`                      | Browser tests. See [Testing](testing.md).                                            |
 | `pnpm test:perf`                      | k6 load test. Seed first with `perf/seed/seed-perf-data.ts`.                         |
 
+In `pnpm dev` the TanStack Query and Router devtools show as floating buttons that open closed panels; production builds leave them out.
+
 ## Before you push
 
 A pre-commit hook runs `lint-staged` (Prettier and ESLint for TypeScript,

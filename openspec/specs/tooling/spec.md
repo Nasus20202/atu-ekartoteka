@@ -228,6 +228,18 @@ Vite SHALL build the SPA into `web/dist` and SHALL run the development server on
 - **WHEN** a request is made to `/api/*`
 - **THEN** Vite forwards it to `WEB_API_TARGET` (default `http://localhost:3000`), the Go server
 
+#### Scenario: Development tools
+
+- **GIVEN** a developer runs `pnpm dev`
+- **WHEN** the SPA loads
+- **THEN** the TanStack Query and TanStack Router devtools are mounted with their panels closed, from `web/src/platform/devtools/dev-tools.tsx`
+
+#### Scenario: Devtools stay out of the production build
+
+- **GIVEN** `pnpm build` is run
+- **WHEN** the build completes
+- **THEN** no code of the TanStack Query or Router devtools is in `web/dist`, because the component loads them only when `import.meta.env.DEV` is true
+
 #### Scenario: Public auth form posts
 
 - **GIVEN** a `POST` to `/register`, `/forgot-password`, `/reset-password` or `/verify-email` on the development server
