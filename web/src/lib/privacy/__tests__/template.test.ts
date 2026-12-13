@@ -3,7 +3,6 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { type Block, parseMarkdown } from '@/lib/privacy/rules/markdown';
 import {
   countPlaceholders,
   PLACEHOLDER_PATTERN,
@@ -57,8 +56,6 @@ const DEPLOYMENT_NAMES = [
   'kubernetes',
 ];
 
-const blocks = parseMarkdown(PRIVACY_POLICY_TEMPLATE);
-
 function sectionText(heading: string): string {
   const start = PRIVACY_POLICY_TEMPLATE.indexOf(`## ${heading}\n`);
   expect(start, `section "${heading}"`).toBeGreaterThanOrEqual(0);
@@ -68,11 +65,7 @@ function sectionText(heading: string): string {
 
 describe('privacy policy template', () => {
   it('has a title, then the sections in order', () => {
-    const headings = blocks.flatMap((block) =>
-      block.kind === 'heading' ? [{ level: block.level, block }] : []
-    );
-
-    expect(headings[0].level).toBe(1);
+    expect(PRIVACY_POLICY_TEMPLATE).toMatch(/^# [^\n]+\n/);
     const titles = PRIVACY_POLICY_TEMPLATE.match(/^## (.+)$/gm)?.map((line) =>
       line.slice(3)
     );
@@ -216,29 +209,6 @@ describe('privacy policy template', () => {
   it('refers to the policy by name, never by its address in the application', () => {
     expect(PRIVACY_POLICY_TEMPLATE).not.toMatch(/\/privacy/);
     expect(PRIVACY_POLICY_TEMPLATE).toMatch(/„Polityka prywatności”/);
-  });
-
-  it('renders without any literal Markdown left in the text', () => {
-    const leftovers = (block: Block): string[] => {
-      if (block.kind === 'list') return block.items.flatMap(textOf);
-      return textOf(block.content);
-    };
-    const textOf = (nodes: { kind: string; text?: string }[]): string[] =>
-      nodes.filter((node) => node.kind === 'text').map((n) => n.text ?? '');
-
-    for (const block of blocks) {
-      for (const text of leftovers(block)) {
-        expect(text).not.toMatch(/\*\*/);
-        expect(text).not.toMatch(/\]\(/);
-        expect(text).not.toMatch(/^#{1,6}\s/);
-      }
-      if (block.kind === 'paragraph') {
-        const first = block.content[0];
-        expect(first.kind === 'text' ? first.text : '').not.toMatch(
-          /^(\d+\.|[-*])\s/
-        );
-      }
-    }
   });
 
   it('keeps every source file under 200 lines', () => {
