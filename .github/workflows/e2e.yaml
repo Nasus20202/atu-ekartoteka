@@ -115,9 +115,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.number }}
           BROWSER: ${{ matrix.browser }}
-          OUTCOME: ${{ steps.e2e.outcome }}
+          OUTCOME: ${{ job.status }}
         run: |
-          grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' e2e-output.txt | sed -E 's/^\s+/- /' > e2e-report.md || true
+          {
+            .github/scripts/test-summary.py steps; echo
+            .github/scripts/test-summary.py playwright e2e-output.txt
+          } > e2e-report.md
           .github/scripts/ci-report.py "e2e-${BROWSER}" "E2E: ${BROWSER}" "$OUTCOME" e2e-report.md
 
       - name: Show application logs

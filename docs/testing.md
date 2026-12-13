@@ -205,7 +205,12 @@ flaky there.
 
 On a pull request, every job (Go, web, each E2E browser, performance) writes
 its result into one `CI results` comment, in its own section, through
-`.github/scripts/ci-report.py`. A new push updates the sections in place.
+`.github/scripts/ci-report.py`. A new push updates the sections in place. Each
+section lists the steps that failed, how many tests passed, failed and were
+skipped, and the names of the failed (and, for E2E, flaky) tests;
+`.github/scripts/test-summary.py` builds that from `go test -json`, the vitest
+JSON reporter and Playwright's output. The Go job also prints the output of each
+failed test in its log.
 
 ## Local mocks
 
