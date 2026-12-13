@@ -12,16 +12,16 @@ import (
 // and validates them further).
 
 type votingInputRequest struct {
-	HoaID        string            `json:"hoaId" validate:"required" binding:"required" description:"The association the voting belongs to." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
-	Title        string            `json:"title" validate:"required" binding:"required" description:"The title of the voting shown to voters, for example the budget year it concerns." example:"Budżet na rok 2027" required:"true"`
+	HoaID        string            `json:"hoaId" validate:"required" description:"The association the voting belongs to." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Title        string            `json:"title" validate:"required" description:"The title of the voting shown to voters, for example the budget year it concerns." example:"Budżet na rok 2027" required:"true"`
 	Description  *string           `json:"description,omitempty" description:"An optional longer description shown above the questions." example:"Zaliczka na media"`
 	EndsAt       *string           `json:"endsAt,omitempty" description:"The deadline as an ISO date-time; null means the voting never closes on its own." example:"2027-01-31T23:59:00Z"`
 	AllowAbstain *bool             `json:"allowAbstain,omitempty" description:"Whether the abstain answer is offered; defaults to true." example:"true"`
-	Questions    []questionRequest `json:"questions" validate:"required" binding:"required,min=1" description:"The questions, at most 20, each with a text." required:"true"`
+	Questions    []questionRequest `json:"questions" validate:"required" description:"The questions, at most 20, each with a text." required:"true"`
 }
 
 type questionRequest struct {
-	Text string `json:"text" validate:"required" binding:"required" description:"The text of the question voters answer." example:"Czy przyjmujecie budżet?" required:"true"`
+	Text string `json:"text" validate:"required" description:"The text of the question voters answer." example:"Czy przyjmujecie budżet?" required:"true"`
 }
 
 type statusRequest struct {
