@@ -89,8 +89,8 @@ const eslintConfig = defineConfig([
     // Go code; its testdata generators run against the old app
     'internal/**',
     'node_modules/**',
-    'playwright-report/**',
-    'test-results/**',
+    '**/playwright-report/**',
+    '**/test-results/**',
     'coverage/**',
     'perf-results/**',
     '.opencode/**',
