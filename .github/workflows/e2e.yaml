@@ -98,13 +98,33 @@ jobs:
         run: pnpm --filter @atu-ekartoteka/e2e exec playwright install-deps ${{ matrix.browser }}
 
       - name: Run E2E tests against the Docker image
-        run: pnpm --filter @atu-ekartoteka/e2e exec playwright test ${{ matrix.projects }}
+        id: e2e
+        shell: bash
+        run: pnpm --filter @atu-ekartoteka/e2e exec playwright test ${{ matrix.projects }} 2>&1 | tee e2e-output.txt
         env:
           CI: true
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           PLAYWRIGHT_VISUAL_BASE_URL: http://localhost:3001
           PLAYWRIGHT_INTEGRATIONS_BASE_URL: http://localhost:3002
           PLAYWRIGHT_SKIP_WEBSERVER: 'true'
+
+      - name: Comment the E2E result on the PR
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.number }}
+          BROWSER: ${{ matrix.browser }}
+          OUTCOME: ${{ steps.e2e.outcome }}
+        run: |
+          {
+            echo "**E2E (${BROWSER}):** ${OUTCOME}"
+            echo
+            grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' e2e-output.txt | sed -E 's/^\s+/- /' || true
+            echo
+            echo "Report: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > e2e-comment.md
+          .github/scripts/sticky-comment.sh "e2e-${BROWSER}" e2e-comment.md
 
       - name: Show application logs
         if: failure()

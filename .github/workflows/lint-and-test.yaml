@@ -76,12 +76,13 @@ jobs:
 
       - name: Comment Go coverage on the PR
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.number }}
         run: |
-          PCT=$(cat cover-gate.txt)
-          echo "Go statement coverage: ${PCT}% (gate: 95%; excludes generated sqlc code, cmd/ and test helpers)" >> coverage-comment.md
-          gh pr comment "${{ github.event.number }}" --body-file coverage-comment.md
+          echo "**Go coverage:** $(cat cover-gate.txt)% of statements (gate: 95%; excludes generated sqlc code, cmd/ and test helpers)" > coverage-comment.md
+          .github/scripts/sticky-comment.sh go-coverage coverage-comment.md
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
@@ -136,14 +137,16 @@ jobs:
       - name: Run tests with coverage
         run: pnpm test:coverage
 
-      - name: Coverage report for changed files
+      - name: Comment web coverage on the PR
         if: always() && github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2
-        with:
-          json-summary-path: './web/coverage/coverage-summary.json'
-          json-final-path: './web/coverage/coverage-final.json'
-          vite-config-path: './web/vitest.config.ts'
-          file-coverage-mode: 'changes'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          jq -r '.total | "**Web coverage** (gate: 95%)\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n| \(.statements.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.lines.pct)% |"' \
+            web/coverage/coverage-summary.json > web-coverage-comment.md
+          .github/scripts/sticky-comment.sh web-coverage web-coverage-comment.md
 
       - name: Run TypeScript compiler
         run: pnpm tsc
