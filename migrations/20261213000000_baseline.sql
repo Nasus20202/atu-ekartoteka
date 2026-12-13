@@ -602,6 +602,16 @@ CREATE INDEX "Charge_dateFrom_idx" ON public."Charge" USING btree ("dateFrom");
 CREATE INDEX "Charge_period_idx" ON public."Charge" USING btree (period);
 
 --
+-- Name: Charge_period_updatedAt_idx; Type: INDEX; Schema: public; Owner: -
+--
+CREATE INDEX "Charge_period_updatedAt_idx" ON public."Charge" USING btree (period, "updatedAt");
+
+--
+-- Name: Charge_apartmentId_period_idx; Type: INDEX; Schema: public; Owner: -
+--
+CREATE INDEX "Charge_apartmentId_period_idx" ON public."Charge" USING btree ("apartmentId", period);
+
+--
 -- Name: Charge_updatedAt_idx; Type: INDEX; Schema: public; Owner: -
 --
 CREATE INDEX "Charge_updatedAt_idx" ON public."Charge" USING btree ("updatedAt");

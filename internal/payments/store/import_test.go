@@ -1,0 +1,83 @@
+package store_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/payments"
+	"github.com/nasus20202/atu-ekartoteka/internal/payments/store"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
+	sharedpayments "github.com/nasus20202/atu-ekartoteka/internal/shared/payments"
+)
+
+func TestImportPaymentQueries(t *testing.T) {
+	db := dbtest.New(t).DB
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Writer().Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cleanup := func() {
+		exec(`DELETE FROM "Apartment" WHERE "externalApartmentId" LIKE 'import-pay-%'`)
+		exec(`DELETE FROM "HomeownersAssociation" WHERE "externalId" = 'import-hoa-pay'`)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+	exec(`INSERT INTO "HomeownersAssociation" (id, "externalId", name, "updatedAt") VALUES ('import-hoa-pay-id', 'import-hoa-pay', 'HOA', now())`)
+	exec(`INSERT INTO "Apartment" (id, number, "homeownersAssociationId", "externalApartmentId", "externalOwnerId", "updatedAt")
+		VALUES ('import-apt-pay', '1', 'import-hoa-pay-id', 'import-pay-1', 'W1', now())`)
+
+	s := store.NewPayments(db)
+	paymentsMonths := sharedpayments.Months{}
+	paymentsMonths[0] = decimal.NewFromInt(100)
+	chargesMonths := sharedpayments.Months{}
+	chargesMonths[0] = decimal.NewFromInt(100)
+	row := payments.ImportedPayment{
+		ApartmentID: "import-apt-pay", Year: 2025,
+		DateFrom: time.Date(2025, 1, 1, 0, 0, 0, 0, time.Local), DateTo: time.Date(2025, 12, 31, 0, 0, 0, 0, time.Local),
+		OpeningDebt: decimal.Zero, OpeningSurplus: decimal.Zero, OpeningBalance: decimal.Zero,
+		LegacyClosingBalance: decimal.Zero, MonthlyPayments: paymentsMonths, LegacyMonthlyCharges: chargesMonths,
+	}
+	if err := s.CreateImportPayments(ctx, db.Writer(), []payments.ImportedPayment{row}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CreateImportPayments(ctx, db.Writer(), []payments.ImportedPayment{row}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.ListImportPayments(ctx, db.Writer(), []string{"import-apt-pay"}, []int32{2025})
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list = %+v err = %v, want one payment (duplicate skipped)", list, err)
+	}
+	if !list[0].LegacyMonthlyCharges[0].Equal(decimal.NewFromInt(100)) {
+		t.Errorf("legacy january charges = %v, want 100", list[0].LegacyMonthlyCharges[0])
+	}
+
+	list[0].LegacyClosingBalance = decimal.NewFromInt(7)
+	if err := s.UpdateImportPayment(ctx, db.Writer(), list[0]); err != nil {
+		t.Fatal(err)
+	}
+	previous, err := s.ListPreviousYearPayments(ctx, db.Writer(), []payments.PreviousYearQuery{
+		{ApartmentID: "import-apt-pay", Year: 2025, DateToFrom: time.Date(2025, 12, 30, 0, 0, 0, 0, time.Local)},
+		{ApartmentID: "import-apt-pay", Year: 2024, DateToFrom: time.Date(2024, 12, 30, 0, 0, 0, 0, time.Local)},
+	})
+	if err != nil || len(previous) != 1 {
+		t.Fatalf("previous = %+v err = %v, want the 2025 row", previous, err)
+	}
+	if !previous[0].ClosingBalance.Equal(decimal.NewFromInt(7)) {
+		t.Errorf("closing = %v, want updated 7", previous[0].ClosingBalance)
+	}
+
+	stored, err := s.ListStoredPaymentsByHoa(ctx, "import-hoa-pay-id")
+	if err != nil || len(stored) != 1 || stored[0].ExternalOwnerID != "W1" || stored[0].ExternalApartmentID != "import-pay-1" {
+		t.Errorf("stored = %+v err = %v, want legacy keys", stored, err)
+	}
+
+	if count, err := s.DeleteHoaPayments(ctx, db.Writer(), "import-hoa-pay-id"); err != nil || count != 1 {
+		t.Errorf("delete hoa payments = %d err = %v, want 1", count, err)
+	}
+}
