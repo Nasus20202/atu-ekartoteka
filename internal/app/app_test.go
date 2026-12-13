@@ -89,6 +89,8 @@ GET     /api/votings/:votingId                                     User
 POST    /api/votings/:votingId/:action                             User    
 GET     /api/votings/awaiting                                      User    
 GET     /api/votings/confirm/:token                                User    
+GET     /swagger                                                   Admin   
+GET     /swagger/*rest                                             Admin   
 `
 
 // No mutation may live outside /api/: page URLs are GET pages only, and

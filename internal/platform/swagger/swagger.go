@@ -1,5 +1,5 @@
-// Package swagger serves the OpenAPI documentation of the API on staging
-// and in development (ENABLE_SWAGGER=true). The document is built by
+// Package swagger serves the OpenAPI documentation of the API to
+// administrators. The document is built by
 // swaggest/openapi-go from the router's own route registry, so it cannot
 // drift from the routes the server actually serves: every path, method and
 // access policy is derived from the same registration the router enforces.
@@ -47,7 +47,7 @@ const infoDescription = "The JSON API of eKartoteka, served by the Go server.\n\
 	"read replica lags.\n\n" +
 	"Every error answer uses the shared `Error` schema with a stable `code`. " +
 	"Full documentation lives in `docs/` of the repository. " +
-	"This documentation is served only when ENABLE_SWAGGER=true (development and staging)."
+	"Only approved administrators can open this documentation."
 
 // Register adds the documentation routes to the router, behind the Admin
 // policy: only a signed-in administrator sees them. The spec is built from

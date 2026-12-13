@@ -200,9 +200,9 @@ account and checking that the verification email arrives, and make sure
 
 ## API documentation (Swagger UI)
 
-Set `ENABLE_SWAGGER=true` to serve the OpenAPI documentation at
-`/swagger/index.html` (spec at `/swagger/doc.json`), generated from the
-registered routes. It is behind the admin policy, so only a signed-in admin
-can open it. Enable it in development and on staging for testing; leave it
-unset in production. The container image is distroless static Debian 13 (`gcr.io/distroless/static-debian13:nonroot`, pinned by digest; the binary is fully static, so no glibc is needed); its HEALTHCHECK
+The OpenAPI documentation is served at `/swagger/index.html` (spec at
+`/swagger/doc.json`), generated from the registered routes. It is behind the
+admin policy, so only a signed-in admin can open it, in every environment.
+
+The container image is distroless static Debian 13 (`gcr.io/distroless/static-debian13:nonroot`, pinned by digest; the binary is fully static, so no glibc is needed); its HEALTHCHECK
 runs the binary's own `healthcheck` command against the readiness endpoint.

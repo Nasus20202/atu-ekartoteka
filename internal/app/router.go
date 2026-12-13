@@ -62,9 +62,7 @@ func NewRouter(cfg config.Config, db *database.DB, parts Parts, telemetry Teleme
 
 	registerVersion(router)
 	parts.Register(router)
-	if cfg.SwaggerEnabled {
-		swagger.Register(router, Version)
-	}
+	swagger.Register(router, Version)
 	return router
 }
 

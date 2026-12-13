@@ -64,9 +64,6 @@ type Config struct {
 	// The flags are on only for the exact value "true"; read manually.
 	AllowFixedNow          bool
 	RunMigrationsOnStartup bool
-	// SwaggerEnabled turns on the API documentation UI (development and
-	// staging only; never set it on production).
-	SwaggerEnabled bool
 
 	Port   string `env:"PORT" envDefault:"3000"`
 	WebDir string `env:"WEB_DIR" envDefault:"web/dist"`
@@ -130,7 +127,6 @@ func FromEnv(get func(string) string) Config {
 	cfg.DatabaseMaxReplicaLag = durationOr(get("DATABASE_MAX_REPLICA_LAG"), 0)
 	cfg.AllowFixedNow = get("E2E_ALLOW_FIXED_NOW") == flagTrue
 	cfg.RunMigrationsOnStartup = get("RUN_MIGRATIONS_ON_STARTUP") == flagTrue
-	cfg.SwaggerEnabled = get("ENABLE_SWAGGER") == flagTrue
 	return cfg
 }
 
