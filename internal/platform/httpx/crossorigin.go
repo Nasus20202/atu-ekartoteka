@@ -23,21 +23,12 @@ func CrossOrigin(logger *zap.Logger, trusted ...string) (gin.HandlerFunc, error)
 			return nil, fmt.Errorf("trusted origin %q: %w", origin, err)
 		}
 	}
-	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		logging.FromContext(r.Context(), logger).Warn("Cross-origin request refused", zap.Any("method", r.Method), zap.Any("path", r.URL.Path))
-		WriteErrorCode(w, http.StatusForbidden, UnauthorizedMessage, CodeForbidden)
-	}))
-	handler := protection.Handler
 	return func(c *gin.Context) {
-		called := false
-		next := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-			called = true
-			c.Request = r
-			c.Next()
-		})
-		handler(next).ServeHTTP(c.Writer, c.Request)
-		if !called {
-			c.Abort()
+		if err := protection.Check(c.Request); err != nil {
+			logging.FromContext(c.Request.Context(), logger).Warn("Cross-origin request refused", zap.Any("method", c.Request.Method), zap.Any("path", c.Request.URL.Path))
+			WriteErrorCode(c, http.StatusForbidden, UnauthorizedMessage, CodeForbidden)
+			return
 		}
+		c.Next()
 	}, nil
 }

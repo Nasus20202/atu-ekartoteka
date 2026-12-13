@@ -57,13 +57,13 @@ func Register(r *httpx.Router, deps Deps) {
 
 func (h *handlers) list(c *gin.Context) {
 	query := admin.ParseApartmentsQuery(c.Request.URL.Query())
-	httpx.WriteResult(c.Writer, h.Service.List(c.Request.Context(), query))
+	httpx.WriteResult(c, h.Service.List(c.Request.Context(), query))
 }
 
 func (h *handlers) detail(c *gin.Context) {
 	// The association id is part of the address; the record is read by the
 	// apartment id alone.
-	httpx.WriteResult(c.Writer, h.Service.Detail(
+	httpx.WriteResult(c, h.Service.Detail(
 		c.Request.Context(), c.Param(apartmentParam),
 		readSelection(c.Request.URL.Query()), clock.Now(c.Request.Context()),
 	))
@@ -79,14 +79,14 @@ func (h *handlers) setActive(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.SetActive(c.Request.Context(), body.ApartmentID, body.IsActive))
+	httpx.WriteResult(c, h.Service.SetActive(c.Request.Context(), body.ApartmentID, body.IsActive))
 }
 
 func (h *handlers) unassigned(c *gin.Context) {
 	query := c.Request.URL.Query()
 	page := positiveInt(query.Get("page"), 1)
 	limit := min(positiveInt(query.Get("limit"), DefaultUnassignedLimit), MaxUnassignedLimit)
-	httpx.WriteResult(c.Writer, h.Service.Unassigned(c.Request.Context(), query.Get(modeParam) == assignableMode, page, limit))
+	httpx.WriteResult(c, h.Service.Unassigned(c.Request.Context(), query.Get(modeParam) == assignableMode, page, limit))
 }
 
 // positiveInt reads a leading positive integer the way parseInt did, or the

@@ -43,54 +43,54 @@ func Register(r *httpx.Router, deps Deps) {
 	registerSchemas(r)
 }
 
-func writeResult[T any](w http.ResponseWriter, result sharedusecase.Result[T]) {
+func writeResult[T any](c *gin.Context, result sharedusecase.Result[T]) {
 	if result.Code == usecase.CodeForbidden {
-		httpx.WriteErrorCode(w, http.StatusForbidden, forbiddenMessage, httpx.CodeForbidden)
+		httpx.WriteErrorCode(c, http.StatusForbidden, forbiddenMessage, httpx.CodeForbidden)
 		return
 	}
-	httpx.WriteResult(w, result)
+	httpx.WriteResult(c, result)
 }
 
 func (h *handlers) context(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.Context(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.Context(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) dashboardUser(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.DashboardUser(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.DashboardUser(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) chargeTotals(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.ChargeTotals(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.ChargeTotals(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) monthlyCharges(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.MonthlyCharges(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.MonthlyCharges(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) chargesOverview(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.ChargesOverview(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.ChargesOverview(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) apartmentCharges(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.ApartmentCharges(
+	writeResult(c, h.Service.ApartmentCharges(
 		c.Request.Context(), identity.UserID, c.Param(apartmentParam), clock.Now(c.Request.Context()),
 	))
 }
 
 func (h *handlers) paymentsOverview(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.PaymentsOverview(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
+	writeResult(c, h.Service.PaymentsOverview(c.Request.Context(), identity.UserID, clock.Now(c.Request.Context())))
 }
 
 func (h *handlers) paymentDetails(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	writeResult(c.Writer, h.Service.PaymentDetails(
+	writeResult(c, h.Service.PaymentDetails(
 		c.Request.Context(), identity.UserID, c.Param(apartmentParam), c.Param(yearParam), clock.Now(c.Request.Context()),
 	))
 }

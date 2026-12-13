@@ -27,5 +27,5 @@ func Register(r *httpx.Router, deps Deps) {
 
 func (h *handlers) stats(c *gin.Context) {
 	withAssociations := c.Query(admin.AssociationsQueryParam) == admin.AssociationsQueryValue
-	httpx.WriteResult(c.Writer, h.Service.Stats(c.Request.Context(), withAssociations))
+	httpx.WriteResult(c, h.Service.Stats(c.Request.Context(), withAssociations))
 }

@@ -1,7 +1,6 @@
 package httpx
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -15,9 +14,6 @@ import (
 )
 
 const (
-	contentTypeHeader = "Content-Type"
-	contentTypeJSON   = "application/json"
-
 	// DefaultMaxBodyBytes limits a JSON request body unless the route asks
 	// for more.
 	DefaultMaxBodyBytes int64 = 1 << 20
@@ -47,21 +43,6 @@ type errorBody struct {
 	Fields  map[string]string `json:"fields,omitempty"`
 }
 
-// WriteJSON writes the value the way NextResponse.json did: compact, without
-// HTML escaping or a trailing newline.
-func WriteJSON(w http.ResponseWriter, status int, value any) {
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(value); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set(contentTypeHeader, contentTypeJSON)
-	w.WriteHeader(status)
-	_, _ = w.Write(bytes.TrimSuffix(buf.Bytes(), []byte("\n"))) // nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- JSON encoded with Content-Type application/json, no HTML rendering
-}
-
 // codeForStatus is the stable code for a status when the caller did not pick one.
 func codeForStatus(status int) string {
 	switch status {
@@ -78,14 +59,16 @@ func codeForStatus(status int) string {
 	}
 }
 
-// WriteError writes the one error shape: {"code": ..., "message": ...}.
-func WriteError(w http.ResponseWriter, status int, message string) {
-	WriteJSON(w, status, errorBody{Code: codeForStatus(status), Message: message})
+// WriteError answers with the one error shape, {"code": ..., "message": ...},
+// using the code of the status, and aborts the handler chain.
+func WriteError(c *gin.Context, status int, message string) {
+	WriteErrorCode(c, status, message, codeForStatus(status))
 }
 
-// WriteErrorCode writes the error shape with an explicit code.
-func WriteErrorCode(w http.ResponseWriter, status int, message, code string) {
-	WriteJSON(w, status, errorBody{Code: code, Message: message})
+// WriteErrorCode answers with the error shape and an explicit code, and
+// aborts the handler chain.
+func WriteErrorCode(c *gin.Context, status int, message, code string) {
+	c.AbortWithStatusJSON(status, errorBody{Code: code, Message: message})
 }
 
 var resultStatus = map[usecase.Code]int{
@@ -96,16 +79,16 @@ var resultStatus = map[usecase.Code]int{
 
 // WriteResult maps a use case result to a response: the data with 200, or
 // the error shape with 400 (invalid), 404 (not-found) or 500 (failed).
-func WriteResult[T any](w http.ResponseWriter, result usecase.Result[T]) {
+func WriteResult[T any](c *gin.Context, result usecase.Result[T]) {
 	if result.OK {
-		WriteJSON(w, http.StatusOK, result.Data)
+		c.JSON(http.StatusOK, result.Data)
 		return
 	}
 	status, known := resultStatus[result.Code]
 	if !known {
 		status = http.StatusInternalServerError
 	}
-	WriteErrorCode(w, status, result.Message, string(result.Code))
+	WriteErrorCode(c, status, result.Message, string(result.Code))
 }
 
 // BindJSON decodes the JSON body of c into dst with Gin binding
@@ -145,7 +128,7 @@ func bindJSONValue(c *gin.Context, dst any, limit int64) error {
 func writeBindingError(c *gin.Context, dst any, err error) {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		WriteError(c.Writer, http.StatusRequestEntityTooLarge, "Request body too large")
+		WriteError(c, http.StatusRequestEntityTooLarge, "Request body too large")
 		return
 	}
 	var validationErrs validator.ValidationErrors
@@ -155,21 +138,21 @@ func writeBindingError(c *gin.Context, dst any, err error) {
 			fields[jsonFieldPath(dst, fieldErr.Field())] = fieldErr.Tag()
 		}
 		first := validationErrs[0]
-		WriteJSON(c.Writer, http.StatusUnprocessableEntity, errorBody{
+		c.AbortWithStatusJSON(http.StatusUnprocessableEntity, errorBody{
 			Code: CodeValidation, Message: first.Field() + ": " + first.Tag(), Fields: fields,
 		})
 		return
 	}
 	var typeErr *json.UnmarshalTypeError
 	if errors.As(err, &typeErr) && typeErr.Field != "" {
-		WriteJSON(c.Writer, http.StatusUnprocessableEntity, errorBody{
+		c.AbortWithStatusJSON(http.StatusUnprocessableEntity, errorBody{
 			Code:    CodeValidation,
 			Message: typeErr.Field + ": invalid type",
 			Fields:  map[string]string{jsonFieldPath(dst, typeErr.Field): "invalid type"},
 		})
 		return
 	}
-	WriteErrorCode(c.Writer, http.StatusBadRequest, "Invalid request body", CodeValidation)
+	WriteErrorCode(c, http.StatusBadRequest, "Invalid request body", CodeValidation)
 }
 
 // jsonFieldPath maps a validator struct path ("Name", "Address.Street")

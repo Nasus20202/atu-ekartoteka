@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/webshell"
 )
@@ -79,10 +80,10 @@ func newServer(t *testing.T, security webshell.SecurityConfig) http.Handler {
 	shell := webshell.New(webshell.Config{WebDir: dir, Security: security}, stores, stores, logging.New("webshell"))
 	webshell.Register(router, shell)
 	router.Get(httpx.Public, "/api/health", func(c *gin.Context) {
-		httpx.WriteJSON(c.Writer, http.StatusOK, map[string]string{"status": "healthy"})
+		c.JSON(http.StatusOK, map[string]string{"status": "healthy"})
 	})
 	done := func(c *gin.Context) {
-		httpx.WriteJSON(c.Writer, http.StatusOK, map[string]bool{"ok": true})
+		c.JSON(http.StatusOK, map[string]bool{"ok": true})
 	}
 	router.Post(httpx.Public, "/register", done)
 	router.Patch(httpx.User, "/api/account/profile", done)
@@ -101,11 +102,8 @@ func request(handler http.Handler, method, target, user string) *httptest.Respon
 	return recorder
 }
 
-// The rows were observed on the Next.js build (curl -i against port 3900 and
-// 3901 with a session cookie of the matching account), except those marked
-// "fixed", where the old answer was a defect (see defects-fixed.md). "One
-// hop" marks a page the old server answered with 200 and a shell that then
-// navigated to the same target in the browser.
+// Each row is a request, the account it is sent as, and the status and the
+// redirect target the page answers with.
 func TestPageRequests(t *testing.T) {
 	server := newServer(t, webshell.SecurityConfig{})
 	cases := []struct {
@@ -114,7 +112,7 @@ func TestPageRequests(t *testing.T) {
 		location     string
 	}{
 		// Anonymous: the proxy sends protected pages to the login.
-		{"", "/", 307, "/login"}, // fixed: one hop
+		{"", "/", 307, "/login"},
 		{"", "/login", 200, ""},
 		{"", "/change-password", 200, ""},
 		{"", "/dashboard", 307, "/login?callbackUrl=%2Fdashboard"},
@@ -132,15 +130,15 @@ func TestPageRequests(t *testing.T) {
 		{"", "//login", 308, "/login"},
 		{"must", "/nope/", 308, "/nope"},
 		// Approved tenant.
-		{"tenant", "/", 307, "/dashboard"}, // fixed: one hop
+		{"tenant", "/", 307, "/dashboard"},
 		{"tenant", "/change-password", 307, "/dashboard"},
-		{"tenant", "/change-password?x=1&y=a%20b", 307, "/dashboard"}, // fixed: the query was carried over
+		{"tenant", "/change-password?x=1&y=a%20b", 307, "/dashboard"},
 		{"tenant", "/dashboard", 200, ""},
 		{"tenant", "/dashboard/charges", 200, ""},
 		{"tenant", "/dashboard/settlements", 307, "/dashboard/settlements/" + apartmentID},
 		{"tenant", "/dashboard/settlements?x=1", 307, "/dashboard/settlements/" + apartmentID},
 		{"tenant", "/dashboard/settlements/" + apartmentID, 200, ""},
-		{"tenant", "/admin", 307, "/dashboard"}, // fixed: was /admin/apartments, then /dashboard
+		{"tenant", "/admin", 307, "/dashboard"},
 		{"pending", "/admin", 307, "/dashboard"},
 		{"exadmin", "/admin", 307, "/dashboard"},
 		{"", "/admin", 307, "/login?callbackUrl=%2Fadmin"},
@@ -153,7 +151,7 @@ func TestPageRequests(t *testing.T) {
 		// An approved tenant without apartments sees the empty settlements page.
 		{"empty", "/dashboard/settlements", 200, ""},
 		// Admin.
-		{"admin", "/", 307, "/admin/apartments"}, // fixed: one hop
+		{"admin", "/", 307, "/admin/apartments"},
 		{"exadmin", "/", 307, "/admin/apartments"},
 		{"deleted", "/", 307, "/dashboard"},
 		{"admin", "/admin", 307, "/admin/apartments"},
@@ -163,8 +161,8 @@ func TestPageRequests(t *testing.T) {
 		{"admin", "/change-password", 307, "/dashboard"},
 		// Accounts that lost access.
 		{"pending", "/dashboard/settlements", 307, "/dashboard"},
-		{"pending", "/dashboard/charges", 307, "/dashboard"},       // fixed: one hop
-		{"pending", "/dashboard/settlements/x", 307, "/dashboard"}, // fixed: one hop
+		{"pending", "/dashboard/charges", 307, "/dashboard"},
+		{"pending", "/dashboard/settlements/x", 307, "/dashboard"},
 		{"deleted", "/dashboard/votings/v1", 307, "/dashboard"},
 		{"pending", "/dashboard", 200, ""},
 		{"pending", "/dashboard/profile", 200, ""},
@@ -173,7 +171,7 @@ func TestPageRequests(t *testing.T) {
 		{"deleted", "/dashboard/settlements", 307, "/dashboard"},
 		{"deleted", "/dashboard/profile", 200, ""},
 		{"deleted", "/admin/settings", 307, "/dashboard"},
-		{"deleted", "/admin", 307, "/dashboard"}, // fixed: one redirect
+		{"deleted", "/admin", 307, "/dashboard"},
 		// Forced password change: everything outside the allowlist.
 		{"must", "/", 307, "/change-password"},
 		{"must", "/login", 200, ""},
@@ -181,15 +179,14 @@ func TestPageRequests(t *testing.T) {
 		{"must", "/change-password", 200, ""},
 		{"must", "/register", 307, "/change-password"},
 		{"must", "/dashboard", 307, "/change-password"},
-		{"must", "/dashboard/settlements?x=1", 307, "/change-password"}, // fixed: the query was carried over
+		{"must", "/dashboard/settlements?x=1", 307, "/change-password"},
 		{"must", "/admin/users", 307, "/change-password"},
 		{"must", "/nope", 307, "/change-password"},
-		{"must", "/api/health", 200, ""},                      // fixed: probes were redirected to an HTML page
-		{"must", "/api/nope", 403, ""},                        // fixed: JSON refusal instead of a redirect
-		{"must", "/logout", 307, "/change-password"},          // fixed: dead allowlist entry
-		{"must", "/logo.png", 200, ""},                        // a real static file
-		{"must", "/dashboard/x.png", 307, "/change-password"}, // fixed: only looked like a file
-		// fixed: a path that looks like a file gets the guards
+		{"must", "/api/health", 200, ""},
+		{"must", "/api/nope", 403, ""},
+		{"must", "/logout", 307, "/change-password"},
+		{"must", "/logo.png", 200, ""}, // a real static file
+		{"must", "/dashboard/x.png", 307, "/change-password"},
 		{"", "/dashboard/x.png", 307, "/login?callbackUrl=%2Fdashboard%2Fx.png"},
 		{"", "/admin/a.svg/b", 307, "/login?callbackUrl=%2Fadmin%2Fa.svg%2Fb"},
 		{"tenant", "/dashboard/x.png", 404, ""},
@@ -258,10 +255,10 @@ func TestForcedPasswordChangeOnTheAPI(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := request(server, c.method, c.target, "must")
-		if response.Code != c.status || response.Body.String() != c.body || response.Header().Get("Location") != "" {
+		if response.Code != c.status || !httpxtest.JSONEqual(response.Body.String(), c.body) || response.Header().Get("Location") != "" {
 			t.Errorf("%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
 		}
-		if response.Header().Get("Content-Type") != "application/json" {
+		if !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
 			t.Errorf("%s %s: content type %q", c.method, c.target, response.Header().Get("Content-Type"))
 		}
 	}
@@ -284,7 +281,7 @@ func TestUnknownAPIPath(t *testing.T) {
 		{http.MethodGet, "/api/logo.png", ""},
 	} {
 		response := request(server, c.method, c.target, c.user)
-		if response.Code != 404 || response.Body.String() != `{"code":"not-found","message":"Not found"}` || response.Header().Get("Content-Type") != "application/json" {
+		if response.Code != 404 || !httpxtest.JSONEqual(response.Body.String(), `{"code":"not-found","message":"Not found"}`) || !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
 			t.Errorf("%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
 		}
 		if response.Header().Get("Content-Security-Policy") == "" {

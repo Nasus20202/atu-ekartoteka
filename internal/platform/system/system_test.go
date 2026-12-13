@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/system"
@@ -83,7 +85,7 @@ func TestHealthEndpoints(t *testing.T) {
 			t.Errorf("%s: status %d", c.name, response.Code)
 		}
 		matches(t, c.name, response.Body.String(), c.body)
-		if response.Header().Get("Content-Type") != "application/json" {
+		if !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
 			t.Errorf("%s: content type %q", c.name, response.Header().Get("Content-Type"))
 		}
 		wantCalls := 1
@@ -155,7 +157,7 @@ func TestConfigEndpoints(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := get(server(&fakeDeps{}, c.settings), c.path)
-		if response.Code != 200 || response.Body.String() != c.body {
+		if response.Code != 200 || !httpxtest.JSONEqual(response.Body.String(), c.body) {
 			t.Errorf("%s: %d %s", c.name, response.Code, response.Body.String())
 		}
 		if response.Header().Get("Cache-Control") != "public, max-age=300" {
@@ -169,12 +171,12 @@ func TestSetupCheck(t *testing.T) {
 
 	none := &fakeDeps{}
 	response := get(server(none, system.Settings{}), "/api/setup/check")
-	if response.Code != 200 || response.Body.String() != `{"needsSetup":true,"hasAdmin":false}` || none.adminLookups != 1 {
+	if response.Code != 200 || !httpxtest.JSONEqual(response.Body.String(), `{"needsSetup":true,"hasAdmin":false}`) || none.adminLookups != 1 {
 		t.Errorf("no admin: %d %s", response.Code, response.Body.String())
 	}
 
 	response = get(server(&fakeDeps{adminExists: true}, system.Settings{}), "/api/setup/check")
-	if response.Code != 200 || response.Body.String() != `{"needsSetup":false,"hasAdmin":true}` {
+	if response.Code != 200 || !httpxtest.JSONEqual(response.Body.String(), `{"needsSetup":false,"hasAdmin":true}`) {
 		t.Errorf("admin exists: %d %s", response.Code, response.Body.String())
 	}
 
@@ -184,7 +186,7 @@ func TestSetupCheck(t *testing.T) {
 	}
 
 	response = get(server(&fakeDeps{adminErr: errors.New("Connection timeout")}, system.Settings{}), "/api/setup/check")
-	if response.Code != 500 || response.Body.String() != `{"code":"failed","message":"Failed to check the setup state"}` {
+	if response.Code != 500 || !httpxtest.JSONEqual(response.Body.String(), `{"code":"failed","message":"Failed to check the setup state"}`) {
 		t.Errorf("database error: %d %s", response.Code, response.Body.String())
 	}
 	failed := capture.Find(t, "Failed to check admin existence")

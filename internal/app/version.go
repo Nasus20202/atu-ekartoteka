@@ -18,7 +18,7 @@ type versionBody struct {
 // its own.
 func registerVersion(r *httpx.Router) {
 	r.Get(httpx.Public, "/api/version", func(c *gin.Context) {
-		httpx.WriteJSON(c.Writer, http.StatusOK, versionBody{Version: Version})
+		c.JSON(http.StatusOK, versionBody{Version: Version})
 	})
 	r.RegisterSchema(http.MethodGet, "/api/version", httpx.RouteSchema{
 		OperationID: "getVersion", Summary: "Read the app version",

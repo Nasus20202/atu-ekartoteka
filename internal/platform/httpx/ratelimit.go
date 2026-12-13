@@ -83,15 +83,13 @@ func RateLimit(perMinute, burst int, bodyField string) gin.HandlerFunc {
 	byAccount := newRateLimiter(perMinute, burst)
 	return func(c *gin.Context) {
 		if !byIP.allow(c.ClientIP()) {
-			WriteErrorCode(c.Writer, http.StatusTooManyRequests, rateLimitMessage, CodeFailed)
-			c.Abort()
+			WriteErrorCode(c, http.StatusTooManyRequests, rateLimitMessage, CodeFailed)
 			return
 		}
 		if bodyField != "" {
 			if account := peekBodyField(c, bodyField); account != "" {
 				if !byAccount.allow(strings.ToLower(account)) {
-					WriteErrorCode(c.Writer, http.StatusTooManyRequests, rateLimitMessage, CodeFailed)
-					c.Abort()
+					WriteErrorCode(c, http.StatusTooManyRequests, rateLimitMessage, CodeFailed)
 					return
 				}
 			}

@@ -7,7 +7,7 @@ import (
 	"net/http"
 )
 
-// Messages of the old requireUser and requireAdmin guards.
+// Messages of the access guards.
 const (
 	AuthRequiredMessage = "You must be signed in"
 	UnauthorizedMessage = "Forbidden"

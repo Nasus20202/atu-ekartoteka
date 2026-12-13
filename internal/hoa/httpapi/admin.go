@@ -25,10 +25,10 @@ const noticesAttempt = "Unauthorized HOA notices attempt"
 func (h *handlers) notices(c *gin.Context) {
 	result := h.Service.Notices(c.Request.Context())
 	if !result.OK {
-		httpx.WriteResult(c.Writer, result)
+		httpx.WriteResult(c, result)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, noticesDto{HomeownersAssociations: result.Data})
+	c.JSON(http.StatusOK, noticesDto{HomeownersAssociations: result.Data})
 }
 
 func (h *handlers) rename(c *gin.Context) {
@@ -36,5 +36,5 @@ func (h *handlers) rename(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.Rename(c.Request.Context(), body.ID, body.Name))
+	httpx.WriteResult(c, h.Service.Rename(c.Request.Context(), body.ID, body.Name))
 }

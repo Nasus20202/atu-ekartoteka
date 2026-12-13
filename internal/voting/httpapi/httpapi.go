@@ -66,12 +66,12 @@ func Register(r *httpx.Router, deps Deps) {
 	registerSchemas(r)
 }
 
-func writeResult[T any](w http.ResponseWriter, result sharedusecase.Result[T]) {
+func writeResult[T any](c *gin.Context, result sharedusecase.Result[T]) {
 	if result.Code == usecase.CodeForbidden {
-		httpx.WriteErrorCode(w, http.StatusForbidden, httpx.UnauthorizedMessage, httpx.CodeForbidden)
+		httpx.WriteErrorCode(c, http.StatusForbidden, httpx.UnauthorizedMessage, httpx.CodeForbidden)
 		return
 	}
-	httpx.WriteResult(w, result)
+	httpx.WriteResult(c, result)
 }
 
 // fields reads a JSON object body. A body that is not an object reads as no
@@ -81,7 +81,7 @@ func fields(c *gin.Context) (map[string]json.RawMessage, bool) {
 	if err := httpx.BindJSONValue(c, &body); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			httpx.WriteError(c.Writer, http.StatusRequestEntityTooLarge, bodyTooLarge)
+			httpx.WriteError(c, http.StatusRequestEntityTooLarge, bodyTooLarge)
 			return nil, false
 		}
 		return map[string]json.RawMessage{}, true
@@ -125,8 +125,8 @@ func (h *handlers) awaiting(c *gin.Context) {
 		panic(err) // reported by the recovery middleware as a failed request
 	}
 	if !approved {
-		httpx.WriteErrorCode(c.Writer, http.StatusForbidden, httpx.UnauthorizedMessage, httpx.CodeForbidden)
+		httpx.WriteErrorCode(c, http.StatusForbidden, httpx.UnauthorizedMessage, httpx.CodeForbidden)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, AwaitingDto{Count: count})
+	c.JSON(http.StatusOK, AwaitingDto{Count: count})
 }

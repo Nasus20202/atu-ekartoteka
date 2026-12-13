@@ -13,14 +13,12 @@ func (rt *Router) guard(policy Policy) gin.HandlerFunc {
 		return func(c *gin.Context) { c.Next() }
 	}
 	return func(c *gin.Context) {
-		w := c.Writer
 		r := c.Request
 		identity, signedIn := Session(r.Context())
 
 		if policy.access == accessUser {
 			if !signedIn {
-				deny(w, http.StatusUnauthorized, AuthRequiredMessage)
-				c.Abort()
+				deny(c, http.StatusUnauthorized, AuthRequiredMessage)
 				return
 			}
 			c.Next()
@@ -31,8 +29,7 @@ func (rt *Router) guard(policy Policy) gin.HandlerFunc {
 			if policy.attempt != "" {
 				rt.logger.Warn(policy.attempt)
 			}
-			deny(w, http.StatusUnauthorized, UnauthorizedMessage)
-			c.Abort()
+			deny(c, http.StatusUnauthorized, UnauthorizedMessage)
 			return
 		}
 
@@ -44,14 +41,13 @@ func (rt *Router) guard(policy Policy) gin.HandlerFunc {
 			if policy.attempt != "" {
 				rt.logger.Warn(policy.attempt, zap.Any("user_id", identity.UserID))
 			}
-			deny(w, http.StatusForbidden, UnauthorizedMessage)
-			c.Abort()
+			deny(c, http.StatusForbidden, UnauthorizedMessage)
 			return
 		}
 		c.Next()
 	}
 }
 
-func deny(w http.ResponseWriter, status int, message string) {
-	WriteError(w, status, message)
+func deny(c *gin.Context, status int, message string) {
+	WriteError(c, status, message)
 }

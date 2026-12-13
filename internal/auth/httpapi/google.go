@@ -44,7 +44,7 @@ func (h *handlers) setFlowCookie(w http.ResponseWriter, value string, maxAge int
 // open afterwards travel in a sealed, short-lived cookie.
 func (h *handlers) startGoogle(c *gin.Context) {
 	if !h.Service.GoogleEnabled() {
-		httpx.WriteError(c.Writer, http.StatusNotFound, googleNotConfigured)
+		httpx.WriteError(c, http.StatusNotFound, googleNotConfigured)
 		return
 	}
 	callbackPath, ok := weburl.SafeCallbackPath(c.Query(callbackURLParam))

@@ -45,31 +45,32 @@ func RegisterImport(r *httpx.Router, deps ImportDeps) {
 
 // readUploadRequest reads the uploads, confirmations and options of a
 // request, or writes the response that rejects them.
-func readUploadRequest(w http.ResponseWriter, r *http.Request) ([]settlements.Upload, validate.Request, bool) {
+func readUploadRequest(c *gin.Context) ([]settlements.Upload, validate.Request, bool) {
+	r := c.Request
 	if r.ContentLength > maxSettlementBodyBytes {
-		httpx.WriteError(w, http.StatusRequestEntityTooLarge, tooLargeMessage)
+		httpx.WriteError(c, http.StatusRequestEntityTooLarge, tooLargeMessage)
 		return nil, validate.Request{}, false
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSettlementBodyBytes))
+	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, r.Body, maxSettlementBodyBytes))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			httpx.WriteError(w, http.StatusRequestEntityTooLarge, tooLargeMessage)
+			httpx.WriteError(c, http.StatusRequestEntityTooLarge, tooLargeMessage)
 		} else {
-			httpx.WriteError(w, http.StatusBadRequest, noFilesMessage)
+			httpx.WriteError(c, http.StatusBadRequest, noFilesMessage)
 		}
 		return nil, validate.Request{}, false
 	}
 	request, ok := validate.ReadRequest(body)
 	if !ok {
-		httpx.WriteError(w, http.StatusBadRequest, noFilesMessage)
+		httpx.WriteError(c, http.StatusBadRequest, noFilesMessage)
 		return nil, validate.Request{}, false
 	}
 	uploads := make([]settlements.Upload, 0, len(request.Files))
 	for _, file := range request.Files {
 		upload, err := parse.DecodeUpload(file.Name, file.Content)
 		if err != nil {
-			httpx.WriteError(w, http.StatusBadRequest, unreadableMessage)
+			httpx.WriteError(c, http.StatusBadRequest, unreadableMessage)
 			return nil, validate.Request{}, false
 		}
 		uploads = append(uploads, upload)
@@ -78,19 +79,19 @@ func readUploadRequest(w http.ResponseWriter, r *http.Request) ([]settlements.Up
 }
 
 func (h *importHandlers) previewSettlements(c *gin.Context) {
-	uploads, request, ok := readUploadRequest(c.Writer, c.Request)
+	uploads, request, ok := readUploadRequest(c)
 	if !ok {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.PreviewSettlements(c.Request.Context(), uploads, request.Options))
+	httpx.WriteResult(c, h.Service.PreviewSettlements(c.Request.Context(), uploads, request.Options))
 }
 
 func (h *importHandlers) importSettlements(c *gin.Context) {
-	uploads, request, ok := readUploadRequest(c.Writer, c.Request)
+	uploads, request, ok := readUploadRequest(c)
 	if !ok {
 		return
 	}
-	httpx.WriteResult(c.Writer, h.Service.ImportSettlements(
+	httpx.WriteResult(c, h.Service.ImportSettlements(
 		c.Request.Context(), uploads, request.Confirmations, request.Options, clock.Now(c.Request.Context()),
 	))
 }

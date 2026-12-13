@@ -40,5 +40,5 @@ func (h *handlers) list(c *gin.Context) {
 	if err != nil {
 		panic(err) // reported by the recovery middleware as a failed request
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, hoasDto{HomeownersAssociations: list})
+	c.JSON(http.StatusOK, hoasDto{HomeownersAssociations: list})
 }

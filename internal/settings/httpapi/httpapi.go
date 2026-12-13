@@ -50,19 +50,19 @@ func Register(r *httpx.Router, deps Deps) {
 func (h *handlers) privacy(c *gin.Context) {
 	result := h.Service.PrivacyPolicy(c.Request.Context())
 	if !result.OK {
-		httpx.WriteResult(c.Writer, result)
+		httpx.WriteResult(c, result)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, policyDto{PrivacyPolicy: result.Data})
+	c.JSON(http.StatusOK, policyDto{PrivacyPolicy: result.Data})
 }
 
 func (h *handlers) all(c *gin.Context) {
 	result := h.Service.All(c.Request.Context())
 	if !result.OK {
-		httpx.WriteResult(c.Writer, result)
+		httpx.WriteResult(c, result)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, settingsDto{
+	c.JSON(http.StatusOK, settingsDto{
 		TenantHistoryYearsBack: result.Data.TenantHistoryYearsBack,
 		PrivacyPolicy:          result.Data.PrivacyPolicy,
 	})
@@ -75,10 +75,10 @@ func (h *handlers) update(c *gin.Context) {
 	}
 	result := h.Service.Update(c.Request.Context(), body)
 	if !result.OK {
-		httpx.WriteResult(c.Writer, result)
+		httpx.WriteResult(c, result)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, updatedValues(result.Data))
+	c.JSON(http.StatusOK, updatedValues(result.Data))
 }
 
 // updatedValues is the stored values of the updated keys only; a policy set

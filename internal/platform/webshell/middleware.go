@@ -68,7 +68,7 @@ func (s *Shell) Middleware(c *gin.Context) {
 		c.Abort()
 		return
 	case refuse:
-		httpx.WriteErrorCode(w, http.StatusForbidden, PasswordChangeRequiredMessage, PasswordChangeRequiredCode)
+		httpx.WriteErrorCode(c, http.StatusForbidden, PasswordChangeRequiredMessage, PasswordChangeRequiredCode)
 		c.Abort()
 		return
 	case pass:
@@ -98,8 +98,7 @@ func rawSearch(r *http.Request) string {
 	return "?" + r.URL.RawQuery
 }
 
-// redirect answers with a relative Location and the target as the body, the
-// way the server did.
+// redirect answers with a relative Location and the target as the body.
 func redirect(w http.ResponseWriter, r *http.Request, status int, target string) {
 	w.Header().Set("Location", target)
 	w.Header()["Content-Type"] = nil // no Content-Type is sent; this also stops net/http from sniffing one

@@ -285,13 +285,16 @@ func TestRegisterThroughRouter(t *testing.T) {
 }
 
 func TestWriteBodyErrorShapes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
-	writeBodyError(rec, &http.MaxBytesError{Limit: 10})
+	ctx, _ := gin.CreateTestContext(rec)
+	writeBodyError(ctx, &http.MaxBytesError{Limit: 10})
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("max-bytes status = %d, want 413", rec.Code)
 	}
 	rec = httptest.NewRecorder()
-	writeBodyError(rec, errors.New("boom"))
+	ctx, _ = gin.CreateTestContext(rec)
+	writeBodyError(ctx, errors.New("boom"))
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("generic status = %d, want 400", rec.Code)
 	}

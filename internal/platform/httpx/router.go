@@ -26,7 +26,7 @@ type Router struct {
 	admins   AdminChecker
 	logger   *zap.Logger
 	engine   *gin.Engine
-	fallback http.Handler
+	fallback gin.HandlerFunc
 	routes   []Route
 	schemas  map[schemaKey]RouteSchema
 }
@@ -45,16 +45,14 @@ func NewRouter(auth Authenticator, admins AdminChecker, logger *zap.Logger) *Rou
 		auth:     auth,
 		admins:   admins,
 		logger:   logger,
-		fallback: http.NotFoundHandler(),
+		fallback: func(c *gin.Context) { http.NotFound(c.Writer, c.Request) },
 	}
 	rt.engine = gin.New()
 	rt.engine.HandleMethodNotAllowed = true
 	rt.engine.RedirectTrailingSlash = false
 	rt.engine.RedirectFixedPath = false
 	rt.engine.Use(rt.sessionResolver())
-	rt.engine.NoRoute(func(c *gin.Context) {
-		rt.fallback.ServeHTTP(c.Writer, c.Request)
-	})
+	rt.engine.NoRoute(func(c *gin.Context) { rt.fallback(c) })
 	rt.engine.NoMethod(rt.noMethod)
 	return rt
 }
@@ -66,7 +64,7 @@ func (rt *Router) noMethod(c *gin.Context) {
 		c.AbortWithStatus(http.StatusMethodNotAllowed)
 		return
 	}
-	rt.fallback.ServeHTTP(c.Writer, c.Request)
+	rt.fallback(c)
 }
 
 // Use adds a Gin middleware around every request, routed or not. It must be
@@ -76,7 +74,7 @@ func (rt *Router) Use(middleware gin.HandlerFunc) {
 }
 
 // Fallback sets the handler of requests no route matches (the page shell).
-func (rt *Router) Fallback(handler http.Handler) {
+func (rt *Router) Fallback(handler gin.HandlerFunc) {
 	rt.fallback = handler
 }
 

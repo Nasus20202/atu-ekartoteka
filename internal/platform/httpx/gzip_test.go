@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 )
 
 func gzipEngine(handler gin.HandlerFunc) *gin.Engine {
@@ -50,7 +51,7 @@ func gunzip(t *testing.T, body string) string {
 
 func bigBody(c *gin.Context) {
 	c.Writer.Header().Set("Content-Type", "application/json")
-	httpx.WriteJSON(c.Writer, http.StatusOK, map[string]string{"data": strings.Repeat("x", 4096)})
+	c.JSON(http.StatusOK, map[string]string{"data": strings.Repeat("x", 4096)})
 }
 
 func TestGzipNegotiated(t *testing.T) {
@@ -103,13 +104,13 @@ func TestGzipStarAndPartialQ(t *testing.T) {
 
 func TestGzipSmallBodyStaysIdentity(t *testing.T) {
 	engine := gzipEngine(func(c *gin.Context) {
-		httpx.WriteJSON(c.Writer, http.StatusOK, map[string]string{"ok": "yes"})
+		c.JSON(http.StatusOK, map[string]string{"ok": "yes"})
 	})
 	recorder := gzipCall(engine, "GET", map[string]string{"Accept-Encoding": "gzip"})
 	if got := recorder.Header().Get("Content-Encoding"); got != "" {
 		t.Fatalf("small body Content-Encoding = %q", got)
 	}
-	if recorder.Body.String() != `{"ok":"yes"}` {
+	if !httpxtest.JSONEqual(recorder.Body.String(), `{"ok":"yes"}`) {
 		t.Errorf("body = %q", recorder.Body.String())
 	}
 }

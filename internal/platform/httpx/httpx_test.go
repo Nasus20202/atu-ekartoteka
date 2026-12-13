@@ -2,6 +2,7 @@ package httpx_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -11,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging/logtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
@@ -57,7 +59,7 @@ func call(handler http.Handler, method, path, user string) *httptest.ResponseRec
 
 func ok(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	httpx.WriteJSON(c.Writer, http.StatusOK, map[string]string{"user": identity.UserID})
+	c.JSON(http.StatusOK, map[string]string{"user": identity.UserID})
 }
 
 func TestPolicies(t *testing.T) {
@@ -87,10 +89,10 @@ func TestPolicies(t *testing.T) {
 	}
 	for _, c := range cases {
 		response := call(router, c.method, c.path, c.user)
-		if response.Code != c.status || response.Body.String() != c.body {
+		if response.Code != c.status || !httpxtest.JSONEqual(response.Body.String(), c.body) {
 			t.Errorf("%s: %d %s", c.name, response.Code, response.Body.String())
 		}
-		if response.Code != 200 && response.Header().Get("Content-Type") != "application/json" {
+		if response.Code != 200 && !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
 			t.Errorf("%s: content type %q", c.name, response.Header().Get("Content-Type"))
 		}
 	}
@@ -175,10 +177,10 @@ func TestDispatch(t *testing.T) {
 			c.Next()
 		})
 	}
-	router.Fallback(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) }))
+	router.Fallback(func(c *gin.Context) { c.Writer.WriteHeader(http.StatusTeapot) })
 	router.Get(httpx.Public, "/api/health", func(c *gin.Context) { c.Writer.WriteHeader(http.StatusOK) })
 	router.Post(httpx.Public, "/api/health/:name", func(c *gin.Context) {
-		httpx.WriteJSON(c.Writer, 200, c.Param("name"))
+		c.JSON(200, c.Param("name"))
 	})
 
 	if got := call(router, "HEAD", "/api/health", "-").Code; got != 200 {
@@ -213,21 +215,36 @@ func TestWriteResult(t *testing.T) {
 		ID string `json:"id"`
 	}
 	cases := []struct {
+		name   string
 		result usecase.Result[data]
 		status int
-		body   string
+		body   map[string]any
 	}{
-		{usecase.Ok(data{ID: "a<b"}), 200, `{"id":"a<b"}`},
-		{usecase.Invalid[data]("Nieprawidłowe dane"), 400, `{"code":"invalid","message":"Nieprawidłowe dane"}`},
-		{usecase.NotFound[data]("Not found"), 404, `{"code":"not-found","message":"Not found"}`},
-		{usecase.Failed[data]("Błąd"), 500, `{"code":"failed","message":"Błąd"}`},
+		{"success", usecase.Ok(data{ID: "a<b"}), 200, map[string]any{"id": "a<b"}},
+		{"invalid", usecase.Invalid[data]("Nieprawidłowe dane"), 400, map[string]any{"code": "invalid", "message": "Nieprawidłowe dane"}},
+		{"not found", usecase.NotFound[data]("Not found"), 404, map[string]any{"code": "not-found", "message": "Not found"}},
+		{"failed", usecase.Failed[data]("Błąd"), 500, map[string]any{"code": "failed", "message": "Błąd"}},
 	}
 	for _, c := range cases {
-		recorder := httptest.NewRecorder()
-		httpx.WriteResult(recorder, c.result)
-		if recorder.Code != c.status || recorder.Body.String() != c.body {
-			t.Errorf("%d %s", recorder.Code, recorder.Body.String())
-		}
+		t.Run(c.name, func(t *testing.T) {
+			gin.SetMode(gin.TestMode)
+			recorder := httptest.NewRecorder()
+			ctx, _ := gin.CreateTestContext(recorder)
+			httpx.WriteResult(ctx, c.result)
+			if recorder.Code != c.status {
+				t.Fatalf("status = %d, want %d", recorder.Code, c.status)
+			}
+			if got := recorder.Header().Get("Content-Type"); !strings.HasPrefix(got, "application/json") {
+				t.Errorf("Content-Type = %q", got)
+			}
+			var got map[string]any
+			if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
+				t.Fatalf("body %q is not a JSON object: %v", recorder.Body.String(), err)
+			}
+			if !reflect.DeepEqual(got, c.body) {
+				t.Errorf("body = %v, want %v", got, c.body)
+			}
+		})
 	}
 }
 

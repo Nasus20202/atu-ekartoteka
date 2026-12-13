@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx/httpxtest"
 )
 
 func TestVersionEndpointReturnsInjectedVersion(t *testing.T) {
@@ -24,7 +25,7 @@ func TestVersionEndpointReturnsInjectedVersion(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", recorder.Code)
 	}
-	if body := recorder.Body.String(); body != `{"version":"0.12.0"}` {
+	if body := recorder.Body.String(); !httpxtest.JSONEqual(body, `{"version":"0.12.0"}`) {
 		t.Errorf("body = %s", body)
 	}
 }

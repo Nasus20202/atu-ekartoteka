@@ -4,20 +4,26 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
 // APINotFoundMessage answers a request for an API path that does not exist.
 const APINotFoundMessage = "Not found"
 
-// ServeHTTP answers what no route matched: an unknown API path, a guarded
+// Serve answers what no route matched: an unknown API path, a guarded
 // page or the not-found page. Static files were served by the middleware.
-func (s *Shell) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if IsAPIPath(r.URL.Path) {
+func (s *Shell) Serve(c *gin.Context) {
+	if IsAPIPath(c.Request.URL.Path) {
 		// An API client must not get the HTML shell for a mistyped path.
-		httpx.WriteError(w, http.StatusNotFound, APINotFoundMessage)
+		httpx.WriteError(c, http.StatusNotFound, APINotFoundMessage)
 		return
 	}
+	s.serve(c.Writer, c.Request)
+}
+
+func (s *Shell) serve(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -49,9 +55,9 @@ func (s *Shell) Pattern(r *http.Request) string {
 
 // pageRedirect runs the guard of the page on the page request, so a caller
 // who may not see it gets one redirect instead of a shell that navigates away
-// after loading. It ports RootRedirect, requireAdminAccess,
-// requireApprovedTenant, the /admin page and the settlements entry. A store
-// failure panics and becomes a 500.
+// after loading. It covers the root redirect, the admin pages, the
+// approved-tenant pages and the settlements entry. A store failure panics and
+// becomes a 500.
 func (s *Shell) pageRedirect(r *http.Request, route *Route) (string, bool) {
 	identity, signedIn := httpx.Session(r.Context())
 

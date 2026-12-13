@@ -66,16 +66,16 @@ type profileRequest struct {
 	NewPassword     json.RawMessage `json:"newPassword,omitempty" description:"The new password as a JSON string." example:"SekretneHaslo1!"`
 }
 
-func writeAction(w http.ResponseWriter, ok bool, data any, code sharedusecase.Code, message string) {
+func writeAction(c *gin.Context, ok bool, data any, code sharedusecase.Code, message string) {
 	if !ok {
-		httpx.WriteJSON(w, http.StatusOK, actionBody{Error: message, Code: string(code)})
+		c.JSON(http.StatusOK, actionBody{Error: message, Code: string(code)})
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, actionBody{OK: true, Data: data})
+	c.JSON(http.StatusOK, actionBody{OK: true, Data: data})
 }
 
-func writeEmptyAction(w http.ResponseWriter, result sharedusecase.Result[*usecase.Nothing]) {
-	writeAction(w, result.OK, nil, result.Code, result.Message)
+func writeEmptyAction(c *gin.Context, result sharedusecase.Result[*usecase.Nothing]) {
+	writeAction(c, result.OK, nil, result.Code, result.Message)
 }
 
 // register creates the account and signs it in with the same answer.
@@ -89,14 +89,14 @@ func (h *handlers) register(c *gin.Context) {
 		IsFirstAdmin: body.IsFirstAdmin, TurnstileToken: body.TurnstileToken,
 	})
 	if !result.OK {
-		writeAction(c.Writer, false, nil, result.Code, result.Message)
+		writeAction(c, false, nil, result.Code, result.Message)
 		return
 	}
 	if _, err := h.Sessions.SignIn(c.Writer, toSessionIdentity(result.Data.Identity)); err != nil {
 		// The account exists; the user signs in by hand.
 		logging.FromContext(c.Request.Context(), h.logger).Error("Sign-in after registration failed", zap.Error(err), zap.Any("user_id", result.Data.Identity.UserID))
 	}
-	writeAction(c.Writer, true, registeredBody{RequiresVerification: result.Data.RequiresVerification}, "", "")
+	writeAction(c, true, registeredBody{RequiresVerification: result.Data.RequiresVerification}, "", "")
 }
 
 func (h *handlers) forgotPassword(c *gin.Context) {
@@ -104,7 +104,7 @@ func (h *handlers) forgotPassword(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	writeEmptyAction(c.Writer, h.Service.RequestPasswordReset(c.Request.Context(), body.Email, body.TurnstileToken))
+	writeEmptyAction(c, h.Service.RequestPasswordReset(c.Request.Context(), body.Email, body.TurnstileToken))
 }
 
 func (h *handlers) resetPassword(c *gin.Context) {
@@ -112,7 +112,7 @@ func (h *handlers) resetPassword(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	writeEmptyAction(c.Writer, h.Service.ResetPassword(c.Request.Context(), usecase.ResetPasswordInput{
+	writeEmptyAction(c, h.Service.ResetPassword(c.Request.Context(), usecase.ResetPasswordInput{
 		Token: body.Token, Password: body.Password, TurnstileToken: body.TurnstileToken,
 	}))
 }
@@ -122,7 +122,7 @@ func (h *handlers) verifyEmail(c *gin.Context) {
 	if !httpx.BindJSON(c, &body) {
 		return
 	}
-	writeEmptyAction(c.Writer, h.Service.VerifyEmail(c.Request.Context(), body.Token))
+	writeEmptyAction(c, h.Service.VerifyEmail(c.Request.Context(), body.Token))
 }
 
 // me answers the caller as the database sees them; 401 when the account
@@ -134,10 +134,10 @@ func (h *handlers) me(c *gin.Context) {
 		panic(err) // reported by the recovery middleware as a failed request
 	}
 	if me == nil {
-		httpx.WriteError(c.Writer, http.StatusUnauthorized, httpx.AuthRequiredMessage)
+		httpx.WriteError(c, http.StatusUnauthorized, httpx.AuthRequiredMessage)
 		return
 	}
-	httpx.WriteJSON(c.Writer, http.StatusOK, me)
+	c.JSON(http.StatusOK, me)
 }
 
 func (h *handlers) updateProfile(c *gin.Context) {
@@ -146,12 +146,12 @@ func (h *handlers) updateProfile(c *gin.Context) {
 		return
 	}
 	identity, _ := httpx.Session(c.Request.Context())
-	httpx.WriteResult(c.Writer, h.Service.UpdateProfile(c.Request.Context(), identity.UserID, usecase.ProfileChanges{
+	httpx.WriteResult(c, h.Service.UpdateProfile(c.Request.Context(), identity.UserID, usecase.ProfileChanges{
 		Name: body.Name, CurrentPassword: body.CurrentPassword, NewPassword: body.NewPassword,
 	}))
 }
 
 func (h *handlers) resendVerification(c *gin.Context) {
 	identity, _ := httpx.Session(c.Request.Context())
-	httpx.WriteResult(c.Writer, h.Service.ResendVerification(c.Request.Context(), identity.UserID))
+	httpx.WriteResult(c, h.Service.ResendVerification(c.Request.Context(), identity.UserID))
 }
