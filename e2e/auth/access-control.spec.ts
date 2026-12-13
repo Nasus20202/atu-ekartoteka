@@ -87,9 +87,7 @@ test.describe('Access Control', () => {
 
   test.describe('mustChangePassword guard', () => {
     test.beforeEach(async () => {
-      await createMustChangePasswordUser(
-        mustChangePasswordEmail(test.info().project.name)
-      );
+      await createMustChangePasswordUser(mustChangePasswordEmail(test.info()));
     });
 
     test('user with mustChangePassword is blocked from /dashboard until password is changed', async ({

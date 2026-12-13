@@ -24,9 +24,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async () => {
   await setPrivacyPolicy(null);
-  await createMustChangePasswordUser(
-    mustChangePasswordEmail(test.info().project.name)
-  );
+  await createMustChangePasswordUser(mustChangePasswordEmail(test.info()));
 });
 
 test.afterAll(async () => {

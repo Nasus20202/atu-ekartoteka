@@ -224,7 +224,7 @@ export const test = base.extend<{
     const page = await context.newPage();
     await login(
       page,
-      mustChangePasswordEmail(testInfo.project.name),
+      mustChangePasswordEmail(testInfo),
       MUST_CHANGE_PASSWORD_PASSWORD
     );
     await use(page);
