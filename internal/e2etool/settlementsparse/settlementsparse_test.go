@@ -17,11 +17,11 @@ func TestRunRejectsBadUsageAndMissingFiles(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
 	err := settlementsparse.Run(nil, &out)
-	assert.NotNil(t, err, "no args must fail")
+	require.Error(t, err, "no args must fail")
 	err = settlementsparse.Run([]string{"a", "b"}, &out)
-	assert.NotNil(t, err, "two args must fail")
+	require.Error(t, err, "two args must fail")
 	err = settlementsparse.Run([]string{"does-not-exist.pdf"}, &out)
-	assert.NotNil(t, err, "missing file must fail")
+	require.Error(t, err, "missing file must fail")
 }
 
 func TestRunPrintsPagesAndRows(t *testing.T) {
@@ -38,7 +38,7 @@ func TestRunPrintsPagesAndRows(t *testing.T) {
 	err = json.Unmarshal(out.Bytes(), &decoded)
 	require.NoError(t, err)
 	require.False(t, decoded.Error, "decoded = %+v", decoded)
-	require.Equal(t, 1, len(decoded.Pages), "decoded = %+v", decoded)
+	require.Len(t, decoded.Pages, 1, "decoded = %+v", decoded)
 	assert.False(t, !strings.Contains(out.String(), "Nadpłata") && !strings.Contains(out.String(), "150"), "output lacks the printout total: %.200s", out.String())
 }
 
@@ -50,5 +50,5 @@ func TestRunUnreadableFileReportsErrorFlag(t *testing.T) {
 	require.NoError(t, err)
 	err = settlementsparse.Run([]string{path}, &out)
 	require.NoError(t, err)
-	assert.True(t, strings.Contains(out.String(), `"error": true`), "garbage file must print error flag: %s", out.String())
+	assert.Contains(t, out.String(), `"error": true`, "garbage file must print error flag: %s", out.String())
 }

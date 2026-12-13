@@ -34,7 +34,7 @@ func parking() st.FixturePage {
 func TestAnnualRowsStoresAnItem(t *testing.T) {
 	t.Parallel()
 	doc := parseAnnual(page())
-	require.Equal(t, 0, len(doc.Problems))
+	require.Empty(t, doc.Problems)
 	r := doc.Records[0]
 	assert.Equal(t, "Kowalska Anna", r.PrintedOwner, "%+v", r)
 	assert.Equal(t, "Lipowa 5 / 1", r.ApartmentLabel, "%+v", r)
@@ -79,8 +79,8 @@ func TestAnnualRows(t *testing.T) {
 			}},
 		{"keeps items that continue on the next page", []st.FixturePage{full[:len(full)-3], continued},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.Equal(t, 0, len(doc.Problems), "%+v", doc)
-				assert.Equal(t, 1, len(doc.Records), "%+v", doc)
+				assert.Empty(t, doc.Problems, "%+v", doc)
+				assert.Len(t, doc.Records, 1, "%+v", doc)
 				assert.Equal(t, 1, doc.Records[0].Items[0].Page, "%+v", doc)
 				assert.Equal(t, 2, doc.Records[0].Items[1].Page, "%+v", doc)
 				assert.Equal(t, "18", settlements.FormatDecimal(doc.Records[0].TotalAmount), "%+v", doc)
@@ -92,12 +92,12 @@ func TestAnnualRows(t *testing.T) {
 			}},
 		{"reads several apartments of one owner", []st.FixturePage{secondApartment()},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.Equal(t, 0, len(doc.Problems), "%+v", doc)
-				assert.Equal(t, 2, len(doc.Records), "%+v", doc)
+				assert.Empty(t, doc.Problems, "%+v", doc)
+				assert.Len(t, doc.Records, 2, "%+v", doc)
 				assert.Equal(t, "Lipowa 5 / 1", doc.Records[0].ApartmentLabel, "%+v", doc)
 				assert.Equal(t, "Lipowa 5 / P1", doc.Records[1].ApartmentLabel, "%+v", doc)
 				assert.Equal(t, "Kowalska Anna", doc.Records[1].PrintedOwner, "%+v", doc)
-				assert.Equal(t, 1, len(doc.OwnerTotals), "%+v", doc)
+				assert.Len(t, doc.OwnerTotals, 1, "%+v", doc)
 				assert.Equal(t, "18", settlements.FormatDecimal(doc.OwnerTotals[0].ApartmentSum), "%+v", doc)
 			}},
 		{"keeps each owner apart", []st.FixturePage{page(), st.AnnualPage(st.AnnualPageOptions{Owner: other})},
@@ -108,27 +108,27 @@ func TestAnnualRows(t *testing.T) {
 		{"rejects an item with a missing part", []st.FixturePage{st.AnnualPage(st.AnnualPageOptions{Items: []st.FixturePage{
 			st.Filtered(st.AnnualItem(st.AnnualItemOptions{}), func(r st.FixtureRow) bool { return !strings.HasPrefix(r.Text, "Za okres") })}})},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.NotEqual(t, 0, len(doc.Problems), "no problems")
+				assert.NotEmpty(t, doc.Problems, "no problems")
 			}},
 		{"rejects an apartment without a readable owner", []st.FixturePage{st.Filtered(page(), func(r st.FixtureRow) bool { return !strings.HasPrefix(r.Text, "ul. ") })},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.True(t, strings.Contains(doc.Problems[0].Message, "Nie można odczytać lokalu lub właściciela"))
+				assert.Contains(t, doc.Problems[0].Message, "Nie można odczytać lokalu lub właściciela")
 			}},
 		{"rejects an unreadable apartment", []st.FixturePage{st.AnnualPage(st.AnnualPageOptions{Apartment: "garaż"})},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.True(t, strings.Contains(doc.Problems[0].Message, "Nie można odczytać lokalu"))
+				assert.Contains(t, doc.Problems[0].Message, "Nie można odczytać lokalu")
 			}},
 		{"rejects a missing owner total", []st.FixturePage{full[:len(full)-2]},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.True(t, strings.Contains(doc.Problems[len(doc.Problems)-1].Message, "Brak sumy rozliczenia"))
+				assert.Contains(t, doc.Problems[len(doc.Problems)-1].Message, "Brak sumy rozliczenia")
 			}},
 		{"does not give the next owner to an apartment without an owner total", []st.FixturePage{full[:len(full)-2], st.AnnualPage(st.AnnualPageOptions{Owner: other})},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.NotEqual(t, 0, len(doc.Problems), "no problems")
+				assert.NotEmpty(t, doc.Problems, "no problems")
 			}},
 		{"rejects results that stand outside any record", []st.FixturePage{page(), {st.R("Do zapłaty [naliczenie]: 1,00 zł.")}},
 			func(t *testing.T, doc parse.AnnualDocument) {
-				assert.True(t, strings.Contains(doc.Problems[0].Message, "Pozycja poza rozliczeniem"))
+				assert.Contains(t, doc.Problems[0].Message, "Pozycja poza rozliczeniem")
 			}},
 	}
 	for _, text := range []string{"Opłata dodatkowa 1,00", "Współczynnik ustalony wg: CO opłata stała"} {

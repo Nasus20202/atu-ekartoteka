@@ -57,24 +57,24 @@ func TestSwaggerAccessThroughTheServer(t *testing.T) {
 	// Anonymous browser request goes to sign-in and back to the UI itself.
 	status, location, _ := swaggerDo(t, base, jar, false, http.MethodGet, "/swagger", "")
 	require.Equal(t, http.StatusTemporaryRedirect, status, "anonymous /swagger = %d %q", status, location)
-	require.True(t, strings.Contains(location, "callbackUrl=%2Fswagger%2Findex.html"), "anonymous /swagger = %d %q", status, location)
+	require.Contains(t, location, "callbackUrl=%2Fswagger%2Findex.html", "anonymous /swagger = %d %q", status, location)
 	status, location, _ = swaggerDo(t, base, jar, false, http.MethodGet, "/swagger/", "")
 	require.Equal(t, http.StatusTemporaryRedirect, status, "anonymous /swagger/ = %d %q", status, location)
-	require.True(t, strings.Contains(location, "callbackUrl="), "anonymous /swagger/ = %d %q", status, location)
-	require.True(t, strings.Contains(location, "swagger"), "anonymous /swagger/ = %d %q", status, location)
+	require.Contains(t, location, "callbackUrl=", "anonymous /swagger/ = %d %q", status, location)
+	require.Contains(t, location, "swagger", "anonymous /swagger/ = %d %q", status, location)
 
 	// The first registered account is an administrator.
 	status, _, body := swaggerDo(t, base, jar, true, http.MethodPost, "/api/auth/register",
 		`{"email":"boss@example.com","password":"`+testPassword+`","isFirstAdmin":true,"turnstileToken":null}`)
 	require.Equal(t, http.StatusOK, status, "register admin = %d %s", status, body)
-	require.True(t, strings.Contains(body, `"ok":true`), "register admin = %d %s", status, body)
+	require.Contains(t, body, `"ok":true`, "register admin = %d %s", status, body)
 	status, _, body = swaggerDo(t, base, jar, true, http.MethodGet, "/swagger/", "")
 	require.Equal(t, http.StatusOK, status, "admin UI = %d %q", status, body[:min(120, len(body))])
-	require.True(t, strings.Contains(body, "swagger"), "admin UI = %d %q", status, body[:min(120, len(body))])
+	require.Contains(t, body, "swagger", "admin UI = %d %q", status, body[:min(120, len(body))])
 	status, _, body = swaggerDo(t, base, jar, true, http.MethodGet, "/swagger/doc.json", "")
 	require.Equal(t, http.StatusOK, status, "admin spec = %d %q", status, body[:min(200, len(body))])
-	require.True(t, strings.Contains(body, `"openapi"`), "admin spec = %d %q", status, body[:min(200, len(body))])
-	require.True(t, strings.Contains(body, `"/api/health"`), "admin spec = %d %q", status, body[:min(200, len(body))])
+	require.Contains(t, body, `"openapi"`, "admin spec = %d %q", status, body[:min(200, len(body))])
+	require.Contains(t, body, `"/api/health"`, "admin spec = %d %q", status, body[:min(200, len(body))])
 
 	// A tenant is refused.
 	tenantJar, _ := cookiejar.New(nil)

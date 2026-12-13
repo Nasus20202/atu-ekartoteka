@@ -1,7 +1,6 @@
 package session
 
 import (
-	"errors"
 	"testing"
 	"time"
 
@@ -63,13 +62,13 @@ func TestSealAndOpen(t *testing.T) {
 			defer func() { *now = testNow }()
 			var out flow
 			err := c.manager.Open(c.purpose, c.token, &out)
-			assert.True(t, errors.Is(err, ErrInvalidToken), "Open = %+v, %v", out, err)
+			require.ErrorIs(t, err, ErrInvalidToken, "Open = %+v, %v", out, err)
 			assert.Equal(t, (flow{}), out, "Open = %+v, %v", out, err)
 		})
 	}
 	*now = testNow.Add(10*time.Minute - time.Second)
 	err = m.Open("google-sign-in", token, &got)
-	assert.NoError(t, err, "the last second: %v", err)
+	require.NoError(t, err, "the last second: %v", err)
 }
 
 func TestSealChecksItsArguments(t *testing.T) {
@@ -82,21 +81,21 @@ func TestSealChecksItsArguments(t *testing.T) {
 		"value that is not JSON": func() (string, error) { return m.Seal("p", make(chan int), time.Minute) },
 	} {
 		token, err := call()
-		assert.NotNil(t, err, "%s: %q, %v", name, token, err)
-		assert.Equal(t, "", token, "%s: %q, %v", name, token, err)
+		require.Error(t, err, "%s: %q, %v", name, token, err)
+		assert.Empty(t, token, "%s: %q, %v", name, token, err)
 	}
 	valid, _ := m.Seal("p", "x", time.Minute)
 	var text string
 	err := m.Open("p", valid, text)
-	assert.NotNil(t, err, "a target that is not a pointer: %v", err)
-	assert.False(t, errors.Is(err, ErrInvalidToken), "a target that is not a pointer: %v", err)
+	require.Error(t, err, "a target that is not a pointer: %v", err)
+	require.NotErrorIs(t, err, ErrInvalidToken, "a target that is not a pointer: %v", err)
 	err = m.Open("p", valid, &text)
-	assert.NoError(t, err, "Open = %q, %v", text, err)
+	require.NoError(t, err, "Open = %q, %v", text, err)
 	assert.Equal(t, "x", text, "Open = %q, %v", text, err)
 	token, err := m.Seal("empty", struct{}{}, time.Minute)
 	require.NoError(t, err)
 	err = m.Open("empty", token, &struct{}{})
-	assert.NoError(t, err, "a value that carries nothing: %v", err)
+	require.NoError(t, err, "a value that carries nothing: %v", err)
 }
 
 func TestSealRejectsBadArgumentsAndValues(t *testing.T) {
@@ -104,18 +103,18 @@ func TestSealRejectsBadArgumentsAndValues(t *testing.T) {
 	manager, err := New(Config{Secret: testSecret, PublicURL: plainURL})
 	require.NoError(t, err)
 	_, err = manager.Seal("", "x", time.Minute)
-	assert.NotNil(t, err, "empty purpose must fail")
+	require.Error(t, err, "empty purpose must fail")
 	_, err = manager.Seal("purpose", "x", 0)
-	assert.NotNil(t, err, "non-positive ttl must fail")
+	require.Error(t, err, "non-positive ttl must fail")
 	_, err = manager.Seal("purpose", make(chan int), time.Minute)
-	assert.NotNil(t, err, "an unmarshalable value must fail")
+	require.Error(t, err, "an unmarshalable value must fail")
 }
 
 func TestSignSessionWithBrokenKey(t *testing.T) {
 	t.Parallel()
 	manager := &Manager{}
 	_, err := manager.signSession(Session{UserID: "u1"})
-	assert.NotNil(t, err, "signing with an empty key must fail")
+	require.Error(t, err, "signing with an empty key must fail")
 	assert.False(t, singleJSONPayload("a.%%%$.c"), "undecodable payload must not read as one JSON document")
 	assert.False(t, singleJSONPayload("a.aGVsbG8.c"), "non-object payload must not read as one JSON document") // "hello", not an object
 }

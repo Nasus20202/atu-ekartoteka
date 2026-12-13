@@ -93,5 +93,5 @@ func TestHoaHandlerStoreFailures(t *testing.T) {
 	// The list panics on the store error; recovery aborts silently for a
 	// cancelled client instead of answering a body.
 	rec = cancelled("/api/admin/hoa")
-	assert.False(t, strings.Contains(rec.Body.String(), "homeownersAssociations"), "list cancelled answered a list: %d %s", rec.Code, rec.Body.String())
+	assert.NotContains(t, rec.Body.String(), "homeownersAssociations", "list cancelled answered a list: %d %s", rec.Code, rec.Body.String())
 }

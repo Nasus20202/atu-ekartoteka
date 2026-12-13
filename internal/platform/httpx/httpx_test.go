@@ -97,7 +97,7 @@ func TestPolicies(t *testing.T) {
 
 	admins.calls = nil
 	call(router, "GET", "/api/admin", "-")
-	assert.Equal(t, 0, len(admins.calls), "anonymous requests must be rejected without a database lookup")
+	assert.Empty(t, admins.calls, "anonymous requests must be rejected without a database lookup")
 	call(router, "GET", "/api/admin", "user-id")
 	assert.Equal(t, []string{"user-id"}, admins.calls, "the role is always resolved from the database: %v", admins.calls)
 }
@@ -111,12 +111,12 @@ func TestAdminAttemptLog(t *testing.T) {
 	call(router, "GET", "/api/silent", "-")
 	call(router, "GET", "/api/silent", "tenant-id")
 	call(router, "GET", "/api/logged", "admin-id")
-	require.Equal(t, 0, len(capture.Entries(t)), "nothing is logged without an attempt or for an admin: %s", capture.String())
+	require.Empty(t, capture.Entries(t), "nothing is logged without an attempt or for an admin: %s", capture.String())
 
 	call(router, "GET", "/api/logged", "-")
 	call(router, "GET", "/api/logged", "tenant-id")
 	entries := capture.Find(t, "attempt")
-	require.Equal(t, 2, len(entries), "entries: %s", capture.String())
+	require.Len(t, entries, 2, "entries: %s", capture.String())
 	_, has := entries[0]["user_id"]
 	assert.False(t, has, "anonymous attempt: %v", entries[0])
 	assert.Equal(t, "warn", entries[0]["level"], "anonymous attempt: %v", entries[0])
@@ -238,9 +238,9 @@ func TestBindJSON(t *testing.T) {
 	require.False(t, httpx.BindJSON(c, &dst), "invalid body must be refused")
 	require.Equal(t, 422, recorder.Code, "status = %d, want 422 (body %s)", recorder.Code, recorder.Body.String())
 	body := recorder.Body.String()
-	assert.True(t, strings.Contains(body, `"fields":`), "body = %s, want JSON-named fields for email and age", body)
-	assert.True(t, strings.Contains(body, `"email":"email"`), "body = %s, want JSON-named fields for email and age", body)
-	assert.True(t, strings.Contains(body, `"age":"min"`), "body = %s, want JSON-named fields for email and age", body)
+	assert.Contains(t, body, `"fields":`, "body = %s, want JSON-named fields for email and age", body)
+	assert.Contains(t, body, `"email":"email"`, "body = %s, want JSON-named fields for email and age", body)
+	assert.Contains(t, body, `"age":"min"`, "body = %s, want JSON-named fields for email and age", body)
 
 	c, _ = testContext(`{"email":"a@example.pl","age":30}`)
 	assert.True(t, httpx.BindJSON(c, &dst), "valid body: %+v", dst)
@@ -274,7 +274,7 @@ func TestErrorCodesAreStable(t *testing.T) {
 		"invalid", "not-found", "failed", "unauthenticated",
 		"forbidden", "password-change-required", "invalid-credentials", "validation",
 	}
-	require.Equal(t, len(want), len(httpx.ErrorCodes), "codes = %v, want %v", httpx.ErrorCodes, want)
+	require.Len(t, httpx.ErrorCodes, len(want), "codes = %v, want %v", httpx.ErrorCodes, want)
 	for i, code := range want {
 		assert.Equal(t, code, httpx.ErrorCodes[i], "code %d = %q, want %q", i, httpx.ErrorCodes[i], code)
 	}

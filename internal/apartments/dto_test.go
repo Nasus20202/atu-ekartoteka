@@ -33,7 +33,7 @@ func TestDtoConverters(t *testing.T) {
 	assert.Equal(t, "a1", summary.ID, "summary = %+v", summary)
 	assert.Equal(t, "1", summary.Number, "summary = %+v", summary)
 	assert.NotNil(t, summary.ShareRatio, "summary = %+v", summary)
-	assert.Equal(t, 0.25, *summary.ShareRatio, "summary = %+v", summary)
+	assert.InDelta(t, 0.25, *summary.ShareRatio, 1e-9, "summary = %+v", summary)
 	assert.True(t, summary.IsActive, "summary = %+v", summary)
 
 	association := hoa.HomeownersAssociation{ID: "h1", ExternalID: "EXT", Name: "Wspólnota", Header: strptr("H"), Footer: strptr("F")}
@@ -63,10 +63,10 @@ func TestDtoConverters(t *testing.T) {
 	assert.Equal(t, "a1", single.ID, "option = %+v", single)
 	assert.Equal(t, "Wspólnota", single.HomeownersAssociation.Name, "option = %+v", single)
 	got2222 := ToOptionDtos([]ApartmentOption{option, option})
-	assert.Equal(t, 2, len(got2222), "options = %+v", got2222)
+	assert.Len(t, got2222, 2, "options = %+v", got2222)
 	assert.Equal(t, "a1", got2222[1].ID, "options = %+v", got2222)
 	got222 := ToOptionDtos(nil)
-	assert.Equal(t, 0, len(got222), "empty options = %+v", got222)
+	assert.Empty(t, got222, "empty options = %+v", got222)
 }
 
 func TestToDetailDto(t *testing.T) {
@@ -88,13 +88,13 @@ func TestToDetailDto(t *testing.T) {
 	assert.NotNil(t, dto.User, "detail = %+v", dto)
 	assert.NotNil(t, dto.ValidFrom, "detail = %+v", dto)
 	assert.Nil(t, dto.ValidTo, "detail = %+v", dto)
-	assert.Equal(t, 1, len(dto.Charges), "detail lists = %+v", dto)
+	assert.Len(t, dto.Charges, 1, "detail lists = %+v", dto)
 	assert.Equal(t, "c1", dto.Charges[0].ID, "detail lists = %+v", dto)
-	assert.Equal(t, 1, len(dto.ChargeNotifications), "detail lists = %+v", dto)
-	assert.Equal(t, 1, len(dto.Payments), "detail lists = %+v", dto)
+	assert.Len(t, dto.ChargeNotifications, 1, "detail lists = %+v", dto)
+	assert.Len(t, dto.Payments, 1, "detail lists = %+v", dto)
 	assert.Equal(t, "p1", dto.Payments[0].ID, "detail lists = %+v", dto)
 	empty := ToDetailDto(DetailSource{})
-	assert.Equal(t, 0, len(empty.Charges), "empty detail = %+v", empty)
-	assert.Equal(t, 0, len(empty.Payments), "empty detail = %+v", empty)
-	assert.Equal(t, 0, len(empty.ChargeNotifications), "empty detail = %+v", empty)
+	assert.Empty(t, empty.Charges, "empty detail = %+v", empty)
+	assert.Empty(t, empty.Payments, "empty detail = %+v", empty)
+	assert.Empty(t, empty.ChargeNotifications, "empty detail = %+v", empty)
 }

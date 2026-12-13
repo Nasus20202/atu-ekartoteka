@@ -45,10 +45,10 @@ func TestNoticesAndRename(t *testing.T) {
 	assert.False(t, (alfa == 0 && beta == 0) || alfa > beta, "notices out of name order: %+v", notices)
 
 	renamed, err := s.Rename(ctx, "hoa-notice-1", "Alfa Nowa")
-	assert.NoError(t, err, "renamed = %+v err = %v", renamed, err)
+	require.NoError(t, err, "renamed = %+v err = %v", renamed, err)
 	assert.NotNil(t, renamed, "renamed = %+v err = %v", renamed, err)
 	assert.Equal(t, "Alfa Nowa", renamed.Name, "renamed = %+v err = %v", renamed, err)
 	missing, err := s.Rename(ctx, "hoa-notice-gone", "X")
-	assert.NoError(t, err, "missing = %+v err = %v, want nil, nil", missing, err)
+	require.NoError(t, err, "missing = %+v err = %v, want nil, nil", missing, err)
 	assert.Nil(t, missing, "missing = %+v err = %v, want nil, nil", missing, err)
 }

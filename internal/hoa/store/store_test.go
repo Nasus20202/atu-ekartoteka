@@ -46,13 +46,13 @@ func TestListHoas(t *testing.T) {
 			names = append(names, item.Name)
 		}
 	}
-	assert.Equal(t, 2, len(names), "all = %v, want both ordered by name", names)
+	assert.Len(t, names, 2, "all = %v, want both ordered by name", names)
 	assert.Equal(t, "Alfa Wspólnota", names[0], "all = %v, want both ordered by name", names)
 	assert.Equal(t, "Beta Wspólnota", names[1], "all = %v, want both ordered by name", names)
 	assert.Equal(t, 1, betaCount, "active apartment count = %d, want 1", betaCount)
 
 	matching, err := s.List(ctx, "ext-a")
 	require.NoError(t, err)
-	assert.Equal(t, 1, len(matching), "search by external id = %v, want only hoa-test-2", matching)
+	assert.Len(t, matching, 1, "search by external id = %v, want only hoa-test-2", matching)
 	assert.Equal(t, "hoa-test-2", matching[0].ID, "search by external id = %v, want only hoa-test-2", matching)
 }

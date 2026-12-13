@@ -130,7 +130,7 @@ func TestGoogleExchange(t *testing.T) {
 	assert.NotNil(t, identity.EmailVerified, "identity = %+v", identity)
 	assert.True(t, *identity.EmailVerified, "identity = %+v", identity)
 	_, err = g.Exchange(context.Background(), "other-code", "verifier", "nonce")
-	assert.NotNil(t, err, "a refused exchange was accepted")
+	require.Error(t, err, "a refused exchange was accepted")
 }
 
 func TestGoogleRefusesBadTokens(t *testing.T) {
@@ -152,14 +152,14 @@ func TestGoogleRefusesBadTokens(t *testing.T) {
 			f := newFakeIssuer(t)
 			change(f)
 			_, err := newTestGoogle(f).Exchange(context.Background(), "the-code", "verifier", "nonce")
-			assert.NotNil(t, err, "the token was accepted")
+			require.Error(t, err, "the token was accepted")
 		})
 	}
 
 	f := newFakeIssuer(t)
 	f.tamper = true
 	_, err := newTestGoogle(f).Exchange(context.Background(), "the-code", "verifier", "nonce")
-	assert.NotNil(t, err, "a tampered payload was accepted")
+	require.Error(t, err, "a tampered payload was accepted")
 }
 
 func TestGoogleUnverifiedEmailAndKeyRotation(t *testing.T) {
@@ -175,6 +175,6 @@ func TestGoogleUnverifiedEmailAndKeyRotation(t *testing.T) {
 	f.reset()
 	f.kid, f.header["kid"] = "k2", "k2"
 	_, err = g.Exchange(context.Background(), "the-code", "verifier", "nonce")
-	assert.NoError(t, err, "after rotation: %v, key set read %d times", err, f.jwks)
+	require.NoError(t, err, "after rotation: %v, key set read %d times", err, f.jwks)
 	assert.Equal(t, 2, f.jwks, "after rotation: %v, key set read %d times", err, f.jwks)
 }

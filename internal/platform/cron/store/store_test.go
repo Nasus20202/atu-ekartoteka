@@ -80,13 +80,13 @@ func TestALaterReplicaCannotClaimAClaimedRun(t *testing.T) {
 	require.True(t, claimed, "first claim: %v %v", claimed, err)
 	for range 2 {
 		claimed, err := cron.ClaimRun(ctx, late, key)
-		assert.NoError(t, err, "late claim: %v %v", claimed, err)
+		require.NoError(t, err, "late claim: %v %v", claimed, err)
 		assert.False(t, claimed, "late claim: %v %v", claimed, err)
 	}
 	// Different jobs and the next scheduled time are independent runs.
 	for _, other := range []string{"job-a:2026-11-05T10:00:00.000Z", "job-b:2026-11-05T10:00:00.000Z", "job-a:2026-11-05T11:00:00.000Z"} {
 		claimed, err := cron.ClaimRun(ctx, first, other)
-		assert.NoError(t, err, "claim %s: %v %v", other, claimed, err)
+		require.NoError(t, err, "claim %s: %v %v", other, claimed, err)
 		assert.True(t, claimed, "claim %s: %v %v", other, claimed, err)
 	}
 }
@@ -157,7 +157,7 @@ func TestWinningAClaimRemovesClaimsOlderThanTheRetentionPeriod(t *testing.T) {
 	_, err = db.DB.Writer().Exec(ctx, insert, "e2e-prune:old", now.Add(-cron.RunRetention-time.Minute))
 	require.NoError(t, err)
 	_, err = locker.Lock(ctx, "e2e-prune")
-	require.NotNil(t, err, "second lock of the same run must fail")
+	require.Error(t, err, "second lock of the same run must fail")
 	assert.Equal(t, 1, count(t, db, `"key" = 'e2e-prune:old'`), "a lost claim must not prune")
 }
 
@@ -186,6 +186,6 @@ func TestAStoreFailureIsNotReportedAsAClaim(t *testing.T) {
 	closed := db.Open(t)
 	closed.Close()
 	claimed, err := cron.ClaimRun(context.Background(), store.OnWriter(closed), "job:x")
-	assert.NotNil(t, err, "a failed insert must be an error, got %v %v", claimed, err)
+	require.Error(t, err, "a failed insert must be an error, got %v %v", claimed, err)
 	assert.False(t, claimed, "a failed insert must be an error, got %v %v", claimed, err)
 }

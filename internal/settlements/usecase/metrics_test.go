@@ -68,17 +68,17 @@ func TestSettlementImportMetricsRecorded(t *testing.T) {
 	require.True(t, preview.OK, "preview = %+v", preview)
 	got := settlementPoint(t, reader, "ekartoteka.import.run",
 		map[string]string{"type": "settlement_preview", "result": "success"})
-	assert.Equal(t, float64(1), got, "preview run = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "preview run = %v, want 1", got)
 
 	result := s.ImportSettlements(context.Background(), uploads, nil, settlements.StandardImport, now)
 	require.True(t, result.OK, "import = %+v, want success", result)
 	require.True(t, result.Data.Success, "import = %+v, want success", result)
 	got = settlementPoint(t, reader, "ekartoteka.import.run",
 		map[string]string{"type": "settlement", "result": "success"})
-	assert.Equal(t, float64(1), got, "settlement run = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "settlement run = %v, want 1", got)
 	got = settlementPoint(t, reader, "ekartoteka.import.records",
 		map[string]string{"type": "settlement", "entity": "utility_settlement", "action": "created"})
-	assert.Equal(t, float64(1), got, "created records = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "created records = %v, want 1", got)
 
 	// A store failure counts the preview run as a failure.
 	broken := utilityService(utilityImporter())
@@ -88,5 +88,5 @@ func TestSettlementImportMetricsRecorded(t *testing.T) {
 	require.False(t, result2.OK, "broken preview must fail")
 	got = settlementPoint(t, reader, "ekartoteka.import.run",
 		map[string]string{"type": "settlement_preview", "result": "failure"})
-	assert.Equal(t, float64(1), got, "failed preview run = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "failed preview run = %v, want 1", got)
 }

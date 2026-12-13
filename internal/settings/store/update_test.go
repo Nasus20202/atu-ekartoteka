@@ -50,7 +50,7 @@ func TestAllUpdateAndPrivacy(t *testing.T) {
 	require.Equal(t, "Tekst", *policy, "privacy column: %v", policy)
 	// The history window still reads its own column only.
 	years, err := s.TenantHistoryYearsBack(ctx)
-	assert.NoError(t, err, "years back = %d err=%v, want 5", years, err)
+	require.NoError(t, err, "years back = %d err=%v, want 5", years, err)
 	assert.Equal(t, 5, years, "years back = %d err=%v, want 5", years, err)
 
 	// Clearing the policy unpublishes it; the years stay.
@@ -62,7 +62,7 @@ func TestAllUpdateAndPrivacy(t *testing.T) {
 
 	// Writing the same values again is a no-op success.
 	values, err := s.Update(ctx, settings.Values{TenantHistoryYearsBack: intPtr(5)}, now)
-	assert.NoError(t, err, "no-op update: %+v err=%v", values, err)
+	require.NoError(t, err, "no-op update: %+v err=%v", values, err)
 	assert.NotNil(t, values.TenantHistoryYearsBack, "no-op update: %+v err=%v", values, err)
 	assert.Equal(t, 5, *values.TenantHistoryYearsBack, "no-op update: %+v err=%v", values, err)
 }

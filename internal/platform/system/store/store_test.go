@@ -30,7 +30,7 @@ func TestAdminExists(t *testing.T) {
 	_, err = db.DB.Writer().Exec(ctx, insert, "u2", "admin@example.com", "ADMIN", "REJECTED")
 	require.NoError(t, err)
 	exists, err = queries.AdminExists(ctx)
-	assert.NoError(t, err, "rejected admin: %v %v", exists, err)
+	require.NoError(t, err, "rejected admin: %v %v", exists, err)
 	assert.True(t, exists, "rejected admin: %v %v", exists, err)
 }
 
@@ -51,11 +51,11 @@ func TestCountRows(t *testing.T) {
 			want = 2
 		}
 		got, err := counts.CountRows(ctx, table)
-		assert.NoError(t, err, "%s: %d %v", table, got, err)
+		require.NoError(t, err, "%s: %d %v", table, got, err)
 		assert.Equal(t, want, got, "%s: %d %v", table, got, err)
 	}
 	_, err = counts.CountRows(ctx, "nope")
-	assert.NotNil(t, err, "an unknown table is an error")
+	require.Error(t, err, "an unknown table is an error")
 }
 
 func TestCountVotingsByStatus(t *testing.T) {
@@ -75,7 +75,7 @@ func TestCountVotingsByStatus(t *testing.T) {
 	got, err := counts.CountVotingsByStatus(ctx)
 	require.NoError(t, err)
 	want := map[string]int64{"DRAFT": 1, "ACTIVE": 2, "CLOSED": 0, "ARCHIVED": 0}
-	require.Equal(t, len(want), len(got), "got %v", got)
+	require.Len(t, got, len(want), "got %v", got)
 	for status, count := range want {
 		assert.Equal(t, count, got[status], "%s = %d", status, got[status])
 	}

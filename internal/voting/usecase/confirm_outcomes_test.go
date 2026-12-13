@@ -67,11 +67,11 @@ func TestResolveLinkSuccessAndFailures(t *testing.T) {
 	result := svc.ResolveLink(ctx, "u", token, now)
 	require.True(t, result.OK, "resolve = %+v", result)
 	require.Equal(t, "v1", result.Data.Voting.ID, "resolve = %+v", result)
-	require.Equal(t, 1, len(result.Data.Ballots), "resolve = %+v", result)
+	require.Len(t, result.Data.Ballots, 1, "resolve = %+v", result)
 	ballot := result.Data.Ballots[0]
 	assert.Equal(t, "a1", ballot.ApartmentID, "ballot = %+v", ballot)
 	assert.Equal(t, voting.ChoiceFor, ballot.Answers["q1"], "ballot = %+v", ballot)
-	assert.NotEqual(t, "", ballot.Apartment, "ballot = %+v", ballot)
+	assert.NotEmpty(t, ballot.Apartment, "ballot = %+v", ballot)
 
 	// Store failure reading the confirmation.
 	store = &fakeStore{pendingErr: errors.New("down")}
@@ -87,7 +87,7 @@ func TestResolveLinkSuccessAndFailures(t *testing.T) {
 	svc, _ = service(store, true)
 	r = svc.ResolveLink(ctx, "u", token, now)
 	assert.False(t, r.OK, "unreadable answers = %+v deleted=%v", r, store.deleted)
-	assert.Equal(t, 1, len(store.deleted), "unreadable answers = %+v deleted=%v", r, store.deleted)
+	assert.Len(t, store.deleted, 1, "unreadable answers = %+v deleted=%v", r, store.deleted)
 
 	// Missing answers are unreadable too; a failing delete is only logged.
 	empty := pendingConfirmation("u")

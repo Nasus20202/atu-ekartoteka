@@ -55,10 +55,10 @@ func TestIsValidEmailLengthLimits(t *testing.T) {
 		return strings.Repeat("b", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", n)
 	}
 	at254 := strings.Repeat("a", 64) + "@" + domain(254-64-1-63-1-63-1)
-	assert.Equal(t, 254, len(at254), "254 bytes: len %d valid %v", len(at254), auth.IsValidEmail(at254))
+	assert.Len(t, at254, 254, "254 bytes: len %d valid %v", len(at254), auth.IsValidEmail(at254))
 	assert.True(t, auth.IsValidEmail(at254), "254 bytes: len %d valid %v", len(at254), auth.IsValidEmail(at254))
 	at255 := at254 + "c"
-	assert.Equal(t, 255, len(at255), "255 bytes: len %d valid %v", len(at255), auth.IsValidEmail(at255))
+	assert.Len(t, at255, 255, "255 bytes: len %d valid %v", len(at255), auth.IsValidEmail(at255))
 	assert.False(t, auth.IsValidEmail(at255), "255 bytes: len %d valid %v", len(at255), auth.IsValidEmail(at255))
 }
 
@@ -69,5 +69,5 @@ func TestValidateCredentialsEmailFormat(t *testing.T) {
 		assert.Equal(t, auth.InvalidEmailMessage, got, "%q: got %q", email, got)
 	}
 	got := auth.ValidateCredentials(auth.NormalizeEmail("Jan.Żółć+Tag@Example.PL"), "Secret123")
-	assert.Equal(t, "", got, "normalised uppercase address rejected: %q", got)
+	assert.Empty(t, got, "normalised uppercase address rejected: %q", got)
 }

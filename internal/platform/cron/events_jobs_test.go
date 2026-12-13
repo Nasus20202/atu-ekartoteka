@@ -28,7 +28,7 @@ func TestStopJobsAndEmptyInitialize(t *testing.T) {
 	scheduler := newTestScheduler(t, newFakeRunStore(), clockwork.NewFakeClockAt(at(2026, 11, 5, 10, 0, 0)))
 	err := InitializeJobs(scheduler, Jobs{}, logging.New("cron.init"))
 	require.NoError(t, err)
-	assert.Equal(t, 0, len(scheduler.jobs), "nil tasks must not be scheduled: %v", scheduler.jobs)
+	assert.Empty(t, scheduler.jobs, "nil tasks must not be scheduled: %v", scheduler.jobs)
 	StopJobs(scheduler, logging.New("cron.init"))
 }
 
@@ -41,9 +41,9 @@ func TestNewSchedulerAndNewRunLockerConstructors(t *testing.T) {
 	require.NoError(t, err, "valid locker = %v %v", locker, err)
 	require.NotNil(t, locker, "valid locker = %v %v", locker, err)
 	_, err = NewRunLocker(newFakeRunStore(), "not a schedule", logging.New("cron.scheduler"))
-	assert.NotNil(t, err, "invalid schedule must be refused")
+	require.Error(t, err, "invalid schedule must be refused")
 	_, err = NewRunLocker(newFakeRunStore(), "0 0 32 13 *", logging.New("cron.scheduler"))
-	assert.NotNil(t, err, "impossible schedule must be refused")
+	require.Error(t, err, "impossible schedule must be refused")
 }
 
 func TestClaimFailureIsLoggedAsError(t *testing.T) {

@@ -66,7 +66,7 @@ func TestPublicPagesHaveTheirOwnMetadata(t *testing.T) {
 			`<link rel="canonical" href="` + target + `"/>`,
 			`<meta property="og:description" content="` + meta[1] + `"/>`,
 		} {
-			assert.True(t, strings.Contains(body, tag), "%s lacks %s", target, tag)
+			assert.Contains(t, body, tag, "%s lacks %s", target, tag)
 		}
 	}
 }

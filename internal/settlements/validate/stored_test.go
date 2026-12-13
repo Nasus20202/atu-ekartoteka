@@ -31,10 +31,10 @@ func storedReading(change func(*settlements.StoredReading)) settlements.StoredRe
 func TestCheckOverlap(t *testing.T) {
 	t.Parallel()
 	got := validate.CheckOverlap([]settlements.StoredPeriod{{PeriodFrom: "2022-09-01", PeriodTo: "2022-12-31"}}, ctx)
-	assert.Equal(t, 1, len(got), "%v", got)
+	assert.Len(t, got, 1, "%v", got)
 	assert.Equal(t, settlements.SeverityError, got[0].Severity, "%v", got)
 	assert.Equal(t, settlements.IssueOverlap, got[0].Kind, "%v", got)
-	assert.True(t, strings.Contains(got[0].Message, "01.09.2022–31.12.2022"), "%v", got)
+	assert.Contains(t, got[0].Message, "01.09.2022–31.12.2022", "%v", got)
 }
 
 func TestCheckMeterHistory(t *testing.T) {
@@ -44,23 +44,23 @@ func TestCheckMeterHistory(t *testing.T) {
 		return validate.CheckMeterHistory(readings, []settlements.StoredReading{s}, flat, ctx)
 	}
 	got := history(storedReading(nil))
-	assert.Equal(t, 0, len(got), "continues: %v", got)
+	assert.Empty(t, got, "continues: %v", got)
 	got = history(storedReading(func(s *settlements.StoredReading) { s.EndDate, s.EndValue = "2021-09-30", dec.MustParse("99") }))
-	assert.Equal(t, 0, len(got), "gap: %v", got)
+	assert.Empty(t, got, "gap: %v", got)
 	got = history(storedReading(func(s *settlements.StoredReading) { s.EndValue = dec.MustParse("105.4") }))
-	assert.Equal(t, 1, len(got), "start: %v", got)
+	assert.Len(t, got, 1, "start: %v", got)
 	assert.Equal(t, settlements.IssueContinuity, got[0].Kind, "start: %v", got)
 	assert.Equal(t, settlements.SeverityWarning, got[0].Severity, "start: %v", got)
 	assert.True(t, regexp.MustCompile(`105,5.*105,4`).MatchString(got[0].Message), "start: %v", got)
 	got = history(storedReading(func(s *settlements.StoredReading) {
 		s.StartDate, s.StartValue, s.EndDate = "2022-09-30", dec.MustParse("120"), "2022-12-31"
 	}))
-	assert.Equal(t, 1, len(got), "later: %v", got)
+	assert.Len(t, got, 1, "later: %v", got)
 	assert.Equal(t, settlements.IssueContinuity, got[0].Kind, "later: %v", got)
 	got = history(storedReading(func(s *settlements.StoredReading) { s.ExternalApartmentID = "TST01-2" }))
-	assert.Equal(t, 1, len(got), "elsewhere: %v", got)
+	assert.Len(t, got, 1, "elsewhere: %v", got)
 	assert.Equal(t, settlements.IssueSerial, got[0].Kind, "elsewhere: %v", got)
-	assert.True(t, strings.Contains(got[0].Message, "TST01-2"), "elsewhere: %v", got)
+	assert.Contains(t, got[0].Message, "TST01-2", "elsewhere: %v", got)
 }
 
 func TestCheckOwnerPeriod(t *testing.T) {
@@ -80,11 +80,11 @@ func TestCheckOwnerPeriod(t *testing.T) {
 	}
 	for _, ft := range [][2]string{{"", ""}, {"2022-05-01", "2022-09-30"}, {"2020-01-01", ""}} {
 		got := validate.CheckOwnerPeriod(owner(ft[0], ft[1]), period, ctx)
-		assert.Equal(t, 0, len(got), "%v: %v", ft, got)
+		assert.Empty(t, got, "%v: %v", ft, got)
 	}
 	for _, ft := range [][2]string{{"2022-06-01", ""}, {"", "2022-08-31"}} {
 		got := validate.CheckOwnerPeriod(owner(ft[0], ft[1]), period, ctx)
-		assert.Equal(t, 1, len(got), "%v: %v", ft, got)
+		assert.Len(t, got, 1, "%v: %v", ft, got)
 		assert.Equal(t, settlements.IssueOwnerPeriod, got[0].Kind, "%v: %v", ft, got)
 		assert.Equal(t, settlements.SeverityWarning, got[0].Severity, "%v: %v", ft, got)
 	}
@@ -126,19 +126,19 @@ func conflicts(files ...settlements.PreparedFile) [][][2]string {
 func TestAddBatchConflicts(t *testing.T) {
 	t.Parallel()
 	got := conflicts(file("a.pdf", matched(t, st.UtilityPageOptions{}, "a1")), file("b.pdf", matched(t, st.UtilityPageOptions{}, "a1")))
-	assert.Equal(t, 1, len(got[0]), "duplicate: %v", got)
+	assert.Len(t, got[0], 1, "duplicate: %v", got)
 	assert.Equal(t, "duplicate", got[0][0][0], "duplicate: %v", got)
-	assert.True(t, strings.Contains(got[0][0][1], "w pliku „b.pdf”"), "duplicate: %v", got)
-	assert.Equal(t, 1, len(got[1]), "duplicate: %v", got)
-	assert.True(t, strings.Contains(got[1][0][1], "w pliku „a.pdf”"), "duplicate: %v", got)
+	assert.Contains(t, got[0][0][1], "w pliku „b.pdf”", "duplicate: %v", got)
+	assert.Len(t, got[1], 1, "duplicate: %v", got)
+	assert.Contains(t, got[1][0][1], "w pliku „a.pdf”", "duplicate: %v", got)
 	got = conflicts(file("a.pdf", matched(t, st.UtilityPageOptions{}, "a1"), matched(t, st.UtilityPageOptions{Owner: "Kowalska Anna D"}, "a1")))
-	assert.Equal(t, 2, len(got[0]), "two names: %v", got)
+	assert.Len(t, got[0], 2, "two names: %v", got)
 	assert.Equal(t, "duplicate", got[0][0][0], "two names: %v", got)
 	assert.Equal(t, "duplicate", got[0][1][0], "two names: %v", got)
 	got = conflicts(file("a.pdf", matched(t, st.UtilityPageOptions{}, "a1")), file("b.pdf", matched(t, st.UtilityPageOptions{Period: [2]string{"01/09/2022", "31/12/2022"}}, "a1")))
-	assert.Equal(t, 1, len(got[0]), "overlap: %v", got)
+	assert.Len(t, got[0], 1, "overlap: %v", got)
 	assert.Equal(t, "overlap", got[0][0][0], "overlap: %v", got)
-	assert.True(t, strings.Contains(got[0][0][1], "01.09.2022–31.12.2022"), "overlap: %v", got)
+	assert.Contains(t, got[0][0][1], "01.09.2022–31.12.2022", "overlap: %v", got)
 	got = conflicts(
 		file("a.pdf", matched(t, st.UtilityPageOptions{}, "a1"), matched(t, st.UtilityPageOptions{}, "a2")),
 		file("b.pdf", matched(t, st.UtilityPageOptions{Period: [2]string{"01/10/2022", "31/12/2022"}}, "a1")),
@@ -147,7 +147,7 @@ func TestAddBatchConflicts(t *testing.T) {
 	assert.Equal(t, [][][2]string{{}, {}, {}}, got, "no conflicts: %v", got)
 	input := file("a.pdf", matched(t, st.UtilityPageOptions{}, "a1"), matched(t, st.UtilityPageOptions{}, "a1"))
 	validate.AddBatchConflicts([]settlements.PreparedFile{input})
-	assert.Equal(t, 0, len(input.Records[0].Issues), "the input was changed")
+	assert.Empty(t, input.Records[0].Issues, "the input was changed")
 }
 
 func TestFindMissingConfirmations(t *testing.T) {
@@ -159,7 +159,7 @@ func TestFindMissingConfirmations(t *testing.T) {
 	}}}
 	got := validate.FindMissingConfirmations(f, []settlements.Confirmation{{Key: "k1", Reason: settlements.ConfirmReplace}, {Key: "k2", Reason: settlements.ConfirmOwnerAnnotation}})
 	want := "TST-1, Kowalska Anna, okres 01.05.2022–30.09.2022: wymaga potwierdzenia, że nazwa właściciela z pliku oznacza ten lokal."
-	assert.Equal(t, 1, len(got), "%v", got)
+	assert.Len(t, got, 1, "%v", got)
 	assert.Equal(t, settlements.IssueConfirmation, got[0].Kind, "%v", got)
 	assert.Equal(t, want, got[0].Message, "%v", got)
 	assert.Equal(t, "TST-1", *got[0].ApartmentExternalID, "%v", got)

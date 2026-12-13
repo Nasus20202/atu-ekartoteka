@@ -32,5 +32,5 @@ func TestInitializeJobsSchedulesEveryRegisteredJob(t *testing.T) {
 		assert.True(t, ok, "job %s is not scheduled", name)
 	}
 	err = gocron.NewDefaultCron(true).IsValid(EveryHour, time.UTC, time.Now())
-	assert.NoError(t, err, "EveryHour: %v", err)
+	require.NoError(t, err, "EveryHour: %v", err)
 }

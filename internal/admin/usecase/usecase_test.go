@@ -47,7 +47,7 @@ func TestStats(t *testing.T) {
 	result = s.Stats(context.Background(), true)
 	assert.True(t, result.OK, "with associations = %+v", result.Data)
 	assert.NotNil(t, result.Data.Associations, "with associations = %+v", result.Data)
-	assert.Equal(t, 1, len(*result.Data.Associations), "with associations = %+v", result.Data)
+	assert.Len(t, *result.Data.Associations, 1, "with associations = %+v", result.Data)
 	assert.Equal(t, "h1", (*result.Data.Associations)[0].ID, "with associations = %+v", result.Data)
 	assert.True(t, store.read, "associations were not read")
 }

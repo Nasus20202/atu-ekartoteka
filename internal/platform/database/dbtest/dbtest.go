@@ -15,6 +15,8 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/migrate"
 )
@@ -45,9 +47,7 @@ var (
 func Shared(t testing.TB) *Database {
 	t.Helper()
 	sharedOnce.Do(func() { shared, errShared = create(true) })
-	if errShared != nil {
-		t.Fatalf("dbtest: %v", errShared)
-	}
+	require.NoError(t, errShared, "dbtest: %v", errShared)
 	return shared
 }
 
@@ -65,9 +65,7 @@ func Main(m *testing.M) {
 func New(t testing.TB) *Database {
 	t.Helper()
 	created, err := create(true)
-	if err != nil {
-		t.Fatalf("dbtest: %v", err)
-	}
+	require.NoError(t, err, "dbtest: %v", err)
 	t.Cleanup(created.drop)
 	return created
 }
@@ -76,9 +74,7 @@ func New(t testing.TB) *Database {
 func NewEmpty(t testing.TB) *Database {
 	t.Helper()
 	created, err := create(false)
-	if err != nil {
-		t.Fatalf("dbtest: %v", err)
-	}
+	require.NoError(t, err, "dbtest: %v", err)
 	t.Cleanup(created.drop)
 	return created
 }
@@ -88,9 +84,7 @@ func NewEmpty(t testing.TB) *Database {
 func (d *Database) Open(t testing.TB) *database.DB {
 	t.Helper()
 	db, err := database.Open(context.Background(), database.Config{URL: d.URL, MaxConns: testMaxConns})
-	if err != nil {
-		t.Fatalf("dbtest: open: %v", err)
-	}
+	require.NoError(t, err, "dbtest: open: %v", err)
 	t.Cleanup(db.Close)
 	return db
 }

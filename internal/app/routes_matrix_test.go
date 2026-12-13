@@ -165,7 +165,7 @@ func loginMatrix(t *testing.T, router http.Handler, email string) string {
 	router.ServeHTTP(recorder, req)
 	require.Equal(t, http.StatusOK, recorder.Code, "login %s: status %d body %s", email, recorder.Code, recorder.Body.String())
 	cookie := recorder.Header().Get("Set-Cookie")
-	require.NotEqual(t, "", cookie, "login %s: no session cookie", email)
+	require.NotEmpty(t, cookie, "login %s: no session cookie", email)
 	return strings.SplitN(cookie, ";", 2)[0]
 }
 
@@ -281,7 +281,7 @@ func votingLifecycleMatrix(t *testing.T, router http.Handler, admin string) {
 	}
 	err := json.Unmarshal(created.Body.Bytes(), &createdBody)
 	require.NoError(t, err, "create voting body: %s (%v)", created.Body.String(), err)
-	require.NotEqual(t, "", createdBody.ID, "create voting body: %s (%v)", created.Body.String(), err)
+	require.NotEmpty(t, createdBody.ID, "create voting body: %s (%v)", created.Body.String(), err)
 	id := createdBody.ID
 	steps := []struct{ method, path, body string }{
 		{http.MethodGet, "/api/admin/votings/" + id, ""},

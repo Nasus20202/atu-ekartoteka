@@ -1,7 +1,6 @@
 package pipeline
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/shopspring/decimal"
@@ -31,26 +30,26 @@ func TestBalanceDrift(t *testing.T) {
 	t.Parallel()
 	sums := validate.MonthlyChargeSums{"apt-1": {"202401": dataimport.MustDecimal("120")}}
 	targets, queries := DriftTargets(driftMap, []validate.YearEntry{driftEntry("100")})
-	assert.Equal(t, 1, len(queries), "queries: %+v", queries)
+	assert.Len(t, queries, 1, "queries: %+v", queries)
 	assert.Equal(t, "apt-1", queries[0].ApartmentID, "queries: %+v", queries)
 	assert.Equal(t, 2024, queries[0].Year, "queries: %+v", queries)
 	assert.False(t, queries[0].DateToFrom.IsZero(), "queries: %+v", queries)
 	warnings := BalanceDriftWarnings(targets, []PreviousPayment{previousPayment("apt-1", "100", "50")}, sums)
-	assert.Equal(t, 1, len(warnings), "drift: %+v", warnings)
+	assert.Len(t, warnings, 1, "drift: %+v", warnings)
 	assert.Equal(t, "APT001", warnings[0].ApartmentExternalID, "drift: %+v", warnings)
 	assert.Equal(t, "70.0000", *warnings[0].Difference, "drift: %+v", warnings)
-	assert.True(t, strings.Contains(warnings[0].Message, "saldo otwarcia 100.00"), "drift: %+v", warnings)
-	assert.True(t, strings.Contains(warnings[0].Message, "wyliczone z naliczeń 30.00"), "drift: %+v", warnings)
+	assert.Contains(t, warnings[0].Message, "saldo otwarcia 100.00", "drift: %+v", warnings)
+	assert.Contains(t, warnings[0].Message, "wyliczone z naliczeń 30.00", "drift: %+v", warnings)
 	want := "Lokal APT001 (właściciel W001), rok 2025: saldo otwarcia 100.00 ≠ saldo zamknięcia roku 2024 wyliczone z naliczeń 30.00"
 	assert.Equal(t, want, warnings[0].Message, "message: %s", warnings[0].Message)
 	assert.Equal(t, dataimport.WarningOpeningBalanceCalculated, warnings[0].Kind, "message: %s", warnings[0].Message)
 
 	targets, _ = DriftTargets(driftMap, []validate.YearEntry{driftEntry("30")})
 	got := BalanceDriftWarnings(targets, []PreviousPayment{previousPayment("apt-1", "100", "50")}, sums)
-	assert.Equal(t, 0, len(got), "match: %+v", got)
+	assert.Empty(t, got, "match: %+v", got)
 	targets, _ = DriftTargets(driftMap, []validate.YearEntry{driftEntry("999")})
 	got = BalanceDriftWarnings(targets, nil, nil)
-	assert.Equal(t, 0, len(got), "no previous year: %+v", got)
+	assert.Empty(t, got, "no previous year: %+v", got)
 	_, _, ok := ChargeSumsRange(nil)
 	assert.False(t, ok, "charge query without rows")
 	from, to, _ := ChargeSumsRange([]PreviousPayment{{Year: 2024}, {Year: 2022}})
@@ -61,13 +60,13 @@ func TestBalanceDrift(t *testing.T) {
 	second := validate.YearEntry{ExternalID: "W002", ApartmentCode: "APT002", Year: 2025, OpeningBalance: dataimport.MustDecimal("20")}
 	targets, _ = DriftTargets(twoMap, []validate.YearEntry{driftEntry("10"), second})
 	warnings = BalanceDriftWarnings(targets, []PreviousPayment{previousPayment("apt-1", "0", "0"), previousPayment("apt-2", "0", "0")}, nil)
-	assert.Equal(t, 2, len(warnings), "each apartment: %+v", warnings)
+	assert.Len(t, warnings, 2, "each apartment: %+v", warnings)
 	assert.Equal(t, "APT001", warnings[0].ApartmentExternalID, "each apartment: %+v", warnings)
 	assert.Equal(t, "APT002", warnings[1].ApartmentExternalID, "each apartment: %+v", warnings)
 
 	targets, queries = DriftTargets(map[string]string{}, []validate.YearEntry{driftEntry("1")})
-	assert.Equal(t, 0, len(targets), "no apartment: %+v %+v", targets, queries)
-	assert.Equal(t, 0, len(queries), "no apartment: %+v %+v", targets, queries)
+	assert.Empty(t, targets, "no apartment: %+v %+v", targets, queries)
+	assert.Empty(t, queries, "no apartment: %+v %+v", targets, queries)
 }
 
 func TestRemovalOf(t *testing.T) {

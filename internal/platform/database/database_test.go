@@ -29,20 +29,20 @@ func TestURLParametersReachTheServer(t *testing.T) {
 
 	var searchPath string
 	err = db.Writer().QueryRow(ctx, `SHOW search_path`).Scan(&searchPath)
-	assert.NoError(t, err, "search_path = %q (%v)", searchPath, err)
+	require.NoError(t, err, "search_path = %q (%v)", searchPath, err)
 	assert.Equal(t, "public", searchPath, "search_path = %q (%v)", searchPath, err)
 	health := db.Check(ctx)
 	assert.True(t, health.OK(), "health check on a migrated database: %+v", health)
-	assert.Equal(t, 1, len(health), "health check on a migrated database: %+v", health)
+	assert.Len(t, health, 1, "health check on a migrated database: %+v", health)
 	assert.Equal(t, "writer", health[0].Pool, "health check on a migrated database: %+v", health)
 }
 
 func TestOpenRejectsBadConfigurationWithoutLeakingTheURL(t *testing.T) {
 	_, err := database.Open(context.Background(), database.Config{})
-	assert.NotNil(t, err, "an empty URL must be refused")
+	require.Error(t, err, "an empty URL must be refused")
 	_, err = database.Open(context.Background(), database.Config{URL: "postgresql://user:s3cret@host:notaport/db"})
-	assert.NotNil(t, err, "error must not quote the password: %v", err)
-	assert.False(t, strings.Contains(err.Error(), "s3cret"), "error must not quote the password: %v", err)
+	require.Error(t, err, "error must not quote the password: %v", err)
+	assert.NotContains(t, err.Error(), "s3cret", "error must not quote the password: %v", err)
 }
 
 const unreachableURL = "postgresql://postgres:postgres@127.0.0.1:1/none?connect_timeout=1"
@@ -67,11 +67,11 @@ func TestHealthCheckSeesADeadWriterBehindAHealthyReader(t *testing.T) {
 	health := db.Check(context.Background())
 	failed := health.Failed()
 	assert.False(t, health.OK(), "health: %+v", health)
-	assert.Equal(t, 2, len(health), "health: %+v", health)
-	assert.Equal(t, 1, len(failed), "health: %+v", health)
+	assert.Len(t, health, 2, "health: %+v", health)
+	assert.Len(t, failed, 1, "health: %+v", health)
 	assert.Equal(t, "writer", failed[0].Pool, "health: %+v", health)
 	assert.Equal(t, "reader-0", health[1].Pool, "health: %+v", health)
-	assert.Nil(t, health[1].Err, "health: %+v", health)
+	require.NoError(t, health[1].Err, "health: %+v", health)
 }
 
 func TestHealthCheckSeesADeadReader(t *testing.T) {
@@ -84,7 +84,7 @@ func TestHealthCheckSeesADeadReader(t *testing.T) {
 
 	health := db.Check(context.Background())
 	failed := health.Failed()
-	assert.Equal(t, 1, len(failed), "failed pools: %+v", failed)
+	assert.Len(t, failed, 1, "failed pools: %+v", failed)
 	assert.Equal(t, "reader-1", failed[0].Pool, "failed pools: %+v", failed)
 	assert.True(t, health.OK(), "a dead reader must degrade, not fail: %+v", health)
 	assert.True(t, health.Degraded(), "a dead reader must degrade, not fail: %+v", health)
@@ -123,7 +123,7 @@ func TestInTxCommitsAndRollsBack(t *testing.T) {
 		var seen int
 		return tx.QueryRow(ctx, `SELECT count(*) FROM "CronRun" WHERE "key" = 'tx-commit'`).Scan(&seen)
 	})
-	assert.NoError(t, err, "commit: %v", err)
+	require.NoError(t, err, "commit: %v", err)
 	assert.Equal(t, 1, count("tx-commit"), "commit: %v", err)
 
 	boom := errors.New("boom")
@@ -131,7 +131,7 @@ func TestInTxCommitsAndRollsBack(t *testing.T) {
 		_, _ = tx.Exec(ctx, insert, "tx-rollback")
 		return boom
 	})
-	assert.True(t, errors.Is(err, boom), "rollback on error: %v", err)
+	require.ErrorIs(t, err, boom, "rollback on error: %v", err)
 	assert.Equal(t, 0, count("tx-rollback"), "rollback on error: %v", err)
 
 	func() {
@@ -155,7 +155,7 @@ func TestTimestampsAreStoredInUTC(t *testing.T) {
 	var text string
 	var back time.Time
 	err = db.Writer().QueryRow(ctx, `SELECT "claimedAt"::text, "claimedAt" FROM "CronRun" WHERE "key" = 'utc'`).Scan(&text, &back)
-	assert.NoError(t, err, "stored %q, read %v (%v)", text, back, err)
+	require.NoError(t, err, "stored %q, read %v (%v)", text, back, err)
 	assert.Equal(t, "2026-11-05 10:00:00", text, "stored %q, read %v (%v)", text, back, err)
 	assert.True(t, back.Equal(local), "stored %q, read %v (%v)", text, back, err)
 }
@@ -172,7 +172,7 @@ func TestAcquireTimeoutFailsFast(t *testing.T) {
 		_, inner := db.Writer().Exec(ctx, `SELECT 1`)
 		return inner
 	})
-	assert.True(t, errors.Is(err, context.DeadlineExceeded), "a busy pool must fail after the connection timeout: %v after %v", err, time.Since(started))
+	require.ErrorIs(t, err, context.DeadlineExceeded, "a busy pool must fail after the connection timeout: %v after %v", err, time.Since(started))
 	assert.LessOrEqual(t, time.Since(started), 5*time.Second, "a busy pool must fail after the connection timeout: %v after %v", err, time.Since(started))
 }
 

@@ -44,18 +44,18 @@ func TestListTenantVotings(t *testing.T) {
 
 	active, err := s.ListTenantVotings(ctx, "u", []voting.Status{voting.StatusActive})
 	require.NoError(t, err)
-	assert.Equal(t, 1, len(active), "active = %+v", active)
+	assert.Len(t, active, 1, "active = %+v", active)
 	assert.Equal(t, "open", active[0].ID, "active = %+v", active)
 	assert.Equal(t, 1, active[0].QuestionCount, "active = %+v", active)
 	assert.Equal(t, 1, active[0].BallotCount, "active = %+v", active)
 
 	both, err := s.ListTenantVotings(ctx, "u", []voting.Status{voting.StatusActive, voting.StatusClosed})
-	assert.NoError(t, err, "both = %+v %v", both, err)
-	assert.Equal(t, 2, len(both), "both = %+v %v", both, err)
+	require.NoError(t, err, "both = %+v %v", both, err)
+	assert.Len(t, both, 2, "both = %+v %v", both, err)
 
 	none, err := s.ListTenantVotings(ctx, "nobody", []voting.Status{voting.StatusActive})
-	assert.NoError(t, err, "nobody = %+v %v", none, err)
-	assert.Equal(t, 0, len(none), "nobody = %+v %v", none, err)
+	require.NoError(t, err, "nobody = %+v %v", none, err)
+	assert.Empty(t, none, "nobody = %+v %v", none, err)
 }
 
 func TestFindTenantVoting(t *testing.T) {
@@ -64,7 +64,7 @@ func TestFindTenantVoting(t *testing.T) {
 	found, err := s.FindTenantVoting(ctx, "u", "open")
 	require.NoError(t, err, "found = %v %v", found, err)
 	require.NotNil(t, found, "found = %v %v", found, err)
-	assert.Equal(t, 1, len(found.Questions), "questions = %+v", found.Questions)
+	assert.Len(t, found.Questions, 1, "questions = %+v", found.Questions)
 	assert.Equal(t, "Czy?", found.Questions[0].Text, "questions = %+v", found.Questions)
 	draft, _ := s.FindTenantVoting(ctx, "u", "draft")
 	assert.Nil(t, draft, "draft must not be tenant-visible: %+v", draft)
@@ -78,21 +78,21 @@ func TestOwnedAndVotableApartments(t *testing.T) {
 	s, ctx := seedTenantVoting(t)
 
 	count, err := s.CountOwnedApartments(ctx, "u", "h1")
-	assert.NoError(t, err, "owned count = %d %v", count, err)
+	require.NoError(t, err, "owned count = %d %v", count, err)
 	assert.Equal(t, 2, count, "owned count = %d %v", count, err)
 	count, _ = s.CountOwnedApartments(ctx, "u", "elsewhere")
 	assert.Equal(t, 0, count, "foreign owned = %d", count)
 
 	waiting, err := s.ListVotableApartments(ctx, "u", "h1", "open")
 	require.NoError(t, err, "waiting = %+v %v", waiting, err)
-	require.Equal(t, 1, len(waiting), "waiting = %+v %v", waiting, err)
+	require.Len(t, waiting, 1, "waiting = %+v %v", waiting, err)
 	require.Equal(t, "a2", waiting[0].ID, "waiting = %+v %v", waiting, err)
 	assert.NotNil(t, waiting[0].Share, "share = %v", waiting[0].Share)
-	assert.Equal(t, 0.25, *waiting[0].Share, "share = %v", waiting[0].Share)
+	assert.InDelta(t, 0.25, *waiting[0].Share, 1e-9, "share = %v", waiting[0].Share)
 
 	owned, err := s.ListOwnedApartmentsByIDs(ctx, "u", "h1", []string{"a1", "a2", "foreign"})
-	assert.NoError(t, err, "owned by ids = %+v %v", owned, err)
-	assert.Equal(t, 2, len(owned), "owned by ids = %+v %v", owned, err)
+	require.NoError(t, err, "owned by ids = %+v %v", owned, err)
+	assert.Len(t, owned, 2, "owned by ids = %+v %v", owned, err)
 }
 
 func TestListOwnBallots(t *testing.T) {
@@ -100,9 +100,9 @@ func TestListOwnBallots(t *testing.T) {
 
 	ballots, err := s.ListOwnBallots(ctx, "u", "open")
 	require.NoError(t, err, "ballots = %+v %v", ballots, err)
-	require.Equal(t, 1, len(ballots), "ballots = %+v %v", ballots, err)
-	assert.Equal(t, 1, len(ballots[0].Votes), "votes = %+v", ballots[0].Votes)
+	require.Len(t, ballots, 1, "ballots = %+v %v", ballots, err)
+	assert.Len(t, ballots[0].Votes, 1, "votes = %+v", ballots[0].Votes)
 	assert.Equal(t, voting.ChoiceFor, ballots[0].Votes[0].Choice, "votes = %+v", ballots[0].Votes)
 	none, _ := s.ListOwnBallots(ctx, "u", "closed")
-	assert.Equal(t, 0, len(none), "closed ballots = %+v", none)
+	assert.Empty(t, none, "closed ballots = %+v", none)
 }

@@ -55,9 +55,9 @@ func TestDecodeFilesStrict(t *testing.T) {
 	assert.Equal(t, "HOA1/lok.txt", files[0].Name, "files = %+v, want the path as name and the raw content", files)
 	assert.Equal(t, lokBody(), string(files[0].Content), "files = %+v, want the path as name and the raw content", files)
 	_, err = decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: "not!base64"}})
-	assert.NotNil(t, err, "invalid base64 decoded without an error")
+	require.Error(t, err, "invalid base64 decoded without an error")
 	_, err = decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: base64.StdEncoding.EncodeToString([]byte("plain"))}})
-	assert.NotNil(t, err, "non-gzip content decoded without an error")
+	require.Error(t, err, "non-gzip content decoded without an error")
 }
 
 func TestImportHandlerNoFiles(t *testing.T) {
@@ -67,7 +67,7 @@ func TestImportHandlerNoFiles(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), `"message":"No files were sent"`), "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"message":"No files were sent"`, "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
 }
 
 func TestImportHandlerUnreadable(t *testing.T) {
@@ -78,7 +78,7 @@ func TestImportHandlerUnreadable(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "status = %d body = %s, want 400 unreadable", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), "Could not read the uploaded files"), "status = %d body = %s, want 400 unreadable", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), "Could not read the uploaded files", "status = %d body = %s, want 400 unreadable", rec.Code, rec.Body.String())
 }
 
 func TestImportHandlerMultipartNoFiles(t *testing.T) {
@@ -91,7 +91,7 @@ func TestImportHandlerMultipartNoFiles(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), `"message":"No files were sent"`), "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"message":"No files were sent"`, "status = %d body = %s, want 400 no-files", rec.Code, rec.Body.String())
 }
 
 func TestValidateHandlerWithFiles(t *testing.T) {
@@ -116,8 +116,8 @@ func TestValidateHandlerWithFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, decoded.Success, "body = %s, want success with one result and not skipped", rec.Body.String())
 	assert.False(t, decoded.FullValidationSkipped, "body = %s, want success with one result and not skipped", rec.Body.String())
-	assert.Equal(t, 1, len(decoded.Results), "body = %s, want success with one result and not skipped", rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), `"fullValidationSkipped":false`), "body = %s, want fullValidationSkipped present", rec.Body.String())
+	assert.Len(t, decoded.Results, 1, "body = %s, want success with one result and not skipped", rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"fullValidationSkipped":false`, "body = %s, want fullValidationSkipped present", rec.Body.String())
 }
 
 func setupImportHandlers(t *testing.T) *handlers {
@@ -150,7 +150,7 @@ func TestImportHandlerJSONHappyPath(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.importFiles(contextFor(rec, req))
 	require.Equal(t, http.StatusOK, rec.Code, "import: status %d body %s", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), `"success":true`), "import body = %s, want success", rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"success":true`, "import body = %s, want success", rec.Body.String())
 }
 
 func TestImportHandlerMultipartHappyPath(t *testing.T) {
@@ -185,7 +185,7 @@ func TestValidateHandlerStoredDatabasePaths(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.validate(contextFor(rec, req))
 		require.Equal(t, http.StatusOK, rec.Code, "validate %s: status %d body %s", tc.body, rec.Code, rec.Body.String())
-		assert.True(t, strings.Contains(rec.Body.String(), tc.skipped), "validate %s: body %s lacks %s", tc.body, rec.Body.String(), tc.skipped)
+		assert.Contains(t, rec.Body.String(), tc.skipped, "validate %s: body %s lacks %s", tc.body, rec.Body.String(), tc.skipped)
 	}
 }
 
@@ -304,7 +304,7 @@ func TestDecodeFilesCorruptGzip(t *testing.T) {
 	// Valid base64 that is not gzip.
 	notGzip := base64.StdEncoding.EncodeToString([]byte("plain bytes, not gzip"))
 	_, err := decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: notGzip}})
-	assert.NotNil(t, err, "non-gzip content must fail")
+	require.Error(t, err, "non-gzip content must fail")
 	// Gzip bytes truncated mid-stream fail while reading.
 	var buf bytes.Buffer
 	writer := gzip.NewWriter(&buf)
@@ -312,7 +312,7 @@ func TestDecodeFilesCorruptGzip(t *testing.T) {
 	_ = writer.Close()
 	truncated := base64.StdEncoding.EncodeToString(buf.Bytes()[:len(buf.Bytes())-6])
 	_, err = decodeFiles([]uploadedFile{{Path: "HOA1/lok.txt", Content: truncated}})
-	assert.NotNil(t, err, "truncated gzip must fail")
+	require.Error(t, err, "truncated gzip must fail")
 }
 
 func TestMultipartTruncatedAndValidateTextFieldOnly(t *testing.T) {
@@ -368,7 +368,7 @@ func TestImportAndValidateHandlersOnCancelledContext(t *testing.T) {
 	c, rec := cancelled(req)
 	h.importFiles(c)
 	assert.Equal(t, http.StatusOK, rec.Code, "import cancelled: %d %s, want 200 with success=false", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), `"success":false`), "import cancelled: %d %s, want 200 with success=false", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"success":false`, "import cancelled: %d %s, want 200 with success=false", rec.Code, rec.Body.String())
 
 	// Stored validation has no per-HOA batch to hide in: a dead database
 	// fails the request.

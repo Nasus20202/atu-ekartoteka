@@ -13,7 +13,7 @@
 - **Feel free to ask**: If unsure about any requirement or implementation detail, ask for clarification
 - **Breaking changes**: Always ask before making changes that modify existing behavior
 - **Testing during development**: Verify that everything is working while implementing features
-- **Business logic tests**: Write tests for all business logic — Go: `_test.go` next to the code; SPA: the `__tests__` folder next to the implementation files
+- **Business logic tests**: Write tests for all business logic — Go: `_test.go` next to the code, using testify (`require` for preconditions and fatal checks, `assert` for the checks themselves; enforced by testifylint and forbidigo in `make lint`); SPA: the `__tests__` folder next to the implementation files
 - **End-to-end tests**: Write E2E tests for all user flows, put them in the `e2e` folder
 
 ## Specifications (OpenSpec)
@@ -51,7 +51,7 @@
 - **Linting**: `make lint` (golangci-lint v2) and `pnpm lint` must pass without errors
 - **Documentation**: Do not add useless docs and comments
 - **File size**: Files should not be bigger than 200 lines (generated code and tests excepted)
-- **Testing**: Remember about unit/integration/E2E testing
+- **Testing**: Remember about unit/integration/E2E testing. Go tests use testify (`require` for preconditions, `assert` for checks) — no hand-written `t.Error`/`t.Fatal` calls; `testifylint` and `forbidigo` enforce this in `make lint`
 - **Clean test output**: Read the `stderr` and `stdout` blocks of every test run, not just the pass/fail summary, and fix each warning as soon as it appears — React `act` and suspension warnings, jsdom "not implemented", Go test noise, unhandled rejections. Output that seems unrelated to the failing test is still a real defect or a test that models the browser incorrectly. Run the SPA suite non-interactively (`CI=1 pnpm test`) so the whole log is visible and nothing scrolls away.
 - **Dependencies**: Don't add useless dependencies to the codebase
 - **Delete old code**: If something is unused, just delete it

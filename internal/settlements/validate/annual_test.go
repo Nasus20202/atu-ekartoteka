@@ -1,7 +1,6 @@
 package validate_test
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -50,39 +49,39 @@ func TestCheckAnnualCharges(t *testing.T) {
 	}
 	all := annualCharges()
 	got := check(all, community("24200", true), item)
-	assert.Equal(t, 0, len(got), "agree: %v", got)
+	assert.Empty(t, got, "agree: %v", got)
 	// A large overpayment can absorb the amount, so nothing is booked
 	got = check(all[:2], community("24200", true), item)
-	assert.Equal(t, 0, len(got), "no allocation: %v", got)
+	assert.Empty(t, got, "no allocation: %v", got)
 	got = check(append(annualCharges(), st.ChargeRow("202512", basisName, "-31.99", "1", "-31.99")), community("24200", true), item)
-	assert.Equal(t, 1, len(got), "closest allocation: %v", got)
-	assert.True(t, strings.Contains(got[0].Message, "podstawa lokalu"), "closest allocation: %v", got)
+	assert.Len(t, got, 1, "closest allocation: %v", got)
+	assert.Contains(t, got[0].Message, "podstawa lokalu", "closest allocation: %v", got)
 	got = check(append(annualCharges()[:2], st.ChargeRow("202512", basisName, "-31.9", "1", "-31.9")), community("24200", true), item)
-	assert.Equal(t, 1, len(got), "other December amount: %v", got)
+	assert.Len(t, got, 1, "other December amount: %v", got)
 	assert.Equal(t, settlements.SeverityError, got[0].Severity, "other December amount: %v", got)
 	assert.Equal(t, settlements.IssueCharges, got[0].Kind, "other December amount: %v", got)
 	got = check(all[1:], community("24200", true), item)
-	assert.Equal(t, 1, len(got), "flat basis: %v", got)
+	assert.Len(t, got, 1, "flat basis: %v", got)
 	assert.Equal(t, settlements.SeverityError, got[0].Severity, "flat basis: %v", got)
-	assert.True(t, strings.Contains(got[0].Message, "podstawa lokalu"), "flat basis: %v", got)
+	assert.Contains(t, got[0].Message, "podstawa lokalu", "flat basis: %v", got)
 	partial := annualRecord(t, st.AnnualPageOptions{Items: []st.FixturePage{st.AnnualItem(st.AnnualItemOptions{Period: [2]string{"01/01/2025", "28/02/2025"}})}}).Items[0]
 	got = check([]settlements.ChargeRow{
 		st.ChargeRow("202501", advanceName, "30", "30", "1000"),
 		st.ChargeRow("202503", advanceName, "30", "30", "500"),
 		all[2],
 	}, community("24200", true), partial)
-	assert.Equal(t, 0, len(got), "partial period: %v", got)
+	assert.Empty(t, got, "partial period: %v", got)
 	got = check(all, community("24200.05", true), item)
-	assert.Equal(t, 0, len(got), "0,05: %v", got)
+	assert.Empty(t, got, "0,05: %v", got)
 	got = check(all, community("24200.06", true), item)
-	assert.Equal(t, 1, len(got), "0,06: %v", got)
+	assert.Len(t, got, 1, "0,06: %v", got)
 	assert.Equal(t, settlements.SeverityWarning, got[0].Severity, "0,06: %v", got)
 	assert.Equal(t, settlements.IssueCommunity, got[0].Kind, "0,06: %v", got)
 	got = check(nil, community("0", false), item)
-	assert.Equal(t, 1, len(got), "not verified: %v", got)
+	assert.Len(t, got, 1, "not verified: %v", got)
 	assert.Equal(t, settlements.IssueNotVerified, got[0].Kind, "not verified: %v", got)
 	assert.Equal(t, 1, *got[0].Page, "not verified: %v", got)
-	assert.True(t, strings.Contains(got[0].Message, "Grudzień 2025"), "not verified: %v", got)
+	assert.Contains(t, got[0].Message, "Grudzień 2025", "not verified: %v", got)
 }
 
 func withItem(o st.AnnualItemOptions, total string) st.AnnualPageOptions {
@@ -96,15 +95,15 @@ func TestCheckAnnualRecord(t *testing.T) {
 	}
 	one := func(got []settlements.Issue, kind settlements.IssueKind, severity settlements.Severity, contains string) {
 		t.Helper()
-		assert.Equal(t, 1, len(got), "want one %s %s with %q, got %v", severity, kind, contains, got)
+		assert.Len(t, got, 1, "want one %s %s with %q, got %v", severity, kind, contains, got)
 		assert.Equal(t, kind, got[0].Kind, "want one %s %s with %q, got %v", severity, kind, contains, got)
 		assert.Equal(t, severity, got[0].Severity, "want one %s %s with %q, got %v", severity, kind, contains, got)
-		assert.True(t, strings.Contains(got[0].Message, contains), "want one %s %s with %q, got %v", severity, kind, contains, got)
+		assert.Contains(t, got[0].Message, contains, "want one %s %s with %q, got %v", severity, kind, contains, got)
 	}
 	got := check(st.AnnualPageOptions{})
-	assert.Equal(t, 0, len(got), "adds up: %v", got)
+	assert.Empty(t, got, "adds up: %v", got)
 	got = check(withItem(st.AnnualItemOptions{Result: "Nadpłata [naliczenie]: 32,01 zł."}, "32,01"))
-	assert.Equal(t, 0, len(got), "0,01: %v", got)
+	assert.Empty(t, got, "0,01: %v", got)
 	one(check(withItem(st.AnnualItemOptions{Result: "Nadpłata [naliczenie]: 32,02 zł."}, "32,02")), settlements.IssueRounding, settlements.SeverityWarning, "")
 	one(check(withItem(st.AnnualItemOptions{Coefficient: "0,0401"}, "32,00")), settlements.IssueRounding, settlements.SeverityWarning, "współczynnik 0,0401")
 	one(check(withItem(st.AnnualItemOptions{CommunityBasis: "0"}, "32,00")), settlements.IssueRounding, settlements.SeverityWarning, "podstawa wspólnoty to 0")
@@ -124,9 +123,9 @@ func TestCheckOwnerTotals(t *testing.T) {
 		return []settlements.AnnualOwnerTotal{{Page: 2, PrintedOwner: "Kowalska Anna", Total: dec.MustParse(value), ApartmentSum: dec.MustParse("10")}}
 	}
 	got := validate.CheckOwnerTotals(total("10.01"), "a.pdf")
-	assert.Equal(t, 0, len(got), "0,01: %v", got)
+	assert.Empty(t, got, "0,01: %v", got)
 	got = validate.CheckOwnerTotals(total("10.02"), "a.pdf")
-	assert.Equal(t, 1, len(got), "0,02: %v", got)
+	assert.Len(t, got, 1, "0,02: %v", got)
 	assert.Equal(t, settlements.SeverityError, got[0].Severity, "0,02: %v", got)
 	assert.Equal(t, 2, *got[0].Page, "0,02: %v", got)
 }

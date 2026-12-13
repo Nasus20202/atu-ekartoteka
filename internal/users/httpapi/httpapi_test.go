@@ -122,7 +122,7 @@ func TestAdminUserEndpoints(t *testing.T) {
 	// The list route keeps its old bare error body.
 	rec = e.call(t, "GET", "/api/admin/users?role=BOSS", "admin-1", "")
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "bad role: %d %s", rec.Code, rec.Body.String())
-	assert.Equal(t, `{"code":"invalid","message":"Invalid role"}`, rec.Body.String(), "bad role: %d %s", rec.Code, rec.Body.String())
+	assert.JSONEq(t, `{"code":"invalid","message":"Invalid role"}`, rec.Body.String(), "bad role: %d %s", rec.Code, rec.Body.String())
 
 	rec = e.call(t, "GET", "/api/admin/users?status=PENDING", "admin-1", "")
 	require.Equal(t, http.StatusOK, rec.Code, "list: %d %s", rec.Code, rec.Body.String())
@@ -138,7 +138,7 @@ func TestAdminUserEndpoints(t *testing.T) {
 	err := json.Unmarshal(rec.Body.Bytes(), &list)
 	require.NoError(t, err, "list body: %s err=%v", rec.Body.String(), err)
 	require.Equal(t, int64(1), list.Pagination.Total, "list body: %s err=%v", rec.Body.String(), err)
-	require.Equal(t, 1, len(list.Users), "list body: %s err=%v", rec.Body.String(), err)
+	require.Len(t, list.Users, 1, "list body: %s err=%v", rec.Body.String(), err)
 	require.Equal(t, "tenant-1", list.Users[0].ID, "list body: %s err=%v", rec.Body.String(), err)
 
 	// Create answers with the CreatedUser shape.
@@ -159,7 +159,7 @@ func TestAdminUserEndpoints(t *testing.T) {
 	rec = e.call(t, "POST", "/api/admin/users", "admin-1",
 		`{"email":"made@example.com","password":"password123"}`)
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "duplicate: %d %s, want 400 invalid", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), `"code":"invalid"`), "duplicate: %d %s, want 400 invalid", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"code":"invalid"`, "duplicate: %d %s, want 400 invalid", rec.Code, rec.Body.String())
 
 	// Approving with an apartment assigns it and mails the tenant once.
 	rec = e.call(t, "PATCH", "/api/admin/users", "admin-1",
@@ -176,26 +176,26 @@ func TestAdminUserEndpoints(t *testing.T) {
 	err = json.Unmarshal(rec.Body.Bytes(), &approved)
 	require.NoError(t, err, "approve body: %s err=%v", rec.Body.String(), err)
 	require.Equal(t, "APPROVED", approved.User.Status, "approve body: %s err=%v", rec.Body.String(), err)
-	require.Equal(t, 1, len(approved.User.Apartments), "approve body: %s err=%v", rec.Body.String(), err)
+	require.Len(t, approved.User.Apartments, 1, "approve body: %s err=%v", rec.Body.String(), err)
 	require.Equal(t, "apt-1", approved.User.Apartments[0].ID, "approve body: %s err=%v", rec.Body.String(), err)
-	assert.Equal(t, 1, len(e.mail.approved), "approval mail = %v", e.mail.approved)
+	assert.Len(t, e.mail.approved, 1, "approval mail = %v", e.mail.approved)
 	assert.Equal(t, "tenant@example.com", e.mail.approved[0], "approval mail = %v", e.mail.approved)
 
 	// The same apartment for the made user is occupied now.
 	rec = e.call(t, "PATCH", "/api/admin/users", "admin-1",
 		`{"userId":"`+stored.ID+`","status":"APPROVED","apartmentIds":["apt-1"]}`)
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "occupied: %d %s", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), "already assigned"), "occupied: %d %s", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), "already assigned", "occupied: %d %s", rec.Code, rec.Body.String())
 
 	// Bulk create over the free apartment, then an empty selection is refused.
 	rec = e.call(t, "POST", "/api/admin/users/bulk-create", "admin-1", `{"apartmentIds":["apt-2"]}`)
 	assert.Equal(t, http.StatusOK, rec.Code, "bulk create: %d %s", rec.Code, rec.Body.String())
 	assert.Equal(t, `{"created":1,"skipped":0,"errors":0,"emailFailed":0}`, rec.Body.String(), "bulk create: %d %s", rec.Code, rec.Body.String())
-	assert.Equal(t, 1, len(e.mail.activation), "activation mail = %v", e.mail.activation)
+	assert.Len(t, e.mail.activation, 1, "activation mail = %v", e.mail.activation)
 	assert.Equal(t, "new@example.com", e.mail.activation[0], "activation mail = %v", e.mail.activation)
 	rec = e.call(t, "POST", "/api/admin/users/bulk-assign", "admin-1", `{"apartmentIds":[]}`)
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "empty bulk assign: %d %s", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), "Select at least one apartment"), "empty bulk assign: %d %s", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), "Select at least one apartment", "empty bulk assign: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestAdminUserMalformedBodies(t *testing.T) {

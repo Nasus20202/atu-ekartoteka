@@ -10,6 +10,8 @@ import (
 
 	"go.uber.org/zap/zapcore"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 )
 
@@ -56,9 +58,8 @@ func (c *Capture) Entries(t testing.TB) []map[string]any {
 			continue
 		}
 		var entry map[string]any
-		if err := json.Unmarshal([]byte(line), &entry); err != nil {
-			t.Fatalf("log line is not JSON: %q: %v", line, err)
-		}
+		err := json.Unmarshal([]byte(line), &entry)
+		require.NoError(t, err, "log line is not JSON: %q: %v", line, err)
 		entries = append(entries, entry)
 	}
 	return entries

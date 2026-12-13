@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/charges"
 	"github.com/nasus20202/atu-ekartoteka/internal/charges/store"
@@ -90,6 +90,6 @@ func TestChargesStoreMethodsFailOnCancelledContext(t *testing.T) {
 	}
 	for name, check := range checks {
 		err := check()
-		assert.NotNil(t, err, "%s with cancelled context: want error", name)
+		require.Error(t, err, "%s with cancelled context: want error", name)
 	}
 }

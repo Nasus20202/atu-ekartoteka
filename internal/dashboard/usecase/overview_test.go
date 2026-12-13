@@ -28,7 +28,7 @@ func TestPaymentsOverviewPaths(t *testing.T) {
 	// Empty apartment list still answers OK with an empty overview.
 	result := approved.PaymentsOverview(ctx, "u1", now)
 	assert.True(t, result.OK, "empty overview = %+v", result)
-	assert.Equal(t, 0, len(result.Data.Apartments), "empty overview = %+v", result)
+	assert.Empty(t, result.Data.Apartments, "empty overview = %+v", result)
 
 	pendingUser := &users.User{ID: "u2", Role: users.RoleTenant, Status: users.StatusPending}
 	pending := newService(pendingUser, fakeApartments{}, &fakeCharges{}, fakePayments{})
@@ -72,7 +72,7 @@ func TestPaymentDetailsPaths(t *testing.T) {
 	result := happy.PaymentDetails(ctx, "u1", "a1", "2025", now)
 	require.True(t, result.OK, "details = %+v", result)
 	require.Equal(t, "a1", result.Data.Apartment.ID, "details = %+v", result)
-	require.Equal(t, 1, len(result.Data.PaymentYears), "details = %+v", result)
+	require.Len(t, result.Data.PaymentYears, 1, "details = %+v", result)
 
 	result = happy.PaymentDetails(ctx, "u1", "a1", "not-a-year", now)
 	assert.False(t, result.OK, "bad year = %+v", result)
@@ -127,7 +127,7 @@ func TestChargesOverviewAndApartmentChargesPaths(t *testing.T) {
 		fakePayments{})
 	result2 := detail.ApartmentCharges(ctx, "u1", "a1", now)
 	assert.True(t, result2.OK, "apartment charges = %+v", result2)
-	assert.Equal(t, 1, len(result2.Data.Charges), "apartment charges = %+v", result2)
+	assert.Len(t, result2.Data.Charges, 1, "apartment charges = %+v", result2)
 
 	unowned := newService(approvedUser(), fakeApartments{}, &fakeCharges{}, fakePayments{})
 	result22 := unowned.ApartmentCharges(ctx, "u1", "apt-404", now)

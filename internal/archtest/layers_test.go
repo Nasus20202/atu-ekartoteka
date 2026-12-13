@@ -152,7 +152,7 @@ func TestImportRules(t *testing.T) {
 		from := locate(file.pkg)
 		for _, imported := range file.imports {
 			reason := violation(from, locate(imported), imported)
-			assert.Equal(t, "", reason, "%s imports %s: %s", file.path, imported, reason)
+			assert.Empty(t, reason, "%s imports %s: %s", file.path, imported, reason)
 		}
 	}
 }

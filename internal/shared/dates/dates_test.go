@@ -11,9 +11,9 @@ import (
 func TestMonthWeeks(t *testing.T) {
 	t.Parallel()
 	weeks := MonthWeeks("2026-11-27")
-	require.Equal(t, 6, len(weeks), "weeks = %d", len(weeks))
+	require.Len(t, weeks, 6, "weeks = %d", len(weeks))
 	for _, week := range weeks {
-		require.Equal(t, 7, len(week), "week length %d", len(week))
+		require.Len(t, week, 7, "week length %d", len(week))
 	}
 	assert.Equal(t, "2026-10-26", weeks[0][0], "layout: %v", weeks)
 	assert.Equal(t, "2026-11-01", weeks[0][6], "layout: %v", weeks)

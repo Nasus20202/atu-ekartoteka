@@ -78,5 +78,5 @@ func TestCreateValidationOrder(t *testing.T) {
 		assert.EqualValues(t, "invalid", result.Code, "%s: got %+v, want invalid %q", tc.name, result, tc.want)
 		assert.Equal(t, tc.want, result.Message, "%s: got %+v, want invalid %q", tc.name, result, tc.want)
 	}
-	assert.Equal(t, 0, len(fake.created), "nothing may be created, got %d accounts", len(fake.created))
+	assert.Empty(t, fake.created, "nothing may be created, got %d accounts", len(fake.created))
 }

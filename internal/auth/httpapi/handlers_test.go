@@ -125,16 +125,16 @@ func TestAuthHandlersEndToEnd(t *testing.T) {
 	login := doAuth(t, router, http.MethodPost, "/api/auth/login", "", `{"email":"tenant@handlers.test","password":"AdminPassword123!"}`)
 	require.Equal(t, http.StatusOK, login.Code, "login: %d %s", login.Code, login.Body.String())
 	cookie := strings.SplitN(login.Header().Get("Set-Cookie"), ";", 2)[0]
-	require.NotEqual(t, "", cookie, "login set no cookie")
+	require.NotEmpty(t, cookie, "login set no cookie")
 
 	rec = doAuth(t, router, http.MethodGet, "/api/auth/session", cookie, "")
 	require.Equal(t, 200, rec.Code, "session read: %d %s", rec.Code, rec.Body.String())
-	require.True(t, strings.Contains(rec.Body.String(), `"user":{"id":"user-1"`), "session read: %d %s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"user":{"id":"user-1"`, "session read: %d %s", rec.Code, rec.Body.String())
 	rec = doAuth(t, router, http.MethodPost, "/api/auth/session", cookie, "")
 	require.Equal(t, http.StatusOK, rec.Code, "session refresh: %d %s", rec.Code, rec.Body.String())
 	rec = doAuth(t, router, http.MethodGet, "/api/account/me", cookie, "")
 	require.Equal(t, 200, rec.Code, "me: %d %s", rec.Code, rec.Body.String())
-	require.True(t, strings.Contains(rec.Body.String(), "tenant@handlers.test"), "me: %d %s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "tenant@handlers.test", "me: %d %s", rec.Code, rec.Body.String())
 	rec = doAuth(t, router, http.MethodGet, "/api/account/me", "", "")
 	require.Equal(t, http.StatusUnauthorized, rec.Code, "anonymous me: %d", rec.Code)
 	rec = doAuth(t, router, http.MethodPatch, "/api/account/profile", cookie, `{"name":"Janusz Kowalski"}`)
@@ -150,22 +150,22 @@ func TestAuthPublicForms(t *testing.T) {
 
 	register := doAuth(t, router, http.MethodPost, "/api/auth/register", "", `{"email":"new@handlers.test","password":"AdminPassword123!","name":"Nowy Użytkownik"}`)
 	require.Equal(t, 200, register.Code, "register: %d %s", register.Code, register.Body.String())
-	require.True(t, strings.Contains(register.Body.String(), `"ok":true`), "register: %d %s", register.Code, register.Body.String())
+	require.Contains(t, register.Body.String(), `"ok":true`, "register: %d %s", register.Code, register.Body.String())
 	duplicate := doAuth(t, router, http.MethodPost, "/api/auth/register", "", `{"email":"new@handlers.test","password":"AdminPassword123!","name":"Nowy"}`)
 	require.Equal(t, 200, duplicate.Code, "duplicate register: %d %s", duplicate.Code, duplicate.Body.String())
-	require.True(t, strings.Contains(duplicate.Body.String(), `"ok":false`), "duplicate register: %d %s", duplicate.Code, duplicate.Body.String())
+	require.Contains(t, duplicate.Body.String(), `"ok":false`, "duplicate register: %d %s", duplicate.Code, duplicate.Body.String())
 	forgot := doAuth(t, router, http.MethodPost, "/api/auth/password/forgot", "", `{"email":"tenant@handlers.test"}`)
 	require.Equal(t, 200, forgot.Code, "forgot: %d %s", forgot.Code, forgot.Body.String())
-	require.True(t, strings.Contains(forgot.Body.String(), `"ok":true`), "forgot: %d %s", forgot.Code, forgot.Body.String())
+	require.Contains(t, forgot.Body.String(), `"ok":true`, "forgot: %d %s", forgot.Code, forgot.Body.String())
 	ghost := doAuth(t, router, http.MethodPost, "/api/auth/password/forgot", "", `{"email":"ghost@handlers.test"}`)
 	require.Equal(t, 200, ghost.Code, "forgot unknown must look identical: %d %s", ghost.Code, ghost.Body.String())
-	require.True(t, strings.Contains(ghost.Body.String(), `"ok":true`), "forgot unknown must look identical: %d %s", ghost.Code, ghost.Body.String())
+	require.Contains(t, ghost.Body.String(), `"ok":true`, "forgot unknown must look identical: %d %s", ghost.Code, ghost.Body.String())
 	reset := doAuth(t, router, http.MethodPost, "/api/auth/password/reset", "", `{"token":"bogus","password":"AdminPassword123!"}`)
 	require.Equal(t, 200, reset.Code, "reset bogus token: %d %s", reset.Code, reset.Body.String())
-	require.True(t, strings.Contains(reset.Body.String(), `"ok":false`), "reset bogus token: %d %s", reset.Code, reset.Body.String())
+	require.Contains(t, reset.Body.String(), `"ok":false`, "reset bogus token: %d %s", reset.Code, reset.Body.String())
 	verify := doAuth(t, router, http.MethodPost, "/api/auth/email/verify", "", `{"token":"bogus"}`)
 	require.Equal(t, 200, verify.Code, "verify bogus token: %d %s", verify.Code, verify.Body.String())
-	require.True(t, strings.Contains(verify.Body.String(), `"ok":false`), "verify bogus token: %d %s", verify.Code, verify.Body.String())
+	require.Contains(t, verify.Body.String(), `"ok":false`, "verify bogus token: %d %s", verify.Code, verify.Body.String())
 	rec := doAuth(t, router, http.MethodGet, "/api/auth/google", "", "")
 	require.Equal(t, http.StatusNotFound, rec.Code, "google disabled: %d", rec.Code)
 	rec = doAuth(t, router, http.MethodGet, "/api/auth/callback/google?code=x&state=y", "", "")
@@ -203,9 +203,9 @@ func TestGoogleHandlersWithEnabledClient(t *testing.T) {
 	failed := "/login?error=AccessDenied"
 	start := doAuth(t, router, http.MethodGet, "/api/auth/google?callbackUrl=/votings", "", "")
 	require.Equal(t, http.StatusFound, start.Code, "start: %d %q", start.Code, start.Header().Get("Location"))
-	require.True(t, strings.Contains(start.Header().Get("Location"), "accounts.google.com/authorize"), "start: %d %q", start.Code, start.Header().Get("Location"))
+	require.Contains(t, start.Header().Get("Location"), "accounts.google.com/authorize", "start: %d %q", start.Code, start.Header().Get("Location"))
 	flowCookie := strings.SplitN(start.Header().Get("Set-Cookie"), ";", 2)[0]
-	require.NotEqual(t, "", flowCookie, "start set no flow cookie")
+	require.NotEmpty(t, flowCookie, "start set no flow cookie")
 	finish := func(path string) *httptest.ResponseRecorder {
 		return doAuth(t, router, http.MethodGet, path, flowCookie, "")
 	}
@@ -218,7 +218,7 @@ func TestGoogleHandlersWithEnabledClient(t *testing.T) {
 	ok := finish("/api/auth/callback/google?code=code-1&state=" + fake.state)
 	assert.Equal(t, http.StatusFound, ok.Code, "finish success: %d %q", ok.Code, ok.Header().Get("Location"))
 	assert.Equal(t, "/votings", ok.Header().Get("Location"), "finish success: %d %q", ok.Code, ok.Header().Get("Location"))
-	assert.NotEqual(t, "", ok.Header().Get("Set-Cookie"), "finish success must set the session cookie")
+	assert.NotEmpty(t, ok.Header().Get("Set-Cookie"), "finish success must set the session cookie")
 	rec = doAuth(t, router, http.MethodGet, "/api/auth/callback/google?code=x&state=y", "", "")
 	assert.Equal(t, http.StatusFound, rec.Code, "no flow cookie: %d %q", rec.Code, rec.Header().Get("Location"))
 	assert.Equal(t, failed, rec.Header().Get("Location"), "no flow cookie: %d %q", rec.Code, rec.Header().Get("Location"))
@@ -251,7 +251,7 @@ func TestSessionRefreshFailurePaths(t *testing.T) {
 
 	login := doAuth(t, router, http.MethodPost, "/api/auth/login", "", `{"email":"tenant@handlers.test","password":"AdminPassword123!"}`)
 	cookie := strings.SplitN(login.Header().Get("Set-Cookie"), ";", 2)[0]
-	require.NotEqual(t, "", cookie, "login set no cookie")
+	require.NotEmpty(t, cookie, "login set no cookie")
 
 	cancelled := func(method, path, body string) *httptest.ResponseRecorder {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -288,7 +288,7 @@ func TestMePanicsOnStoreFailure(t *testing.T) {
 	router := setupAuthHandlers(t)
 	login := doAuth(t, router, http.MethodPost, "/api/auth/login", "", `{"email":"tenant@handlers.test","password":"AdminPassword123!"}`)
 	cookie := strings.SplitN(login.Header().Get("Set-Cookie"), ";", 2)[0]
-	require.NotEqual(t, "", cookie, "login set no cookie")
+	require.NotEmpty(t, cookie, "login set no cookie")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -312,8 +312,8 @@ func TestGoogleFlowCookieOnHTTPSOrigin(t *testing.T) {
 	rec := doAuth(t, router, http.MethodGet, "/api/auth/google?callbackUrl=/dashboard", "", "")
 	require.Equal(t, http.StatusFound, rec.Code, "start: %d %s", rec.Code, rec.Body.String())
 	cookie := rec.Header().Get("Set-Cookie")
-	assert.True(t, strings.Contains(cookie, "__Host-ekartoteka_google="), "https flow cookie = %q, want the __Host- secure cookie", cookie)
-	assert.True(t, strings.Contains(cookie, "Secure"), "https flow cookie = %q, want the __Host- secure cookie", cookie)
+	assert.Contains(t, cookie, "__Host-ekartoteka_google=", "https flow cookie = %q, want the __Host- secure cookie", cookie)
+	assert.Contains(t, cookie, "Secure", "https flow cookie = %q, want the __Host- secure cookie", cookie)
 }
 
 func TestSessionRefreshEndsDeletedAccount(t *testing.T) {

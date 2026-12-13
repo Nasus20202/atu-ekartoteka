@@ -47,7 +47,7 @@ func TestStickyWriterSetsCookieAfterMutationAndMarksReads(t *testing.T) {
 		}
 	}
 	require.NotNil(t, sticky, "no sticky cookie in %v", cookies)
-	require.NotEqual(t, "", sticky.Value, "no sticky cookie in %v", cookies)
+	require.NotEmpty(t, sticky.Value, "no sticky cookie in %v", cookies)
 	assert.True(t, sticky.HttpOnly, "cookie = %+v", sticky)
 	assert.Equal(t, "/", sticky.Path, "cookie = %+v", sticky)
 

@@ -92,10 +92,10 @@ func TestHealthEndpoints(t *testing.T) {
 
 	health := capture.Find(t, "Database health check failed")
 	readiness := capture.Find(t, "Database readiness check failed")
-	assert.Equal(t, 1, len(health), "logs: %s", capture.String())
+	assert.Len(t, health, 1, "logs: %s", capture.String())
 	assert.Equal(t, "api.health", health[0]["logger"], "logs: %s", capture.String())
 	assert.Equal(t, "error", health[0]["level"], "logs: %s", capture.String())
-	assert.Equal(t, 1, len(readiness), "logs: %s", capture.String())
+	assert.Len(t, readiness, 1, "logs: %s", capture.String())
 	assert.Equal(t, "api.health.readiness", readiness[0]["logger"], "logs: %s", capture.String())
 	// Which pool failed is in the log only.
 	assert.Equal(t, "writer", readiness[0]["pool"], "pool detail: %v", readiness[0])
@@ -110,7 +110,7 @@ func TestAFailingReaderDegradesReadiness(t *testing.T) {
 	assert.Equal(t, http.StatusOK, response.Code, "status %d", response.Code)
 	matches(t, "reader down", response.Body.String(), `\{"status":"degraded","timestamp":`+isoTimestamp+`,"checks":\{"database":true\}\}`)
 	failed := capture.Find(t, "Database readiness check failed")
-	assert.Equal(t, 1, len(failed), "log: %s", capture.String())
+	assert.Len(t, failed, 1, "log: %s", capture.String())
 	assert.Equal(t, "reader-0", failed[0]["pool"], "log: %s", capture.String())
 }
 
@@ -164,7 +164,7 @@ func TestSetupCheck(t *testing.T) {
 	assert.JSONEq(t, `{"needsSetup":false,"hasAdmin":true}`, response.Body.String(), "admin exists: %d %s", response.Code, response.Body.String())
 
 	checked := capture.Find(t, "Checked if admin user exists")
-	assert.Equal(t, 2, len(checked), "info logs: %s", capture.String())
+	assert.Len(t, checked, 2, "info logs: %s", capture.String())
 	assert.Equal(t, false, checked[0]["adminExists"], "info logs: %s", capture.String())
 	assert.Equal(t, true, checked[1]["adminExists"], "info logs: %s", capture.String())
 	assert.Equal(t, "api.setup-check", checked[0]["logger"], "info logs: %s", capture.String())
@@ -173,7 +173,7 @@ func TestSetupCheck(t *testing.T) {
 	assert.Equal(t, 500, response.Code, "database error: %d %s", response.Code, response.Body.String())
 	assert.JSONEq(t, `{"code":"failed","message":"Failed to check the setup state"}`, response.Body.String(), "database error: %d %s", response.Code, response.Body.String())
 	failed := capture.Find(t, "Failed to check admin existence")
-	assert.Equal(t, 1, len(failed), "error log: %s", capture.String())
+	assert.Len(t, failed, 1, "error log: %s", capture.String())
 	assert.Equal(t, "error", failed[0]["level"], "error log: %s", capture.String())
 	assert.Equal(t, "Connection timeout", failed[0]["error"].(map[string]any)["message"], "error log: %s", capture.String())
 }

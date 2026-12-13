@@ -55,14 +55,14 @@ func TestChargeQueries(t *testing.T) {
 
 	list, err := s.ListUserCharges(ctx, "u", "202401", "202603")
 	require.NoError(t, err)
-	assert.Equal(t, 4, len(list), "user charges order = %+v, want period desc, line asc per apartment", list)
+	assert.Len(t, list, 4, "user charges order = %+v, want period desc, line asc per apartment", list)
 	assert.Equal(t, "c3", list[0].ID, "user charges order = %+v, want period desc, line asc per apartment", list)
 	assert.Equal(t, "c2", list[1].ID, "user charges order = %+v, want period desc, line asc per apartment", list)
 	assert.Equal(t, "c1", list[2].ID, "user charges order = %+v, want period desc, line asc per apartment", list)
 	assert.Equal(t, "c4", list[3].ID, "user charges order = %+v, want period desc, line asc per apartment", list)
 
 	one, err := s.ListApartmentCharges(ctx, "a1", "202401", "202603")
-	assert.NoError(t, err, "apartment charges = %+v err = %v", one, err)
-	assert.Equal(t, 3, len(one), "apartment charges = %+v err = %v", one, err)
+	require.NoError(t, err, "apartment charges = %+v err = %v", one, err)
+	assert.Len(t, one, 3, "apartment charges = %+v err = %v", one, err)
 	assert.Equal(t, "c3", one[0].ID, "apartment charges = %+v err = %v", one, err)
 }

@@ -58,9 +58,9 @@ func TestToHoaFullDto(t *testing.T) {
 func TestToPeriodItemDtos(t *testing.T) {
 	t.Parallel()
 	got := ToPeriodItemDtos(nil)
-	assert.Equal(t, 0, len(got), "empty: %v", got)
+	assert.Empty(t, got, "empty: %v", got)
 	items := ToPeriodItemDtos([]charges.Charge{testCharge()})
-	assert.Equal(t, 1, len(items), "items = %+v", items)
+	assert.Len(t, items, 1, "items = %+v", items)
 	assert.Equal(t, "202506", items[0].Period, "items = %+v", items)
 	assert.Equal(t, "c1", items[0].ID, "items = %+v", items)
 }
@@ -73,11 +73,11 @@ func TestToChargesAndApartmentChargesDto(t *testing.T) {
 	overview := ToChargesApartmentDto(apartment, testAssociation(), list)
 	assert.Equal(t, "apt-1", overview.ID, "overview = %+v", overview)
 	assert.Equal(t, "Wspólnota Lipowa", overview.HomeownersAssociation.Name, "overview = %+v", overview)
-	assert.Equal(t, 1, len(overview.Charges), "overview = %+v", overview)
+	assert.Len(t, overview.Charges, 1, "overview = %+v", overview)
 
 	detail := ToApartmentChargesDto(apartment, testAssociation(), nil)
 	assert.Equal(t, "apt-1", detail.ID, "detail = %+v", detail)
-	assert.Equal(t, 0, len(detail.Charges), "detail = %+v", detail)
+	assert.Empty(t, detail.Charges, "detail = %+v", detail)
 }
 
 func strPtr(value string) *string { return &value }
@@ -94,12 +94,12 @@ func TestPaymentAndUserMappers(t *testing.T) {
 	t.Parallel()
 	payment := testPayment()
 	dtos := ToPaymentDtos([]payments.Payment{payment})
-	assert.Equal(t, 1, len(dtos), "payment dtos = %+v", dtos)
+	assert.Len(t, dtos, 1, "payment dtos = %+v", dtos)
 	assert.Equal(t, "p1", dtos[0].ID, "payment dtos = %+v", dtos)
 	assert.Equal(t, 2025, dtos[0].Year, "payment dtos = %+v", dtos)
 	assert.Equal(t, "10", dtos[0].OpeningBalance.String(), "payment dtos = %+v", dtos)
 	got := ToPaymentDtos(nil)
-	assert.Equal(t, 0, len(got), "empty payment dtos = %+v", got)
+	assert.Empty(t, got, "empty payment dtos = %+v", got)
 
 	apartment := apartments.Apartment{ID: "apt-1", Number: "10"}
 	association := testAssociation()
@@ -108,14 +108,14 @@ func TestPaymentAndUserMappers(t *testing.T) {
 	overview := ToPaymentsApartmentDto(apartment, association, []payments.Payment{payment})
 	assert.Equal(t, "apt-1", overview.ID, "payments apartment = %+v", overview)
 	assert.Equal(t, "hoa-1", overview.HomeownersAssociation.ID, "payments apartment = %+v", overview)
-	assert.Equal(t, 1, len(overview.Payments), "payments apartment = %+v", overview)
+	assert.Len(t, overview.Payments, 1, "payments apartment = %+v", overview)
 	detail := ToPaymentApartmentDto(apartment, association)
 	assert.Equal(t, "apt-1", detail.ID, "payment apartment = %+v", detail)
 	assert.Equal(t, "Wspólnota Lipowa", detail.HomeownersAssociation.Name, "payment apartment = %+v", detail)
 
 	full := ToApartmentDto(apartment, association, []charges.Notification{notification}, []payments.Payment{payment})
-	assert.Equal(t, 1, len(full.ChargeNotifications), "apartment dto = %+v", full)
-	assert.Equal(t, 1, len(full.Payments), "apartment dto = %+v", full)
+	assert.Len(t, full.ChargeNotifications, 1, "apartment dto = %+v", full)
+	assert.Len(t, full.Payments, 1, "apartment dto = %+v", full)
 	assert.Equal(t, "hoa-1", full.HomeownersAssociation.ID, "apartment dto = %+v", full)
 
 	name := "Jan Kowalski"
@@ -128,5 +128,5 @@ func TestPaymentAndUserMappers(t *testing.T) {
 	assert.Equal(t, "u1", userDto.ID, "user dto = %+v", userDto)
 	assert.Equal(t, users.RoleTenant, userDto.Role, "user dto = %+v", userDto)
 	assert.True(t, userDto.MustChangePassword, "user dto = %+v", userDto)
-	assert.Equal(t, 1, len(userDto.Apartments), "user dto = %+v", userDto)
+	assert.Len(t, userDto.Apartments, 1, "user dto = %+v", userDto)
 }

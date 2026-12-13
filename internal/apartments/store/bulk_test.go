@@ -31,17 +31,17 @@ func TestBulkAssignmentQueries(t *testing.T) {
 
 	s := store.NewApartments(db)
 	availability, err := s.Availability(ctx, []string{"a1", "a2", "a3", "missing"}, "u2")
-	assert.NoError(t, err, "availability = %+v err=%v, want found 3 occupied 1", availability, err)
+	require.NoError(t, err, "availability = %+v err=%v, want found 3 occupied 1", availability, err)
 	assert.Equal(t, 3, availability.Found, "availability = %+v err=%v, want found 3 occupied 1", availability, err)
 	assert.Equal(t, 1, availability.OccupiedByOthers, "availability = %+v err=%v, want found 3 occupied 1", availability, err)
 	own, err := s.Availability(ctx, []string{"a2"}, "u1")
-	assert.NoError(t, err, "own availability = %+v err=%v, want found 1 occupied 0", own, err)
+	require.NoError(t, err, "own availability = %+v err=%v, want found 1 occupied 0", own, err)
 	assert.Equal(t, 1, own.Found, "own availability = %+v err=%v, want found 1 occupied 0", own, err)
 	assert.Equal(t, 0, own.OccupiedByOthers, "own availability = %+v err=%v, want found 1 occupied 0", own, err)
 
 	unassigned, err := s.ListUnassignedByIDs(ctx, []string{"a1", "a2", "a3", "a5"})
 	require.NoError(t, err, "unassigned = %+v err=%v, want a1 and a5", unassigned, err)
-	require.Equal(t, 2, len(unassigned), "unassigned = %+v err=%v, want a1 and a5", unassigned, err)
+	require.Len(t, unassigned, 2, "unassigned = %+v err=%v, want a1 and a5", unassigned, err)
 	require.Equal(t, "a1", unassigned[0].ID, "unassigned = %+v err=%v, want a1 and a5", unassigned, err)
 	require.Equal(t, "a5", unassigned[1].ID, "unassigned = %+v err=%v, want a1 and a5", unassigned, err)
 	assert.NotNil(t, unassigned[0].Email, "a1 = %+v", unassigned[0])
@@ -53,6 +53,6 @@ func TestBulkAssignmentQueries(t *testing.T) {
 	require.NoError(t, err, "assign count = %d err=%v, want 2 (a2 is taken)", count, err)
 	require.Equal(t, int64(2), count, "assign count = %d err=%v, want 2 (a2 is taken)", count, err)
 	count, err = s.AssignUnassigned(ctx, "u2", []string{"a1", "a5"}, time.Now())
-	assert.NoError(t, err, "second assign = %d err=%v, want 0", count, err)
+	require.NoError(t, err, "second assign = %d err=%v, want 0", count, err)
 	assert.Equal(t, int64(0), count, "second assign = %d err=%v, want 0", count, err)
 }

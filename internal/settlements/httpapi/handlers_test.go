@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -77,14 +76,14 @@ func TestTenantSettlementHandlers(t *testing.T) {
 
 	rec := getSettlements(t, handler, "/api/settlements/default-apartment", "tenant-1")
 	require.Equal(t, http.StatusOK, rec.Code, "default apartment: %d %s", rec.Code, rec.Body.String())
-	require.True(t, strings.Contains(rec.Body.String(), "apt-1"), "default apartment: %d %s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "apt-1", "default apartment: %d %s", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/default-apartment", "pending-1")
 	assert.Equal(t, http.StatusForbidden, rec.Code, "pending default: %d %s, want 403", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler, "/api/settlements/apartments/apt-1", "tenant-1")
 	require.Equal(t, http.StatusOK, rec.Code, "apartment settlements: %d %s", rec.Code, rec.Body.String())
-	require.True(t, strings.Contains(rec.Body.String(), "apt-1"), "apartment settlements: %d %s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "apt-1", "apartment settlements: %d %s", rec.Code, rec.Body.String())
 
 	rec = getSettlements(t, handler,
 		"/api/settlements/apartments/apt-1?meter=MW1&readingSort=startDate&readingOrder=desc", "tenant-1")

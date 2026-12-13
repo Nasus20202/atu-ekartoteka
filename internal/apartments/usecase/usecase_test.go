@@ -124,7 +124,7 @@ func TestList(t *testing.T) {
 	query := admin.ParseApartmentsQuery(mustQuery("hoaId=h1&page=2&limit=20"))
 	result := s.List(context.Background(), query)
 	require.True(t, result.OK, "list = %+v", result)
-	require.Equal(t, 1, len(result.Data.Apartments), "list = %+v", result)
+	require.Len(t, result.Data.Apartments, 1, "list = %+v", result)
 	require.Equal(t, "a1", result.Data.Apartments[0].ID, "list = %+v", result)
 	assert.NotNil(t, result.Data.Hoa, "hoa = %+v", result.Data.Hoa)
 	assert.NotNil(t, result.Data.Hoa.Header, "hoa = %+v", result.Data.Hoa)
@@ -170,7 +170,7 @@ func TestDetail(t *testing.T) {
 	require.True(t, result.OK, "detail = %+v", result)
 	assert.NotNil(t, result.Data.User, "user = %+v", result.Data.User)
 	assert.Equal(t, "a@example.com", result.Data.User.Email, "user = %+v", result.Data.User)
-	assert.Equal(t, 1, len(result.Data.Payments), "payments = %+v, want derived closing 120", result.Data.Payments)
+	assert.Len(t, result.Data.Payments, 1, "payments = %+v, want derived closing 120", result.Data.Payments)
 	assert.True(t, result.Data.Payments[0].CalculatedClosingBalance.Equal(dec("120")), "payments = %+v, want derived closing 120", result.Data.Payments)
 	assert.NotNil(t, result.Data.Settlements, "settlements = nil")
 
@@ -224,8 +224,8 @@ func TestUnassigned(t *testing.T) {
 	s := &Service{Apartments: apts, Users: fakeUsers{emails: []string{"a@example.com"}}}
 	result := s.Unassigned(context.Background(), true, 1, 10)
 	require.True(t, result.OK, "unassigned = %+v", result)
-	require.Equal(t, 1, len(result.Data.Hoas), "unassigned = %+v", result)
-	require.Equal(t, 1, len(result.Data.Hoas[0].Apartments), "unassigned = %+v", result)
+	require.Len(t, result.Data.Hoas, 1, "unassigned = %+v", result)
+	require.Len(t, result.Data.Hoas[0].Apartments, 1, "unassigned = %+v", result)
 	require.True(t, result.Data.Hoas[0].Apartments[0].HasTwinWithTenant, "unassigned = %+v", result)
 	assert.Equal(t, int64(1), result.Data.Pagination.Total, "pagination = %+v", result.Data.Pagination)
 	assert.Equal(t, int64(1), result.Data.Pagination.TotalPages, "pagination = %+v", result.Data.Pagination)

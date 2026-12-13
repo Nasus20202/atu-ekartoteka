@@ -4,7 +4,6 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -41,7 +40,7 @@ func signIn(t *testing.T, m *Manager, id Identity) (header, value string, s Sess
 	s, err := m.SignIn(recorder, id)
 	require.NoError(t, err)
 	headers := recorder.Header().Values("Set-Cookie")
-	require.Equal(t, 1, len(headers), "Set-Cookie headers: %v", headers)
+	require.Len(t, headers, 1, "Set-Cookie headers: %v", headers)
 	cookies := recorder.Result().Cookies()
 	return headers[0], cookies[0].Value, s
 }
@@ -57,11 +56,11 @@ func requestWith(name, value string) *http.Request {
 func TestNewChecksTheConfig(t *testing.T) {
 	t.Parallel()
 	_, err := New(Config{PublicURL: plainURL})
-	assert.True(t, errors.Is(err, ErrNoSecret), "empty secret: %v", err)
+	require.ErrorIs(t, err, ErrNoSecret, "empty secret: %v", err)
 	for _, publicURL := range []string{"", "localhost:3000", "/path", "ftp://example.com", "javascript:alert(1)",
 		"https://", "https://user:pw@example.com", "https://exa mple.com", "http://a\\b", "https://:443"} {
 		_, err := New(Config{Secret: testSecret, PublicURL: publicURL})
-		assert.NotNil(t, err, "public URL %q accepted", publicURL)
+		require.Error(t, err, "public URL %q accepted", publicURL)
 	}
 	origins := map[string]string{
 		"http://localhost:3000":            "http://localhost:3000",
@@ -73,7 +72,7 @@ func TestNewChecksTheConfig(t *testing.T) {
 	}
 	for publicURL, want := range origins {
 		m, err := New(Config{Secret: testSecret, PublicURL: publicURL})
-		assert.NoError(t, err, "%q: origin %v, %v", publicURL, m, err)
+		require.NoError(t, err, "%q: origin %v, %v", publicURL, m, err)
 		assert.Equal(t, want, m.Origin(), "%q: origin %v, %v", publicURL, m, err)
 	}
 }
@@ -91,7 +90,7 @@ func TestSignInSetsTheCookie(t *testing.T) {
 		header, value, s := signIn(t, m, Identity{UserID: "user-1", MustChangePassword: true})
 		assert.Equal(t, c.name+"="+value+c.attributes, header, "%s: %s", c.publicURL, header)
 		assert.Equal(t, c.name, m.CookieName(), "%s: %s", c.publicURL, header)
-		assert.False(t, strings.Contains(header, "Domain"), "%s: cookie %s", c.publicURL, header)
+		assert.NotContains(t, header, "Domain", "%s: cookie %s", c.publicURL, header)
 		assert.Equal(t, 2, strings.Count(value, "."), "%s: cookie %s", c.publicURL, header)
 		assert.LessOrEqual(t, len(header), 300, "%s: cookie %s", c.publicURL, header)
 		assert.Equal(t, "user-1", s.UserID, "session %+v", s)
@@ -105,8 +104,8 @@ func TestSignInSetsTheCookie(t *testing.T) {
 	m, _ := newManager(t, testSecret, plainURL)
 	recorder := httptest.NewRecorder()
 	_, err := m.SignIn(recorder, Identity{})
-	assert.NotNil(t, err, "a session without an account ID was issued")
-	assert.Equal(t, 0, len(recorder.Header()), "a session without an account ID was issued")
+	require.Error(t, err, "a session without an account ID was issued")
+	assert.Empty(t, recorder.Header(), "a session without an account ID was issued")
 	// An HS256 JWT is deterministic: the same claims in the same second sign
 	// to the same token, which is the same session anyway.
 }
@@ -279,12 +278,12 @@ func TestRefresh(t *testing.T) {
 			cookies := recorder.Result().Cookies()
 			if !c.reissue {
 				assert.Equal(t, s, got, "an untouched session was rewritten: %+v, %d cookies", got, len(cookies))
-				assert.Equal(t, 0, len(cookies), "an untouched session was rewritten: %+v, %d cookies", got, len(cookies))
+				assert.Empty(t, cookies, "an untouched session was rewritten: %+v, %d cookies", got, len(cookies))
 				return
 			}
 			want := Session{Identity: c.id, IssuedAt: *now, Expires: now.Add(MaxAge)}
 			require.Equal(t, want, got, "got %+v, %d cookies", got, len(cookies))
-			require.Equal(t, 1, len(cookies), "got %+v, %d cookies", got, len(cookies))
+			require.Len(t, cookies, 1, "got %+v, %d cookies", got, len(cookies))
 			read, ok := m.Read(requestWith(CookieName, cookies[0].Value))
 			assert.True(t, ok, "the new cookie reads as %+v %v", read, ok)
 			assert.Equal(t, want, read, "the new cookie reads as %+v %v", read, ok)
@@ -303,7 +302,7 @@ func TestSignOut(t *testing.T) {
 		recorder := httptest.NewRecorder()
 		m.SignOut(recorder)
 		got := recorder.Header().Values("Set-Cookie")
-		assert.Equal(t, 1, len(got), "%s: %v", publicURL, got)
+		assert.Len(t, got, 1, "%s: %v", publicURL, got)
 		assert.Equal(t, want, got[0], "%s: %v", publicURL, got)
 	}
 }

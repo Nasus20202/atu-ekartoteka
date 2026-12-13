@@ -229,7 +229,7 @@ func TestOtherMethods(t *testing.T) {
 		assert.False(t, c.method == http.MethodHead && response.Body.Len() != 0, "HEAD %s has a body", c.target)
 	}
 	body := request(server, http.MethodGet, "/register", "").Body.String()
-	assert.True(t, strings.Contains(body, "<title>Rejestracja | ATU Ekartoteka</title>"), "GET /register must be the page: %s", body)
+	assert.Contains(t, body, "<title>Rejestracja | ATU Ekartoteka</title>", "GET /register must be the page: %s", body)
 }
 
 // A user who must change the password is never sent from the API to an HTML
@@ -254,7 +254,7 @@ func TestForcedPasswordChangeOnTheAPI(t *testing.T) {
 		response := request(server, c.method, c.target, "must")
 		assert.Equal(t, c.status, response.Code, "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
 		assert.JSONEq(t, c.body, response.Body.String(), "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
-		assert.Equal(t, "", response.Header().Get("Location"), "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
+		assert.Empty(t, response.Header().Get("Location"), "%s %s: %d %s", c.method, c.target, response.Code, response.Body.String())
 		assert.True(t, strings.HasPrefix(response.Header().Get("Content-Type"), "application/json"), "%s %s: content type %q", c.method, c.target, response.Header().Get("Content-Type"))
 	}
 	// Without the flag the same calls reach their own access policy.
@@ -278,11 +278,11 @@ func TestUnknownAPIPath(t *testing.T) {
 		assert.Equal(t, 404, response.Code, "%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
 		assert.JSONEq(t, `{"code":"not-found","message":"Not found"}`, response.Body.String(), "%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
 		assert.True(t, strings.HasPrefix(response.Header().Get("Content-Type"), "application/json"), "%s %s: %d %q %s", c.method, c.target, response.Code, response.Header().Get("Content-Type"), response.Body.String())
-		assert.NotEqual(t, "", response.Header().Get("Content-Security-Policy"), "%s %s: no security headers", c.method, c.target)
+		assert.NotEmpty(t, response.Header().Get("Content-Security-Policy"), "%s %s: no security headers", c.method, c.target)
 	}
 	// A page that does not exist is still the not-found page.
 	body := request(server, http.MethodGet, "/apix", "").Body.String()
-	assert.True(t, strings.Contains(body, "Strona nie znaleziona"), "/apix: %s", body)
+	assert.Contains(t, body, "Strona nie znaleziona", "/apix: %s", body)
 }
 
 func TestStaticFiles(t *testing.T) {
@@ -316,7 +316,7 @@ func TestStaticFiles(t *testing.T) {
 	for _, target := range []string{"/.secret", "/index.html", "/assets/../.secret"} {
 		response := request(server, http.MethodGet, target, "")
 		assert.Equal(t, 404, response.Code, "%s must not be served: %d", target, response.Code)
-		assert.False(t, strings.Contains(response.Body.String(), "hidden"), "%s must not be served: %d", target, response.Code)
+		assert.NotContains(t, response.Body.String(), "hidden", "%s must not be served: %d", target, response.Code)
 	}
 }
 

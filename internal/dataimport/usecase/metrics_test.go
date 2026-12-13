@@ -67,10 +67,10 @@ func TestImportMetricsRecorded(t *testing.T) {
 	require.True(t, result.OK, "import = %+v, want success", result.Data)
 	require.True(t, result.Data.Success, "import = %+v, want success", result.Data)
 	got := importPoint(t, reader, "ekartoteka.import.run", map[string]string{"type": "data", "result": "success"})
-	assert.Equal(t, float64(1), got, "data run = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "data run = %v, want 1", got)
 	got = importPoint(t, reader, "ekartoteka.import.records",
 		map[string]string{"type": "data", "entity": "apartment", "action": "created"})
-	assert.Equal(t, float64(1), got, "apartment records = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "apartment records = %v, want 1", got)
 
 	stored := seedApartment(t)
 	stored.paymentsList = []payments.ImportedPayment{seedStoredPayment()}
@@ -80,5 +80,5 @@ func TestImportMetricsRecorded(t *testing.T) {
 	require.True(t, validated.OK, "validation = %+v, want ok", validated)
 	got = importPoint(t, reader, "ekartoteka.import.run",
 		map[string]string{"type": "database_validation", "result": "success"})
-	assert.Equal(t, float64(1), got, "database_validation run = %v, want 1", got)
+	assert.InDelta(t, float64(1), got, 1e-9, "database_validation run = %v, want 1", got)
 }

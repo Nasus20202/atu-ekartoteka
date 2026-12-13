@@ -60,10 +60,10 @@ func TestCrossOrigin(t *testing.T) {
 	}
 
 	refused := capture.Find(t, "Cross-origin request refused")
-	assert.Equal(t, 3, len(refused), "log: %s", capture.String())
+	assert.Len(t, refused, 3, "log: %s", capture.String())
 	assert.Equal(t, "/api/account/profile", refused[0]["path"], "log: %s", capture.String())
 	assert.Equal(t, "warn", refused[0]["level"], "log: %s", capture.String())
 
 	_, err = httpx.CrossOrigin(logging.New("http"), "not an origin")
-	assert.NotNil(t, err, "an invalid trusted origin was accepted")
+	require.Error(t, err, "an invalid trusted origin was accepted")
 }

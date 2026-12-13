@@ -18,7 +18,7 @@ func TestStatusOnMigratedAndEmptyDatabases(t *testing.T) {
 	migrated := dbtest.New(t)
 	report, err := migrate.Status(ctx, migrated.URL)
 	require.NoError(t, err)
-	require.NotEqual(t, 0, len(report.Migrations), "no migrations listed")
+	require.NotEmpty(t, report.Migrations, "no migrations listed")
 	for _, migration := range report.Migrations {
 		assert.True(t, migration.Applied, "migration %s not applied on a migrated database", migration.Name)
 	}
@@ -26,7 +26,7 @@ func TestStatusOnMigratedAndEmptyDatabases(t *testing.T) {
 	empty := dbtest.NewEmpty(t)
 	pending, err := migrate.Status(ctx, empty.URL)
 	require.NoError(t, err)
-	require.Equal(t, len(report.Migrations), len(pending.Migrations), "pending list = %d, migrated list = %d", len(pending.Migrations), len(report.Migrations))
+	require.Len(t, pending.Migrations, len(report.Migrations), "pending list = %d, migrated list = %d", len(pending.Migrations), len(report.Migrations))
 	for _, migration := range pending.Migrations {
 		assert.False(t, migration.Applied, "migration %s applied on an empty database", migration.Name)
 	}
@@ -37,9 +37,9 @@ func TestStatusWithCancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := migrate.Status(ctx, migrated.URL)
-	assert.NotNil(t, err, "cancelled context must fail")
+	require.Error(t, err, "cancelled context must fail")
 	_, err = migrate.Status(context.Background(), "postgresql://invalid:5432/nope")
-	assert.NotNil(t, err, "unreachable database must fail")
+	require.Error(t, err, "unreachable database must fail")
 }
 
 func TestStatusFSFailures(t *testing.T) {
@@ -47,7 +47,7 @@ func TestStatusFSFailures(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := migrate.StatusFS(ctx, url, migrations.FS)
-	assert.NotNil(t, err, "cancelled status must fail")
+	require.Error(t, err, "cancelled status must fail")
 	_, err = migrate.StatusFS(context.Background(), "postgresql://127.0.0.1:1/nope", migrations.FS)
-	assert.NotNil(t, err, "unreachable status must fail")
+	require.Error(t, err, "unreachable status must fail")
 }

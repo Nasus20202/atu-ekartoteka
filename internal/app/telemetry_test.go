@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"fmt"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbtest"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
@@ -128,7 +130,7 @@ func assertPageSpans(t *testing.T, spans []receivedSpan) {
 			logins[span.spanID] = true
 		}
 	}
-	assert.Equal(t, 2, len(logins), "GET /login spans: %d (the one with ?callbackUrl=/api/health must be traced)", len(logins))
+	assert.Len(t, logins, 2, "GET /login spans: %d (the one with ?callbackUrl=/api/health must be traced)", len(logins))
 }
 
 func waitForPoolMetrics(t *testing.T, receiver *otlpReceiver) {
@@ -144,7 +146,7 @@ func waitForPoolMetrics(t *testing.T, receiver *otlpReceiver) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	_, _, metrics := receiver.snapshot()
-	require.Fail(t, "metrics not exported: %v", metrics)
+	require.Fail(t, fmt.Sprintf("metrics not exported: %v", metrics))
 }
 
 func findSpan(spans []receivedSpan, name string) *receivedSpan {
@@ -186,8 +188,8 @@ func assertLogInTrace(t *testing.T, logs []receivedLog, spans []receivedSpan, bo
 				return
 			}
 		}
-		assert.Fail(t, "%s: trace %q has no server span", body, record.traceID)
+		assert.Fail(t, fmt.Sprintf("%s: trace %q has no server span", body, record.traceID))
 		return
 	}
-	assert.Fail(t, "no log %q", body)
+	assert.Fail(t, fmt.Sprintf("no log %q", body))
 }

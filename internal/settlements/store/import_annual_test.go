@@ -26,7 +26,7 @@ func TestSaveAnnualInsertUpdateAndMissing(t *testing.T) {
 	content, err := s.StoredAnnualContent(ctx, "apartment-1", annualPeriod)
 	require.NoError(t, err, "annual = %+v err = %v", content, err)
 	require.NotNil(t, content, "annual = %+v err = %v", content, err)
-	require.Equal(t, 1, len(content.Items), "annual = %+v err = %v", content, err)
+	require.Len(t, content.Items, 1, "annual = %+v err = %v", content, err)
 	before := settlements.CanonicalAnnualContent(*content)
 
 	changed := checkedAnnual()
@@ -45,7 +45,7 @@ func TestSaveAnnualInsertUpdateAndMissing(t *testing.T) {
 	missing.Annual.PeriodFrom = "2026-01-01"
 	missing.Annual.PeriodTo = "2026-12-31"
 	err = s.SaveFile(ctx, store.FileRecords{FileName: "roczne3.pdf", Records: []settlements.CheckedRecord{missing}}, importNow)
-	assert.NotNil(t, err, "changed annual without a stored row must fail")
+	require.Error(t, err, "changed annual without a stored row must fail")
 }
 
 func TestMeterHistoryAndOverlapsWithReplacedScopes(t *testing.T) {
@@ -68,7 +68,7 @@ func TestMeterHistoryAndOverlapsWithReplacedScopes(t *testing.T) {
 	}}
 	history, err := s.MeterHistory(ctx, laterReadings, apt, later, nil)
 	require.NoError(t, err, "history = %+v err = %v, want the stored reading", history, err)
-	require.Equal(t, 1, len(history), "history = %+v err = %v, want the stored reading", history, err)
+	require.Len(t, history, 1, "history = %+v err = %v, want the stored reading", history, err)
 	assert.Equal(t, rec.Utility.Readings[0].SerialNumber, history[0].SerialNumber, "history serial = %+v", history[0])
 
 	// A utility scope that replaces the earlier period hides its readings;
@@ -78,36 +78,36 @@ func TestMeterHistoryAndOverlapsWithReplacedScopes(t *testing.T) {
 		Periods: []settlements.StoredPeriod{{PeriodFrom: "2022-05-01", PeriodTo: "2022-09-30"}},
 	}}
 	history, err = s.MeterHistory(ctx, laterReadings, apt, later, replaced)
-	assert.NoError(t, err, "replaced history = %+v err = %v, want none", history, err)
-	assert.Equal(t, 0, len(history), "replaced history = %+v err = %v, want none", history, err)
+	require.NoError(t, err, "replaced history = %+v err = %v, want none", history, err)
+	assert.Empty(t, history, "replaced history = %+v err = %v, want none", history, err)
 	annualScope := []settlements.ReplacedPeriods{{
 		Type: settlements.DocumentAnnual, HomeownersAssociationID: "hoa-1",
 		Periods: []settlements.StoredPeriod{{PeriodFrom: "2022-05-01", PeriodTo: "2022-09-30"}},
 	}}
 	history, err = s.MeterHistory(ctx, laterReadings, apt, later, annualScope)
-	assert.NoError(t, err, "annual-scoped history = %+v err = %v, want the reading kept", history, err)
-	assert.Equal(t, 1, len(history), "annual-scoped history = %+v err = %v, want the reading kept", history, err)
+	require.NoError(t, err, "annual-scoped history = %+v err = %v, want the reading kept", history, err)
+	assert.Len(t, history, 1, "annual-scoped history = %+v err = %v, want the reading kept", history, err)
 
 	// Annual overlaps: found plainly, hidden by a matching replaced scope,
 	// kept when the scope belongs to another HOA or type.
 	overlap := settlements.StoredPeriod{PeriodFrom: "2025-06-01", PeriodTo: "2026-05-31"}
 	rows, err := s.OverlappingPeriods(ctx, settlements.DocumentAnnual, apt, overlap, nil)
 	require.NoError(t, err, "annual overlap = %+v err = %v", rows, err)
-	require.Equal(t, 1, len(rows), "annual overlap = %+v err = %v", rows, err)
+	require.Len(t, rows, 1, "annual overlap = %+v err = %v", rows, err)
 	rows, err = s.OverlappingPeriods(ctx, settlements.DocumentAnnual, apt, overlap, []settlements.ReplacedPeriods{{
 		Type: settlements.DocumentAnnual, HomeownersAssociationID: "hoa-1",
 		Periods: []settlements.StoredPeriod{{PeriodFrom: "2025-01-01", PeriodTo: "2025-12-31"}},
 	}})
-	assert.NoError(t, err, "replaced annual overlap = %+v err = %v, want none", rows, err)
-	assert.Equal(t, 0, len(rows), "replaced annual overlap = %+v err = %v, want none", rows, err)
+	require.NoError(t, err, "replaced annual overlap = %+v err = %v, want none", rows, err)
+	assert.Empty(t, rows, "replaced annual overlap = %+v err = %v, want none", rows, err)
 	rows, err = s.OverlappingPeriods(ctx, settlements.DocumentAnnual, apt, overlap, []settlements.ReplacedPeriods{
 		{Type: settlements.DocumentAnnual, HomeownersAssociationID: "hoa-other",
 			Periods: []settlements.StoredPeriod{{PeriodFrom: "2025-01-01", PeriodTo: "2025-12-31"}}},
 		{Type: settlements.DocumentUtility, HomeownersAssociationID: "hoa-1",
 			Periods: []settlements.StoredPeriod{{PeriodFrom: "2025-01-01", PeriodTo: "2025-12-31"}}},
 	})
-	assert.NoError(t, err, "foreign scopes overlap = %+v err = %v, want the annual kept", rows, err)
-	assert.Equal(t, 1, len(rows), "foreign scopes overlap = %+v err = %v, want the annual kept", rows, err)
+	require.NoError(t, err, "foreign scopes overlap = %+v err = %v, want the annual kept", rows, err)
+	assert.Len(t, rows, 1, "foreign scopes overlap = %+v err = %v, want the annual kept", rows, err)
 
 	// CountReplaced only counts the scopes' own type and HOA.
 	count, err := s.CountReplaced(ctx, []settlements.ReplacedPeriods{
@@ -116,7 +116,7 @@ func TestMeterHistoryAndOverlapsWithReplacedScopes(t *testing.T) {
 		{Type: settlements.DocumentUtility, HomeownersAssociationID: "hoa-other",
 			Periods: []settlements.StoredPeriod{{PeriodFrom: "2022-05-01", PeriodTo: "2022-09-30"}}},
 	})
-	assert.NoError(t, err, "count replaced = %d err = %v, want 1", count, err)
+	require.NoError(t, err, "count replaced = %d err = %v, want 1", count, err)
 	assert.Equal(t, 1, count, "count replaced = %d err = %v, want 1", count, err)
 }
 
@@ -128,7 +128,7 @@ func TestSaveUtilityChangedWithoutStoredRowFails(t *testing.T) {
 	changed.Utility.PeriodFrom = "2023-01-01"
 	changed.Utility.PeriodTo = "2023-06-30"
 	err := s.SaveFile(ctx, store.FileRecords{FileName: "media2.pdf", Records: []settlements.CheckedRecord{changed}}, importNow)
-	assert.NotNil(t, err, "a changed utility record without a stored row must fail the file")
+	require.Error(t, err, "a changed utility record without a stored row must fail the file")
 }
 
 func TestSaveUtilityWithGhostApartmentFails(t *testing.T) {
@@ -138,7 +138,7 @@ func TestSaveUtilityWithGhostApartmentFails(t *testing.T) {
 	ghost := checkedUtility(settlements.StatusNew)
 	ghost.Apartment = &settlements.ApartmentCandidate{ID: "ghost-apt", ExternalApartmentID: "ghost-ext"}
 	err := s.SaveFile(ctx, store.FileRecords{FileName: "media.pdf", Records: []settlements.CheckedRecord{ghost}}, importNow)
-	assert.NotNil(t, err, "saving for a missing apartment must fail on the foreign key")
+	require.Error(t, err, "saving for a missing apartment must fail on the foreign key")
 }
 
 func TestTenantMeterReadingsWithoutCodesOrLabel(t *testing.T) {
@@ -176,6 +176,6 @@ func TestTenantMeterReadingsWithoutCodesOrLabel(t *testing.T) {
 	assert.True(t, foundLabel, "options = %+v, want XX 99 with the device as label", options)
 	// A meter filter narrows the readings.
 	filtered, err := s.ListMeterReadings(ctx, "u1", "apartment-1", from, settlements.ReadingsQuery{Meter: settlements.StringPtr("XX 99")})
-	assert.NoError(t, err, "filtered = %+v err=%v", filtered, err)
-	assert.Equal(t, 1, len(filtered), "filtered = %+v err=%v", filtered, err)
+	require.NoError(t, err, "filtered = %+v err=%v", filtered, err)
+	assert.Len(t, filtered, 1, "filtered = %+v err=%v", filtered, err)
 }

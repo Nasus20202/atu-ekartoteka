@@ -37,7 +37,7 @@ func TestRejectsWhatIsNotAPDF(t *testing.T) {
 	r := newTestReader(t)
 	for name, data := range map[string][]byte{"text": []byte("not a pdf"), "empty": {}, "nil": nil} {
 		_, err := r.ReadPages(data)
-		assert.NotNil(t, err, "%s: no error", name)
+		require.Error(t, err, "%s: no error", name)
 	}
 }
 
@@ -45,7 +45,7 @@ func TestReaderStaysUsableAfterAnError(t *testing.T) {
 	t.Parallel()
 	r := newTestReader(t)
 	_, err := r.ReadPages([]byte("not a pdf"))
-	require.NotNil(t, err, "no error")
+	require.Error(t, err, "no error")
 	pages, err := r.ReadPages(corpusPDF(t, "invoice.pdf"))
 	require.NoError(t, err)
 	// Glyphs are per-character items; the row assembly joins them back
@@ -66,7 +66,7 @@ func TestPrintoutReadsEveryPage(t *testing.T) {
 	data := corpusPDF(t, "utility-negative-total.pdf")
 	pages, err := r.ReadPages(data)
 	require.NoError(t, err)
-	require.Equal(t, 1, len(pages), "got %d pages", len(pages))
+	require.Len(t, pages, 1, "got %d pages", len(pages))
 	for i, p := range pages {
 		require.Equal(t, i+1, p.Number, "page %d has number %d", i, p.Number)
 	}
@@ -81,7 +81,7 @@ func TestConcurrentReads(t *testing.T) {
 		wg.Go(func() {
 			for range 5 {
 				_, err := r.ReadPages(data)
-				assert.NoError(t, err)
+				require.NoError(t, err)
 			}
 		})
 	}
@@ -94,7 +94,7 @@ func TestCancelledContextStopsReading(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := r.ReadPagesContext(ctx, corpusPDF(t, "utility-negative-total.pdf"))
-	require.NotNil(t, err, "cancelled context: no error")
+	require.Error(t, err, "cancelled context: no error")
 }
 
 func TestRejectsTruncatedPDF(t *testing.T) {
@@ -102,14 +102,14 @@ func TestRejectsTruncatedPDF(t *testing.T) {
 	r := newTestReader(t)
 	data := corpusPDF(t, "invoice.pdf")
 	_, err := r.ReadPages(data[:len(data)/2])
-	require.NotNil(t, err, "truncated PDF: no error")
+	require.Error(t, err, "truncated PDF: no error")
 }
 
 func TestRejectsEncryptedPDF(t *testing.T) {
 	t.Parallel()
 	r := newTestReader(t)
 	_, err := r.ReadPages(encryptedFixture())
-	require.NotNil(t, err, "encrypted PDF: no error")
+	require.Error(t, err, "encrypted PDF: no error")
 }
 
 // encryptedFixture builds a minimal one-page PDF whose trailer carries
@@ -167,7 +167,7 @@ func TestReadPagesContextCancelled(t *testing.T) {
 	data, err := os.ReadFile("../testdata/printouts/utility-negative-total.pdf")
 	require.NoError(t, err)
 	_, err = New().ReadPagesContext(ctx, data)
-	assert.NotNil(t, err, "cancelled read must fail")
+	require.Error(t, err, "cancelled read must fail")
 }
 
 func TestReadPagesSkipsWhitespaceGlyphs(t *testing.T) {
@@ -198,7 +198,7 @@ func TestReadPagesSkipsWhitespaceGlyphs(t *testing.T) {
 	require.NoError(t, err)
 	for _, page := range pages {
 		for _, item := range page.Items {
-			assert.NotEqual(t, "", strings.TrimSpace(item.Text), "whitespace-only item leaked: %q", item.Text)
+			assert.NotEmpty(t, strings.TrimSpace(item.Text), "whitespace-only item leaked: %q", item.Text)
 		}
 	}
 }

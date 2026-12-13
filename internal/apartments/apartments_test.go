@@ -34,6 +34,6 @@ func TestSearchShapes(t *testing.T) {
 	t.Parallel()
 	assert.True(t, BuildSearch("").IsEmpty(), "an empty text restricts nothing")
 	search := BuildSearch("ul. Testowa 1/2B")
-	assert.Equal(t, 2, len(search.BuildingAnyOf), "%+v", search)
+	assert.Len(t, search.BuildingAnyOf, 2, "%+v", search)
 	assert.Equal(t, "2B", search.NumberContains, "%+v", search)
 }

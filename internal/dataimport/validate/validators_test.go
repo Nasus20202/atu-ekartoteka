@@ -1,7 +1,6 @@
 package validate
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -35,8 +34,8 @@ func TestNalCzynsz(t *testing.T) {
 
 	warnings := NalCzynsz([]parse.ChargeEntry{line("NAL001", 10, 5.5, 60.0)})
 	w := warnings[0]
-	assert.True(t, strings.Contains(w.Message, "NAL001"), "warning: %+v", w)
-	assert.True(t, strings.Contains(w.Message, "60"), "warning: %+v", w)
+	assert.Contains(t, w.Message, "NAL001", "warning: %+v", w)
+	assert.Contains(t, w.Message, "60", "warning: %+v", w)
 	assert.Equal(t, "APT001", w.ApartmentExternalID, "warning: %+v", w)
 	assert.Equal(t, "2024-01", deref(w.Period), "warning: %+v", w)
 	assert.Equal(t, 1, *w.LineNo, "warning: %+v", w)
@@ -75,6 +74,6 @@ func TestWplaty(t *testing.T) {
 	assert.Equal(t, want, errors[0].Message, "error: %+v", errors[0])
 	assert.EqualValues(t, "balance-mismatch", errors[0].Kind, "error: %+v", errors[0])
 	years := Wplaty([]parse.PaymentEntry{wplaty("W001", 2024, 0, 100, 100, 0), wplaty("W001", 2025, 0, 100, 100, 50)})
-	assert.Equal(t, 1, len(years), "years: %+v", years)
+	assert.Len(t, years, 1, "years: %+v", years)
 	assert.Equal(t, 2025, *years[0].Year, "years: %+v", years)
 }

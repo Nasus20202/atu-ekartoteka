@@ -26,10 +26,10 @@ func TestTenantHistoryYearsBack(t *testing.T) {
 	exec(`DELETE FROM "AppSettings"`)
 
 	years, err := s.TenantHistoryYearsBack(ctx)
-	assert.NoError(t, err, "missing row: years = %d err = %v, want default", years, err)
+	require.NoError(t, err, "missing row: years = %d err = %v, want default", years, err)
 	assert.Equal(t, settings.DefaultTenantHistoryYearsBack, years, "missing row: years = %d err = %v, want default", years, err)
 	exec(`INSERT INTO "AppSettings" (id, "tenantHistoryYearsBack", "updatedAt") VALUES (1, 5, now())`)
 	years, err = s.TenantHistoryYearsBack(ctx)
-	assert.NoError(t, err, "stored: years = %d err = %v, want 5", years, err)
+	require.NoError(t, err, "stored: years = %d err = %v, want 5", years, err)
 	assert.Equal(t, 5, years, "stored: years = %d err = %v, want 5", years, err)
 }

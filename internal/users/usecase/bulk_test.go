@@ -35,7 +35,7 @@ func TestBulkCreateGroupsSkipsAndMails(t *testing.T) {
 	result := svc.BulkCreate(ctx, []string{"a1", "a2", "a3", "a4", "gone"})
 	require.True(t, result.OK, "bulk create: %+v", result)
 	assert.Equal(t, (BulkCreateSummary{Created: 2, Skipped: 1}), result.Data, "summary = %+v, want 2 created 1 skipped", result.Data)
-	require.Equal(t, 2, len(fake.withApts), "created accounts = %d, want 2", len(fake.withApts))
+	require.Len(t, fake.withApts, 2, "created accounts = %d, want 2", len(fake.withApts))
 	first := fake.withApts[0]
 	assert.Equal(t, "anna@example.com", first.Email, "first account = %+v", first)
 	assert.NotNil(t, first.Name, "first account = %+v", first)
@@ -44,12 +44,12 @@ func TestBulkCreateGroupsSkipsAndMails(t *testing.T) {
 	assert.Equal(t, users.StatusApproved, first.Status, "first account = %+v", first)
 	assert.True(t, first.EmailVerified, "first account = %+v", first)
 	assert.True(t, first.MustChangePassword, "first account = %+v", first)
-	assert.Equal(t, 2, len(fake.aptIDs[0]), "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
+	assert.Len(t, fake.aptIDs[0], 2, "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
 	assert.Equal(t, "a1", fake.aptIDs[0][0], "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
 	assert.Equal(t, "a2", fake.aptIDs[0][1], "first apartments = %v, want both Anna apartments deduped into one account", fake.aptIDs[0])
-	require.Equal(t, 2, len(mail.activationTo), "activation mails = %v, want 2", mail.activationTo)
+	require.Len(t, mail.activationTo, 2, "activation mails = %v, want 2", mail.activationTo)
 	for _, password := range mail.activationPw {
-		assert.Equal(t, tempPasswordLength, len(password), "temp password %q, want %d chars", password, tempPasswordLength)
+		assert.Len(t, password, tempPasswordLength, "temp password %q, want %d chars", password, tempPasswordLength)
 		for _, ch := range password {
 			found := false
 			for _, allowed := range tempPasswordChars {
@@ -76,7 +76,7 @@ func TestBulkCreateEmailFailureKeepsAccount(t *testing.T) {
 	require.Equal(t, 1, result.Data.Created, "summary = %+v, want the account created with one failed email", result)
 	require.Equal(t, 1, result.Data.EmailFailed, "summary = %+v, want the account created with one failed email", result)
 	require.Equal(t, 0, result.Data.Errors, "summary = %+v, want the account created with one failed email", result)
-	assert.Equal(t, 1, len(fake.withApts), "the account must stay created, got %d", len(fake.withApts))
+	assert.Len(t, fake.withApts, 1, "the account must stay created, got %d", len(fake.withApts))
 }
 
 func TestBulkCreateStoreFailure(t *testing.T) {

@@ -39,7 +39,7 @@ func TestBuildAssociationStatsRows(t *testing.T) {
 	}
 
 	rows := BuildAssociationStatsRows(source)
-	require.Equal(t, 2, len(rows), "rows = %d", len(rows))
+	require.Len(t, rows, 2, "rows = %d", len(rows))
 	first := rows[0]
 	assert.Equal(t, "hoa-1", first.ID, "first row = %+v", first)
 	assert.Equal(t, 3, first.Apartments, "first row = %+v", first)
@@ -82,13 +82,13 @@ func TestIsoOrNullAndPeriodToIsoMonth(t *testing.T) {
 func TestParseUsersQuery(t *testing.T) {
 	t.Parallel()
 	result := ParseUsersQuery(url.Values{"role": {"BOGUS"}})
-	assert.NotEqual(t, "", result.Error, "invalid role accepted: %+v", result.Query)
+	assert.NotEmpty(t, result.Error, "invalid role accepted: %+v", result.Query)
 	result = ParseUsersQuery(url.Values{"status": {"MAYBE"}})
-	assert.NotEqual(t, "", result.Error, "invalid tenant status accepted")
+	assert.NotEmpty(t, result.Error, "invalid tenant status accepted")
 	result = ParseUsersQuery(url.Values{"sort": {"bogus"}})
-	assert.NotEqual(t, "", result.Error, "invalid sort accepted")
+	assert.NotEmpty(t, result.Error, "invalid sort accepted")
 	result = ParseUsersQuery(url.Values{"order": {"sideways"}})
-	assert.NotEqual(t, "", result.Error, "invalid order accepted")
+	assert.NotEmpty(t, result.Error, "invalid order accepted")
 
 	result = ParseUsersQuery(url.Values{
 		"role":   {"ADMIN"},
@@ -99,7 +99,7 @@ func TestParseUsersQuery(t *testing.T) {
 		"order":  {"desc"},
 		"search": {"jan"},
 	})
-	require.Equal(t, "", result.Error, "valid query refused: %q", result.Error)
+	require.Empty(t, result.Error, "valid query refused: %q", result.Error)
 	q := result.Query
 	assert.Equal(t, int64(3), q.Page, "query = %+v", q)
 	assert.Equal(t, int64(50), q.Limit, "query = %+v", q)

@@ -50,7 +50,7 @@ func TestParseInput(t *testing.T) {
 	assert.Equal(t, "Opis", *value.Description, "got %+v", value)
 	assert.True(t, value.EndsAt.Equal(time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)), "got %+v", value)
 	assert.True(t, value.AllowAbstain, "got %+v", value)
-	assert.Equal(t, 2, len(value.Questions), "got %+v", value)
+	assert.Len(t, value.Questions, 2, "got %+v", value)
 	assert.Equal(t, "Czy zgadzasz się?", value.Questions[0].Text, "got %+v", value)
 	assert.Equal(t, "Drugie", value.Questions[1].Text, "got %+v", value)
 
@@ -120,7 +120,7 @@ func TestParseAnswers(t *testing.T) {
 	assert.False(t, good.Failed, "got %+v", good)
 	assert.Equal(t, ChoiceFor, good.Value["q1"], "got %+v", good)
 	assert.Equal(t, ChoiceAbstain, good.Value["q2"], "got %+v", good)
-	assert.Equal(t, 2, len(good.Value), "got %+v", good)
+	assert.Len(t, good.Value, 2, "got %+v", good)
 	for _, input := range []string{
 		`{"q1":"FOR"}`, `{"q1":"FOR","q2":"MAYBE"}`, `{"q1":"FOR","q2":"AGAINST","q3":"FOR"}`,
 		`{"q1":"FOR","other":"FOR"}`, `"FOR"`, `null`, `{"q1":"FOR","q2":1}`, `{"q1":"FOR","q2":null}`,
@@ -144,7 +144,7 @@ func TestParseBallotAnswers(t *testing.T) {
 	good := ParseBallotAnswers([]byte(`{"a2":{"q1":"FOR"}}`), ids, questions, choices)
 	assert.False(t, good.Failed, "got %+v", good)
 	assert.Equal(t, ChoiceFor, good.Value["a2"]["q1"], "got %+v", good)
-	assert.Equal(t, 1, len(good.Value), "got %+v", good)
+	assert.Len(t, good.Value, 1, "got %+v", good)
 	cases := map[string]string{
 		`{}`: MsgAnswerOneApartment, `null`: MsgAnswerOneApartment, `"x"`: MsgAnswerOneApartment, `[]`: MsgAnswerOneApartment,
 		`{"a3":{"q1":"FOR"}}`:                 MsgApartmentNotAllowed,

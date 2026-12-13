@@ -150,7 +150,7 @@ func TestChargeNames(t *testing.T) {
 	names := BasisChargeNames("Wyrównanie  zaliczek CW")
 	assert.True(t, names["wyrównanie zaliczek cw"], "%v", names)
 	assert.True(t, names["zaliczka cw"], "%v", names)
-	assert.Equal(t, 2, len(names), "%v", names)
+	assert.Len(t, names, 2, "%v", names)
 	assert.True(t, IsAllocationShaped(ChargeRow{Period: "202212", UnitPrice: dec.MustParse("1.00")}), "allocation shape")
 	assert.False(t, IsAllocationShaped(ChargeRow{Period: "202211", UnitPrice: dec.MustParse("1")}), "allocation shape")
 	assert.Equal(t, "202512", AllocationPeriod("2025-02-28"), "allocation period")
@@ -178,6 +178,6 @@ func TestReplacedPeriods(t *testing.T) {
 	}
 	assert.Equal(t, want, got, "got %+v", got)
 	got = ReplacedPeriodsOf([]PreparedFile{{Records: []*MatchedRecord{record("2022-05-01", "")}}})
-	assert.Equal(t, 0, len(got), "without apartment: %#v", got)
+	assert.Empty(t, got, "without apartment: %#v", got)
 	assert.NotNil(t, got, "without apartment: %#v", got)
 }

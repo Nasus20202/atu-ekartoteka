@@ -8,6 +8,7 @@ import (
 
 	"github.com/cenkalti/backoff/v7"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
@@ -30,7 +31,7 @@ func TestRunWithRetry(t *testing.T) {
 		}
 		return Result{}, nil
 	}, fastPolicy...)
-	assert.NoError(t, err, "retries until the database answers: calls=%d err=%v", calls, err)
+	require.NoError(t, err, "retries until the database answers: calls=%d err=%v", calls, err)
 	assert.Equal(t, 3, calls, "retries until the database answers: calls=%d err=%v", calls, err)
 
 	calls = 0
@@ -38,7 +39,7 @@ func TestRunWithRetry(t *testing.T) {
 		calls++
 		return Result{}, unreachable
 	}, backoff.WithBackOff(backoff.NewConstantBackOff(time.Millisecond)), backoff.WithMaxElapsedTime(20*time.Millisecond))
-	assert.True(t, errors.Is(err, backoff.ErrMaxElapsedTime), "gives up once the elapsed time is spent: calls=%d err=%v", calls, err)
+	require.ErrorIs(t, err, backoff.ErrMaxElapsedTime, "gives up once the elapsed time is spent: calls=%d err=%v", calls, err)
 	assert.GreaterOrEqual(t, calls, 2, "gives up once the elapsed time is spent: calls=%d err=%v", calls, err)
 
 	for _, permanent := range []error{&ApplyError{Name: "m", Err: unreachable}, ErrSchemaNotEmpty} {
@@ -47,7 +48,7 @@ func TestRunWithRetry(t *testing.T) {
 			calls++
 			return Result{}, permanent
 		}, fastPolicy...)
-		assert.True(t, errors.Is(err, permanent), "%T must not be retried: calls=%d err=%v", permanent, calls, err)
+		require.ErrorIs(t, err, permanent, "%T must not be retried: calls=%d err=%v", permanent, calls, err)
 		assert.Equal(t, 1, calls, "%T must not be retried: calls=%d err=%v", permanent, calls, err)
 	}
 }
@@ -57,10 +58,10 @@ func TestApplyErrorAndRunWithRetryAborts(t *testing.T) {
 	cause := errors.New("syntax error")
 	err := &ApplyError{Name: "20260101_init.sql", Err: cause}
 	assert.Equal(t, "migration 20260101_init.sql failed to apply: syntax error", err.Error(), "Error() = %q", err.Error())
-	assert.True(t, errors.Is(err, cause), "Unwrap must expose the cause")
+	require.ErrorIs(t, err, cause, "Unwrap must expose the cause")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	err2 := RunWithRetry(ctx, "postgresql://127.0.0.1:1/nope", zap.NewNop())
-	assert.NotNil(t, err2, "unreachable database with a cancelled context must fail")
+	require.Error(t, err2, "unreachable database with a cancelled context must fail")
 }

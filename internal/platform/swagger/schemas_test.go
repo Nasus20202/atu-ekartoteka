@@ -75,7 +75,7 @@ func TestStripDtoAndPascal(t *testing.T) {
 	got := pascal("users")
 	assert.Equal(t, "Users", got, "pascal(users) = %q", got)
 	got = pascal("")
-	assert.Equal(t, "", got, "pascal(empty) = %q", got)
+	assert.Empty(t, got, "pascal(empty) = %q", got)
 	got = pkgName(reflect.TypeOf(decimal.Decimal{}))
 	assert.Equal(t, "decimal", got, "pkgName(decimal) = %q", got)
 }
@@ -96,7 +96,7 @@ func TestEnumTypesAreInlinedWithTheirValues(t *testing.T) {
 	require.NotNil(t, response, "GET /api/kinds is not documented")
 	kind, _ := doc.Components.Schemas["KindBody"]["properties"].(map[string]any)["kind"].(map[string]any)
 	enum, _ := kind["enum"].([]any)
-	assert.Equal(t, 2, len(enum), "kind enum = %v, want the registered values inline", kind["enum"])
+	assert.Len(t, enum, 2, "kind enum = %v, want the registered values inline", kind["enum"])
 	assert.Equal(t, "alpha", enum[0], "kind enum = %v, want the registered values inline", kind["enum"])
 	assert.Equal(t, "beta", enum[1], "kind enum = %v, want the registered values inline", kind["enum"])
 }

@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/isotime"
 	sharedpayments "github.com/nasus20202/atu-ekartoteka/internal/shared/payments"
 )
@@ -16,19 +18,19 @@ import (
 func TestConversionHelpers(t *testing.T) {
 	t.Parallel()
 	got, err := int32Number(2025)
-	assert.NoError(t, err, "int32Number ok = %d %v", got, err)
+	require.NoError(t, err, "int32Number ok = %d %v", got, err)
 	assert.Equal(t, int32(2025), got, "int32Number ok = %d %v", got, err)
 	_, err = int32Number(math.MaxInt32 + 1)
-	assert.NotNil(t, err, "int32Number overflow must fail")
+	require.Error(t, err, "int32Number overflow must fail")
 	_, err = int32Number(math.MinInt32 - 1)
-	assert.NotNil(t, err, "int32Number underflow must fail")
+	require.Error(t, err, "int32Number underflow must fail")
 
 	when := isotime.Time(time.Date(2025, 1, 15, 0, 0, 0, 0, time.UTC))
 	converted, err := dateTime(&when)
-	assert.NoError(t, err, "dateTime = %v %v", converted, err)
+	require.NoError(t, err, "dateTime = %v %v", converted, err)
 	assert.Equal(t, 2025, converted.Year(), "dateTime = %v %v", converted, err)
 	_, err = dateTime(nil)
-	assert.NotNil(t, err, "nil date must fail")
+	require.Error(t, err, "nil date must fail")
 
 	assert.Nil(t, strPtr(""), "empty string must become nil")
 	got2 := strPtr("x")
@@ -49,10 +51,10 @@ func TestStoredMonthsValidation(t *testing.T) {
 		full[i] = decimal.RequireFromString("1.5")
 	}
 	months, err := storedMonths(full[:])
-	assert.NoError(t, err, "storedMonths = %v %v", months, err)
+	require.NoError(t, err, "storedMonths = %v %v", months, err)
 	assert.Equal(t, "1.5", months[0].String(), "storedMonths = %v %v", months, err)
 	_, err = storedMonths(full[:6])
-	assert.NotNil(t, err, "short months must fail")
+	require.Error(t, err, "short months must fail")
 	array := monthsArray(full)
 	assert.Equal(t, "1.5", array[11].String(), "monthsArray = %v", array)
 }
@@ -73,7 +75,7 @@ func TestChangedHelpers(t *testing.T) {
 	assert.False(t, timePtrChanged(&when, &when), "same time must not be a change")
 	assert.True(t, timePtrChanged(&when, &later), "different time must be a change")
 
-	assert.Equal(t, true, floatPtrChanged(nil, 0), "nil float vs 0 must be a change")
+	assert.True(t, floatPtrChanged(nil, 0), "nil float vs 0 must be a change")
 	f := 1.5
 	assert.False(t, floatPtrChanged(&f, 1.5), "same float must not be a change")
 }

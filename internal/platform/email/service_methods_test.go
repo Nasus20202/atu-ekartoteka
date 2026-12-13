@@ -5,7 +5,6 @@ import (
 	"errors"
 	"mime"
 
-	"strings"
 	"testing"
 	"time"
 
@@ -44,11 +43,11 @@ func TestSendMethodsUseTheirTypeAndSubject(t *testing.T) {
 			svc, rec, _ := testService(localConfig(srv.port()))
 			got := c.send(svc)
 			require.Equal(t, (Result{OK: true, Delivery: DeliverySent}), got, "result = %+v", got)
-			assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+			assert.Len(t, rec.calls, 1, "metrics = %+v", rec.calls)
 			assert.Equal(t, (sentRecord{c.want, OutcomeSuccess}), rec.calls[0], "metrics = %+v", rec.calls)
 			header, _, html := parseCaptured(t, srv.received()[0].Data)
 			subject, _ := new(mime.WordDecoder).DecodeHeader(header.Get("Subject"))
-			assert.True(t, strings.Contains(html, "ATU Ekartoteka"), "subject header = %q (decoded %q)", header.Get("Subject"), subject)
+			assert.Contains(t, html, "ATU Ekartoteka", "subject header = %q (decoded %q)", header.Get("Subject"), subject)
 			assert.Equal(t, c.subject, subject, "subject header = %q (decoded %q)", header.Get("Subject"), subject)
 		})
 	}
@@ -58,12 +57,12 @@ func TestVerificationLogsFingerprintNotToken(t *testing.T) {
 	svc, _, logs := testService(Config{})
 	svc.SendVerification(context.Background(), "u@example.com", "secret-token", "Jan")
 	out := logs.String()
-	assert.True(t, strings.Contains(out, `"tokenLength":12`), "log = %s", out)
-	assert.True(t, strings.Contains(out, `"hasName":true`), "log = %s", out)
-	assert.True(t, strings.Contains(out, `"tokenFingerprint":"`+tokenFingerprint("secret-token")+`"`), "log = %s", out)
-	assert.False(t, strings.Contains(out, "secret-token"), "leaked: %s", out)
-	assert.False(t, strings.Contains(out, "u@example.com"), "leaked: %s", out)
-	assert.Equal(t, 12, len(tokenFingerprint("x")), "leaked: %s", out)
+	assert.Contains(t, out, `"tokenLength":12`, "log = %s", out)
+	assert.Contains(t, out, `"hasName":true`, "log = %s", out)
+	assert.Contains(t, out, `"tokenFingerprint":"`+tokenFingerprint("secret-token")+`"`, "log = %s", out)
+	assert.NotContains(t, out, "secret-token", "leaked: %s", out)
+	assert.NotContains(t, out, "u@example.com", "leaked: %s", out)
+	assert.Len(t, tokenFingerprint("x"), 12, "leaked: %s", out)
 }
 
 func TestSendFailureForwardsToTheCaller(t *testing.T) {
@@ -84,11 +83,11 @@ func TestDeliverContentBuildFailure(t *testing.T) {
 
 func TestComposeUnknownTemplateFails(t *testing.T) {
 	_, err := compose("Subject", "pre", "Title", "no-such-body", nil)
-	assert.NotNil(t, err, "unknown body template must fail")
+	require.Error(t, err, "unknown body template must fail")
 	_, err = renderHTML("", "Title", "no-such-body", nil)
-	assert.NotNil(t, err, "renderHTML with unknown template must fail")
+	require.Error(t, err, "renderHTML with unknown template must fail")
 	_, err = renderText("Title", "no-such-body", nil)
-	assert.NotNil(t, err, "renderText with unknown template must fail")
+	require.Error(t, err, "renderText with unknown template must fail")
 }
 
 func TestNoopRecorderAcceptsEverything(_ *testing.T) {
@@ -105,17 +104,17 @@ func TestDeliverRejectsBadAddresses(t *testing.T) {
 
 	badFrom := Config{Host: "127.0.0.1", From: "not an address", FromName: "Sender"}
 	_, err := badFrom.deliver(ctx, msg, "env@example.com", now)
-	assert.NotNil(t, err, "bad From with a name must fail")
+	require.Error(t, err, "bad From with a name must fail")
 	badFrom.FromName = ""
 	_, err = badFrom.deliver(ctx, msg, "env@example.com", now)
-	assert.NotNil(t, err, "bad From without a name must fail")
+	require.Error(t, err, "bad From without a name must fail")
 	good := Config{Host: "127.0.0.1", From: "sender@example.com"}
 	_, err = good.deliver(ctx, msg, "not an envelope", now)
-	assert.NotNil(t, err, "bad envelope sender must fail")
+	require.Error(t, err, "bad envelope sender must fail")
 	badTo := msg
 	badTo.To = "not an address"
 	_, err = good.deliver(ctx, badTo, "env@example.com", now)
-	assert.NotNil(t, err, "bad recipient must fail")
+	require.Error(t, err, "bad recipient must fail")
 	err = (Config{}).verify(ctx)
-	assert.NotNil(t, err, "verify without a host must fail at client construction")
+	require.Error(t, err, "verify without a host must fail at client construction")
 }

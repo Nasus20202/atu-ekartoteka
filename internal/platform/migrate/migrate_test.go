@@ -2,7 +2,6 @@ package migrate_test
 
 import (
 	"context"
-	"errors"
 	"io/fs"
 	"strings"
 	"testing"
@@ -26,7 +25,7 @@ func embedded(t *testing.T) []string {
 	t.Helper()
 	names, err := fs.Glob(migrations.FS, "*.sql")
 	require.NoError(t, err, "embedded migrations: %v %v", names, err)
-	require.NotEqual(t, 0, len(names), "embedded migrations: %v %v", names, err)
+	require.NotEmpty(t, names, "embedded migrations: %v %v", names, err)
 	for i, name := range names {
 		names[i] = strings.TrimSuffix(name, ".sql")
 	}
@@ -60,7 +59,7 @@ func TestRunAppliesEverythingOnce(t *testing.T) {
 	require.Equal(t, len(all), first.Total, "first run: %+v", first)
 	second, err := migrate.Run(ctx, target.URL, quiet)
 	require.NoError(t, err, "second run applied %v (%v)", second.Applied, err)
-	require.Equal(t, 0, len(second.Applied), "second run applied %v (%v)", second.Applied, err)
+	require.Empty(t, second.Applied, "second run applied %v (%v)", second.Applied, err)
 
 	rows := scalar[int](t, target, `SELECT count(*) FROM goose_db_version WHERE is_applied AND version_id > 0`)
 	assert.Equal(t, len(all), rows, "goose history rows = %d, want %d", rows, len(all))
@@ -77,10 +76,10 @@ func TestFailedMigrationRollsBackAndIsRetried(t *testing.T) {
 
 	result, err := migrate.RunFS(ctx, target.URL, broken, quiet)
 	var applyErr *migrate.ApplyError
-	require.True(t, errors.As(err, &applyErr), "first run: %+v %v", result, err)
+	require.ErrorAs(t, err, &applyErr, "first run: %+v %v", result, err)
 	require.Equal(t, "0002_broken", applyErr.Name, "first run: %+v %v", result, err)
 	require.Equal(t, "0001_ok", strings.Join(result.Applied, ","), "first run: %+v %v", result, err)
-	assert.True(t, strings.Contains(err.Error(), "Missing"), "the error names the cause: %v", err)
+	assert.Contains(t, err.Error(), "Missing", "the error names the cause: %v", err)
 	assert.False(t, scalar[bool](t, target, `SELECT to_regclass('"B"') IS NOT NULL`), "the failed migration must roll back as a whole")
 
 	fixed := scripts(map[string]string{
@@ -98,7 +97,7 @@ func TestRefusesASchemaWithoutHistory(t *testing.T) {
 	_, err := target.DB.Writer().Exec(context.Background(), `CREATE TABLE "Existing" ("id" TEXT PRIMARY KEY)`)
 	require.NoError(t, err)
 	_, err = migrate.Run(context.Background(), target.URL, quiet)
-	require.True(t, errors.Is(err, migrate.ErrSchemaNotEmpty), "got %v", err)
+	require.ErrorIs(t, err, migrate.ErrSchemaNotEmpty, "got %v", err)
 }
 
 func TestConcurrentRunsApplyEachMigrationOnce(t *testing.T) {
@@ -116,7 +115,7 @@ func TestConcurrentRunsApplyEachMigrationOnce(t *testing.T) {
 	total := 0
 	for range runners {
 		err := <-errs
-		assert.NoError(t, err, "run: %v", err)
+		require.NoError(t, err, "run: %v", err)
 		total += <-applied
 	}
 	all := len(embedded(t))
@@ -128,9 +127,9 @@ func TestRunFSCancelledAndEmptyFS(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := migrate.RunFS(ctx, migrated.URL, migrations.FS, zap.NewNop())
-	assert.NotNil(t, err, "cancelled RunFS must fail")
+	require.Error(t, err, "cancelled RunFS must fail")
 	_, err = migrate.RunFS(context.Background(), migrated.URL, fstest.MapFS{}, zap.NewNop())
-	assert.NotNil(t, err, "an empty migration FS must fail")
+	require.Error(t, err, "an empty migration FS must fail")
 }
 
 func TestRunFSRefusesNonEmptySchemaAndBadMigration(t *testing.T) {
@@ -140,7 +139,7 @@ func TestRunFSRefusesNonEmptySchemaAndBadMigration(t *testing.T) {
 	empty := dbtest.NewEmpty(t)
 	execOn(t, empty.URL, `CREATE TABLE stray (id int)`)
 	_, err := migrate.RunFS(ctx, empty.URL, migrations.FS, quiet)
-	require.True(t, errors.Is(err, migrate.ErrSchemaNotEmpty), "non-empty schema = %v, want ErrSchemaNotEmpty", err)
+	require.ErrorIs(t, err, migrate.ErrSchemaNotEmpty, "non-empty schema = %v, want ErrSchemaNotEmpty", err)
 
 	// A migration whose SQL fails reports the failed migration.
 	migrated := dbtest.NewEmpty(t)
@@ -149,7 +148,7 @@ func TestRunFSRefusesNonEmptySchemaAndBadMigration(t *testing.T) {
 	}
 	_, err = migrate.RunFS(ctx, migrated.URL, broken, quiet)
 	var applyErr *migrate.ApplyError
-	require.True(t, errors.As(err, &applyErr), "broken migration = %v (%T), want ApplyError naming the migration", err, err)
+	require.ErrorAs(t, err, &applyErr, "broken migration = %v (%T), want ApplyError naming the migration", err, err)
 	require.Equal(t, "20260101000000_broken", applyErr.Name, "broken migration = %v (%T), want ApplyError naming the migration", err, err)
 }
 
@@ -176,5 +175,5 @@ func TestRunFSAcquireLockTimeout(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	_, err = migrate.RunFS(ctx, migrated.URL, migrations.FS, quiet)
-	require.True(t, errors.Is(err, migrate.ErrLockTimeout), "locked run = %v, want ErrLockTimeout", err)
+	require.ErrorIs(t, err, migrate.ErrLockTimeout, "locked run = %v, want ErrLockTimeout", err)
 }

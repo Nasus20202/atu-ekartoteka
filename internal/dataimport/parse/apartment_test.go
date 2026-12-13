@@ -19,7 +19,7 @@ func parseLok(t *testing.T, text string) []ApartmentEntry {
 func TestParseApartments(t *testing.T) {
 	t.Parallel()
 	entries := parseLok(t, "W1#Jan Kowalski##EXT001#ul. Testowa#1#1#00-001#Warszawa#jan@example.com##50.5#250\n")
-	require.Equal(t, 1, len(entries), "13-field row: %d entries", len(entries))
+	require.Len(t, entries, 1, "13-field row: %d entries", len(entries))
 
 	e := parseLok(t, "W1#Jan Kowalski##EXT001#ul. Testowa#1#1#00-001#Warszawa#jan@example.com###50.5#250\n")[0]
 	want := ApartmentEntry{ExternalOwnerID: "W1", ExternalApartmentID: "EXT001", Owner: "Jan Kowalski", Email: "jan@example.com",
@@ -28,13 +28,13 @@ func TestParseApartments(t *testing.T) {
 	assert.Equal(t, want, e, "fields: %+v", e)
 
 	owners := parseLok(t, "W1#Owner#owner@example.com#EXT001#Address#1#1#00-001#City####50#250\nL1#Tenant#tenant@example.com#EXT001#Address#1#1#00-001#City####50#250\n")
-	assert.Equal(t, 2, len(owners), "owner detection: %+v", owners)
+	assert.Len(t, owners, 2, "owner detection: %+v", owners)
 	assert.True(t, owners[0].IsOwner, "owner detection: %+v", owners)
 	assert.False(t, owners[1].IsOwner, "owner detection: %+v", owners)
 
 	e = parseLok(t, "W1#Owner##EXT001#Address#1#1#00-001#City#owner@example.com###50.5#250.75\n")[0]
-	assert.Equal(t, 50.5, e.ShareNumerator, "shares: %v %v", e.ShareNumerator, e.ShareDenominator)
-	assert.Equal(t, 250.75, e.ShareDenominator, "shares: %v %v", e.ShareNumerator, e.ShareDenominator)
+	assert.InDelta(t, 50.5, e.ShareNumerator, 1e-9, "shares: %v %v", e.ShareNumerator, e.ShareDenominator)
+	assert.InDelta(t, 250.75, e.ShareDenominator, 1e-9, "shares: %v %v", e.ShareNumerator, e.ShareDenominator)
 
 	e = parseLok(t, "W1#Janusz Kowalski##EXT001#ul. Łąkowa#1#1#00-001#Kraków#janusz@example.com###50.5#250\n")[0]
 	assert.Equal(t, "Janusz Kowalski", e.Owner, "polish: %+v", e)
@@ -42,12 +42,12 @@ func TestParseApartments(t *testing.T) {
 	assert.Equal(t, "Kraków", e.City, "polish: %+v", e)
 
 	got := parseLok(t, "W1#Jan#EXT001\n")
-	assert.Equal(t, 0, len(got), "too few fields: %+v", got)
+	assert.Empty(t, got, "too few fields: %+v", got)
 
 	e = parseLok(t, "W1#Jan Kowalski###ul. Testowa#1#1#00-001#Warszawa#jan@example.com###\n")[0]
-	assert.Equal(t, "", e.ExternalApartmentID, "defaults: %+v", e)
-	assert.Equal(t, float64(0), e.ShareNumerator, "defaults: %+v", e)
-	assert.Equal(t, float64(0), e.ShareDenominator, "defaults: %+v", e)
+	assert.Empty(t, e.ExternalApartmentID, "defaults: %+v", e)
+	assert.InDelta(t, float64(0), e.ShareNumerator, 1e-9, "defaults: %+v", e)
+	assert.InDelta(t, float64(0), e.ShareDenominator, 1e-9, "defaults: %+v", e)
 }
 
 func TestParseApartmentsHashInOwnerName(t *testing.T) {
@@ -78,7 +78,7 @@ func TestParseApartmentsValidity(t *testing.T) {
 		e := parseLok(t, c.line+"\n")[0]
 		assert.Equal(t, c.from, iso(e.ValidFrom), "%s: %s %s", c.name, iso(e.ValidFrom), iso(e.ValidTo))
 		assert.Equal(t, c.to, iso(e.ValidTo), "%s: %s %s", c.name, iso(e.ValidFrom), iso(e.ValidTo))
-		assert.Equal(t, 50.5, e.ShareNumerator, "%s: %s %s", c.name, iso(e.ValidFrom), iso(e.ValidTo))
+		assert.InDelta(t, 50.5, e.ShareNumerator, 1e-9, "%s: %s %s", c.name, iso(e.ValidFrom), iso(e.ValidTo))
 	}
 	e := parseLok(t, "W1#Jan#Kowalski##EXT001#ul. Testowa#1#1#00-001#Warszawa#jan@example.com#20250210##50.5#250\n")[0]
 	assert.Equal(t, "Jan#Kowalski", e.Owner, "hash and dates: %+v", e)
@@ -90,7 +90,7 @@ func TestParseApartmentsValidity(t *testing.T) {
 		"W2#Anna Nowak##EXT002#ul. Testowa#1#2#00-001#Warszawa#anna@example.com#20260101##60#250",
 	}
 	entries := parseLok(t, strings.Join(rows, "\r"))
-	assert.Equal(t, 2, len(entries), "CR-only: %+v", entries)
+	assert.Len(t, entries, 2, "CR-only: %+v", entries)
 	assert.Equal(t, "2025-12-31T00:00:00.000Z", iso(entries[0].ValidTo), "CR-only: %+v", entries)
 	assert.Equal(t, "2026-01-01T00:00:00.000Z", iso(entries[1].ValidFrom), "CR-only: %+v", entries)
 }
@@ -103,14 +103,14 @@ func TestUniqueApartments(t *testing.T) {
 	secondAgain := ApartmentEntry{ExternalOwnerID: "W2", ExternalApartmentID: "EXT2", Owner: "Owner 2", IsOwner: true}
 
 	got := UniqueApartments([]ApartmentEntry{owner, tenant})
-	assert.Equal(t, 1, len(got), "owners only: %+v", got)
+	assert.Len(t, got, 1, "owners only: %+v", got)
 	assert.Equal(t, "W1", got[0].ExternalOwnerID, "owners only: %+v", got)
 	got = UniqueApartments([]ApartmentEntry{owner, secondAgain, second})
-	assert.Equal(t, 2, len(got), "unique keeps the first: %+v", got)
+	assert.Len(t, got, 2, "unique keeps the first: %+v", got)
 	assert.Equal(t, "W1", got[0].ExternalOwnerID, "unique keeps the first: %+v", got)
 	assert.Equal(t, secondAgain, got[1], "unique keeps the first: %+v", got)
 	got = UniqueApartments([]ApartmentEntry{tenant})
-	assert.Equal(t, 0, len(got), "no owners: %+v", got)
+	assert.Empty(t, got, "no owners: %+v", got)
 }
 
 func TestApartmentEntryJSON(t *testing.T) {

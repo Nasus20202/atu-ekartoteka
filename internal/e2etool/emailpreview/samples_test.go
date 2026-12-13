@@ -17,8 +17,8 @@ func TestEverySampleRendersHTMLAndText(t *testing.T) {
 			content, err := email.BuildPreview(s.message, s.args)
 			require.NoError(t, err)
 			assert.True(t, strings.HasPrefix(content.HTML, "<!DOCTYPE html>"), "html does not start with a doctype")
-			assert.NotEqual(t, "", strings.TrimSpace(content.Text), "empty text or subject")
-			assert.NotEqual(t, "", content.Subject, "empty text or subject")
+			assert.NotEmpty(t, strings.TrimSpace(content.Text), "empty text or subject")
+			assert.NotEmpty(t, content.Subject, "empty text or subject")
 		})
 	}
 }

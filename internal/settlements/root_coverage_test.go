@@ -76,7 +76,7 @@ func TestCanonicalUtilityContentIsStableUnderReordering(t *testing.T) {
 	t.Parallel()
 	content := testUtilityContent()
 	first := CanonicalUtilityContent(content)
-	assert.NotEqual(t, "", first, "canonical form not stable")
+	assert.NotEmpty(t, first, "canonical form not stable")
 	assert.Equal(t, first, CanonicalUtilityContent(content), "canonical form not stable")
 	other := testUtilityContent()
 	other.TotalAmount = decimal.RequireFromString("0")
@@ -96,7 +96,7 @@ func TestCanonicalAnnualContentAndRecordKey(t *testing.T) {
 		}},
 	}
 	got := CanonicalAnnualContent(content)
-	assert.NotEqual(t, "", got, "empty canonical annual content")
+	assert.NotEmpty(t, got, "empty canonical annual content")
 	record := UtilityContentOf(&ParsedUtilityRecord{
 		PrintedOwner: "Kowalska Anna", PeriodFrom: "2025-01-01", PeriodTo: "2025-01-31",
 		TotalAmount: decimal.RequireFromString("1"),
@@ -122,7 +122,7 @@ func TestCanonicalAnnualContentAndRecordKey(t *testing.T) {
 		}},
 		ApartmentLabel: "Testowa 1/10",
 	})
-	assert.NotEqual(t, "", key, "empty record key")
+	assert.NotEmpty(t, key, "empty record key")
 	withID := RecordKey(&MatchedRecord{
 		SettlementRecord: SettlementRecord{Type: DocumentUtility, Utility: &ParsedUtilityRecord{
 			PrintedOwner: utility.PrintedOwner, PeriodFrom: utility.PeriodFrom, PeriodTo: utility.PeriodTo,
@@ -145,11 +145,11 @@ func TestUtilityAndAnnualDataOfNumberRows(t *testing.T) {
 	data := UtilityDataOf(record, "printout.pdf")
 	assert.Equal(t, "printout.pdf", data.Header.SourceFileName, "header = %+v", data.Header)
 	assert.Equal(t, "Kowalska Anna", data.Header.PrintedOwner, "header = %+v", data.Header)
-	assert.Equal(t, 1, len(data.Lines), "numbering = %+v %+v", data.Lines, data.Summaries)
+	assert.Len(t, data.Lines, 1, "numbering = %+v %+v", data.Lines, data.Summaries)
 	assert.Equal(t, 1, data.Lines[0].LineNo, "numbering = %+v %+v", data.Lines, data.Summaries)
-	assert.Equal(t, 1, len(data.Summaries), "numbering = %+v %+v", data.Lines, data.Summaries)
+	assert.Len(t, data.Summaries, 1, "numbering = %+v %+v", data.Lines, data.Summaries)
 	assert.Equal(t, 1, data.Summaries[0].LineNo, "numbering = %+v %+v", data.Lines, data.Summaries)
-	assert.Equal(t, 1, len(data.Readings), "readings = %+v", data.Readings)
+	assert.Len(t, data.Readings, 1, "readings = %+v", data.Readings)
 	assert.Equal(t, 1, data.Readings[0].LineNo, "readings = %+v", data.Readings)
 	assert.Equal(t, "2025-01-01", DateToIso(time.Time(data.Readings[0].StartDate)), "readings = %+v", data.Readings)
 
@@ -164,7 +164,7 @@ func TestUtilityAndAnnualDataOfNumberRows(t *testing.T) {
 			Amount: decimal.RequireFromString("-32.00"),
 		}},
 	}, "annual.pdf")
-	assert.Equal(t, 1, len(annual.Items), "annual items = %+v", annual.Items)
+	assert.Len(t, annual.Items, 1, "annual items = %+v", annual.Items)
 	assert.Equal(t, 1, annual.Items[0].LineNo, "annual items = %+v", annual.Items)
 	assert.Equal(t, "2025-01-01", DateToIso(time.Time(annual.Items[0].PeriodFrom)), "annual items = %+v", annual.Items)
 }
@@ -184,10 +184,10 @@ func TestFileIssuesSplitsBySeverity(t *testing.T) {
 		}},
 	}
 	errorsFound, warningsFound := FileIssues(file)
-	assert.Equal(t, 2, len(errorsFound), "errors = %+v", errorsFound)
+	assert.Len(t, errorsFound, 2, "errors = %+v", errorsFound)
 	assert.Equal(t, "file error", errorsFound[0].Message, "errors = %+v", errorsFound)
 	assert.Equal(t, "record error", errorsFound[1].Message, "errors = %+v", errorsFound)
-	assert.Equal(t, 2, len(warningsFound), "warnings = %+v", warningsFound)
+	assert.Len(t, warningsFound, 2, "warnings = %+v", warningsFound)
 	assert.Equal(t, "file warning", warningsFound[0].Message, "warnings = %+v", warningsFound)
 }
 
@@ -228,18 +228,18 @@ func TestToPreviewFileMapsRecords(t *testing.T) {
 	}
 	preview := ToPreviewFile(file)
 	require.Equal(t, "printout.pdf", preview.FileName, "preview = %+v", preview)
-	require.Equal(t, 2, len(preview.Records), "preview = %+v", preview)
+	require.Len(t, preview.Records, 2, "preview = %+v", preview)
 	first := preview.Records[0]
 	assert.NotNil(t, first.ApartmentExternalID, "first record mapping = %+v", first)
 	assert.Equal(t, "A-1", *first.ApartmentExternalID, "first record mapping = %+v", first)
 	assert.NotNil(t, first.MatchedOwner, "first record mapping = %+v", first)
 	assert.Equal(t, "Jan Kowalski", *first.MatchedOwner, "first record mapping = %+v", first)
 	assert.NotNil(t, first.Confirmations, "nil confirmations must become empty: %+v", first.Confirmations)
-	assert.Equal(t, 0, len(first.Confirmations), "nil confirmations must become empty: %+v", first.Confirmations)
+	assert.Empty(t, first.Confirmations, "nil confirmations must become empty: %+v", first.Confirmations)
 	second := preview.Records[1]
 	assert.Nil(t, second.ApartmentExternalID, "second record mapping = %+v", second)
 	assert.Nil(t, second.MatchedOwner, "second record mapping = %+v", second)
-	assert.Equal(t, 1, len(second.Confirmations), "second record mapping = %+v", second)
+	assert.Len(t, second.Confirmations, 1, "second record mapping = %+v", second)
 }
 
 func TestToUtilityDTOGroupsLinesAndReadings(t *testing.T) {
@@ -278,15 +278,15 @@ func TestToUtilityDTOGroupsLinesAndReadings(t *testing.T) {
 	assert.Equal(t, "us-1", dto.ID, "document = %+v", dto.DocumentDTO)
 	assert.Equal(t, "Kowalska Anna", dto.PrintedOwner, "document = %+v", dto.DocumentDTO)
 	assert.Equal(t, "49.96", dto.TotalAmount, "document = %+v", dto.DocumentDTO)
-	require.Equal(t, 1, len(dto.Utilities), "utilities = %d", len(dto.Utilities))
+	require.Len(t, dto.Utilities, 1, "utilities = %d", len(dto.Utilities))
 	utility := dto.Utilities[0]
 	assert.Equal(t, "Ciepła woda", utility.Name, "utility = %+v", utility)
-	assert.Equal(t, 1, len(utility.Lines), "utility = %+v", utility)
-	assert.Equal(t, 1, len(utility.Meters), "utility = %+v", utility)
+	assert.Len(t, utility.Lines, 1, "utility = %+v", utility)
+	assert.Len(t, utility.Meters, 1, "utility = %+v", utility)
 	assert.NotNil(t, utility.Unit, "utility unit = %v, want m3 from the reading", utility.Unit)
 	assert.Equal(t, "m3", *utility.Unit, "utility unit = %v, want m3 from the reading", utility.Unit)
-	assert.Equal(t, 1, len(dto.OtherLines), "others = %d lines %d meters, want 1+1", len(dto.OtherLines), len(dto.OtherMeters))
-	assert.Equal(t, 1, len(dto.OtherMeters), "others = %d lines %d meters, want 1+1", len(dto.OtherLines), len(dto.OtherMeters))
+	assert.Len(t, dto.OtherLines, 1, "others = %d lines %d meters, want 1+1", len(dto.OtherLines), len(dto.OtherMeters))
+	assert.Len(t, dto.OtherMeters, 1, "others = %d lines %d meters, want 1+1", len(dto.OtherLines), len(dto.OtherMeters))
 	assert.Nil(t, dto.OtherMeters[0].UtilityName, "unmatched reading must have no utility name: %+v", dto.OtherMeters[0])
 	assert.NotNil(t, utility.Meters[0].UtilityName, "matched reading utility name = %+v", utility.Meters[0])
 	assert.Equal(t, "Ciepła woda", *utility.Meters[0].UtilityName, "matched reading utility name = %+v", utility.Meters[0])
@@ -330,12 +330,12 @@ func TestToAnnualDTOAndWithoutOrigin(t *testing.T) {
 	require.Equal(t, "1250", dto.TotalAmount, "annual dto = %+v", dto)
 	require.NotNil(t, dto.Origin, "annual dto = %+v", dto)
 	require.Equal(t, "annual.pdf", dto.Origin.SourceFileName, "annual dto = %+v", dto)
-	assert.Equal(t, 1, len(dto.Items), "items = %+v", dto.Items)
+	assert.Len(t, dto.Items, 1, "items = %+v", dto.Items)
 	assert.Equal(t, "i1", dto.Items[0].ID, "items = %+v", dto.Items)
 	assert.Equal(t, "10", dto.Items[0].Amount, "items = %+v", dto.Items)
 	assert.Equal(t, "1.5", dto.Items[0].Coefficient, "items = %+v", dto.Items)
 	got := ToAnnualDTO(stored, nil)
-	assert.Equal(t, 0, len(got.Items), "empty items = %+v", got.Items)
+	assert.Empty(t, got.Items, "empty items = %+v", got.Items)
 
 	withOrigin := ApartmentSettlementsDTO{
 		Utility: &UtilitySettlementDTO{DocumentDTO: DocumentDTO{Origin: &OriginDTO{SourceFileName: "u.pdf"}}},

@@ -28,7 +28,7 @@ const nalPrefix = "W00162#hoa1-hoa1-00000-00001M#01/01/2025#31/01/2025#202501#"
 func TestParseChargesFields(t *testing.T) {
 	t.Parallel()
 	entries := parseNal(t, nalPrefix+"1#Zarządzanie Nieruchomością Wspólną#1#szt#73#73,00")
-	require.Equal(t, 1, len(entries), "entries: %d", len(entries))
+	require.Len(t, entries, 1, "entries: %d", len(entries))
 	e := entries[0]
 	assert.Equal(t, "W00162", e.ID, "fields: %+v", e)
 	assert.Equal(t, "hoa1-hoa1-00000-00001M", e.ApartmentExternalID, "fields: %+v", e)
@@ -68,23 +68,23 @@ func TestParseChargesLines(t *testing.T) {
 	crlf := "W00164#KLO11-KLO11-00000-00004M#01/01/2025#31/01/2025#202501#39#Zarządzanie Nieruchomością Wspólną#1#szt#73#73,00\r\n" +
 		"W00164#KLO11-KLO11-00000-00004M#01/01/2025#31/01/2025#202501#40#Koszta zarządu - eksploatacja#1#szt.#245#245,00\r\n"
 	entries := mustCharges(t, encode(t, crlf))
-	assert.Equal(t, 2, len(entries), "CRLF: %+v", entries)
+	assert.Len(t, entries, 2, "CRLF: %+v", entries)
 	assert.Equal(t, "73", decimalText(entries[0].TotalAmount), "CRLF: %+v", entries)
 	assert.Equal(t, "245", decimalText(entries[1].TotalAmount), "CRLF: %+v", entries)
 	assert.Equal(t, "szt.", entries[1].Unit, "CRLF: %+v", entries)
 	got := parseNal(t, "W00162#hoa1-hoa1-00000-00001M#01/01/2025")
-	assert.Equal(t, 0, len(got), "too few fields: %+v", got)
+	assert.Empty(t, got, "too few fields: %+v", got)
 	entries = parseNal(t,
 		nalPrefix+"1#Test1#1#szt#73#73,00",
 		"W00163#hoa1-hoa1-00000-00002M#01/01/2025#31/01/2025#202501#1#Test2#1#szt#73#73,00")
-	assert.Equal(t, 2, len(entries), "multiple: %+v", entries)
+	assert.Len(t, entries, 2, "multiple: %+v", entries)
 	assert.Equal(t, "hoa1-hoa1-00000-00001M", entries[0].ApartmentExternalID, "multiple: %+v", entries)
 	assert.Equal(t, "hoa1-hoa1-00000-00002M", entries[1].ApartmentExternalID, "multiple: %+v", entries)
 	row := func(id string) string {
 		return id + "#hoa1-hoa1-00000-00001M#01/01/2025#31/01/2025#202501#1#Styczen#1#szt#73#73,00"
 	}
 	got = mustCharges(t, encode(t, row("W1")+"\r"+row("W2")))
-	assert.Equal(t, 2, len(got), "CR-only: %d", len(got))
+	assert.Len(t, got, 2, "CR-only: %d", len(got))
 }
 
 func lineNos(entries []ChargeEntry) []int {

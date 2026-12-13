@@ -165,9 +165,9 @@ func TestSplitContext(t *testing.T) {
 	}
 	clean, gotCtx := splitContext(fields)
 	assert.NotNil(t, gotCtx, "context not extracted")
-	assert.NotEqual(t, 0, len(clean), "clean fields empty")
+	assert.NotEmpty(t, clean, "clean fields empty")
 	// A field whose interface is nil is not a context and stays.
 	clean2, ctx2 := splitContext([]zapcore.Field{{Key: "ctx", Type: zapcore.ReflectType, Interface: nil}})
-	assert.Equal(t, 1, len(clean2), "nil interface field = %v ctx %v", clean2, ctx2)
+	assert.Len(t, clean2, 1, "nil interface field = %v ctx %v", clean2, ctx2)
 	assert.Nil(t, ctx2, "nil interface field = %v ctx %v", clean2, ctx2)
 }

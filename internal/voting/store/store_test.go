@@ -55,7 +55,7 @@ func TestCountAwaiting(t *testing.T) {
 
 	s := store.NewVotings(db)
 	count, err := s.CountAwaiting(ctx, "u", now.Add(500*time.Microsecond))
-	assert.NoError(t, err, "count = %d %v, want 2 (open, due)", count, err)
+	require.NoError(t, err, "count = %d %v, want 2 (open, due)", count, err)
 	assert.Equal(t, 2, count, "count = %d %v, want 2 (open, due)", count, err)
 	count, _ = s.CountAwaiting(ctx, "other", now)
 	assert.Equal(t, 1, count, "other = %d, want 1 (foreign)", count)

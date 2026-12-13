@@ -96,7 +96,7 @@ func TestSendDeliversMultipartMessage(t *testing.T) {
 
 	require.Equal(t, (Result{OK: true, Delivery: DeliverySent}), got, "result = %+v", got)
 	mails := srv.received()
-	require.Equal(t, 1, len(mails), "got %d mails", len(mails))
+	require.Len(t, mails, 1, "got %d mails", len(mails))
 	header, text, html := parseCaptured(t, mails[0].Data)
 	decoded, _ := new(mime.WordDecoder).DecodeHeader(header.Get("Subject"))
 	assert.Equal(t, content.Subject, decoded, "headers: subject=%q from=%q to=%q", decoded, header.Get("From"), header.Get("To"))
@@ -106,7 +106,7 @@ func TestSendDeliversMultipartMessage(t *testing.T) {
 	assert.Equal(t, content.HTML, html, "parts: text=%q html=%q", text, html)
 	assert.Equal(t, "AUTH PLAIN "+plainCredentials("user", "pass"), mails[0].AuthLine, "auth = %q", mails[0].AuthLine)
 	want := []sentRecord{{TypeVerification, OutcomeSuccess}}
-	assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+	assert.Len(t, rec.calls, 1, "metrics = %+v", rec.calls)
 	assert.Equal(t, want[0], rec.calls[0], "metrics = %+v", rec.calls)
 	out := logs.String()
 	assert.Contains(t, out, `"msg":"Email sent"`, "log = %s", out)
@@ -121,11 +121,11 @@ func TestSendSkippedWithoutHost(t *testing.T) {
 		svc, rec, logs := testService(Config{Development: development})
 		got := svc.Send(context.Background(), Message{Type: TypePasswordReset, To: "a@b.c", Content: Content{Text: "secret body"}})
 		require.Equal(t, (Result{OK: true, Delivery: DeliverySkipped}), got, "result = %+v", got)
-		assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+		assert.Len(t, rec.calls, 1, "metrics = %+v", rec.calls)
 		assert.Equal(t, (sentRecord{TypePasswordReset, OutcomeSkipped}), rec.calls[0], "metrics = %+v", rec.calls)
 		out := logs.String()
-		assert.True(t, strings.Contains(out, "SMTP_HOST not configured - emails will be skipped"), "log = %s", out)
-		assert.True(t, strings.Contains(out, "Email skipped (SMTP not configured)"), "log = %s", out)
+		assert.Contains(t, out, "SMTP_HOST not configured - emails will be skipped", "log = %s", out)
+		assert.Contains(t, out, "Email skipped (SMTP not configured)", "log = %s", out)
 		assert.Equal(t, development, strings.Contains(out, "secret body"), "development=%v logs text: %s", development, out)
 	}
 }
@@ -138,7 +138,7 @@ func TestSendFailureIsAValue(t *testing.T) {
 	got := svc.Send(context.Background(), Message{Type: TypeOther, To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}})
 
 	require.Equal(t, (Result{Reason: ReasonSendFailed}), got, "result = %+v", got)
-	assert.Equal(t, 1, len(rec.calls), "metrics = %+v", rec.calls)
+	assert.Len(t, rec.calls, 1, "metrics = %+v", rec.calls)
 	assert.Equal(t, (sentRecord{TypeOther, OutcomeFailure}), rec.calls[0], "metrics = %+v", rec.calls)
 	out := logs.String()
 	assert.Contains(t, out, `"msg":"Email failed"`, "log = %s", out)
@@ -161,7 +161,7 @@ func TestSendRejectsInvalidRecipient(t *testing.T) {
 	svc, _, _ := testService(localConfig(srv.port()))
 	got := svc.Send(context.Background(), Message{To: "not an address", Content: Content{Subject: "s", HTML: "h"}})
 	assert.False(t, got.OK, "result = %+v, mails = %d", got, len(srv.received()))
-	assert.Equal(t, 0, len(srv.received()), "result = %+v, mails = %d", got, len(srv.received()))
+	assert.Empty(t, srv.received(), "result = %+v, mails = %d", got, len(srv.received()))
 }
 
 func TestSecureUsesImplicitTLS(t *testing.T) {
@@ -174,7 +174,7 @@ func TestSecureUsesImplicitTLS(t *testing.T) {
 	got := svc.Send(context.Background(), Message{To: "a@example.com", Content: Content{Subject: "s", HTML: "h", Text: "t"}})
 
 	require.True(t, got.OK, "result = %+v mails = %d", got, len(srv.received()))
-	require.Equal(t, 1, len(srv.received()), "result = %+v mails = %d", got, len(srv.received()))
+	require.Len(t, srv.received(), 1, "result = %+v mails = %d", got, len(srv.received()))
 }
 
 func TestSecureFalseUsesSTARTTLSWhenOffered(t *testing.T) {
@@ -240,11 +240,11 @@ func TestVerifyConnection(t *testing.T) {
 	srv := startFakeServer(t, func(*fakeServer) {})
 	svc, _, logs := testService(localConfig(srv.port()))
 	assert.True(t, svc.Verify(context.Background()), "verify failed: %s", logs.String())
-	assert.True(t, strings.Contains(logs.String(), "SMTP connection verified successfully"), "verify failed: %s", logs.String())
+	assert.Contains(t, logs.String(), "SMTP connection verified successfully", "verify failed: %s", logs.String())
 	down, _, logs := testService(localConfig(1))
 	assert.False(t, down.Verify(context.Background()), "verify on a closed port: %s", logs.String())
-	assert.True(t, strings.Contains(logs.String(), "SMTP connection verification failed"), "verify on a closed port: %s", logs.String())
+	assert.Contains(t, logs.String(), "SMTP connection verification failed", "verify on a closed port: %s", logs.String())
 	off, _, logs := testService(Config{})
 	assert.True(t, off.Verify(context.Background()), "verify unconfigured: %s", logs.String())
-	assert.True(t, strings.Contains(logs.String(), "SMTP connection verification skipped (SMTP not configured)"), "verify unconfigured: %s", logs.String())
+	assert.Contains(t, logs.String(), "SMTP connection verification skipped (SMTP not configured)", "verify unconfigured: %s", logs.String())
 }

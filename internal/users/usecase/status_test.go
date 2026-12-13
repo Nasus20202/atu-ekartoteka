@@ -69,8 +69,8 @@ func TestUpdateStatusAvailabilityAndNotify(t *testing.T) {
 	result := svc.UpdateStatus(ctx, approve)
 	require.False(t, result.OK, "occupied: got %+v", result)
 	require.Equal(t, ApartmentOccupiedMessage, result.Message, "occupied: got %+v", result)
-	assert.Equal(t, 2, len(apts.availIDs), "ids must be deduped before the count, got %v", apts.availIDs)
-	assert.Equal(t, 0, len(mail.approvedTo), "no email may be sent on refusal, got %v", mail.approvedTo)
+	assert.Len(t, apts.availIDs, 2, "ids must be deduped before the count, got %v", apts.availIDs)
+	assert.Empty(t, mail.approvedTo, "no email may be sent on refusal, got %v", mail.approvedTo)
 
 	apts.availability = apartments.Availability{Found: 1, OccupiedByOthers: 0}
 	result = svc.UpdateStatus(ctx, approve)
@@ -82,8 +82,8 @@ func TestUpdateStatusAvailabilityAndNotify(t *testing.T) {
 	result = svc.UpdateStatus(ctx, approve)
 	require.True(t, result.OK, "approve: %+v", result)
 	assert.NotNil(t, result.Data.User.Apartments, "user dto apartments = %+v", result.Data.User.Apartments)
-	assert.Equal(t, 1, len(*result.Data.User.Apartments), "user dto apartments = %+v", result.Data.User.Apartments)
-	assert.Equal(t, 1, len(mail.approvedTo), "approved mail = %v, want one to the tenant", mail.approvedTo)
+	assert.Len(t, *result.Data.User.Apartments, 1, "user dto apartments = %+v", result.Data.User.Apartments)
+	assert.Len(t, mail.approvedTo, 1, "approved mail = %v, want one to the tenant", mail.approvedTo)
 	assert.Equal(t, "u1@example.com", mail.approvedTo[0], "approved mail = %v, want one to the tenant", mail.approvedTo)
 }
 
@@ -95,8 +95,8 @@ func TestUpdateStatusNotifyRules(t *testing.T) {
 	svc, mail, metrics := statusService(tenantUser("u1", users.StatusApproved), &fakeApartments{})
 	result := svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"APPROVED"`)})
 	require.True(t, result.OK, "re-approve: %+v mail=%v", result, mail.approvedTo)
-	require.Equal(t, 0, len(mail.approvedTo), "re-approve: %+v mail=%v", result, mail.approvedTo)
-	assert.Equal(t, 1, len(metrics.statuses), "metrics = %v, want the status change recorded", metrics.statuses)
+	require.Empty(t, mail.approvedTo, "re-approve: %+v mail=%v", result, mail.approvedTo)
+	assert.Len(t, metrics.statuses, 1, "metrics = %v, want the status change recorded", metrics.statuses)
 	assert.Equal(t, "APPROVED", metrics.statuses[0], "metrics = %v, want the status change recorded", metrics.statuses)
 
 	// Approving an admin sends no email either.
@@ -106,11 +106,11 @@ func TestUpdateStatusNotifyRules(t *testing.T) {
 	svc, mail, _ = statusService(adminUser, &fakeApartments{})
 	result = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"root"`), Status: rawJSON(`"APPROVED"`)})
 	require.True(t, result.OK, "approve admin: %+v mail=%v", result, mail.approvedTo)
-	require.Equal(t, 0, len(mail.approvedTo), "approve admin: %+v mail=%v", result, mail.approvedTo)
+	require.Empty(t, mail.approvedTo, "approve admin: %+v mail=%v", result, mail.approvedTo)
 
 	// Rejecting sends no email.
 	svc, mail, _ = statusService(tenantUser("u1", users.StatusPending), &fakeApartments{})
 	result = svc.UpdateStatus(ctx, StatusInput{UserID: rawJSON(`"u1"`), Status: rawJSON(`"REJECTED"`)})
 	require.True(t, result.OK, "reject: %+v mail=%v", result, mail.approvedTo)
-	require.Equal(t, 0, len(mail.approvedTo), "reject: %+v mail=%v", result, mail.approvedTo)
+	require.Empty(t, mail.approvedTo, "reject: %+v mail=%v", result, mail.approvedTo)
 }

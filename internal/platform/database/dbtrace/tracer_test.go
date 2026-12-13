@@ -57,7 +57,7 @@ func TestQueryTracerSkipsUntracedContexts(t *testing.T) {
 	err := conn.QueryRow(untraced.Mark(context.Background()), "select 1").Scan(&one)
 	require.NoError(t, err)
 	spans := exporter.GetSpans()
-	assert.Equal(t, 0, len(spans), "untraced query made spans %v", spans)
+	assert.Empty(t, spans, "untraced query made spans %v", spans)
 }
 
 func TestBatchAndCopyFromTracerBranches(t *testing.T) {

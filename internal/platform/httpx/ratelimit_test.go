@@ -30,7 +30,7 @@ func TestRateLimitRefusesOverBudgetPerIP(t *testing.T) {
 	request.Header.Set("Content-Type", "application/json")
 	engine.ServeHTTP(recorder, request)
 	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "over-budget status = %d, want 429", recorder.Code)
-	assert.True(t, strings.Contains(recorder.Body.String(), `"code":"failed"`), "body = %s, want the shared error shape", recorder.Body.String())
+	assert.Contains(t, recorder.Body.String(), `"code":"failed"`, "body = %s, want the shared error shape", recorder.Body.String())
 }
 
 func TestRateLimitPerAccountSurvivesIPChange(t *testing.T) {

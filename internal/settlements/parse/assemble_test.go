@@ -38,13 +38,13 @@ func TestUtilityRecordsAcrossPages(t *testing.T) {
 	t.Parallel()
 	t.Run("joins alternating pages into one record per owner", func(t *testing.T) {
 		doc := parseUtility(advancePage(""), advancePage(other), consumptionPage(""), consumptionPage(other))
-		require.Equal(t, 0, len(doc.Problems), "%+v", doc)
-		require.Equal(t, 2, len(doc.Records), "%+v", doc)
+		require.Empty(t, doc.Problems, "%+v", doc)
+		require.Len(t, doc.Records, 2, "%+v", doc)
 		require.Equal(t, "Kowalska Anna", doc.Records[0].PrintedOwner, "%+v", doc)
 		require.Equal(t, other, doc.Records[1].PrintedOwner, "%+v", doc)
 		r := doc.Records[0]
-		assert.Equal(t, 2, len(r.Lines), "%+v", r)
-		assert.Equal(t, 2, len(r.Summaries), "%+v", r)
+		assert.Len(t, r.Lines, 2, "%+v", r)
+		assert.Len(t, r.Summaries, 2, "%+v", r)
 		assert.Equal(t, "-150.4", settlements.FormatDecimal(r.TotalAmount), "%+v", r)
 		assert.Equal(t, "2022-10-04", r.IssuedOn, "%+v", r)
 		assert.Equal(t, 1, r.PageTotals[0].Page, "%+v", r.PageTotals)
@@ -52,25 +52,25 @@ func TestUtilityRecordsAcrossPages(t *testing.T) {
 	})
 	t.Run("keeps a repeated meter row once", func(t *testing.T) {
 		got := parseUtility(advancePage(""), consumptionPage("")).Records[0].Readings
-		assert.Equal(t, 1, len(got))
+		assert.Len(t, got, 1)
 	})
 	t.Run("keeps conflicting meter rows for the checks to report", func(t *testing.T) {
 		doc := parseUtility(advancePage(""), st.UtilityPage(st.UtilityPageOptions{
 			Services: st.FixtureServices[1:],
 			Meters:   []string{"CW 01 7000001 (CW 1) 30/04/2022 105,500 30/09/2022 116,000 10,500 m3"},
 		}))
-		assert.Equal(t, 2, len(doc.Records[0].Readings))
+		assert.Len(t, doc.Records[0].Readings, 2)
 	})
 	t.Run("keeps different periods apart", func(t *testing.T) {
 		doc := parseUtility(st.UtilityPage(st.UtilityPageOptions{}), st.UtilityPage(st.UtilityPageOptions{Period: [2]string{"01/10/2022", "31/12/2022"}}))
-		assert.Equal(t, 2, len(doc.Records))
+		assert.Len(t, doc.Records, 2)
 	})
 	t.Run("does not change the records it joins", func(t *testing.T) {
 		parts := parseUtility(advancePage("")).Records
 		parts = append(parts, parseUtility(consumptionPage("")).Records...)
 		before := len(parts[0].Lines)
 		parse.AssembleUtilityRecords(parts)
-		assert.Equal(t, before, len(parts[0].Lines), "the first part was changed")
+		assert.Len(t, parts[0].Lines, before, "the first part was changed")
 	})
 }
 

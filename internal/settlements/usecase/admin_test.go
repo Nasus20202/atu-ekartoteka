@@ -88,7 +88,7 @@ func TestAdminApartmentSettlementsHappyPath(t *testing.T) {
 	assert.Equal(t, "us-1", result.Data.Utility.ID, "utility = %+v", result.Data.Utility)
 	assert.NotNil(t, result.Data.Annual, "annual = %+v", result.Data.Annual)
 	assert.Equal(t, "ac-1", result.Data.Annual.ID, "annual = %+v", result.Data.Annual)
-	assert.Equal(t, 1, len(result.Data.Readings), "readings/meters = %+v", result.Data)
+	assert.Len(t, result.Data.Readings, 1, "readings/meters = %+v", result.Data)
 	assert.NotNil(t, result.Data.ReadingMeters, "readings/meters = %+v", result.Data)
 }
 

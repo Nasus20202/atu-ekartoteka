@@ -4,14 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"strings"
 	"testing"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/dataimport"
 )
@@ -41,7 +41,7 @@ func TestHoldBackChargeRemoval(t *testing.T) {
 		`"errors":[{"kind":"charge-removal-unconfirmed","message":"Usunięcie 12 naliczeń wymaga potwierdzenia"}],` +
 		`"warnings":[{"kind":"line-total","apartmentExternalId":"A","message":"line"}],"pendingChargeRemoval":{"removed":12,"kept":3}}`
 	assert.Equal(t, want, string(out), "result: %s", out)
-	assert.True(t, strings.Contains(logs.String(), `"msg":"Charge removal needs confirmation, HOA rolled back","hoaId":"HOA1","removedCharges":12`), "log: %s", logs.String())
+	assert.Contains(t, logs.String(), `"msg":"Charge removal needs confirmation, HOA rolled back","hoaId":"HOA1","removedCharges":12`, "log: %s", logs.String())
 }
 
 func TestCheckChargeRemoval(t *testing.T) {
@@ -49,7 +49,7 @@ func TestCheckChargeRemoval(t *testing.T) {
 	large := dataimport.ChargeRemoval{Removed: 15, Kept: 0}
 	err := CheckChargeRemoval(context.Background(), discard, "HOA1", large, dataimport.ImportOptions{})
 	var unconfirmed *ChargeRemovalUnconfirmedError
-	assert.True(t, errors.As(err, &unconfirmed), "unconfirmed: %v", err)
+	require.ErrorAs(t, err, &unconfirmed, "unconfirmed: %v", err)
 	assert.Equal(t, large, unconfirmed.Removal, "unconfirmed: %v", err)
 	assert.Equal(t, "Charge removal of 15 needs confirmation", err.Error(), "unconfirmed: %v", err)
 
@@ -57,14 +57,14 @@ func TestCheckChargeRemoval(t *testing.T) {
 	logger := jsonLogger(&logs)
 	confirmed := dataimport.ImportOptions{ConfirmedChargeRemovals: map[string]int{"HOA1": 15}}
 	err = CheckChargeRemoval(context.Background(), logger, "HOA1", large, confirmed)
-	assert.NoError(t, err, "confirmed: %v", err)
-	assert.True(t, strings.Contains(logs.String(), `"level":"WARN"`), "warn log: %s", logs.String())
-	assert.True(t, strings.Contains(logs.String(), `"msg":"Removed charges missing from the file"`), "warn log: %s", logs.String())
-	assert.True(t, strings.Contains(logs.String(), `"hoaId":"HOA1","deletedCharges":15`), "warn log: %s", logs.String())
+	require.NoError(t, err, "confirmed: %v", err)
+	assert.Contains(t, logs.String(), `"level":"WARN"`, "warn log: %s", logs.String())
+	assert.Contains(t, logs.String(), `"msg":"Removed charges missing from the file"`, "warn log: %s", logs.String())
+	assert.Contains(t, logs.String(), `"hoaId":"HOA1","deletedCharges":15`, "warn log: %s", logs.String())
 	logs.Reset()
 	err = CheckChargeRemoval(context.Background(), logger, "HOA2", dataimport.ChargeRemoval{Removed: 2, Kept: 50}, confirmed)
-	assert.NoError(t, err, "small: %v", err)
-	assert.True(t, strings.Contains(logs.String(), `"level":"INFO"`), "info log: %s", logs.String())
+	require.NoError(t, err, "small: %v", err)
+	assert.Contains(t, logs.String(), `"level":"INFO"`, "info log: %s", logs.String())
 	logs.Reset()
 	_ = CheckChargeRemoval(context.Background(), logger, "HOA2", dataimport.ChargeRemoval{Kept: 50}, confirmed)
 	assert.Equal(t, 0, logs.Len(), "nothing removed logged: %s", logs.String())

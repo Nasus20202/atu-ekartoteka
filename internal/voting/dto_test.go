@@ -40,9 +40,9 @@ func TestVotingDtoConverters(t *testing.T) {
 	assert.NotNil(t, dto.Description, "dto = %+v", dto)
 	assert.Equal(t, "Opis", *dto.Description, "dto = %+v", dto)
 	assert.True(t, dto.AllowAbstain, "dto = %+v", dto)
-	assert.Equal(t, 1, len(dto.Questions), "dto = %+v", dto)
+	assert.Len(t, dto.Questions, 1, "dto = %+v", dto)
 	got2 := ToDto(Source{})
-	assert.Equal(t, 0, len(got2.Questions), "empty dto = %+v", got2)
+	assert.Empty(t, got2.Questions, "empty dto = %+v", got2)
 	assert.Nil(t, got2.EndsAt, "empty dto = %+v", got2)
 }
 
@@ -70,14 +70,14 @@ func TestVoterAndOwnBallotDto(t *testing.T) {
 	assert.Equal(t, ChoiceAbstain, dto.Answers["q2"], "voter dto answers = %+v", dto)
 	assert.Equal(t, "1", dto.Apartment.Number, "voter dto answers = %+v", dto)
 	assert.NotNil(t, dto.Share, "voter dto answers = %+v", dto)
-	assert.Equal(t, 0.25, *dto.Share, "voter dto answers = %+v", dto)
+	assert.InDelta(t, 0.25, *dto.Share, 1e-9, "voter dto answers = %+v", dto)
 
 	meeting := ToVoterDto(VoterSource{ID: "b2", Apartment: VoterApartment{Number: "2"}})
 	assert.Equal(t, "Brak danych o właścicielu", meeting.Owner, "meeting dto = %+v", meeting)
 	assert.True(t, meeting.FromMeeting, "meeting dto = %+v", meeting)
 	assert.Nil(t, meeting.AccountName, "meeting dto = %+v", meeting)
 	assert.Nil(t, meeting.VoterEmail, "meeting dto = %+v", meeting)
-	assert.Equal(t, 0, len(meeting.Answers), "meeting dto = %+v", meeting)
+	assert.Empty(t, meeting.Answers, "meeting dto = %+v", meeting)
 
 	own := ToOwnBallotDto(OwnBallotSource{
 		ID: "b3", ShareRatio: &share, Votes: votes,
@@ -109,19 +109,19 @@ func TestQuestionResultsAndVoterDtos(t *testing.T) {
 			{QuestionID: "q1", Choice: ChoiceAgainst, Share: 0.2},
 			{QuestionID: "q1", Choice: ChoiceAbstain, Share: 0.2},
 		}, 1.0)
-	require.Equal(t, 2, len(results), "results = %+v", results)
+	require.Len(t, results, 2, "results = %+v", results)
 	require.Equal(t, 2, results[0].Counts.For, "results = %+v", results)
 	require.Equal(t, 1, results[0].Counts.Against, "results = %+v", results)
 	require.Equal(t, 1, results[0].Counts.Abstain, "results = %+v", results)
-	assert.Equal(t, 0.6, results[0].Shares.For, "q1 = %+v", results[0])
+	assert.InDelta(t, 0.6, results[0].Shares.For, 1e-9, "q1 = %+v", results[0])
 	assert.Equal(t, 4, results[0].Total, "q1 = %+v", results[0])
-	assert.Equal(t, 1.0, results[0].TotalShare, "q1 = %+v", results[0])
+	assert.InDelta(t, 1.0, results[0].TotalShare, 1e-9, "q1 = %+v", results[0])
 	assert.True(t, results[0].Passed, "q1 = %+v", results[0])
 	assert.True(t, results[0].CanStillPass, "q1 = %+v", results[0])
 	assert.False(t, results[1].Passed, "q2 = %+v", results[1])
 	assert.True(t, results[1].CanStillPass, "q2 = %+v", results[1])
 	got := ToQuestionResults(nil, nil, nil, 0)
-	assert.Equal(t, 0, len(got), "empty results = %+v", got)
+	assert.Empty(t, got, "empty results = %+v", got)
 
 	owner := "Jan Kowalski"
 	meeting := ToMeetingApartmentDto(OwnedApartment{
@@ -129,7 +129,7 @@ func TestQuestionResultsAndVoterDtos(t *testing.T) {
 		Apartment: labels.Apartment{Address: strptr("Lipowa"), Building: strptr("5"), Number: "1"},
 	})
 	assert.Equal(t, "a1", meeting.ID, "meeting apartment = %+v", meeting)
-	assert.NotEqual(t, "", meeting.Label, "meeting apartment = %+v", meeting)
+	assert.NotEmpty(t, meeting.Label, "meeting apartment = %+v", meeting)
 
 	name := "Jan"
 	voter := ToEligibleVoterDto(EligibleVoterSource{
@@ -141,7 +141,7 @@ func TestQuestionResultsAndVoterDtos(t *testing.T) {
 	})
 	assert.Equal(t, "Jan", voter.Name, "voter = %+v", voter)
 	assert.True(t, voter.HasVoted, "voter = %+v", voter)
-	assert.Equal(t, 2, len(voter.Apartments), "voter = %+v", voter)
+	assert.Len(t, voter.Apartments, 2, "voter = %+v", voter)
 	pending := ToEligibleVoterDto(EligibleVoterSource{
 		ID: "u2", Email: "ola@example.com",
 		Apartments: []EligibleApartment{{OwnedApartment: OwnedApartment{ID: "a3"}, HasBallot: false}},
@@ -150,7 +150,7 @@ func TestQuestionResultsAndVoterDtos(t *testing.T) {
 	assert.False(t, pending.HasVoted, "pending voter = %+v", pending)
 	empty := ToEligibleVoterDto(EligibleVoterSource{ID: "u3", Email: "e@example.com"})
 	assert.True(t, empty.HasVoted, "empty voter = %+v", empty)
-	assert.Equal(t, 0, len(empty.Apartments), "empty voter = %+v", empty)
+	assert.Empty(t, empty.Apartments, "empty voter = %+v", empty)
 
 	now := time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)
 	ends := now.Add(24 * time.Hour)

@@ -35,7 +35,7 @@ func TestParsePaymentPartsFailures(t *testing.T) {
 		parts := paymentParts()
 		poison(parts)
 		_, keep, err := parsePaymentParts(parts)
-		assert.NotNil(t, err, "%s: keep=%v err=%v, want failure", name, keep, err)
+		require.Error(t, err, "%s: keep=%v err=%v, want failure", name, keep, err)
 		assert.False(t, keep, "%s: keep=%v err=%v, want failure", name, keep, err)
 	}
 }

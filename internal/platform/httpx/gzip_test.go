@@ -61,9 +61,9 @@ func TestGzipNegotiated(t *testing.T) {
 	got = recorder.Header().Get("Content-Length")
 	assert.False(t, got != "" && got != strconv.Itoa(recorder.Body.Len()), "Content-Length %q must match the gzipped body length %d", got, recorder.Body.Len())
 	got = recorder.Header().Get("Vary")
-	assert.True(t, strings.Contains(got, "Accept-Encoding"), "Vary = %q, want Accept-Encoding", got)
+	assert.Contains(t, got, "Accept-Encoding", "Vary = %q, want Accept-Encoding", got)
 	decoded := gunzip(t, recorder.Body.String())
-	assert.True(t, strings.Contains(decoded, strings.Repeat("x", 4096)), "gunzipped body does not hold the payload")
+	assert.Contains(t, decoded, strings.Repeat("x", 4096), "gunzipped body does not hold the payload")
 	assert.Less(t, recorder.Body.Len(), 4096, "gzipped body (%d bytes) is not smaller than the payload", recorder.Body.Len())
 }
 
@@ -78,8 +78,8 @@ func TestGzipNotNegotiated(t *testing.T) {
 	} {
 		recorder := gzipCall(engine, "GET", headers)
 		got := recorder.Header().Get("Content-Encoding")
-		assert.Equal(t, "", got, "%s: Content-Encoding = %q, want identity", name, got)
-		assert.True(t, strings.Contains(recorder.Body.String(), strings.Repeat("x", 4096)), "%s: identity body lost", name)
+		assert.Empty(t, got, "%s: Content-Encoding = %q, want identity", name, got)
+		assert.Contains(t, recorder.Body.String(), strings.Repeat("x", 4096), "%s: identity body lost", name)
 	}
 }
 
@@ -100,7 +100,7 @@ func TestGzipSmallBodyStaysIdentity(t *testing.T) {
 	})
 	recorder := gzipCall(engine, "GET", map[string]string{"Accept-Encoding": "gzip"})
 	got := recorder.Header().Get("Content-Encoding")
-	require.Equal(t, "", got, "small body Content-Encoding = %q", got)
+	require.Empty(t, got, "small body Content-Encoding = %q", got)
 	assert.JSONEq(t, `{"ok":"yes"}`, recorder.Body.String(), "body = %q", recorder.Body.String())
 }
 
@@ -109,10 +109,10 @@ func TestGzipSkipsRangeHeadAndNoBodyStatuses(t *testing.T) {
 	engine := gzipEngine(bigBody)
 	recorder := gzipCall(engine, "GET", map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-99"})
 	got := recorder.Header().Get("Content-Encoding")
-	assert.Equal(t, "", got, "Range request Content-Encoding = %q, want identity so ServeFile can answer 206", got)
+	assert.Empty(t, got, "Range request Content-Encoding = %q, want identity so ServeFile can answer 206", got)
 	recorder = gzipCall(engine, "HEAD", map[string]string{"Accept-Encoding": "gzip"})
 	got = recorder.Header().Get("Content-Encoding")
-	assert.Equal(t, "", got, "HEAD Content-Encoding = %q", got)
+	assert.Empty(t, got, "HEAD Content-Encoding = %q", got)
 
 	for _, status := range []int{http.StatusNoContent, http.StatusNotModified} {
 		statusEngine := gzipEngine(func(c *gin.Context) {
@@ -169,7 +169,7 @@ func TestGzipServeFileRangeAndCompression(t *testing.T) {
 
 	recorder = gzipCall(engine, "GET", map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-9"})
 	got = recorder.Header().Get("Content-Encoding")
-	require.Equal(t, "", got, "range Content-Encoding = %q, want identity", got)
+	require.Empty(t, got, "range Content-Encoding = %q, want identity", got)
 	assert.Equal(t, http.StatusPartialContent, recorder.Code, "range answer: %d %q", recorder.Code, recorder.Body.String())
 	assert.Equal(t, content[:10], recorder.Body.String(), "range answer: %d %q", recorder.Code, recorder.Body.String())
 }

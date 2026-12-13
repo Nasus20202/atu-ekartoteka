@@ -100,18 +100,18 @@ func TestEveryMessageCarriesItsContent(t *testing.T) {
 			assert.Equal(t, tc.subject, content.Subject, "subject = %q, want %q", content.Subject, tc.subject)
 			for part, body := range map[string]string{"html": content.HTML, "text": content.Text} {
 				for _, phrase := range tc.phrases {
-					assert.True(t, strings.Contains(body, phrase), "%s lacks %q", part, phrase)
+					assert.Contains(t, body, phrase, "%s lacks %q", part, phrase)
 				}
-				assert.True(t, strings.Contains(body, testPrivacyURL), "%s lacks the privacy URL", part)
+				assert.Contains(t, body, testPrivacyURL, "%s lacks the privacy URL", part)
 				assert.NotContains(t, body, "{{", "%s has template syntax left", part)
 			}
-			assert.True(t, strings.Contains(content.HTML, `href="`+tc.link+`"`), "html lacks the action link %q", tc.link)
-			assert.True(t, strings.Contains(content.Text, tc.link), "text lacks the action link %q", tc.link)
+			assert.Contains(t, content.HTML, `href="`+tc.link+`"`, "html lacks the action link %q", tc.link)
+			assert.Contains(t, content.Text, tc.link, "text lacks the action link %q", tc.link)
 			assert.False(t, tagPattern.MatchString(content.Text), "text part contains HTML tags")
 			assert.Equal(t, 1, strings.Count(content.Text, testPrivacyURL), "privacy link should appear once per part")
 			assert.Equal(t, 1, strings.Count(content.HTML, `href="`+testPrivacyURL+`"`), "privacy link should appear once per part")
 			assert.True(t, strings.HasPrefix(content.HTML, "<!DOCTYPE html>"), "html is not a Polish document")
-			assert.True(t, strings.Contains(content.HTML, `lang="pl"`), "html is not a Polish document")
+			assert.Contains(t, content.HTML, `lang="pl"`, "html is not a Polish document")
 		})
 	}
 }
@@ -136,7 +136,7 @@ func TestEveryMessageSharesTheLayout(t *testing.T) {
 				`role="presentation"`,
 				`background-color:#2563eb`,
 			} {
-				assert.True(t, strings.Contains(html, want), "%s: HTML lacks %q", tc.name, want)
+				assert.Contains(t, html, want, "%s: HTML lacks %q", tc.name, want)
 			}
 			// The stylesheet's own rules are gone from the style block
 			// (inlined per element); only the media queries remain.

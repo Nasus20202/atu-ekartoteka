@@ -44,7 +44,7 @@ func TestImportApartmentsStageFailures(t *testing.T) {
 	db := &fakeDB{apartmentsErr: errImportBoom}
 	svc := newService(db)
 	_, err := svc.importApartments(ctx, nil, "hoa-1", []parse.ApartmentEntry{entry}, hoaResult(), importStageNow)
-	assert.NotNil(t, err, "list failure must propagate")
+	require.Error(t, err, "list failure must propagate")
 
 	// No entries: the existing map comes back untouched.
 	db = &fakeDB{apartments: []apartments.Apartment{{ID: "apt-1", ExternalOwnerID: "W001", ExternalApartmentID: "A1", HomeownersAssociationID: "hoa-1", IsActive: true}}}
@@ -56,7 +56,7 @@ func TestImportApartmentsStageFailures(t *testing.T) {
 	db = &fakeDB{aptCreateErr: errImportBoom}
 	svc = newService(db)
 	_, err = svc.importApartments(ctx, nil, "hoa-1", []parse.ApartmentEntry{entry}, hoaResult(), importStageNow)
-	assert.NotNil(t, err, "create failure must propagate")
+	require.Error(t, err, "create failure must propagate")
 
 	// A changed existing apartment updates; the store failure propagates.
 	existing := apartmentRow(apartmentEntry("W001", "A1", "Stara"), "hoa-1", importStageNow)
@@ -64,20 +64,20 @@ func TestImportApartmentsStageFailures(t *testing.T) {
 	db = &fakeDB{apartments: []apartments.Apartment{existing}, aptUpdateErr: errImportBoom}
 	svc = newService(db)
 	_, err = svc.importApartments(ctx, nil, "hoa-1", []parse.ApartmentEntry{entry}, hoaResult(), importStageNow)
-	assert.NotNil(t, err, "update failure must propagate")
+	require.Error(t, err, "update failure must propagate")
 
 	// An active apartment missing from the file is deactivated.
 	db = &fakeDB{apartments: []apartments.Apartment{existing}, aptDeactivateErr: errImportBoom}
 	svc = newService(db)
 	other := apartmentEntry("W002", "A2", "Lipowa")
 	_, err = svc.importApartments(ctx, nil, "hoa-1", []parse.ApartmentEntry{other}, hoaResult(), importStageNow)
-	assert.NotNil(t, err, "deactivate failure must propagate")
+	require.Error(t, err, "deactivate failure must propagate")
 
 	// The fresh read after a create fails.
 	db = &fakeDB{aptSecondListErr: true}
 	svc = newService(db)
 	_, err = svc.importApartments(ctx, nil, "hoa-1", []parse.ApartmentEntry{entry}, hoaResult(), importStageNow)
-	assert.NotNil(t, err, "second list failure must propagate")
+	require.Error(t, err, "second list failure must propagate")
 }
 
 func chargeEntry(lineNo int) parse.ChargeEntry {
@@ -97,20 +97,20 @@ func TestImportChargesStageFailures(t *testing.T) {
 	// chargeRow rejects unmappable values directly.
 	bad := chargeEntry(math.MaxInt32 + 1)
 	_, err := chargeRow(bad, "apt-1")
-	assert.NotNil(t, err, "line overflow must fail")
+	require.Error(t, err, "line overflow must fail")
 	bad = chargeEntry(1)
 	bad.DateFrom = nil
 	_, err = chargeRow(bad, "apt-1")
-	assert.NotNil(t, err, "nil dateFrom must fail")
+	require.Error(t, err, "nil dateFrom must fail")
 	bad = chargeEntry(1)
 	bad.DateTo = nil
 	_, err = chargeRow(bad, "apt-1")
-	assert.NotNil(t, err, "nil dateTo must fail")
+	require.Error(t, err, "nil dateTo must fail")
 
 	db := &fakeDB{chargesListErr: errImportBoom}
 	svc := newService(db)
 	err = svc.importCharges(ctx, nil, apartmentMap, []parse.ChargeEntry{chargeEntry(1)}, hoaResult())
-	assert.NotNil(t, err, "list failure must propagate")
+	require.Error(t, err, "list failure must propagate")
 
 	// A bad row inside the import fails it.
 	db = &fakeDB{}
@@ -118,12 +118,12 @@ func TestImportChargesStageFailures(t *testing.T) {
 	badEntry := chargeEntry(1)
 	badEntry.DateFrom = nil
 	err = svc.importCharges(ctx, nil, apartmentMap, []parse.ChargeEntry{badEntry}, hoaResult())
-	assert.NotNil(t, err, "bad row must fail the import")
+	require.Error(t, err, "bad row must fail the import")
 
 	db = &fakeDB{chargesCreateErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importCharges(ctx, nil, apartmentMap, []parse.ChargeEntry{chargeEntry(1)}, hoaResult())
-	assert.NotNil(t, err, "create failure must propagate")
+	require.Error(t, err, "create failure must propagate")
 
 	existing := charges.Charge{
 		ID: "c1", ApartmentID: "apt-1", Period: "202501", ExternalLineNo: 1,
@@ -134,7 +134,7 @@ func TestImportChargesStageFailures(t *testing.T) {
 	db = &fakeDB{chargesList: []charges.Charge{existing}, chargesUpdateErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importCharges(ctx, nil, apartmentMap, []parse.ChargeEntry{chargeEntry(1)}, hoaResult())
-	assert.NotNil(t, err, "update failure must propagate")
+	require.Error(t, err, "update failure must propagate")
 
 	// Pruning: a stored line missing from the file is deleted; both store
 	// steps can fail.
@@ -147,12 +147,12 @@ func TestImportChargesStageFailures(t *testing.T) {
 	err = svc.importCharges(ctx, nil, apartmentMap, []parse.ChargeEntry{chargeEntry(1)}, r)
 	require.NoError(t, err)
 	require.Equal(t, 1, r.Charges.Deleted, "pruned = %+v stored=%d, want the stale line deleted", r.Charges, len(db.chargesList))
-	require.Equal(t, 1, len(db.chargesList), "pruned = %+v stored=%d, want the stale line deleted", r.Charges, len(db.chargesList))
+	require.Len(t, db.chargesList, 1, "pruned = %+v stored=%d, want the stale line deleted", r.Charges, len(db.chargesList))
 
 	db = &fakeDB{chargesList: []charges.Charge{stale}, chargesDeleteErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importCharges(ctx, nil, apartmentMap, []parse.ChargeEntry{chargeEntry(1)}, hoaResult())
-	assert.NotNil(t, err, "delete failure must propagate")
+	require.Error(t, err, "delete failure must propagate")
 	db = &fakeDB{chargesList: []charges.Charge{stale}}
 	svc = newService(db)
 	// The pairs listing is the chargesListErr above; reuse via a fresh fake
@@ -171,19 +171,19 @@ func TestImportHOAStageFailures(t *testing.T) {
 	db := &fakeDB{upsertErr: errImportBoom}
 	svc := newService(db)
 	err := svc.importHOA(ctx, nil, "HOA1", parsed, hoaResult(), options)
-	assert.NotNil(t, err, "upsert failure must propagate")
+	require.Error(t, err, "upsert failure must propagate")
 
 	db = &fakeDB{hoaDeleteErr: errImportBoom}
 	svc = newService(db)
 	options.CleanImport = true
 	err = svc.importHOA(ctx, nil, "HOA1", parsed, hoaResult(), options)
-	assert.NotNil(t, err, "clean delete failure must propagate")
+	require.Error(t, err, "clean delete failure must propagate")
 	options.CleanImport = false
 
 	db = &fakeDB{apartmentsErr: errImportBoom}
 	svc = newService(db)
 	err = svc.importHOA(ctx, nil, "HOA1", parsed, hoaResult(), options)
-	assert.NotNil(t, err, "apartments failure must propagate")
+	require.Error(t, err, "apartments failure must propagate")
 
 	// Notifications failure inside the HOA import.
 	withNotifications := parsed
@@ -194,7 +194,7 @@ func TestImportHOAStageFailures(t *testing.T) {
 	db = &fakeDB{headerErr: errImportBoom, apartments: []apartments.Apartment{{ID: "apt-1", ExternalOwnerID: "W001", ExternalApartmentID: "A1", HomeownersAssociationID: "hoa-db-HOA1", IsActive: true}}}
 	svc = newService(db)
 	err = svc.importHOA(ctx, nil, "HOA1", withNotifications, hoaResult(), options)
-	assert.NotNil(t, err, "notifications failure must propagate")
+	require.Error(t, err, "notifications failure must propagate")
 
 	// Payments cross-year failure (previous-year store down).
 	withPayments := parsed
@@ -205,7 +205,7 @@ func TestImportHOAStageFailures(t *testing.T) {
 	withPayments.Payments[0].ApartmentCode = "A1"
 	svc = newService(db)
 	err = svc.importHOA(ctx, nil, "HOA1", withPayments, hoaResult(), options)
-	assert.NotNil(t, err, "cross-year failure must propagate")
+	require.Error(t, err, "cross-year failure must propagate")
 
 	// Drift failure via the charge sums, after cross-year passes.
 	db = &fakeDB{
@@ -215,7 +215,7 @@ func TestImportHOAStageFailures(t *testing.T) {
 	}
 	svc = newService(db)
 	err = svc.importHOA(ctx, nil, "HOA1", withPayments, hoaResult(), options)
-	assert.NotNil(t, err, "drift failure must propagate")
+	require.Error(t, err, "drift failure must propagate")
 
 	// Payments listing failure at the import step.
 	db = &fakeDB{
@@ -224,7 +224,7 @@ func TestImportHOAStageFailures(t *testing.T) {
 	}
 	svc = newService(db)
 	err = svc.importHOA(ctx, nil, "HOA1", withPayments, hoaResult(), options)
-	assert.NotNil(t, err, "payments failure must propagate")
+	require.Error(t, err, "payments failure must propagate")
 }
 
 func TestImportNotificationsDeleteFailureAfterUpdate(t *testing.T) {
@@ -247,7 +247,7 @@ func TestImportNotificationsDeleteFailureAfterUpdate(t *testing.T) {
 	}
 	data := &pipeline.NotificationData{Entries: []parse.NotificationEntry{entry}}
 	err := svc.importNotifications(ctx, nil, "hoa-1", apartmentMap, data, result)
-	assert.NotNil(t, err, "delete failure after create must propagate")
+	require.Error(t, err, "delete failure after create must propagate")
 }
 
 func TestImportEmptyBatchAndMissingGroup(t *testing.T) {
@@ -257,10 +257,10 @@ func TestImportEmptyBatchAndMissingGroup(t *testing.T) {
 	r := svc.Import(ctx, nil, dataimport.ImportOptions{})
 	assert.True(t, r.OK, "empty import = %+v", r.Data)
 	assert.True(t, r.Data.Success, "empty import = %+v", r.Data)
-	assert.Equal(t, 0, len(r.Data.Results), "empty import = %+v", r.Data)
+	assert.Empty(t, r.Data.Results, "empty import = %+v", r.Data)
 
 	result := svc.importSingleHOA(ctx, "HOA9", &dataimport.ImportFileGroup{}, dataimport.ImportOptions{Now: &importStageNow}, true)
-	assert.Equal(t, 1, len(result.Errors), "missing group = %+v, want the missing-files error", result.Errors)
+	assert.Len(t, result.Errors, 1, "missing group = %+v, want the missing-files error", result.Errors)
 	assert.Equal(t, dataimport.ErrorMissingFiles, result.Errors[0].Kind, "missing group = %+v, want the missing-files error", result.Errors)
 }
 

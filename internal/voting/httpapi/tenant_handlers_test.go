@@ -86,11 +86,11 @@ func TestVotingTenantHandlers(t *testing.T) {
 	}
 
 	detail := callTenant(t, server, "/api/votings/open-1")
-	assert.True(t, strings.Contains(detail.Body.String(), "Budżet"), "detail body = %s", detail.Body.String())
-	assert.True(t, strings.Contains(detail.Body.String(), "Czy budżet?"), "detail body = %s", detail.Body.String())
+	assert.Contains(t, detail.Body.String(), "Budżet", "detail body = %s", detail.Body.String())
+	assert.Contains(t, detail.Body.String(), "Czy budżet?", "detail body = %s", detail.Body.String())
 
 	awaiting := callTenant(t, server, "/api/votings/awaiting")
-	assert.True(t, strings.Contains(awaiting.Body.String(), `"count":1`), "awaiting body = %s, want one open voting waiting", awaiting.Body.String())
+	assert.Contains(t, awaiting.Body.String(), `"count":1`, "awaiting body = %s, want one open voting waiting", awaiting.Body.String())
 
 	rec := callTenant(t, server, "/api/votings/missing")
 	assert.Equal(t, http.StatusNotFound, rec.Code, "missing detail: %d %s, want 404", rec.Code, rec.Body.String())
@@ -117,7 +117,7 @@ func TestVotingTenantForbiddenAndAwaitingFailures(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/votings/awaiting", nil).WithContext(ctx)
 	rec = httptest.NewRecorder()
 	server.ServeHTTP(rec, req)
-	assert.False(t, strings.Contains(rec.Body.String(), "count"), "awaiting on cancelled context answered a count: %d %s", rec.Code, rec.Body.String())
+	assert.NotContains(t, rec.Body.String(), "count", "awaiting on cancelled context answered a count: %d %s", rec.Code, rec.Body.String())
 }
 
 func TestVoteActionDeclarationShapes(t *testing.T) {

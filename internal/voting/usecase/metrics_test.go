@@ -91,7 +91,7 @@ func TestVotingMetricsRecorded(t *testing.T) {
 	check := func(name string, attrs map[string]string, want float64) {
 		t.Helper()
 		got := metricValue(t, reader, name, attrs)
-		assert.Equal(t, want, got, "%s %v = %v, want %v", name, attrs, got, want)
+		assert.InDelta(t, want, got, 1e-9, "%s %v = %v, want %v", name, attrs, got, want)
 	}
 
 	// Lifecycle: draft created, published, deleted draft, meeting ballots.

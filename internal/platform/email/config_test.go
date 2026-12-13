@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	gomail "github.com/wneessen/go-mail"
 )
 
@@ -26,7 +27,7 @@ func TestConfigDefaults(t *testing.T) {
 func TestEmptyHostMeansNotSending(t *testing.T) {
 	clearEnv(t)
 	assert.False(t, ConfigFromEnv().Enabled(), "enabled without SMTP_HOST")
-	assert.Equal(t, "", ConfigFromEnv().Host, "a default host is set")
+	assert.Empty(t, ConfigFromEnv().Host, "a default host is set")
 	t.Setenv("SMTP_HOST", "mail.example.com")
 	assert.True(t, ConfigFromEnv().Enabled(), "disabled with SMTP_HOST")
 }
@@ -95,17 +96,13 @@ func TestFromFormatParsesBackToTheSameNameAndAddress(t *testing.T) {
 	for _, name := range names {
 		msg := gomail.NewMsg()
 		err := msg.FromFormat(name, "noreply@example.com")
-		if !assert.NoError(t, err, "name %q: FromFormat: %v", name, err) {
-			continue
-		}
+		require.NoError(t, err, "name %q: FromFormat: %v", name, err)
 		header := msg.GetFromString()
 		if !assert.Len(t, header, 1, "name %q: From header = %v", name, header) {
 			continue
 		}
 		parsed, err := parseFromHeader(header[0])
-		if !assert.NoError(t, err, "name %q: header %q does not parse: %v", name, header[0], err) {
-			continue
-		}
+		require.NoError(t, err, "name %q: header %q does not parse: %v", name, header[0], err)
 		assert.Equal(t, name, parsed.Name, "name %q: parsed back as %q <%s>", name, parsed.Name, parsed.Address)
 		assert.Equal(t, "noreply@example.com", parsed.Address, "name %q: parsed back as %q <%s>", name, parsed.Name, parsed.Address)
 	}

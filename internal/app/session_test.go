@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -91,7 +90,7 @@ func TestRouterAuthenticatesTheSessionCookie(t *testing.T) {
 			router.ServeHTTP(answer, request)
 			assert.Equal(t, c.status, answer.Code, "got %d %s", answer.Code, answer.Body.String())
 			assert.JSONEq(t, c.body, strings.TrimSpace(answer.Body.String()), "got %d %s", answer.Code, answer.Body.String())
-			assert.Equal(t, 0, len(answer.Header().Values("Set-Cookie")), "reading a session wrote a cookie: %v", answer.Header().Values("Set-Cookie"))
+			assert.Empty(t, answer.Header().Values("Set-Cookie"), "reading a session wrote a cookie: %v", answer.Header().Values("Set-Cookie"))
 		})
 	}
 }
@@ -117,14 +116,14 @@ func TestSessionSettings(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			cfg := configOf(c.env)
 			err := checkSessionSettings(cfg)
-			assert.True(t, errors.Is(err, c.want), "checkSessionSettings = %v", err)
+			require.ErrorIs(t, err, c.want, "checkSessionSettings = %v", err)
 			sessions, err := newSessions(cfg, quiet)
-			assert.True(t, errors.Is(err, c.want), "newSessions = %v, %v", sessions, err)
+			require.ErrorIs(t, err, c.want, "newSessions = %v, %v", sessions, err)
 			assert.Equal(t, (sessions != nil), (err == nil), "newSessions = %v, %v", sessions, err)
 		})
 	}
 	_, err := newSessions(configOf(map[string]string{"AUTH_SECRET": testAuthSecret, "AUTH_URL": "not a url"}), quiet)
-	assert.NotNil(t, err, "a malformed AUTH_URL was accepted")
+	require.Error(t, err, "a malformed AUTH_URL was accepted")
 }
 
 // Without AUTH_URL a development server answers on localhost; without
@@ -137,7 +136,7 @@ func TestDevelopmentDefaults(t *testing.T) {
 	assert.Equal(t, "http://localhost:3020", first.Origin(), "origin %q, cookie %q", first.Origin(), first.CookieName())
 	assert.Equal(t, "ekartoteka_session", first.CookieName(), "origin %q, cookie %q", first.Origin(), first.CookieName())
 	warnings := capture.Find(t, "AUTH_SECRET is not set: using a temporary secret, sessions end when the server restarts")
-	assert.Equal(t, 1, len(warnings), "log: %s", capture.String())
+	assert.Len(t, warnings, 1, "log: %s", capture.String())
 	assert.Equal(t, "warn", warnings[0]["level"], "log: %s", capture.String())
 	second, err := newSessions(cfg, logging.New("session"))
 	require.NoError(t, err)
@@ -155,5 +154,5 @@ func TestDevelopmentDefaults(t *testing.T) {
 // A production server without a real secret does not start.
 func TestServeRefusesWeakProductionSettings(t *testing.T) {
 	err := Serve(t.Context(), configOf(map[string]string{"APP_ENV": "production", "AUTH_URL": "https://x.example"}))
-	assert.True(t, errors.Is(err, errWeakSecret), "Serve = %v", err)
+	require.ErrorIs(t, err, errWeakSecret, "Serve = %v", err)
 }

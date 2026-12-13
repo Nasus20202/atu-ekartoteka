@@ -122,14 +122,14 @@ func TestVotingRoutesThroughHTTP(t *testing.T) {
 	// pattern (see Register); both spellings must reach their flow.
 	response = call(t, server, http.MethodPost, "/api/votings/v1/confirmation", `{"answers":{"a1":{"q1":"FOR"}}}`)
 	assert.Equal(t, http.StatusOK, response.Code, "request confirmation = %d %s", response.Code, response.Body.String())
-	assert.True(t, strings.Contains(response.Body.String(), "expiresAt"), "request confirmation = %d %s", response.Code, response.Body.String())
+	assert.Contains(t, response.Body.String(), "expiresAt", "request confirmation = %d %s", response.Code, response.Body.String())
 	token := strings.Repeat("a", 43)
 	response = call(t, server, http.MethodPost, "/api/votings/confirm/"+token, `{"declared":true}`)
 	assert.Equal(t, http.StatusBadRequest, response.Code, "confirm unknown link = %d %s", response.Code, response.Body.String())
-	assert.True(t, strings.Contains(response.Body.String(), "invalid"), "confirm unknown link = %d %s", response.Code, response.Body.String())
+	assert.Contains(t, response.Body.String(), "invalid", "confirm unknown link = %d %s", response.Code, response.Body.String())
 	response = call(t, server, http.MethodPost, "/api/votings/confirm/"+token, `{"declared":false}`)
 	assert.Equal(t, http.StatusBadRequest, response.Code, "confirm without declaration = %d %s", response.Code, response.Body.String())
-	assert.True(t, strings.Contains(response.Body.String(), "declaration"), "confirm without declaration = %d %s", response.Code, response.Body.String())
+	assert.Contains(t, response.Body.String(), "declaration", "confirm without declaration = %d %s", response.Code, response.Body.String())
 	response = call(t, server, http.MethodPost, "/api/votings/v1/bogus", `{}`)
 	assert.Equal(t, http.StatusNotFound, response.Code, "unknown vote action = %d %s, want 404", response.Code, response.Body.String())
 	// Admin routes refuse a tenant; anonymous callers are refused everywhere.

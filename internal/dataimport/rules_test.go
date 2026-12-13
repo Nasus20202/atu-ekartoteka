@@ -16,9 +16,9 @@ func keptAtMaxShare(removed int) int {
 func TestChargeRemovalShare(t *testing.T) {
 	t.Parallel()
 	got := ChargeRemovalShare(ChargeRemoval{Removed: 1, Kept: 3})
-	assert.Equal(t, 0.25, got, "share = %v", got)
+	assert.InDelta(t, 0.25, got, 1e-9, "share = %v", got)
 	got = ChargeRemovalShare(ChargeRemoval{})
-	assert.Equal(t, float64(0), got, "empty share = %v", got)
+	assert.InDelta(t, float64(0), got, 1e-9, "empty share = %v", got)
 }
 
 func TestNeedsChargeRemovalConfirmation(t *testing.T) {
@@ -58,7 +58,7 @@ func TestMapWithConcurrencyKeepsOrder(t *testing.T) {
 	t.Parallel()
 	double := func(value, _ int) int { return value * 2 }
 	got := MapWithConcurrency([]int{}, 2, double)
-	assert.Equal(t, 0, len(got), "empty: %v", got)
+	assert.Empty(t, got, "empty: %v", got)
 	for _, concurrency := range []int{0, -1, 2, 10} {
 		got := MapWithConcurrency([]int{1, 2, 3}, concurrency, double)
 		assert.Equal(t, []int{2, 4, 6}, got, "concurrency %d: %v", concurrency, got)
@@ -73,5 +73,5 @@ func TestHOAImportResultJSON(t *testing.T) {
 	assert.Equal(t, want, string(out), "got %s", out)
 	record := YearRecord{ApartmentLabel: "a", Status: RecordLast}
 	out, _ = json.Marshal(record)
-	assert.Equal(t, `{"apartmentLabel":"a","ownerId":"","opening":"","closing":"","nextOpening":null,"difference":null,"status":"last","isNew":false}`, string(out), "record: %s", out)
+	assert.JSONEq(t, `{"apartmentLabel":"a","ownerId":"","opening":"","closing":"","nextOpening":null,"difference":null,"status":"last","isNew":false}`, string(out), "record: %s", out)
 }

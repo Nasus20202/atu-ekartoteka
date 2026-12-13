@@ -140,9 +140,9 @@ func TestImportEndpoints(t *testing.T) {
 	var preview settlements.PreviewResponse
 	err = json.Unmarshal(rec.Body.Bytes(), &preview)
 	require.NoError(t, err)
-	require.Equal(t, 1, len(preview.Files), "preview = %+v", preview)
-	require.Equal(t, 1, len(preview.Files[0].Records), "preview = %+v", preview)
-	require.Equal(t, 0, len(preview.Files[0].Errors), "preview = %+v", preview)
+	require.Len(t, preview.Files, 1, "preview = %+v", preview)
+	require.Len(t, preview.Files[0].Records, 1, "preview = %+v", preview)
+	require.Empty(t, preview.Files[0].Errors, "preview = %+v", preview)
 	assert.Equal(t, settlements.StatusNew, preview.Files[0].Records[0].Status, "record = %+v, want new", preview.Files[0].Records[0])
 
 	rec = postImport(t, handler, "/api/admin/import/settlements", "admin", body)
@@ -151,7 +151,7 @@ func TestImportEndpoints(t *testing.T) {
 	err = json.Unmarshal(rec.Body.Bytes(), &imported)
 	require.NoError(t, err)
 	require.True(t, imported.Success, "imported = %+v", imported)
-	require.Equal(t, 1, len(imported.Files), "imported = %+v", imported)
+	require.Len(t, imported.Files, 1, "imported = %+v", imported)
 	require.True(t, imported.Files[0].Imported, "imported = %+v", imported)
 	require.Equal(t, (settlements.ImportStats{Created: 1}), imported.Files[0].Stats, "imported = %+v", imported)
 }
@@ -174,13 +174,13 @@ func TestImportEndpointsReject(t *testing.T) {
 	} {
 		rec := postImport(t, handler, "/api/admin/import/settlements/preview", "admin", []byte(bad))
 		assert.Equal(t, http.StatusBadRequest, rec.Code, "%s: status = %d body = %s", name, rec.Code, rec.Body.String())
-		assert.True(t, strings.Contains(rec.Body.String(), "No files were uploaded"), "%s: status = %d body = %s", name, rec.Code, rec.Body.String())
+		assert.Contains(t, rec.Body.String(), "No files were uploaded", "%s: status = %d body = %s", name, rec.Code, rec.Body.String())
 	}
 
 	badFile, _ := json.Marshal(map[string]any{"files": []settlements.EncodedFile{{Name: "a.pdf", Content: "eA=="}}})
 	rec = postImport(t, handler, "/api/admin/import/settlements", "admin", badFile)
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "undecodable: status = %d body = %s", rec.Code, rec.Body.String())
-	assert.True(t, strings.Contains(rec.Body.String(), "The uploaded files could not be read"), "undecodable: status = %d body = %s", rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), "The uploaded files could not be read", "undecodable: status = %d body = %s", rec.Code, rec.Body.String())
 
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/import/settlements/preview", bytes.NewReader(body))
 	req.Header.Set("X-Test-User", "admin")
@@ -188,7 +188,7 @@ func TestImportEndpointsReject(t *testing.T) {
 	rec2 := httptest.NewRecorder()
 	handler.ServeHTTP(rec2, req)
 	assert.Equal(t, http.StatusRequestEntityTooLarge, rec2.Code, "too large: status = %d body = %s", rec2.Code, rec2.Body.String())
-	assert.True(t, strings.Contains(rec2.Body.String(), "Uploaded files are too large"), "too large: status = %d body = %s", rec2.Code, rec2.Body.String())
+	assert.Contains(t, rec2.Body.String(), "Uploaded files are too large", "too large: status = %d body = %s", rec2.Code, rec2.Body.String())
 }
 
 // testGinContext wraps a request and recorder in a gin context for a helper

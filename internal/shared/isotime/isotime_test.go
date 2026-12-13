@@ -34,7 +34,7 @@ func TestJSON(t *testing.T) {
 	when := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
 	out, err := json.Marshal(payload{At: Time(when), Done: Ptr(nil)})
 	require.NoError(t, err)
-	require.Equal(t, `{"at":"2025-01-02T03:04:05.000Z","done":null}`, string(out), "got %s", out)
+	require.JSONEq(t, `{"at":"2025-01-02T03:04:05.000Z","done":null}`, string(out), "got %s", out)
 	var back payload
 	err = json.Unmarshal(out, &back)
 	require.NoError(t, err, "round trip: %v %v", back, err)
@@ -54,9 +54,9 @@ func TestUnmarshalJSONRejectsNonStrings(t *testing.T) {
 	t.Parallel()
 	var when Time
 	err := json.Unmarshal([]byte(`42`), &when)
-	assert.NotNil(t, err, "a numeric time must be rejected")
+	require.Error(t, err, "a numeric time must be rejected")
 	err = json.Unmarshal([]byte(`"not-a-date"`), &when)
-	assert.NotNil(t, err, "a malformed time must be rejected")
+	require.Error(t, err, "a malformed time must be rejected")
 	err = json.Unmarshal([]byte(`"2025-01-15T10:30:00Z"`), &when)
-	assert.NoError(t, err, "valid time = %v", err)
+	require.NoError(t, err, "valid time = %v", err)
 }

@@ -27,7 +27,7 @@ func TestMainUsageAndRoutesCommands(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := Main(context.Background(), []string{"frobnicate"}, &stdout, &stderr)
 	assert.Equal(t, exitUsage, code, "unknown command code = %d, want %d", code, exitUsage)
-	assert.True(t, strings.Contains(stderr.String(), "Usage:"), "usage missing: %q", stderr.String())
+	assert.Contains(t, stderr.String(), "Usage:", "usage missing: %q", stderr.String())
 	stdout.Reset()
 	stderr.Reset()
 	code = Main(context.Background(), []string{"migrate", "sideways"}, &stdout, &stderr)
@@ -40,30 +40,30 @@ func TestPrintRoutesAndOpenAPIWithoutDatabase(t *testing.T) {
 
 	routes, err := Routes(ctx, cfg)
 	require.NoError(t, err, "routes = %d %v", len(routes), err)
-	require.NotEqual(t, 0, len(routes), "routes = %d %v", len(routes), err)
+	require.NotEmpty(t, routes, "routes = %d %v", len(routes), err)
 	for _, route := range routes {
-		assert.True(t, strings.Contains(route.Path, "/"), "bad route path %q", route.Path)
+		assert.Contains(t, route.Path, "/", "bad route path %q", route.Path)
 	}
 
 	var out bytes.Buffer
 	err = PrintRoutes(ctx, cfg, &out)
 	require.NoError(t, err)
-	assert.True(t, strings.Contains(out.String(), "METHOD"), "routes table = %.200s", out.String())
-	assert.True(t, strings.Contains(out.String(), "/api/auth/login"), "routes table = %.200s", out.String())
+	assert.Contains(t, out.String(), "METHOD", "routes table = %.200s", out.String())
+	assert.Contains(t, out.String(), "/api/auth/login", "routes table = %.200s", out.String())
 
 	out.Reset()
 	err = PrintOpenAPI(ctx, cfg, &out)
 	require.NoError(t, err)
-	assert.True(t, strings.Contains(out.String(), `"openapi"`), "openapi = %.200s", out.String())
+	assert.Contains(t, out.String(), `"openapi"`, "openapi = %.200s", out.String())
 }
 
 func TestMigrateAndStatusFailOnBadURL(t *testing.T) {
 	cfg := config.Config{DatabaseURL: "postgresql://127.0.0.1:1/nope"}
 	var out bytes.Buffer
 	err := Migrate(context.Background(), cfg, &out)
-	assert.NotNil(t, err, "unreachable database must fail migrate")
+	require.Error(t, err, "unreachable database must fail migrate")
 	err = MigrationStatus(context.Background(), cfg, &out)
-	assert.NotNil(t, err, "unreachable database must fail status")
+	require.Error(t, err, "unreachable database must fail status")
 }
 
 func TestHealthcheckAgainstStubServer(t *testing.T) {
@@ -85,7 +85,7 @@ func TestHealthcheckAgainstStubServer(t *testing.T) {
 	port, cleanup := serve(http.StatusOK)
 	cfg := config.Config{Port: port}
 	err := Healthcheck(context.Background(), cfg)
-	assert.NoError(t, err, "ready server = %v", err)
+	require.NoError(t, err, "ready server = %v", err)
 	cleanup()
 
 	port, cleanup = serve(http.StatusServiceUnavailable)
@@ -97,7 +97,7 @@ func TestHealthcheckAgainstStubServer(t *testing.T) {
 
 	cfg.Port = "1"
 	err = Healthcheck(context.Background(), cfg)
-	assert.NotNil(t, err, "closed port must fail")
+	require.Error(t, err, "closed port must fail")
 }
 
 func TestPageAccessAdapters(t *testing.T) {
@@ -114,19 +114,19 @@ func TestPageAccessAdapters(t *testing.T) {
 
 	access := pageAccess{users: userstore.NewUsers(db)}
 	account, found, err := access.FindAccount(ctx, "u1")
-	assert.NoError(t, err, "account = %+v %v %v", account, found, err)
+	require.NoError(t, err, "account = %+v %v %v", account, found, err)
 	assert.True(t, found, "account = %+v %v %v", account, found, err)
 	assert.Equal(t, "TENANT", account.Role, "account = %+v %v %v", account, found, err)
 	assert.Equal(t, "APPROVED", account.Status, "account = %+v %v %v", account, found, err)
 	_, found, err = access.FindAccount(ctx, "nobody")
-	assert.NoError(t, err, "missing account = %v %v", found, err)
+	require.NoError(t, err, "missing account = %v %v", found, err)
 	assert.False(t, found, "missing account = %v %v", found, err)
 	id, found, err := access.DefaultApartmentID(ctx, "u1")
-	assert.NoError(t, err, "default apartment = %q %v %v", id, found, err)
+	require.NoError(t, err, "default apartment = %q %v %v", id, found, err)
 	assert.True(t, found, "default apartment = %q %v %v", id, found, err)
 	assert.Equal(t, "a1", id, "default apartment = %q %v %v", id, found, err)
 	_, found, err = access.DefaultApartmentID(ctx, "nobody")
-	assert.NoError(t, err, "missing default = %v %v", found, err)
+	require.NoError(t, err, "missing default = %v %v", found, err)
 	assert.False(t, found, "missing default = %v %v", found, err)
 }
 
@@ -162,13 +162,13 @@ func TestMainRoutesOpenAPIHealthcheckAndFailures(t *testing.T) {
 	var out, errOut bytes.Buffer
 	code := Main(ctx, []string{"routes"}, &out, &errOut)
 	require.Equal(t, exitOK, code, "routes: code %d stderr %s", code, errOut.String())
-	assert.True(t, strings.Contains(out.String(), "/api/auth/login"), "routes output missing login: %.200s", out.String())
+	assert.Contains(t, out.String(), "/api/auth/login", "routes output missing login: %.200s", out.String())
 
 	out.Reset()
 	errOut.Reset()
 	code = Main(ctx, []string{"openapi"}, &out, &errOut)
 	require.Equal(t, exitOK, code, "openapi: code %d stderr %s", code, errOut.String())
-	assert.True(t, strings.Contains(out.String(), `"openapi"`), "openapi output = %.200s", out.String())
+	assert.Contains(t, out.String(), `"openapi"`, "openapi output = %.200s", out.String())
 
 	t.Setenv("PORT", "1")
 	out.Reset()
@@ -216,13 +216,13 @@ func (w failingWriter) Write([]byte) (int, error) { return 0, w.err }
 func TestMigrationStatusAndPrintOpenAPIFailingWriters(t *testing.T) {
 	cfg := config.Config{DatabaseURL: dbtest.New(t).URL}
 	err := MigrationStatus(context.Background(), cfg, failingWriter{err: errors.New("disk full")})
-	assert.NotNil(t, err, "a failing writer must fail the status table")
+	require.Error(t, err, "a failing writer must fail the status table")
 	err = PrintOpenAPI(context.Background(), config.Config{}, failingWriter{err: errors.New("disk full")})
-	assert.NotNil(t, err, "a failing writer must fail the OpenAPI print")
+	require.Error(t, err, "a failing writer must fail the OpenAPI print")
 	_, err = Routes(context.Background(), config.Config{DatabaseURL: "://bad url"})
-	assert.NotNil(t, err, "an unparseable database URL must fail Routes")
+	require.Error(t, err, "an unparseable database URL must fail Routes")
 	_, err = Routes(context.Background(), config.Config{
 		AppEnv: config.EnvProduction, AuthSecret: strings.Repeat("s", 40), AuthURL: "://bad url",
 	})
-	assert.NotNil(t, err, "a bad public URL must fail router building")
+	require.Error(t, err, "a bad public URL must fail router building")
 }

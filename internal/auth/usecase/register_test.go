@@ -2,7 +2,6 @@ package usecase_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -23,7 +22,7 @@ func TestRegisterTenant(t *testing.T) {
 	r := e.Register(context.Background(), usecase.RegisterInput{Email: "  New@Example.com ", Password: password, Name: "Anna"})
 	require.True(t, r.OK, "result = %+v", r)
 	require.True(t, r.Data.RequiresVerification, "result = %+v", r)
-	require.NotEqual(t, "", r.Data.Identity.UserID, "result = %+v", r)
+	require.NotEmpty(t, r.Data.Identity.UserID, "result = %+v", r)
 	require.False(t, r.Data.Identity.MustChangePassword, "result = %+v", r)
 	row := e.column(t, `SELECT email || ' ' || role || ' ' || status || ' ' || "emailVerified" || ' ' || "authMethod" FROM "User" WHERE id = $1`, r.Data.Identity.UserID)
 	assert.Equal(t, "new@example.com TENANT PENDING false CREDENTIALS", row, "stored = %v", row)
@@ -31,13 +30,13 @@ func TestRegisterTenant(t *testing.T) {
 	assert.True(t, auth.ComparePassword(hash, password), "the password is not a bcrypt hash of the input")
 
 	verifications := e.mail.of("verification")
-	require.Equal(t, 1, len(verifications), "verification emails = %+v", verifications)
+	require.Len(t, verifications, 1, "verification emails = %+v", verifications)
 	require.Equal(t, "new@example.com", verifications[0].to, "verification emails = %+v", verifications)
 	require.Equal(t, "Anna", verifications[0].name, "verification emails = %+v", verifications)
 	stored := e.column(t, `SELECT code FROM "EmailVerification" WHERE "userId" = $1`, r.Data.Identity.UserID)
 	assert.Equal(t, auth.HashToken(verifications[0].token), stored, "the stored code is not the hash of the emailed token")
 	notices := e.mail.of("admin")
-	assert.Equal(t, 1, len(notices), "admin notices = %+v", notices)
+	assert.Len(t, notices, 1, "admin notices = %+v", notices)
 	assert.Equal(t, "admin@example.com", notices[0].to, "admin notices = %+v", notices)
 	assert.Equal(t, "new@example.com 12 grudnia 2026 10:05", notices[0].detail, "admin notices = %+v", notices)
 	got := e.metrics.String()
@@ -56,7 +55,7 @@ func TestRegisterWithoutNameAndWithFailingMail(t *testing.T) {
 	name := e.column(t, `SELECT name IS NULL FROM "User" WHERE id = $1`, r.Data.Identity.UserID)
 	assert.Equal(t, true, name, "a blank name was not stored as null")
 	notices := e.mail.of("admin")
-	assert.Equal(t, 1, len(notices), "admin notice = %+v", notices)
+	assert.Len(t, notices, 1, "admin notice = %+v", notices)
 	assert.Equal(t, "Brak imienia", notices[0].name, "admin notice = %+v", notices)
 	// The unsent code is removed, so the resend limit does not block a retry.
 	count := e.column(t, `SELECT count(*) FROM "EmailVerification"`)
@@ -88,8 +87,8 @@ func TestRegisterRefusals(t *testing.T) {
 			assert.Equal(t, c.message, r.Message, "result = %+v", r)
 			count := e.column(t, `SELECT count(*) FROM "User"`)
 			assert.Equal(t, int64(1), count, "%v accounts after a refusal", count)
-			assert.Equal(t, 0, len(e.mail.sent), "work done for a refusal: %+v %s", e.mail.sent, e.metrics)
-			assert.False(t, strings.Contains(e.metrics.String(), "success"), "work done for a refusal: %+v %s", e.mail.sent, e.metrics)
+			assert.Empty(t, e.mail.sent, "work done for a refusal: %+v %s", e.mail.sent, e.metrics)
+			assert.NotContains(t, e.metrics.String(), "success", "work done for a refusal: %+v %s", e.mail.sent, e.metrics)
 		})
 	}
 }
@@ -109,7 +108,7 @@ func TestRegisterFirstAdmin(t *testing.T) {
 	require.False(t, r.Data.RequiresVerification, "result = %+v", r)
 	row := e.column(t, `SELECT role || ' ' || status || ' ' || "emailVerified" FROM "User" WHERE id = $1`, r.Data.Identity.UserID)
 	assert.Equal(t, "ADMIN APPROVED true", row, "stored = %v", row)
-	assert.Equal(t, 0, len(e.mail.sent), "the first admin got emails: %+v", e.mail.sent)
+	assert.Empty(t, e.mail.sent, "the first admin got emails: %+v", e.mail.sent)
 
 	again := e.Register(context.Background(), usecase.RegisterInput{Email: "second@example.com", Password: password, IsFirstAdmin: true})
 	assert.False(t, again.OK, "second bootstrap = %+v", again)
