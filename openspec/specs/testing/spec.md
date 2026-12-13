@@ -369,6 +369,12 @@ hydration before interacting.
 - **WHEN** a test needs a record it does not create itself
 - **THEN** it opens the seeded record instead of the first row, so a record that another spec deletes mid-run cannot make the page show "not found"
 
+#### Scenario: Accounts a test resets are not shared
+
+- **GIVEN** specs that reset or change the password of a forced-password-change account
+- **WHEN** they run in parallel in several projects
+- **THEN** each project and spec file uses its own account, so one spec cannot reset or change the password of an account another spec is signed in with
+
 ### Requirement: Email Template Tests
 
 Email templates SHALL be covered by unit tests and visual screenshot tests.

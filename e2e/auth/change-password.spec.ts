@@ -10,7 +10,7 @@ import {
   mustChangePasswordEmail,
 } from '../utils/test-credentials';
 
-const projectEmail = () => mustChangePasswordEmail(test.info().project.name);
+const projectEmail = () => mustChangePasswordEmail(test.info());
 
 test.describe.serial('Change Password', () => {
   test.beforeEach(async () => {

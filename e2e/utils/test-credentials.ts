@@ -1,3 +1,7 @@
+import path from 'node:path';
+
+import type { TestInfo } from '@playwright/test';
+
 /**
  * Shared test credentials - must match seed-test-data.ts
  */
@@ -17,11 +21,15 @@ export const PROFILE_PASSWORD = 'ProfilePassword123!';
 export const PROFILE_NAME = 'E2E Profile User';
 
 /**
- * One forced-password-change account per Playwright project: projects run in
- * parallel, and each test resets its account.
+ * One forced-password-change account per Playwright project and spec file:
+ * projects and files run in parallel, and each test resets (or changes) the
+ * password of its account.
  */
-export function mustChangePasswordEmail(projectName: string): string {
-  return `must-change-password-${projectName}@e2e-test.com`;
+export function mustChangePasswordEmail(
+  testInfo: Pick<TestInfo, 'project' | 'file'>
+): string {
+  const spec = path.basename(testInfo.file).replace(/\.spec\.ts$/, '');
+  return `must-change-password-${testInfo.project.name}-${spec}@e2e-test.com`;
 }
 export const MUST_CHANGE_PASSWORD_PASSWORD = 'TempPassword123!';
 export const MUST_CHANGE_PASSWORD_NEW_PASSWORD = 'NewPassword456!';
