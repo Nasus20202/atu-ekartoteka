@@ -1,3 +1,4 @@
+import { useTable } from '@tanstack/react-table';
 import { ChevronRight } from 'lucide-react';
 
 import {
@@ -5,64 +6,28 @@ import {
   DuplicateAddressBadge,
 } from '@/components/apartments/apartment-badges';
 import { buildAddressKey } from '@/components/apartments/apartment-list-utils';
-import { SortableTableHead } from '@/components/ui/sortable-table-head';
+import { SortableTableHeader } from '@/components/ui/sortable-table-header';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  SORTABLE_TABLE_FEATURES,
+  sortableColumnHelper,
+  useTableSorting,
+} from '@/hooks/use-table-sorting';
 import type { ApartmentSummaryDto } from '@/lib/apartments/dto/apartment-dto';
 import { cn, formatSharePercent } from '@/lib/shared/utils';
 import { formatApartmentLabel } from '@/lib/shared/utils/apartment-label';
-import {
-  type ApartmentSortKey,
-  type SortState,
-  toggleSort,
-} from '@/lib/shared/utils/sort';
+import type { ApartmentSortKey, SortState } from '@/lib/shared/utils/sort';
 import { Link } from '@/platform/router/link';
 
-function ApartmentTableRow({
-  apartment,
-  hoaId,
-  isDuplicate,
-}: {
-  apartment: ApartmentSummaryDto;
-  hoaId: string;
-  isDuplicate: boolean;
-}) {
-  const share = formatSharePercent(apartment.shareRatio);
-
-  return (
-    <TableRow
-      className={cn('relative', !apartment.isActive && 'opacity-60 grayscale')}
-    >
-      <TableCell className="whitespace-nowrap font-medium">
-        <Link
-          href={`/admin/apartments/${hoaId}/${apartment.id}`}
-          className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          {formatApartmentLabel(apartment)}
-        </Link>
-      </TableCell>
-      <TableCell className="max-w-[16rem] truncate text-muted-foreground">
-        {apartment.owner}
-      </TableCell>
-      <TableCell className="text-right tabular-nums">{share ?? '-'}</TableCell>
-      <TableCell>
-        <div className="flex flex-wrap items-center gap-2">
-          <ApartmentStatusBadge isActive={apartment.isActive} />
-          {isDuplicate && <DuplicateAddressBadge />}
-        </div>
-      </TableCell>
-      <TableCell className="w-8 text-muted-foreground">
-        <ChevronRight className="h-4 w-4" />
-      </TableCell>
-    </TableRow>
-  );
-}
+const HEAD_CLASSES: Record<string, string | undefined> = {
+  share: 'text-right',
+};
+const CELL_CLASSES: Record<string, string | undefined> = {
+  label: 'whitespace-nowrap font-medium',
+  owner: 'max-w-[16rem] truncate text-muted-foreground',
+  share: 'text-right tabular-nums',
+  chevron: 'w-8 text-muted-foreground',
+};
 
 interface ApartmentTableProps {
   apartments: ApartmentSummaryDto[];
@@ -79,49 +44,81 @@ export function ApartmentTable({
   sort,
   onSort,
 }: ApartmentTableProps) {
-  const directionOf = (key: ApartmentSortKey) =>
-    sort?.key === key ? sort.direction : null;
+  const helper = sortableColumnHelper<ApartmentSummaryDto>();
+  const table = useTable({
+    features: SORTABLE_TABLE_FEATURES,
+    columns: helper.columns([
+      helper.accessor((apartment) => formatApartmentLabel(apartment), {
+        id: 'label',
+        header: 'Adres',
+        cell: ({ row }) => (
+          <Link
+            href={`/admin/apartments/${hoaId}/${row.original.id}`}
+            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {formatApartmentLabel(row.original)}
+          </Link>
+        ),
+      }),
+      helper.accessor('owner', { header: 'Właściciel' }),
+      helper.accessor('shareRatio', {
+        id: 'share',
+        header: 'Udział',
+        cell: (info) => formatSharePercent(info.getValue()) ?? '-',
+      }),
+      helper.accessor('isActive', {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => {
+          const { original: apartment } = row;
+          const isDuplicate =
+            apartment.isActive &&
+            duplicateAddresses.has(buildAddressKey(apartment));
+
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <ApartmentStatusBadge isActive={apartment.isActive} />
+              {isDuplicate && <DuplicateAddressBadge />}
+            </div>
+          );
+        },
+      }),
+      helper.display({
+        id: 'chevron',
+        header: '',
+        cell: () => <ChevronRight className="h-4 w-4" />,
+      }),
+    ]),
+    data: apartments,
+    getRowId: (apartment) => apartment.id,
+    ...useTableSorting({ sort, onSort }),
+  });
 
   return (
     <div className="rounded-md border bg-card">
       <Table>
-        <TableHeader>
-          <TableRow>
-            <SortableTableHead
-              label="Adres"
-              direction={directionOf('label')}
-              onSort={() => onSort(toggleSort(sort, 'label'))}
-            />
-            <SortableTableHead
-              label="Właściciel"
-              direction={directionOf('owner')}
-              onSort={() => onSort(toggleSort(sort, 'owner'))}
-            />
-            <SortableTableHead
-              label="Udział"
-              direction={directionOf('share')}
-              onSort={() => onSort(toggleSort(sort, 'share'))}
-              className="text-right"
-            />
-            <SortableTableHead
-              label="Status"
-              direction={directionOf('status')}
-              onSort={() => onSort(toggleSort(sort, 'status'))}
-            />
-            <TableHead />
-          </TableRow>
-        </TableHeader>
+        <SortableTableHeader
+          table={table}
+          headClassName={(id) => HEAD_CLASSES[id]}
+        />
         <TableBody>
-          {apartments.map((apartment) => (
-            <ApartmentTableRow
-              key={apartment.id}
-              apartment={apartment}
-              hoaId={hoaId}
-              isDuplicate={
-                apartment.isActive &&
-                duplicateAddresses.has(buildAddressKey(apartment))
-              }
-            />
+          {table.getRowModel().rows.map((row) => (
+            <TableRow
+              key={row.id}
+              className={cn(
+                'relative',
+                !row.original.isActive && 'opacity-60 grayscale'
+              )}
+            >
+              {row.getAllCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={CELL_CLASSES[cell.column.id]}
+                >
+                  <table.FlexRender cell={cell} />
+                </TableCell>
+              ))}
+            </TableRow>
           ))}
         </TableBody>
       </Table>

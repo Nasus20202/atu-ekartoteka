@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import type { MouseEvent } from 'react';
 
 import { TableHead } from '@/components/ui/table';
 import type { SortDirection } from '@/lib/shared/utils/sort';
@@ -6,7 +7,7 @@ import type { SortDirection } from '@/lib/shared/utils/sort';
 interface SortableTableHeadProps {
   label: string;
   direction: SortDirection | null;
-  onSort: () => void;
+  onSort: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }
 
