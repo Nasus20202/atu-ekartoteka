@@ -1,0 +1,131 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/settlements"
+	settlementsstore "github.com/nasus20202/atu-ekartoteka/internal/settlements/store"
+	sharedusecase "github.com/nasus20202/atu-ekartoteka/internal/shared/usecase"
+)
+
+type fakeAdminStore struct {
+	utilityPeriods []settlements.PeriodDTO
+	annualPeriods  []settlements.PeriodDTO
+	utility        *settlementsstore.UtilitySettlement
+	annual         *settlementsstore.AnnualSettlement
+	readings       []settlementsstore.MeterReading
+	meters         []settlements.MeterOptionDTO
+	err            error
+	failAt         string
+}
+
+func (f *fakeAdminStore) fail(stage string) error {
+	if f.err != nil && f.failAt == stage {
+		return f.err
+	}
+	return nil
+}
+
+func (f *fakeAdminStore) ListAdminUtilityPeriods(context.Context, string) ([]settlements.PeriodDTO, error) {
+	return f.utilityPeriods, f.fail("utilityPeriods")
+}
+
+func (f *fakeAdminStore) ListAdminAnnualPeriods(context.Context, string) ([]settlements.PeriodDTO, error) {
+	return f.annualPeriods, f.fail("annualPeriods")
+}
+
+func (f *fakeAdminStore) FindAdminUtilitySettlement(context.Context, string, string) (*settlementsstore.UtilitySettlement, error) {
+	return f.utility, f.fail("utility")
+}
+
+func (f *fakeAdminStore) FindAdminAnnualSettlement(context.Context, string, string) (*settlementsstore.AnnualSettlement, error) {
+	return f.annual, f.fail("annual")
+}
+
+func (f *fakeAdminStore) ListAdminMeterReadings(context.Context, string, settlements.ReadingsQuery) ([]settlementsstore.MeterReading, error) {
+	return f.readings, f.fail("readings")
+}
+
+func (f *fakeAdminStore) ListAdminMeterOptions(context.Context, string) ([]settlements.MeterOptionDTO, error) {
+	return f.meters, f.fail("meters")
+}
+
+func adminService(store *fakeAdminStore) *Service {
+	return &Service{AdminSettlementsStore: store}
+}
+
+func TestAdminApartmentSettlementsHappyPath(t *testing.T) {
+	period := settlements.PeriodDTO{ID: "us-1", PeriodFrom: "2025-01-01", PeriodTo: "2025-01-31"}
+	store := &fakeAdminStore{
+		utilityPeriods: []settlements.PeriodDTO{period},
+		annualPeriods:  []settlements.PeriodDTO{{ID: "ac-1", PeriodFrom: "2025-01-01", PeriodTo: "2025-12-31"}},
+		utility: &settlementsstore.UtilitySettlement{
+			Settlement: settlements.StoredSettlement{
+				ID: "us-1", PrintedOwner: "Kowalska Anna", TotalAmount: dec("49.96"),
+				PeriodFrom: now, PeriodTo: now, IssuedOn: now, SourceFileName: "p.pdf",
+			},
+		},
+		annual: &settlementsstore.AnnualSettlement{
+			Settlement: settlements.StoredSettlement{ID: "ac-1", TotalAmount: dec("-32")},
+		},
+		readings: []settlementsstore.MeterReading{{
+			Reading: settlements.StoredMeterReading{ID: "r1", Device: "CW licznik", Unit: "m3"},
+			Codes:   []string{"CW"},
+		}},
+		meters: nil,
+	}
+
+	result := adminService(store).AdminApartmentSettlements(context.Background(), "apt-1", settlements.Selection{})
+	if !result.OK {
+		t.Fatalf("result = %+v", result)
+	}
+	if result.Data.Utility == nil || result.Data.Utility.ID != "us-1" {
+		t.Errorf("utility = %+v", result.Data.Utility)
+	}
+	if result.Data.Annual == nil || result.Data.Annual.ID != "ac-1" {
+		t.Errorf("annual = %+v", result.Data.Annual)
+	}
+	if len(result.Data.Readings) != 1 || result.Data.ReadingMeters == nil {
+		t.Errorf("readings/meters = %+v", result.Data)
+	}
+}
+
+func TestAdminApartmentSettlementsNotFoundAndErrors(t *testing.T) {
+	ctx := context.Background()
+	boom := errors.New("boom")
+
+	missingUtility := &fakeAdminStore{
+		utilityPeriods: []settlements.PeriodDTO{{ID: "us-1"}},
+	}
+	if result := adminService(missingUtility).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{}); result.OK || result.Code != sharedusecase.CodeNotFound {
+		t.Errorf("missing utility = %+v", result)
+	}
+
+	missingAnnual := &fakeAdminStore{
+		annualPeriods: []settlements.PeriodDTO{{ID: "ac-1"}},
+	}
+	if result := adminService(missingAnnual).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{}); result.OK || result.Code != sharedusecase.CodeNotFound {
+		t.Errorf("missing annual = %+v", result)
+	}
+
+	for _, stage := range []string{"utilityPeriods", "annualPeriods", "readings", "meters", "utility", "annual"} {
+		store := &fakeAdminStore{
+			utilityPeriods: []settlements.PeriodDTO{{ID: "us-1"}},
+			annualPeriods:  []settlements.PeriodDTO{{ID: "ac-1"}},
+			utility: &settlementsstore.UtilitySettlement{
+				Settlement: settlements.StoredSettlement{ID: "us-1"},
+			},
+			annual: &settlementsstore.AnnualSettlement{
+				Settlement: settlements.StoredSettlement{ID: "ac-1"},
+			},
+			err:    boom,
+			failAt: stage,
+		}
+		result := adminService(store).AdminApartmentSettlements(ctx, "apt-1", settlements.Selection{})
+		if result.OK || result.Code != sharedusecase.CodeFailed {
+			t.Errorf("stage %s = %+v, want failed", stage, result)
+		}
+	}
+}
