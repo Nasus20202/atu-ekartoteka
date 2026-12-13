@@ -79,7 +79,7 @@ func (h *handlers) removeMeetingBallot(c *gin.Context) {
 
 // meetingApartmentsDto wraps the picker answer of the old apartments route.
 type meetingApartmentsDto struct {
-	Apartments []voting.ApartmentOption `json:"apartments"`
+	Apartments []voting.ApartmentOption `json:"apartments" description:"Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none." required:"true"`
 }
 
 func (h *handlers) meetingApartments(c *gin.Context) {

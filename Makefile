@@ -38,7 +38,8 @@ test:
 # web/src/platform/api/schema.d.ts follow with `pnpm --dir web generate:api`.
 # CI fails when either file drifts from the routes.
 openapi:
-	CGO_ENABLED=0 $(GO) run -trimpath ./cmd/ekartoteka openapi > web/openapi.json
+	CGO_ENABLED=0 $(GO) run -trimpath ./cmd/ekartoteka openapi | pnpm exec prettier --stdin-filepath web/openapi.json > web/openapi.json.tmp
+	mv web/openapi.json.tmp web/openapi.json
 
 # Statement-coverage gate over everything except generated sqlc code
 # (store db.go/models.go/queries.sql.go), cmd/ wiring and test helpers

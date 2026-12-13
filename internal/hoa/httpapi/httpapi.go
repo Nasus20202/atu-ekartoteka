@@ -22,7 +22,8 @@ type handlers struct {
 
 // hoasDto is the admin association list answer.
 type hoasDto struct {
-	HomeownersAssociations []hoa.ListItemDto `json:"homeownersAssociations"`
+	_                      struct{}          `description:"List of homeowners' associations for administration, ordered by name."`
+	HomeownersAssociations []hoa.ListItemDto `json:"homeownersAssociations" description:"Homeowners' associations listed for the caller or the admin, ordered by name." required:"true"`
 }
 
 // Register adds the association endpoints.

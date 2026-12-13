@@ -293,9 +293,9 @@ func checkSchemaNames(t *testing.T, schemas map[string]any) {
 
 var decimalExamplePattern = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
 
-// checkExamplesValidate validates every component example against its
-// own schema (with the JSON Schema validator, format assertions on),
-// and every amount-shaped example against the decimal pattern.
+// checkExamplesValidate validates every property example against the
+// property's own schema (with the JSON Schema validator, format assertions
+// on), and every amount-shaped example against the decimal pattern.
 func checkExamplesValidate(t *testing.T, specBytes []byte, schemas map[string]any) {
 	t.Helper()
 	decoder := json.NewDecoder(bytes.NewReader(specBytes))
@@ -309,19 +309,26 @@ func checkExamplesValidate(t *testing.T, specBytes []byte, schemas map[string]an
 	if err := compiler.AddResource("spec.json", root); err != nil {
 		t.Fatal(err)
 	}
-	rootMap, _ := root.(map[string]any)
-	rootComponents, _ := rootMap["components"].(map[string]any)
-	rootSchemas, _ := rootComponents["schemas"].(map[string]any)
 	for name, raw := range schemas {
 		schema, _ := raw.(map[string]any)
-		compiled, err := compiler.Compile("spec.json#/components/schemas/" + name)
-		if err != nil {
-			t.Errorf("component %s does not compile as a schema: %v", name, err)
-			continue
-		}
-		rootSchema, _ := rootSchemas[name].(map[string]any)
-		if err := compiled.Validate(rootSchema["example"]); err != nil {
-			t.Errorf("component %s example does not validate against its schema: %v", name, err)
+		properties, _ := schema["properties"].(map[string]any)
+		for field, rawProperty := range properties {
+			property, _ := rawProperty.(map[string]any)
+			examples, _ := property["examples"].([]any)
+			if len(examples) == 0 {
+				continue
+			}
+			where := "spec.json#/components/schemas/" + name + "/properties/" + field
+			compiled, err := compiler.Compile(where)
+			if err != nil {
+				t.Errorf("%s does not compile as a schema: %v", where, err)
+				continue
+			}
+			for _, example := range examples {
+				if err := compiled.Validate(example); err != nil {
+					t.Errorf("%s example %v does not validate against its schema: %v", where, example, err)
+				}
+			}
 		}
 		checkAmountExamples(t, name, schema)
 	}
@@ -336,30 +343,50 @@ func checkAmountExamples(t *testing.T, schemaName string, schema map[string]any)
 		if pattern == "" {
 			continue
 		}
-		example, _ := property["example"].(string)
-		if example == "" {
-			continue
-		}
-		if !decimalExamplePattern.MatchString(example) {
-			t.Errorf("component %s property %q amount example %q is not a plain decimal string", schemaName, field, example)
+		examples, _ := property["examples"].([]any)
+		for _, raw := range examples {
+			example, _ := raw.(string)
+			if !decimalExamplePattern.MatchString(example) {
+				t.Errorf("component %s property %q amount example %q is not a plain decimal string", schemaName, field, example)
+			}
 		}
 	}
 }
 
+// checkExamples requires every scalar property to carry at least one
+// example, and rejects filler values.
 func checkExamples(t *testing.T, schemas map[string]any) {
 	t.Helper()
 	for name, raw := range schemas {
 		schema, _ := raw.(map[string]any)
-		example, ok := schema["example"]
-		if !ok {
-			t.Errorf("component %s has no example", name)
-			continue
-		}
-		if text, isText := example.(string); isText && (text == "string" || text == "") {
-			t.Errorf("component %s example is a filler %q", name, text)
-		}
-		if number, isNumber := example.(float64); isNumber && number == 0 {
-			t.Errorf("component %s example is 0", name)
+		properties, _ := schema["properties"].(map[string]any)
+		for field, rawProperty := range properties {
+			property, _ := rawProperty.(map[string]any)
+			if _, isRef := property["$ref"]; isRef {
+				continue
+			}
+			if _, isEnum := property["enum"]; isEnum {
+				continue
+			}
+			examples, _ := property["examples"].([]any)
+			if len(examples) == 0 {
+				if _, isObject := property["properties"]; isObject {
+					continue
+				}
+				if _, isArray := property["items"]; isArray {
+					continue
+				}
+				t.Errorf("component %s property %q has no example", name, field)
+				continue
+			}
+			for _, example := range examples {
+				if text, isText := example.(string); isText && (text == "string" || text == "") {
+					t.Errorf("component %s property %q example is a filler %q", name, field, text)
+				}
+				if number, isNumber := example.(float64); isNumber && number == 0 {
+					t.Errorf("component %s property %q example is 0", name, field)
+				}
+			}
 		}
 	}
 }

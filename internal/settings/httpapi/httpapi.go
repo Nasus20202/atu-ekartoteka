@@ -23,13 +23,15 @@ type handlers struct {
 
 // settingsDto is every setting as the browser receives it.
 type settingsDto struct {
-	TenantHistoryYearsBack int     `json:"tenantHistoryYearsBack"`
-	PrivacyPolicy          *string `json:"privacyPolicy"`
+	_                      struct{} `description:"Application settings as the browser receives them (history window, privacy policy text)."`
+	TenantHistoryYearsBack int      `json:"tenantHistoryYearsBack" description:"How many years back tenants see payment history (0 means unlimited); an integer number of years." example:"3" required:"true"`
+	PrivacyPolicy          *string  `json:"privacyPolicy" example:"# Polityka prywatności\n\nWspólnota administruje danymi lokatorów." required:"true" description:"The privacy policy text in Markdown; empty when none is set."`
 }
 
 // policyDto is the public privacy policy answer.
 type policyDto struct {
-	PrivacyPolicy *string `json:"privacyPolicy"`
+	_             struct{} `description:"Stored privacy policy text (Markdown), rendered by the SPA; null content when none is stored."`
+	PrivacyPolicy *string  `json:"privacyPolicy" example:"# Polityka prywatności\n\nWspólnota administruje danymi lokatorów." required:"true" description:"The privacy policy Markdown text; null when none is published."`
 }
 
 // Register adds the settings and privacy policy endpoints. The policy is

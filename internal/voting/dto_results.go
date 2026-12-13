@@ -2,32 +2,35 @@ package voting
 
 // ChoiceCounts counts the ballots per answer.
 type ChoiceCounts struct {
-	For     int `json:"FOR"`
-	Against int `json:"AGAINST"`
-	Abstain int `json:"ABSTAIN"`
+	_       struct{} `description:"Ballot counts per answer of a question: Za, Przeciw, Wstrzymał(a) się."`
+	For     int      `json:"FOR" description:"Ballots counted as 'Za' (for) for this question; a count, never negative." example:"3" required:"true"`
+	Against int      `json:"AGAINST" description:"Ballots counted as 'Przeciw' (against) for this question; a count, never negative." example:"3" required:"true"`
+	Abstain int      `json:"ABSTAIN" description:"Ballots counted as 'Wstrzymał(a) się' (abstain) for this question; a count, never negative." example:"3" required:"true"`
 }
 
 // ChoiceShares sums the udziały per answer.
 type ChoiceShares struct {
-	For     float64 `json:"FOR"`
-	Against float64 `json:"AGAINST"`
-	Abstain float64 `json:"ABSTAIN"`
+	_       struct{} `description:"Ballot shares per answer of a question, as fractions of the total share."`
+	For     float64  `json:"FOR" description:"Ballots counted as 'Za' (for) for this question; a count, never negative." example:"0.0423" required:"true"`
+	Against float64  `json:"AGAINST" description:"Ballots counted as 'Przeciw' (against) for this question; a count, never negative." example:"0.0423" required:"true"`
+	Abstain float64  `json:"ABSTAIN" description:"Ballots counted as 'Wstrzymał(a) się' (abstain) for this question; a count, never negative." example:"0.0423" required:"true"`
 }
 
 // QuestionResultDto is the result of one question.
 type QuestionResultDto struct {
-	QuestionID string       `json:"questionId"`
-	Text       string       `json:"text"`
-	Counts     ChoiceCounts `json:"counts"`
-	Total      int          `json:"total"`
+	_          struct{}     `description:"Per-question result: ballot counts per answer, shares and whether it passed."`
+	QuestionID string       `json:"questionId" description:"cuid2 identifier of the voting question this result belongs to." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Text       string       `json:"text" example:"Czy przyjmujecie budżet na 2026 rok?" required:"true" description:"The text of the question the results belong to."`
+	Counts     ChoiceCounts `json:"counts" description:"Ballot counts per answer (Za / Przeciw / Wstrzymał(a) się) for the question; see ChoiceCounts." required:"true"`
+	Total      int          `json:"total" example:"42" required:"true" description:"How many ballots answered the question; a count, never negative."`
 	// Shares is the udział (ratio of the whole) of the apartments that chose each answer.
-	Shares ChoiceShares `json:"shares"`
+	Shares ChoiceShares `json:"shares" description:"Per-question ballot shares (for/against/abstain) as fractions of the total share; see ChoiceShares." required:"true"`
 	// TotalShare is the udział of all active apartments of the association.
-	TotalShare float64 `json:"totalShare"`
+	TotalShare float64 `json:"totalShare" description:"Share (fraction 0-1) of all ballots cast for this question." example:"0.6125" required:"true"`
 	// Passed: more than half of the association's udział voted FOR; votes are final, so this stays.
-	Passed bool `json:"passed"`
+	Passed bool `json:"passed" description:"True when the question passed under the voting rules (majority of cast ballots, or of all shares when the rules require it)." example:"true" required:"true"`
 	// CanStillPass: FOR could still reach a majority if the missing apartments voted for it.
-	CanStillPass bool `json:"canStillPass"`
+	CanStillPass bool `json:"canStillPass" description:"True when the ballots cast so far do not yet make the outcome mathematically certain." example:"true" required:"true"`
 }
 
 // VoteCountRow is a grouped count of ballots.

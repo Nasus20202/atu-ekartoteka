@@ -9,17 +9,17 @@ import (
 )
 
 type uploadedFileBody struct {
-	Path    string `json:"path,omitempty" doc:"The HOA folder path of the file, for example TEST01/lok.txt." example:"TEST01/lok.txt"`
-	Name    string `json:"name,omitempty" doc:"The file name when path is not given." example:"lok.txt"`
-	Content string `json:"content" validate:"required" doc:"The file bytes, base64-encoded after gzip compression."`
+	Path    string `json:"path,omitempty" description:"The HOA folder path of the file, for example TEST01/lok.txt." example:"TEST01/lok.txt"`
+	Name    string `json:"name,omitempty" description:"The file name when path is not given." example:"lok.txt"`
+	Content string `json:"content" validate:"required" description:"The file bytes, base64-encoded after gzip compression." example:"H4sIAAAAAAAAAwtJLUktLskvLSpOzcwpzUjMS8xPVVBI0QAA" required:"true"`
 }
 
 type importRequestBody struct {
-	Files                   []uploadedFileBody `json:"files" validate:"required" doc:"The uploaded legacy export files."`
-	CleanImport             bool               `json:"cleanImport,omitempty" doc:"Remove stored charges the files no longer keep (asks for confirmation first)."`
-	SkipValidation          bool               `json:"skipValidation,omitempty" doc:"Report validation findings as warnings and import anyway."`
-	ConfirmedChargeRemovals map[string]int     `json:"confirmedChargeRemovals,omitempty" doc:"Per-HOA counts of charge removals the admin has seen and accepts."`
-	SkipFullValidation      bool               `json:"skipFullValidation,omitempty" doc:"Validate endpoint only: skip the full-database cross checks."`
+	Files                   []uploadedFileBody `json:"files" validate:"required" description:"The uploaded legacy export files." required:"true"`
+	CleanImport             bool               `json:"cleanImport,omitempty" description:"Remove stored charges the files no longer keep (asks for confirmation first)." example:"true"`
+	SkipValidation          bool               `json:"skipValidation,omitempty" description:"Report validation findings as warnings and import anyway." example:"true"`
+	ConfirmedChargeRemovals map[string]int     `json:"confirmedChargeRemovals,omitempty" description:"Per-HOA counts of charge removals the admin has seen and accepts." example:"{\"hoa_1\":2}"`
+	SkipFullValidation      bool               `json:"skipFullValidation,omitempty" description:"Validate endpoint only: skip the full-database cross checks." example:"true"`
 }
 
 func registerSchemas(r *httpx.Router) {

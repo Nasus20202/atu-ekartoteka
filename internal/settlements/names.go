@@ -66,15 +66,17 @@ var ReadingSortKeys = []string{
 
 // ReadingSort is the order of the readings table.
 type ReadingSort struct {
-	Key       string            `json:"key"`
-	Direction sorting.Direction `json:"direction"`
+	_         struct{}          `description:"Sort key and direction of meter readings."`
+	Key       string            `json:"key" description:"Machine key of this entry: the field, period or sort key it refers to; never empty." example:"billing-period-202501" required:"true"`
+	Direction sorting.Direction `json:"direction" example:"asc" required:"true" description:"Sort direction: asc or desc."`
 }
 
 // ReadingsQuery is how the table of readings is narrowed and ordered. Meter
 // is the device of the only meter to list, or nil for every meter.
 type ReadingsQuery struct {
-	Meter *string     `json:"meter"`
-	Sort  ReadingSort `json:"sort"`
+	_     struct{}    `description:"Query of the meter-readings view: meter device and sort field/direction."`
+	Meter *string     `json:"meter" example:"Wodomierz główny" required:"true" description:"The meter device the readings are filtered by; null for every meter."`
+	Sort  ReadingSort `json:"sort" required:"true" description:"The sort key and direction of the readings; see ReadingSort."`
 }
 
 // DefaultReadingSort lists the newest readings first.

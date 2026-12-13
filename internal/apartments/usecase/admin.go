@@ -16,8 +16,9 @@ import (
 // DetailResponse is the admin apartment detail: the apartment with its
 // charges, notifications and derived payments, and its settlements.
 type DetailResponse struct {
+	_ struct{} `description:"Full admin view of one apartment: association, assignee, charges, payments and settlement views."`
 	apartments.DetailDto
-	Settlements *settlements.ApartmentSettlementsDTO `json:"settlements"`
+	Settlements *settlements.ApartmentSettlementsDTO `json:"settlements" description:"Settlement documents stored for the apartment (utility and annual); empty when none were imported." required:"true"`
 }
 
 // List returns one page of the admin apartment list.

@@ -1,98 +1,83 @@
 package swagger
 
 import (
-	"fmt"
 	"net/http"
-	"reflect"
 	"strings"
+
+	"github.com/swaggest/openapi-go"
+	"github.com/swaggest/openapi-go/openapi31"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
-func operationSummary(route httpx.Route, schema httpx.RouteSchema, registered bool) string {
-	if registered && schema.Summary != "" {
-		return schema.Summary
+// addOperation describes one route: its summary, tag and security, the
+// request structures (path parameters, query, body) and every response it
+// can answer with.
+func addOperation(reflector *openapi31.Reflector, route httpx.Route, schema httpx.RouteSchema, tag string) error {
+	oc, err := reflector.NewOperationContext(route.Method, openAPIPath(route.Path))
+	if err != nil {
+		return err
 	}
-	return summaryFor(route.Method, route.Path)
+	if schema.OperationID != "" {
+		oc.SetID(schema.OperationID)
+	}
+	oc.SetSummary(schema.Summary)
+	oc.SetDescription(schema.Description)
+	oc.SetTags(tag)
+	if route.Policy != "Public" {
+		oc.AddSecurity(sessionScheme)
+	}
+	for _, structure := range []any{schema.Params, schema.Query, schema.Request} {
+		if structure != nil {
+			oc.AddReqStructure(structure)
+		}
+	}
+	addResponses(oc, route, schema)
+	oc.(openapi31.OperationExposer).Operation().WithMapOfAnythingItem("x-error-codes", effectiveErrorCodes(route, schema))
+	return reflector.AddOperation(oc)
 }
 
-func operationDescription(route httpx.Route, schema httpx.RouteSchema) string {
-	text := schema.Description
-	if text == "" {
-		text = policyDescription(route.Policy)
-	}
-	return text
-}
-
-func successResponses(generator *schemaGenerator, route httpx.Route, schema httpx.RouteSchema, registered bool) map[string]any {
-	responses := map[string]any{}
+// addResponses documents the success answer and one error answer per
+// status the operation's error codes produce.
+func addResponses(oc openapi.OperationContext, route httpx.Route, schema httpx.RouteSchema) {
 	status := schema.SuccessStatus
 	if status == 0 {
 		status = http.StatusOK
 	}
-	success := map[string]any{"description": http.StatusText(status)}
-	if registered && schema.Response != nil && status < 300 {
-		success["content"] = jsonContent(generator.schemaFor(reflect.TypeOf(schema.Response)))
-	} else if status < 300 && !registered {
-		success["content"] = jsonContent(map[string]any{"type": "object"})
+	var body any
+	if status < http.StatusMultipleChoices {
+		body = schema.Response
 	}
-	responses[httpStatusKey(status)] = success
+	oc.AddRespStructure(body, openapi.WithHTTPStatus(status))
 
+	statuses := map[int]bool{}
 	for _, code := range effectiveErrorCodes(route, schema) {
 		for _, errorStatus := range codeStatuses[code] {
-			responses[httpStatusKey(errorStatus)] = errorResponse(statusDescriptions[errorStatus])
+			statuses[errorStatus] = true
 		}
 	}
-	if registered && schema.Request != nil {
-		responses["413"] = errorResponse(statusDescriptions[http.StatusRequestEntityTooLarge])
+	if schema.Request != nil {
+		statuses[http.StatusRequestEntityTooLarge] = true
 	}
-	return responses
+	for errorStatus := range statuses {
+		oc.AddRespStructure(Error{}, openapi.WithHTTPStatus(errorStatus), withDescription(statusDescriptions[errorStatus]))
+	}
 }
 
-func httpStatusKey(status int) string {
-	return strings.TrimSpace(strings.Repeat("", 0)) + intToString(status)
+func withDescription(text string) openapi.ContentOption {
+	return func(cu *openapi.ContentUnit) {
+		cu.Description = text
+	}
 }
 
-func intToString(status int) string {
-	return fmt.Sprintf("%d", status)
-}
-
-// queryParameters reflects a query struct into OpenAPI parameters: names
-// come from the `query` tag, else the json tag; descriptions and examples
-// from the `doc` and `example` tags.
-func queryParameters(generator *schemaGenerator, t reflect.Type) []any {
-	for t != nil && t.Kind() == reflect.Pointer {
-		t = t.Elem()
+// openAPIPath converts a Gin path ("/api/votings/:votingId") to the OpenAPI
+// template form ("/api/votings/{votingId}").
+func openAPIPath(path string) string {
+	parts := strings.Split(path, "/")
+	for index, part := range parts {
+		if strings.HasPrefix(part, ":") || strings.HasPrefix(part, "*") {
+			parts[index] = "{" + part[1:] + "}"
+		}
 	}
-	if t == nil || t.Kind() != reflect.Struct {
-		return nil
-	}
-	var parameters []any
-	for i := range t.NumField() {
-		field := t.Field(i)
-		if field.PkgPath != "" && !field.Anonymous {
-			continue
-		}
-		name := field.Tag.Get("query")
-		if name == "" {
-			name, _ = parseJSONTag(field.Tag.Get("json"), field.Name)
-		} else {
-			name, _, _ = strings.Cut(name, ",")
-		}
-		if name == "" || name == "-" {
-			continue
-		}
-		parameter := map[string]any{
-			"name":        name,
-			"in":          "query",
-			"required":    !strings.Contains(field.Tag.Get("json"), "omitempty") && field.Type.Kind() != reflect.Pointer,
-			"description": fieldDescription(field, "", name),
-			"schema":      generator.schemaFor(field.Type),
-		}
-		if example := fieldExample(field, parameter["schema"].(map[string]any), "", name); example != nil {
-			parameter["example"] = example
-		}
-		parameters = append(parameters, parameter)
-	}
-	return parameters
+	return strings.Join(parts, "/")
 }

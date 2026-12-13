@@ -8,13 +8,14 @@ import (
 )
 
 type settingsUpdateRequest struct {
-	TenantHistoryYearsBack *int    `json:"tenantHistoryYearsBack,omitempty" doc:"How many previous years residents see; must be 0 or at least 1 and at most 10." example:"2"`
-	PrivacyPolicy          *string `json:"privacyPolicy,omitempty" doc:"The privacy policy Markdown text; must not contain unresolved [[placeholders]]."`
+	TenantHistoryYearsBack *int    `json:"tenantHistoryYearsBack,omitempty" description:"How many previous years residents see; must be 0 or at least 1 and at most 10." example:"2"`
+	PrivacyPolicy          *string `json:"privacyPolicy,omitempty" description:"The privacy policy Markdown text; must not contain unresolved [[placeholders]]." example:"# Polityka prywatności\n\nWspólnota administruje danymi lokatorów."`
 }
 
 type updatedSettings struct {
-	TenantHistoryYearsBack *int    `json:"tenantHistoryYearsBack,omitempty" doc:"The stored history window in years."`
-	PrivacyPolicy          *string `json:"privacyPolicy,omitempty" doc:"The stored privacy policy text."`
+	_                      struct{} `description:"Settings values changed by an update, with the stored result."`
+	TenantHistoryYearsBack *int     `json:"tenantHistoryYearsBack,omitempty" description:"The stored history window in years." example:"3"`
+	PrivacyPolicy          *string  `json:"privacyPolicy,omitempty" description:"The stored privacy policy text." example:"# Polityka prywatności\n\nWspólnota administruje danymi lokatorów."`
 }
 
 func registerSchemas(r *httpx.Router) {

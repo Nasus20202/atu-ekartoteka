@@ -12,12 +12,15 @@ actually serves, so it cannot drift from the implementation by hand:
   summary, description, operationId, typed parameter, schema or error
   response.
 
-Operation schemas are registered next to the routes
-(`Router.RegisterSchema` in each domain's `httpapi` package): summaries,
-descriptions, path/query parameter docs, error codes, and the Go request
-and response types reflected into `components.schemas`. Amounts are
-decimal strings in złoty with a pattern, timestamps are RFC3339 strings,
-and ids are cuid2 strings.
+The spec is OpenAPI 3.1, built by `github.com/swaggest/openapi-go` from the
+route registry. Each operation's summary, description, error codes and
+parameter structs are registered next to its route
+(`Router.RegisterSchema` in each domain's `httpapi` package). Request and
+response types become `components.schemas`; their field descriptions,
+examples and required flags are struct tags (`description`, `example`,
+`required`) on the Go types, so the document stays next to the code that
+it describes. Amounts are decimal strings in złoty with a pattern,
+timestamps are RFC3339 strings, and ids are cuid2 strings.
 
 ## Opening the docs
 

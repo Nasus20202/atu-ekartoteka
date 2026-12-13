@@ -2,9 +2,26 @@ package swagger
 
 import (
 	"net/http"
+	"reflect"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
+
+// errorCode is the stable machine-readable code of a failure.
+type errorCode string
+
+// Error is the one error shape of every endpoint; the SPA maps code to a
+// Polish message and falls back to message.
+type Error struct {
+	_       struct{}          `description:"The one error shape of every endpoint; the SPA maps code to a Polish message and falls back to message."`
+	Code    errorCode         `json:"code" description:"Stable machine-readable code of the failure." example:"invalid" required:"true"`
+	Message string            `json:"message" description:"English human-readable message, safe to show to developers; the SPA maps the code to Polish." example:"Invalid request data" required:"true"`
+	Fields  map[string]string `json:"fields,omitempty" description:"Per-field validation messages for 422 answers, keyed by field name." example:"{\"email\":\"Nieprawidłowy adres e-mail\"}"`
+}
+
+func init() {
+	httpx.EnumTypes[reflect.TypeOf(errorCode(""))] = httpx.ErrorCodes
+}
 
 // codeStatuses maps each stable error code to the HTTP statuses its
 // handlers answer with. Responses are derived from the operation's

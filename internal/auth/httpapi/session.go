@@ -63,9 +63,9 @@ func (h *handlers) refreshSession(c *gin.Context) {
 }
 
 type loginRequest struct {
-	Email          string `json:"email" doc:"The e-mail address of the account." example:"anna@example.com"`
-	Password       string `json:"password" doc:"The account password as a JSON string, exactly as typed by the user at sign-in."`
-	TurnstileToken string `json:"turnstileToken,omitempty" doc:"The Turnstile token of the sign-in form."`
+	Email          string `json:"email" description:"The e-mail address of the account." example:"anna@example.com" required:"true"`
+	Password       string `json:"password" description:"The account password as a JSON string, exactly as typed by the user at sign-in." example:"SekretneHaslo1!" required:"true"`
+	TurnstileToken string `json:"turnstileToken,omitempty" description:"The Turnstile token of the sign-in form." example:"1x00000000000000000000AA"`
 }
 
 // login signs in with email and password. Every refusal gets the same

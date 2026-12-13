@@ -36,7 +36,8 @@ type Nothing struct{}
 
 // Resent is the answer of a resent verification email.
 type Resent struct {
-	Message string `json:"message"`
+	_       struct{} `description:"Outcome of resending the verification e-mail."`
+	Message string   `json:"message" example:"Invalid amount on line 12" required:"true" description:"Result text of the resend request, in English."`
 }
 
 // VerifyEmail marks the email as verified when the token is valid and unused.

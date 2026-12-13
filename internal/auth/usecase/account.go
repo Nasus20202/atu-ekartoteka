@@ -12,16 +12,17 @@ import (
 
 // Me is the caller as the database sees them (`GET /api/account/me`).
 type Me struct {
-	ID                 string       `json:"id"`
-	Email              string       `json:"email"`
-	Name               *string      `json:"name"`
-	Role               users.Role   `json:"role"`
-	Status             users.Status `json:"status"`
-	EmailVerified      bool         `json:"emailVerified"`
-	MustChangePassword bool         `json:"mustChangePassword"`
+	_                  struct{}     `description:"The signed-in account as stored: id, name, e-mail, role, status and password flags."`
+	ID                 string       `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Email              string       `json:"email" description:"E-mail address of the account, normalised to lower case; the identity of the account." example:"jan.kowalski@example.pl" required:"true"`
+	Name               *string      `json:"name" description:"Display name of the record (association, account or meter); never empty in a complete record." example:"Jan Kowalski" required:"true"`
+	Role               users.Role   `json:"role" example:"TENANT" required:"true" description:"Role of the signed-in account: ADMIN or TENANT."`
+	Status             users.Status `json:"status" example:"APPROVED" required:"true" description:"Approval status of the signed-in account: PENDING, APPROVED or REJECTED."`
+	EmailVerified      bool         `json:"emailVerified" description:"True when the account's e-mail address has been confirmed through the verification link." example:"true" required:"true"`
+	MustChangePassword bool         `json:"mustChangePassword" description:"True when the account must set a new password at next sign-in (initial or forced change); authorization always re-reads this from the database." example:"true" required:"true"`
 	// AuthMethod is how the account signs in; an account from before the
 	// field existed signs in with credentials.
-	AuthMethod users.AuthMethod `json:"authMethod"`
+	AuthMethod users.AuthMethod `json:"authMethod" description:"How the account signs in: CREDENTIALS (e-mail and password) or GOOGLE." example:"CREDENTIALS" required:"true"`
 }
 
 // FindMe returns the account of the session, or nil when it no longer exists.

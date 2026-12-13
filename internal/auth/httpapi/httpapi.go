@@ -68,13 +68,15 @@ func Register(r *httpx.Router, deps Deps) {
 
 // sessionBody is the answer of the session endpoints.
 type sessionBody struct {
-	User    sessionUser `json:"user"`
-	Expires string      `json:"expires"`
+	_       struct{}    `description:"Current session answer: the signed-in user id, the mustChangePassword hint and the cookie expiry (UTC ISO date-time)."`
+	User    sessionUser `json:"user" description:"The account this section describes; see the user schema for its fields." required:"true"`
+	Expires string      `json:"expires" example:"2025-01-15T10:30:00.000Z" required:"true" description:"When the session cookie expires, as an ISO date-time in UTC."`
 }
 
 type sessionUser struct {
-	ID                 string `json:"id"`
-	MustChangePassword bool   `json:"mustChangePassword"`
+	_                  struct{} `description:"Session identity carried by the cookie: account id and the mustChangePassword redirect hint (never authorization)."`
+	ID                 string   `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	MustChangePassword bool     `json:"mustChangePassword" description:"True when the account must set a new password at next sign-in (initial or forced change); authorization always re-reads this from the database." example:"true" required:"true"`
 }
 
 func writeSession(w http.ResponseWriter, current session.Session) {

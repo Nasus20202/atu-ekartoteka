@@ -14,7 +14,8 @@ import (
 
 // StatusResult is the updated user of a status change.
 type StatusResult struct {
-	User users.Dto `json:"user"`
+	_    struct{}  `description:"Result of a status change: the updated account record."`
+	User users.Dto `json:"user" description:"The account this section describes; see the user schema for its fields." required:"true"`
 }
 
 // StatusInput is what the browser sent; the fields are checked here by type,

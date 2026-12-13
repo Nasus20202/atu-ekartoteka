@@ -28,15 +28,15 @@ func TestNeedsChargeRemovalConfirmation(t *testing.T) {
 		confirmed int
 		want      bool
 	}{
-		{"nothing removed", ChargeRemoval{0, 50}, 0, false},
-		{"below the minimum count, every charge", ChargeRemoval{m - 1, 0}, 0, false},
-		{"minimum count above the share", ChargeRemoval{m, 0}, 0, true},
-		{"exactly the maximum share", ChargeRemoval{m, keptAtMaxShare(m)}, 0, false},
-		{"just above the maximum share", ChargeRemoval{m, keptAtMaxShare(m) - 1}, 0, true},
-		{"large removal, small share", ChargeRemoval{100, 10_000}, 0, false},
-		{"confirmation covers it", ChargeRemoval{m + 5, 0}, m + 5, false},
-		{"confirmation covers more", ChargeRemoval{m + 5, 0}, m + 9, false},
-		{"removal grew past the confirmation", ChargeRemoval{m + 6, 0}, m + 5, true},
+		{"nothing removed", ChargeRemoval{Removed: 0, Kept: 50}, 0, false},
+		{"below the minimum count, every charge", ChargeRemoval{Removed: m - 1, Kept: 0}, 0, false},
+		{"minimum count above the share", ChargeRemoval{Removed: m, Kept: 0}, 0, true},
+		{"exactly the maximum share", ChargeRemoval{Removed: m, Kept: keptAtMaxShare(m)}, 0, false},
+		{"just above the maximum share", ChargeRemoval{Removed: m, Kept: keptAtMaxShare(m) - 1}, 0, true},
+		{"large removal, small share", ChargeRemoval{Removed: 100, Kept: 10_000}, 0, false},
+		{"confirmation covers it", ChargeRemoval{Removed: m + 5, Kept: 0}, m + 5, false},
+		{"confirmation covers more", ChargeRemoval{Removed: m + 5, Kept: 0}, m + 9, false},
+		{"removal grew past the confirmation", ChargeRemoval{Removed: m + 6, Kept: 0}, m + 5, true},
 	}
 	for _, c := range cases {
 		if got := NeedsChargeRemovalConfirmation(c.removal, c.confirmed); got != c.want {

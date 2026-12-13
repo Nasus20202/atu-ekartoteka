@@ -10,7 +10,7 @@ import (
 
 // versionBody is the answer of the version endpoint.
 type versionBody struct {
-	Version string `json:"version" doc:"The application version injected at build time from the git tag (for example 0.12.0), or dev in local builds." example:"0.12.0"`
+	Version string `json:"version" description:"The application version injected at build time from the git tag (for example 0.12.0), or dev in local builds." example:"0.12.0" required:"true"`
 }
 
 // registerVersion adds the public version endpoint: the SPA footer reads

@@ -9,18 +9,23 @@ import (
 )
 
 type settlementUploadRequest struct {
-	Files          []settlements.EncodedFile  `json:"files" validate:"required" doc:"The printout files, each base64-encoded PDF content with its name."`
-	Confirmations  []settlements.Confirmation `json:"confirmations,omitempty" doc:"Admin confirmations of preview findings that would otherwise block the import."`
-	CleanImport    bool                       `json:"cleanImport,omitempty" doc:"Remove stored settlements of the same kind and periods first."`
-	SkipValidation bool                       `json:"skipValidation,omitempty" doc:"Report validation findings as warnings instead of refusing."`
+	Files          []settlements.EncodedFile  `json:"files" validate:"required" description:"The printout files, each base64-encoded PDF content with its name." required:"true"`
+	Confirmations  []settlements.Confirmation `json:"confirmations,omitempty" description:"Admin confirmations of preview findings that would otherwise block the import."`
+	CleanImport    bool                       `json:"cleanImport,omitempty" description:"Remove stored settlements of the same kind and periods first." example:"true"`
+	SkipValidation bool                       `json:"skipValidation,omitempty" description:"Report validation findings as warnings instead of refusing." example:"true"`
 }
 
 type settlementsQuery struct {
-	UtilityPeriod *string `query:"period" json:"period,omitempty" doc:"The utility settlement period (YYYYMM) to show." example:"202501"`
-	AnnualYear    *string `query:"year" json:"year,omitempty" doc:"The annual settlement year to show." example:"2025"`
-	Meter         *string `query:"meter" json:"meter,omitempty" doc:"The meter device to filter readings by."`
-	ReadingSort   *string `query:"readingSort" json:"readingSort,omitempty" doc:"Reading sort key."`
-	ReadingOrder  *string `query:"readingOrder" json:"readingOrder,omitempty" doc:"Reading sort direction: asc or desc."`
+	UtilityPeriod *string `query:"period" json:"period,omitempty" description:"The utility settlement period (YYYYMM) to show." example:"202501"`
+	AnnualYear    *string `query:"year" json:"year,omitempty" description:"The annual settlement year to show." example:"2025"`
+	Meter         *string `query:"meter" json:"meter,omitempty" description:"The meter device to filter readings by." example:"Wodomierz główny"`
+	ReadingSort   *string `query:"readingSort" json:"readingSort,omitempty" description:"Reading sort key." example:"Lipowa 5/1"`
+	ReadingOrder  *string `query:"readingOrder" json:"readingOrder,omitempty" description:"Reading sort direction: asc or desc." example:"Lipowa 5/1"`
+}
+
+// Path parameter of the tenant settlement operations.
+type apartmentPath struct {
+	ApartmentID string `path:"apartmentId" description:"The apartment id; only the caller's own apartments answer." format:"cuid2" example:"cmiqi2top0006x0ko1234abcd"`
 }
 
 func registerSchemas(r *httpx.Router) {
@@ -29,7 +34,6 @@ func registerSchemas(r *httpx.Router) {
 	httpx.EnumTypes[reflect.TypeOf(settlements.IssueKind(""))] = []string{"unreadable", "unknown-document", "unrecognised", "duplicate", "match", "inconsistent", "unstorable", "aborted", "rounding"}
 	httpx.EnumTypes[reflect.TypeOf(settlements.Severity(""))] = []string{"error", "warning"}
 
-	apartment := httpx.ParamDoc{Description: "The apartment id; only the caller's own apartments answer.", Format: "cuid2", Example: "cmiqi2top0006x0ko1234abcd"}
 	r.RegisterSchema(http.MethodGet, "/api/settlements/default-apartment", httpx.RouteSchema{
 		OperationID: "getDefaultApartment", Summary: "Read the caller's default apartment",
 		Description: "Requires a signed-in session. The apartment the settlement views open on, or null when the caller has none.",
@@ -40,7 +44,7 @@ func registerSchemas(r *httpx.Router) {
 		OperationID: "getApartmentSettlements", Summary: "Read one apartment's settlements",
 		Description: "Requires a signed-in session. Utility and annual settlements of one of the caller's apartments with the selected period/year and meter readings; amounts are decimal strings in złoty, dates ISO. 404 when the apartment is not the caller's.",
 		Response:    settlements.TenantSettlementsDTO{}, Query: settlementsQuery{},
-		PathParams: map[string]httpx.ParamDoc{"apartmentId": apartment},
+		Params:     apartmentPath{},
 		ErrorCodes: []string{httpx.CodeUnauthenticated, httpx.CodeForbidden, httpx.CodeNotFound, httpx.CodeFailed},
 	})
 }

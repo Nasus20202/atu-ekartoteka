@@ -9,28 +9,31 @@ import (
 // PaymentsApartmentDto is an apartment with its derived payments and its
 // full association.
 type PaymentsApartmentDto struct {
+	_ struct{} `description:"One apartment of the payments overview with its association and payment years."`
 	apartments.SummaryDto
-	HomeownersAssociation HoaFullDto     `json:"homeownersAssociation"`
-	Payments              []payments.Dto `json:"payments"`
+	HomeownersAssociation HoaFullDto     `json:"homeownersAssociation" description:"The homeowners' association of the apartment; see the association schema for its fields." required:"true"`
+	Payments              []payments.Dto `json:"payments" description:"Payments of the apartment, oldest first; empty when the apartment has no payments." required:"true"`
 }
 
 // PaymentsOverviewDto is the payments overview of all the user's apartments.
 type PaymentsOverviewDto struct {
-	Apartments []PaymentsApartmentDto `json:"apartments"`
+	_          struct{}               `description:"Payment years and closing balances per apartment of the caller; amounts in PLN as decimal strings."`
+	Apartments []PaymentsApartmentDto `json:"apartments" description:"Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none." required:"true"`
 }
 
 // PaymentApartmentDto is the apartment of a payment detail.
 type PaymentApartmentDto struct {
 	apartments.SummaryDto
-	HomeownersAssociation HoaFullDto `json:"homeownersAssociation"`
+	HomeownersAssociation HoaFullDto `json:"homeownersAssociation" description:"The homeowners' association of the apartment; see the association schema for its fields." required:"true"`
 }
 
 // PaymentDetailsDto is one payment year of an apartment.
 type PaymentDetailsDto struct {
-	Apartment    PaymentApartmentDto `json:"apartment"`
-	Payment      payments.Dto        `json:"payment"`
-	PaymentYears []int               `json:"paymentYears"`
-	CutoffPeriod string              `json:"cutoffPeriod"`
+	_            struct{}            `description:"Monthly charges and payments of one apartment for one year, with opening and closing balances in PLN."`
+	Apartment    PaymentApartmentDto `json:"apartment" required:"true" description:"The apartment the payment details belong to, with its association."`
+	Payment      payments.Dto        `json:"payment" description:"Payment summary of the apartment for the selected year; amounts in PLN as decimal strings, positive balances are owed by the tenant." required:"true"`
+	PaymentYears []int               `json:"paymentYears" description:"Years (for example 2025) for which payments exist for the apartment, newest first; empty when there are none." required:"true"`
+	CutoffPeriod string              `json:"cutoffPeriod" description:"Last period (YYYYMM, Europe/Warsaw) included in the stored data; charges after it are not shown." example:"202412" required:"true"`
 }
 
 // ToPaymentDtos maps payments to their DTOs.
