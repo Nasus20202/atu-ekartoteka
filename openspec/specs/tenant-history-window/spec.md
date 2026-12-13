@@ -126,6 +126,14 @@ The system SHALL let an admin set, on the `Ustawienia` page at `/admin/settings`
 - **WHEN** a tenant page or the settings page loads
 - **THEN** the value 2 is used
 
+#### Scenario: Display reads use a replica, the update merges from the writer
+
+- **GIVEN** a lagging read replica
+- **WHEN** a tenant page or the settings page loads the window setting
+- **THEN** the display read may come from a replica
+- **AND WHEN** an admin saves one setting
+- **THEN** the update reads the current row from the writer and merges the change into it, so a concurrent value of the other setting is not lost
+
 #### Scenario: Non-admin cannot change setting
 
 - **GIVEN** an unauthenticated user or a tenant

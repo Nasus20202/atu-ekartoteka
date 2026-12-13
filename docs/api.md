@@ -3,7 +3,8 @@
 The OpenAPI document is generated from the routes and Go types the server
 actually serves, so it cannot drift from the implementation by hand:
 
-- `make openapi` rebuilds the binary and writes `web/openapi.json`.
+- `make openapi` rebuilds the binary and writes `web/openapi.json`, formatted
+  with Prettier; the spec version is `dev`.
 - `pnpm --dir web generate:api` regenerates the TypeScript types in
   `web/src/platform/api/schema.d.ts` from that spec (via
   `openapi-typescript`, then `prettier`).

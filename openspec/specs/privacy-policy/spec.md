@@ -49,7 +49,7 @@ The policy page SHALL show a `Wróć` button that returns to the previous page, 
 
 ### Requirement: Safe Policy Rendering
 
-The system SHALL render the saved text as a limited Markdown subset into elements built by the application, never as raw HTML. The subset is headings from `#` to `###`, paragraphs, bulleted and numbered lists, bold text and links.
+The system SHALL render the saved text as a limited Markdown subset into elements built by the application, never as raw HTML. The subset is headings from `#` to `###`, paragraphs, bulleted and numbered lists, bold text and links. Rendering uses react-markdown without a raw-HTML plugin, so HTML in the saved text is shown as text, never executed.
 
 #### Scenario: Supported syntax
 
