@@ -10,7 +10,9 @@
 
 Write unit tests for business logic and every hook, and an e2e test for every
 user flow. SPA unit coverage is enforced at 95%; the Go code has its own
-table-driven tests next to each package (`make test`).
+table-driven tests next to each package (`make test`), asserting with testify
+(`require` for preconditions, `assert` for checks — enforced by testifylint
+and forbidigo in `make lint`), with a 95% statement-coverage gate (`make cover`).
 
 ## Unit tests
 

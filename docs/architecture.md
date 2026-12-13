@@ -5,10 +5,13 @@
 - **One Go binary** (`cmd/ekartoteka`) serves the API, the page shell and the
   built SPA. Subcommands: `serve` (default), `migrate`, `routes`. Package rules
   are enforced by `internal/archtest` tests.
-- **React SPA** (`web/`) — Vite, React 19, TanStack Router, Tailwind v4, TanStack Query,
-  shadcn/ui. The server renders the head (title, description, robots, Open
-  Graph) for each route and serves `index.html`; everything below is client
-  rendered.
+- **React SPA** (`web/`) — Vite, React 19, TanStack Router (loaders read through
+  TanStack Query with intent preload, `beforeLoad` guards), Tailwind v4,
+  TanStack Query (`useInfiniteQuery` for paged lists), TanStack Form with zod
+  schemas, TanStack Table, react-markdown for the privacy policy (never raw
+  HTML), and a console browser logger with censored fields. shadcn/ui. The
+  server renders the head (title, description, robots, Open Graph) for each
+  route and serves `index.html`; everything below is client rendered.
 - **PostgreSQL** through **pgx** pools and **sqlc**-generated queries. Money
   values are `shopspring/decimal` end to end. If `DATABASE_REPLICA_URLS` is
   set, reads go to the replicas, writes to the primary; a use case that reads

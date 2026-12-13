@@ -18,6 +18,12 @@ The server SHALL emit structured logs with zap as JSON lines on stdout, carrying
 - **WHEN** a log statement is emitted
 - **THEN** it is written as a single JSON object with the keys `msg`, `level`, `ts` (UTC, millisecond ISO form), `logger` (the logger name) and `caller`, plus the fields passed to the call
 
+#### Scenario: SPA log lines
+
+- **GIVEN** browser code logging through the SPA logger in `web/src/lib/platform/logging`
+- **WHEN** a log line is written
+- **THEN** it goes to the console with its fields censored (personal-data fields are redacted and errors reduced to name, code and redacted message), with no logging library such as pino
+
 #### Scenario: Log levels
 
 - **GIVEN** the `LOG_LEVEL` environment variable
