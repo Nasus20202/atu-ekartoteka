@@ -25,45 +25,45 @@ type actionBody struct {
 
 // actionResult is the typed form of actionBody for the OpenAPI spec.
 type actionResult[T any] struct {
-	OK    bool   `json:"ok" doc:"Whether the form succeeded."`
-	Data  *T     `json:"data,omitempty" doc:"The result data when ok is true."`
-	Error string `json:"error,omitempty" doc:"The refusal message when ok is false."`
-	Code  string `json:"code,omitempty" doc:"The failure code when ok is false."`
+	OK    bool   `json:"ok" description:"Whether the form succeeded." example:"true" required:"true"`
+	Data  *T     `json:"data,omitempty" description:"The result data when ok is true."`
+	Error string `json:"error,omitempty" description:"The refusal message when ok is false." example:"Account already exists"`
+	Code  string `json:"code,omitempty" description:"The failure code when ok is false." example:"cold_water"`
 }
 
 type registeredBody struct {
-	RequiresVerification bool `json:"requiresVerification" doc:"Whether the new account must confirm its e-mail address before signing in."`
+	RequiresVerification bool `json:"requiresVerification" description:"Whether the new account must confirm its e-mail address before signing in." example:"true" required:"true"`
 }
 
 // Request bodies of the forms, bound with Gin binding (BindJSON).
 
 type registerRequest struct {
-	Email          string `json:"email" doc:"The e-mail address of the new account." example:"anna@example.com"`
-	Password       string `json:"password" doc:"The password; its rules are checked by the server."`
-	Name           string `json:"name,omitempty" doc:"The display name of the account." example:"Anna Kowalska"`
-	IsFirstAdmin   bool   `json:"isFirstAdmin,omitempty" doc:"Asks to create the first administrator when none exists yet."`
-	TurnstileToken string `json:"turnstileToken,omitempty" doc:"The Turnstile token of the form."`
+	Email          string `json:"email" description:"The e-mail address of the new account." example:"anna@example.com" required:"true"`
+	Password       string `json:"password" description:"The password; its rules are checked by the server." example:"SekretneHaslo1!" required:"true"`
+	Name           string `json:"name,omitempty" description:"The display name of the account." example:"Anna Kowalska"`
+	IsFirstAdmin   bool   `json:"isFirstAdmin,omitempty" description:"Asks to create the first administrator when none exists yet." example:"true"`
+	TurnstileToken string `json:"turnstileToken,omitempty" description:"The Turnstile token of the form." example:"1x00000000000000000000AA"`
 }
 
 type forgotPasswordRequest struct {
-	Email          string `json:"email" doc:"The address to send the reset link to." example:"anna@example.com"`
-	TurnstileToken string `json:"turnstileToken,omitempty" doc:"The Turnstile token of the form."`
+	Email          string `json:"email" description:"The address to send the reset link to." example:"anna@example.com" required:"true"`
+	TurnstileToken string `json:"turnstileToken,omitempty" description:"The Turnstile token of the form." example:"1x00000000000000000000AA"`
 }
 
 type resetPasswordRequest struct {
-	Token          string `json:"token" doc:"The single-use reset token from the e-mail link."`
-	Password       string `json:"password" doc:"The new password chosen for the account, as a JSON string; the password rules apply (length and strength)."`
-	TurnstileToken string `json:"turnstileToken,omitempty" doc:"The Turnstile token of the form."`
+	Token          string `json:"token" description:"The single-use reset token from the e-mail link." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Password       string `json:"password" description:"The new password chosen for the account, as a JSON string; the password rules apply (length and strength)." example:"SekretneHaslo1!" required:"true"`
+	TurnstileToken string `json:"turnstileToken,omitempty" description:"The Turnstile token of the form." example:"1x00000000000000000000AA"`
 }
 
 type verifyEmailRequest struct {
-	Token string `json:"token" doc:"The single-use verification token from the e-mail link."`
+	Token string `json:"token" description:"The single-use verification token from the e-mail link." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
 }
 
 type profileRequest struct {
-	Name            json.RawMessage `json:"name,omitempty" doc:"The new display name as a JSON string."`
-	CurrentPassword json.RawMessage `json:"currentPassword,omitempty" doc:"The current password as a JSON string; required to change the password unless a forced change is pending."`
-	NewPassword     json.RawMessage `json:"newPassword,omitempty" doc:"The new password as a JSON string."`
+	Name            json.RawMessage `json:"name,omitempty" description:"The new display name as a JSON string." example:"Jan Kowalski"`
+	CurrentPassword json.RawMessage `json:"currentPassword,omitempty" description:"The current password as a JSON string; required to change the password unless a forced change is pending." example:"SekretneHaslo1!"`
+	NewPassword     json.RawMessage `json:"newPassword,omitempty" description:"The new password as a JSON string." example:"SekretneHaslo1!"`
 }
 
 func writeAction(w http.ResponseWriter, ok bool, data any, code sharedusecase.Code, message string) {

@@ -135,7 +135,7 @@ func TestReadingsQuery(t *testing.T) {
 		t.Errorf("default: %+v", got)
 	}
 	got := ToReadingsQuery(s("CW 01"), s("startValue"), s("desc"))
-	if *got.Meter != "CW 01" || got.Sort != (ReadingSort{"startValue", "desc"}) {
+	if *got.Meter != "CW 01" || got.Sort != (ReadingSort{Key: "startValue", Direction: "desc"}) {
 		t.Errorf("known: %+v", got)
 	}
 	for _, kd := range [][2]*string{{s("settlementId"), s("asc")}, {s("consumption"), s("sideways")}, {s("consumption"), nil}, {nil, s("asc")}} {

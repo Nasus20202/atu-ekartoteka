@@ -3,85 +3,193 @@ package swagger
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
-	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
-func decodeSpec(t *testing.T, data []byte) map[string]any {
+type recordPath struct {
+	ID string `path:"id" description:"The record id." example:"abc" required:"true"`
+}
+
+type recordBody struct {
+	_     struct{}        `description:"A record that the test saves."`
+	Name  string          `json:"name" description:"Display name of the record." example:"Lipowa 5/1" required:"true"`
+	Price decimal.Decimal `json:"price" description:"Amount in PLN, as a decimal string." example:"10.50" required:"true"`
+	Tags  []string        `json:"tags" description:"Labels of the record, never null." required:"true"`
+}
+
+type spec struct {
+	OpenAPI    string                               `json:"openapi"`
+	Info       map[string]any                       `json:"info"`
+	Paths      map[string]map[string]map[string]any `json:"paths"`
+	Components struct {
+		Schemas         map[string]map[string]any `json:"schemas"`
+		SecuritySchemes map[string]map[string]any `json:"securitySchemes"`
+	} `json:"components"`
+	Tags []map[string]any `json:"tags"`
+}
+
+func buildTestSpec(t *testing.T, routes []httpx.Route, schemas map[string]httpx.RouteSchema) spec {
 	t.Helper()
-	var spec map[string]any
-	if err := json.Unmarshal(data, &spec); err != nil {
+	var doc spec
+	if err := json.Unmarshal(BuildSpec(routes, schemas, "test"), &doc); err != nil {
 		t.Fatalf("spec is not JSON: %v", err)
 	}
-	return spec
+	return doc
 }
 
-func TestBuildSpecFromRoutes(t *testing.T) {
-	spec := decodeSpec(t, BuildSpec([]httpx.Route{
-		{Method: "GET", Path: "/api/health/liveness", Policy: "Public"},
-		{Method: "POST", Path: "/api/auth/login", Policy: "Public"},
-		{Method: "GET", Path: "/api/admin/apartments", Policy: "Admin"},
-		{Method: "DELETE", Path: "/api/admin/votings/:votingId", Policy: "Admin"},
-		{Method: "GET", Path: "/api/dashboard/user", Policy: "User"},
-		{Method: "GET", Path: "/swagger/doc.json", Policy: "Admin"},
-	}, nil, "1.2.3"))
-	if spec["openapi"] != "3.0.3" {
-		t.Errorf("openapi = %v", spec["openapi"])
+func TestBuildSpecDocumentsAPIRoutes(t *testing.T) {
+	routes := []httpx.Route{
+		{Method: http.MethodGet, Path: "/api/health", Policy: "Public"},
+		{Method: http.MethodPost, Path: "/api/records/:id", Policy: "User"},
+		{Method: http.MethodGet, Path: "/swagger/*rest", Policy: "Admin"},
 	}
-	paths := spec["paths"].(map[string]any)
-	if len(paths) != 5 {
-		t.Fatalf("paths = %d, want 5 (swagger itself excluded)", len(paths))
+	schemas := map[string]httpx.RouteSchema{
+		"POST /api/records/:id": {
+			Params:        recordPath{},
+			Request:       recordBody{},
+			Response:      recordBody{},
+			OperationID:   "saveRecord",
+			Summary:       "Save a record",
+			Description:   "Saves the record. Requires a signed-in account.",
+			ErrorCodes:    []string{httpx.CodeNotFound},
+			SuccessStatus: http.StatusOK,
+		},
 	}
-	admin := paths["/api/admin/apartments"].(map[string]any)["get"].(map[string]any)
-	if _, ok := admin["security"]; !ok {
-		t.Error("Admin operation carries no security requirement")
+	doc := buildTestSpec(t, routes, schemas)
+
+	if doc.OpenAPI != "3.1.0" {
+		t.Errorf("openapi = %q, want 3.1.0", doc.OpenAPI)
 	}
-	public := paths["/api/health/liveness"].(map[string]any)["get"].(map[string]any)
-	if _, ok := public["security"]; ok {
-		t.Error("public operation carries a security requirement")
+	if doc.Info["version"] != "test" {
+		t.Errorf("info.version = %v, want test", doc.Info["version"])
 	}
-	login := paths["/api/auth/login"].(map[string]any)["post"].(map[string]any)
-	if _, ok := login["requestBody"]; !ok {
-		t.Error("POST operation carries no requestBody")
+	if _, documented := doc.Paths["/swagger/{rest}"]; documented {
+		t.Error("the documentation routes must not be part of the document")
 	}
-	voting := paths["/api/admin/votings/{votingId}"].(map[string]any)["delete"].(map[string]any)
-	params := voting["parameters"].([]any)
-	if len(params) != 1 || params[0].(map[string]any)["name"] != "votingId" {
-		t.Errorf("path parameters = %v", params)
+	health := doc.Paths["/api/health"]["get"]
+	if health == nil {
+		t.Fatal("GET /api/health is not documented")
 	}
-	if !strings.Contains(spec["info"].(map[string]any)["description"].(string), "ENABLE_SWAGGER") {
-		t.Error("info description does not mention the opt-in")
+	if _, secured := health["security"]; secured {
+		t.Error("a public operation must carry no security requirement")
+	}
+	save := doc.Paths["/api/records/{id}"]["post"]
+	if save == nil {
+		t.Fatal("POST /api/records/{id} is not documented; path parameters must use {} form")
+	}
+	if save["operationId"] != "saveRecord" || save["summary"] != "Save a record" {
+		t.Errorf("operation metadata = %v / %v", save["operationId"], save["summary"])
+	}
+	if tags, _ := save["tags"].([]any); len(tags) != 1 || tags[0] != tagSystem {
+		t.Errorf("tags = %v, want the System area tag", save["tags"])
+	}
+	security, _ := save["security"].([]any)
+	if len(security) != 1 {
+		t.Errorf("security = %v, want the session cookie scheme", save["security"])
+	}
+	if _, ok := doc.Components.SecuritySchemes[sessionScheme]; !ok {
+		t.Error("the session cookie security scheme is missing")
+	}
+	if doc.Components.SecuritySchemes[sessionScheme]["in"] != "cookie" {
+		t.Errorf("session scheme = %v, want a cookie", doc.Components.SecuritySchemes[sessionScheme])
+	}
+	if _, ok := doc.Components.Schemas["Error"]; !ok {
+		t.Error("the shared Error schema is missing")
+	}
+	if _, ok := doc.Components.Schemas["RecordBody"]; !ok {
+		t.Errorf("request/response schema is not a named component: %v", keys(doc.Components.Schemas))
 	}
 }
 
-func TestRegisterServesSpecAndUI(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := httpx.NewRouter(httpx.AnonymousAuthenticator{}, httpx.DenyAdminChecker{}, zap.NewNop())
-	router.Get(httpx.Public, "/api/health/liveness", func(c *gin.Context) { c.Status(http.StatusOK) })
+func TestBuildSpecMarksDecimalAmountsAndNonNullableCollections(t *testing.T) {
+	routes := []httpx.Route{{Method: http.MethodPost, Path: "/api/records/:id", Policy: "User"}}
+	schemas := map[string]httpx.RouteSchema{
+		"POST /api/records/:id": {Params: recordPath{}, Request: recordBody{}, Response: recordBody{}, ErrorCodes: []string{httpx.CodeInvalid}},
+	}
+	doc := buildTestSpec(t, routes, schemas)
+	properties, _ := doc.Components.Schemas["RecordBody"]["properties"].(map[string]any)
+	price, _ := properties["price"].(map[string]any)
+	if price["pattern"] != decimalPattern {
+		t.Errorf("price pattern = %v, want the decimal pattern", price["pattern"])
+	}
+	tags, _ := properties["tags"].(map[string]any)
+	if tags["type"] != "array" {
+		t.Errorf("tags type = %v, want a non-nullable array", tags["type"])
+	}
+	if name, _ := properties["name"].(map[string]any); name["description"] != "Display name of the record." {
+		t.Errorf("name description = %v", name["description"])
+	}
+}
+
+func TestBuildSpecPanicsOnUndescribableRoute(t *testing.T) {
+	routes := []httpx.Route{{Method: "NOT A METHOD", Path: "/api/broken", Policy: "Public"}}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("BuildSpec must panic on a route it cannot describe")
+		}
+	}()
+	BuildSpec(routes, map[string]httpx.RouteSchema{}, "test")
+}
+
+func TestDocumentedSelectsAPIRoutes(t *testing.T) {
+	cases := map[string]bool{
+		"/api/health":  true,
+		"/api/":        true,
+		"/swagger":     false,
+		"/swagger/x":   false,
+		"/login":       false,
+		"/apiary/list": false,
+	}
+	for path, want := range cases {
+		if got := documented(httpx.Route{Path: path}); got != want {
+			t.Errorf("documented(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestOpenAPIPathUsesTemplateSyntax(t *testing.T) {
+	cases := map[string]string{
+		"/api/votings/:votingId":       "/api/votings/{votingId}",
+		"/api/files/*rest":             "/api/files/{rest}",
+		"/api/a/:x/b/:y":               "/api/a/{x}/b/{y}",
+		"/api/health":                  "/api/health",
+		"/api/admin/hoa/:hoaId/notice": "/api/admin/hoa/{hoaId}/notice",
+	}
+	for in, want := range cases {
+		if got := openAPIPath(in); got != want {
+			t.Errorf("openAPIPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func keys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for key := range m {
+		out = append(out, key)
+	}
+	return out
+}
+
+func TestRegisterMountsDocumentationBehindAdmin(t *testing.T) {
+	router := httpx.NewRouter(nil, nil, zap.NewNop())
 	Register(router, "test")
-
-	listed := map[string]bool{}
+	var found []httpx.Route
 	for _, route := range router.Routes() {
-		listed[route.Method+" "+route.Path] = true
+		if route.Path == "/swagger" || route.Path == "/swagger/*rest" {
+			found = append(found, route)
+		}
 	}
-	if !listed["GET /swagger/*rest"] {
-		t.Fatalf("swagger routes missing from registry: %v", router.Routes())
+	if len(found) != 2 {
+		t.Fatalf("Register mounted %d documentation routes, want 2", len(found))
 	}
-	// The spec route is Admin-guarded: anonymous callers are refused.
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, DocPath, nil))
-	if rec.Code != http.StatusUnauthorized {
-		t.Errorf("anonymous doc.json = %d, want 401", rec.Code)
-	}
-	rec = httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health/liveness", nil))
-	if rec.Code != http.StatusOK {
-		t.Errorf("public route = %d", rec.Code)
+	for _, route := range found {
+		if route.Policy != "Admin" {
+			t.Errorf("%s policy = %s, want Admin", route.Path, route.Policy)
+		}
 	}
 }

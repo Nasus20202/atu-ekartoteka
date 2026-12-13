@@ -20,19 +20,11 @@ type RouteSchema struct {
 	// SuccessStatus is the 2xx status of a successful answer (204 and
 	// redirects carry no body schema).
 	SuccessStatus int
-	// PathParams documents path parameters by name.
-	PathParams map[string]ParamDoc
+	// Params is a struct whose path fields (`path:"name"`) document the
+	// path parameters of the operation.
+	Params any
 	// ErrorCodes lists the error codes this operation can produce.
 	ErrorCodes []string
-}
-
-// ParamDoc documents one path or query parameter.
-type ParamDoc struct {
-	Description string
-	Format      string
-	Example     string
-	Minimum     *float64
-	Maximum     *float64
 }
 
 type schemaKey struct {

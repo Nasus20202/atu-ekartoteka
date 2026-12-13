@@ -4,8 +4,10 @@ All transactional email is built and sent by the Go server
 (`internal/platform/email`). Each message type has a Go builder
 (`message_<type>.go`) and two templates in `templates/`: an HTML body and a
 plain-text body. Both parts are placed in one shared layout
-(`templates/layout.html.tmpl` and `templates/layout.txt.tmpl`, styled by `templates/email.css`, which is inlined into each element when the email is rendered) with the
-application name and the privacy policy link.
+(`templates/layout.html.tmpl` and `templates/layout.txt.tmpl`) with the
+application name and the privacy policy link. The HTML is styled by
+`templates/email.css`, which is inlined into each element when the email is
+rendered.
 
 | Type                  | When it is sent                                           |
 | --------------------- | --------------------------------------------------------- |

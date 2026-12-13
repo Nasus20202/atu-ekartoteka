@@ -70,8 +70,8 @@ func (h *handlers) detail(c *gin.Context) {
 }
 
 type setActiveRequest struct {
-	ApartmentID string `json:"apartmentId"`
-	IsActive    *bool  `json:"isActive"`
+	ApartmentID string `json:"apartmentId" description:"cuid2 identifier of the apartment this record belongs to; always the caller's own apartment on tenant endpoints." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	IsActive    *bool  `json:"isActive" description:"True when the apartment is active and visible to its tenant; inactive apartments are hidden from tenants." example:"true" required:"true"`
 }
 
 func (h *handlers) setActive(c *gin.Context) {

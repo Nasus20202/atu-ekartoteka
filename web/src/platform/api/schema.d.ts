@@ -1228,17 +1228,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "code": "cold_water",
-     *       "data": {
-     *         "id": "cmiqi2top0006x0ko1234abcd"
-     *       },
-     *       "error": "Account already exists",
-     *       "ok": true
-     *     }
-     */
     ActionResultEmptyData: {
       /**
        * @description The failure code when ok is false.
@@ -1246,7 +1235,7 @@ export interface components {
        */
       code?: string;
       /** @description The result data when ok is true. */
-      data?: components['schemas']['EmptyData'] | null;
+      data?: components['schemas']['EmptyData'];
       /**
        * @description The refusal message when ok is false.
        * @example Account already exists
@@ -1258,17 +1247,6 @@ export interface components {
        */
       ok: boolean;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "code": "cold_water",
-     *       "data": {
-     *         "requiresVerification": true
-     *       },
-     *       "error": "Account already exists",
-     *       "ok": true
-     *     }
-     */
     ActionResultRegisteredBody: {
       /**
        * @description The failure code when ok is false.
@@ -1276,7 +1254,7 @@ export interface components {
        */
       code?: string;
       /** @description The result data when ok is true. */
-      data?: components['schemas']['RegisteredBody'] | null;
+      data?: components['schemas']['RegisteredBody'];
       /**
        * @description The refusal message when ok is false.
        * @example Account already exists
@@ -1288,133 +1266,46 @@ export interface components {
        */
       ok: boolean;
     };
-    /**
-     * @description Admin view of one voting: questions with results, shares, eligible voters and meeting-ballot apartments.
-     * @example {
-     *       "apartmentTotal": 3,
-     *       "ballotCount": 3,
-     *       "ballots": [
-     *         {
-     *           "accountName": "Jan Kowalski",
-     *           "answers": {
-     *             "cmiqi2top0006x0ko1234abcd": "Za"
-     *           },
-     *           "apartment": {
-     *             "address": "Lipowa 5/1",
-     *             "building": "Lipowa 5",
-     *             "number": "5/1"
-     *           },
-     *           "ballotId": "cmiqi2top0006x0ko1234abcd",
-     *           "fromMeeting": true,
-     *           "owner": "Jan Kowalski",
-     *           "share": 0.0423,
-     *           "votedAt": "2025-01-15T10:30:00.000Z",
-     *           "voterEmail": "jan.kowalski@example.pl"
-     *         }
-     *       ],
-     *       "eligibleVoters": [
-     *         {
-     *           "apartments": [
-     *             {
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "label": "Lipowa 5/1"
-     *             }
-     *           ],
-     *           "email": "jan.kowalski@example.pl",
-     *           "hasVoted": true,
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "name": "Jan Kowalski"
-     *         }
-     *       ],
-     *       "meetingApartments": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Lipowa 5/1"
-     *         }
-     *       ],
-     *       "participatingShare": 0.6125,
-     *       "results": [
-     *         {
-     *           "canStillPass": true,
-     *           "counts": {
-     *             "ABSTAIN": 3,
-     *             "AGAINST": 3,
-     *             "FOR": 3
-     *           },
-     *           "passed": true,
-     *           "questionId": "cmiqi2top0006x0ko1234abcd",
-     *           "shares": {
-     *             "ABSTAIN": 0.0423,
-     *             "AGAINST": 0.0423,
-     *             "FOR": 0.0423
-     *           },
-     *           "text": "Czy przyjmujecie budżet na 2026 rok?",
-     *           "total": 42,
-     *           "totalShare": 0.6125
-     *         }
-     *       ],
-     *       "totalShare": 0.6125,
-     *       "turnoutByApartmentsPercent": 62,
-     *       "turnoutBySharePercent": 62.5,
-     *       "voting": {
-     *         "allowAbstain": true,
-     *         "description": "Zaliczka na media",
-     *         "endsAt": "2025-01-15T10:30:00.000Z",
-     *         "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *         "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "questions": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "position": 3,
-     *             "text": "Czy przyjmujecie budżet na 2026 rok?"
-     *           }
-     *         ],
-     *         "status": "ACTIVE",
-     *         "title": "Budżet wspólnoty na 2026 rok"
-     *       },
-     *       "withoutShareCount": 3
-     *     }
-     */
+    /** @description Admin view of one voting: questions with results, shares, eligible voters and meeting-ballot apartments. */
     AdminDetail: {
       /**
-       * Format: int64
        * @description Total number of apartments in the voting's association; a count, never negative.
        * @example 3
        */
       apartmentTotal: number;
       /**
-       * Format: int64
        * @description Number of ballots cast in the voting (or for the question); a count, never negative.
        * @example 3
        */
       ballotCount: number;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Ballots cast in the voting, one entry per apartment; empty while none were cast. */
       ballots: components['schemas']['Voter'][];
       /** @description Voters entitled to ballot because they own an apartment assigned to an account; see Voter. */
       eligibleVoters: components['schemas']['EligibleVoter'][];
       /** @description Apartments for which a meeting ballot may be recorded, with their ballot state; see WaitingApartment. */
       meetingApartments: components['schemas']['ApartmentOption'][];
       /**
+       * Format: double
        * @description Fraction (0-1) of the total community share that participated in the voting.
        * @example 0.6125
        */
       participatingShare: number;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Per-question results of the voting: the count and share of each answer. */
       results: components['schemas']['QuestionResult'][];
       /**
+       * Format: double
        * @description Total share (fraction) behind the cast ballots of the question, between 0 and 1.
        * @example 0.6125
        */
       totalShare: number;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Share of the voting apartments that cast a ballot, in percent from 0 to 100.
        * @example 62
        */
       turnoutByApartmentsPercent: number;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * Format: double
+       * @description Share of the voting ownership (apartment shares) that cast a ballot, in percent from 0 to 100.
        * @example 62.5
        */
       turnoutBySharePercent: number;
@@ -1427,61 +1318,29 @@ export interface components {
        */
       withoutShareCount: number;
     };
-    /**
-     * @description Admin list of votings with per-status counts and the page of votings.
-     * @example {
-     *       "countsByStatus": {
-     *         "ACTIVE": 3,
-     *         "ARCHIVED": 3,
-     *         "CLOSED": 3,
-     *         "DRAFT": 3
-     *       },
-     *       "votings": [
-     *         {
-     *           "ballotCount": 3,
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "endsAt": "2025-01-15T10:30:00.000Z",
-     *           "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *           "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "questionCount": 3,
-     *           "status": "ACTIVE",
-     *           "title": "Budżet wspólnoty na 2026 rok"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Admin list of votings with per-status counts and the page of votings. */
     AdminList: {
       /** @description Number of votings per status (DRAFT, ACTIVE, CLOSED, ARCHIVED); see StatusCounts. */
       countsByStatus: components['schemas']['StatusCounts'];
       /** @description Votings on this page, ordered as requested; empty when none match. */
       votings: components['schemas']['ListItem'][];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "limit": 20,
-     *       "page": 1,
-     *       "total": 42,
-     *       "totalPages": 42
-     *     }
-     */
     AdminPagination: {
       /**
        * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many rows one page holds.
        * @example 20
        */
       limit: number;
       /**
        * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The current page, starting at 1.
        * @example 1
        */
       page: number;
       /**
        * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many rows match in total.
        * @example 42
        */
       total: number;
@@ -1492,22 +1351,7 @@ export interface components {
        */
       totalPages: number;
     };
-    /**
-     * @description One line item of an annual settlement printout: basis text, amounts in PLN and the printed line number.
-     * @example {
-     *       "amount": "150.40",
-     *       "basisDescription": "Powierzchnia 52,40 m²",
-     *       "coefficient": "0.85",
-     *       "communityAmount": "320.50",
-     *       "communityBasis": "52.40",
-     *       "flatBasis": "52.40",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski",
-     *       "periodFrom": "2025-01-01",
-     *       "periodTo": "2025-01-01",
-     *       "title": "Zaliczka na media"
-     *     }
-     */
+    /** @description One line item of an annual settlement printout: basis text, amounts in PLN and the printed line number. */
     AnnualItem: {
       /**
        * @description Amount charged to the apartment for this annual item in PLN as a decimal string; positive means charged.
@@ -1550,12 +1394,12 @@ export interface components {
        */
       name: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description First day of the period the annual item covers, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodFrom: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Last day of the period the annual item covers, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodTo: string;
@@ -1565,35 +1409,7 @@ export interface components {
        */
       title: string;
     };
-    /**
-     * @description Annual settlement document of an apartment: header, origin and line items.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "items": [
-     *         {
-     *           "amount": "150.40",
-     *           "basisDescription": "Powierzchnia 52,40 m²",
-     *           "coefficient": "0.85",
-     *           "communityAmount": "320.50",
-     *           "communityBasis": "52.40",
-     *           "flatBasis": "52.40",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "name": "Jan Kowalski",
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01",
-     *           "title": "Zaliczka na media"
-     *         }
-     *       ],
-     *       "origin": {
-     *         "issuedOn": "2025-01-01",
-     *         "sourceFileName": "rozliczenie-2025.pdf"
-     *       },
-     *       "periodFrom": "2025-01-01",
-     *       "periodTo": "2025-01-01",
-     *       "printedOwner": "Jan Kowalski",
-     *       "totalAmount": "1250.00"
-     *     }
-     */
+    /** @description Stored-period range (periodFrom/periodTo) replaced by an import. */
     AnnualSettlement: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -1602,15 +1418,15 @@ export interface components {
       id: string;
       /** @description Line items of the annual settlement, in printout order; empty when the document has no items. */
       items: components['schemas']['AnnualItem'][];
-      /** @description Provenance of the settlement document: the source printout file and its dates; see Origin. */
-      origin: components['schemas']['Origin'] | null;
+      /** @description Where the settlement document came from: the source file and its issue date; null when it was not read from a file. */
+      origin: components['schemas']['Origin'];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description First day of the settlement period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodFrom: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Last day of the settlement period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodTo: string;
@@ -1625,86 +1441,33 @@ export interface components {
        */
       totalAmount: string;
     };
-    /**
-     * @description One apartment of the tenant dashboard with its association, charge notifications and payments.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "chargeNotifications": [
-     *         {
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "description": "Zaliczka na media",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "lineNo": 3,
-     *           "quantity": "52.40",
-     *           "totalAmount": "1250.00",
-     *           "unit": "m³",
-     *           "unitPrice": "4.85",
-     *           "updatedAt": "2025-01-15T10:30:00.000Z"
-     *         }
-     *       ],
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "homeownersAssociation": {
-     *         "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *         "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Jan Kowalski"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "payments": [
-     *         {
-     *           "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *           "calculatedCharges": [
-     *             "150.40"
-     *           ],
-     *           "calculatedClosingBalance": "120.60",
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "dateFrom": "2025-01-15T10:30:00.000Z",
-     *           "dateTo": "2025-01-15T10:30:00.000Z",
-     *           "iD": "cmiqi2top0006x0ko1234abcd",
-     *           "openingBalance": "45.20",
-     *           "openingDebt": "45.20",
-     *           "openingSurplus": "0.00",
-     *           "payments": [
-     *             "150.40"
-     *           ],
-     *           "updatedAt": "2025-01-15T10:30:00.000Z",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "postalCode": "00-001",
-     *       "shareRatio": 0.0423
-     *     }
-     */
+    Answers: {
+      [key: string]: 'Za' | 'Przeciw' | 'Wstrzymał(a) się';
+    };
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     Apartment: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /** @description Charge notifications shown on the dashboard for the apartment, newest first; empty when there is nothing to notify about. */
       chargeNotifications: components['schemas']['Notification'][];
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -1736,110 +1499,62 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
       /** @description Payments of the apartment, oldest first; empty when the apartment has no payments. */
       payments: components['schemas']['Payments'][];
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
+      shareRatio: null | number;
     };
-    /**
-     * @description Address of a voting apartment, for meeting ballots.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "number": "5/1"
-     *     }
-     */
+    /** @description Address of a voting apartment, for meeting ballots. */
     ApartmentAddress: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /**
        * @description Apartment number part of the address (for example '5/1'); never empty.
        * @example 5/1
        */
       number: string;
     };
-    /**
-     * @description Charges of one apartment of the caller grouped by period, with the apartment's association.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "charges": [
-     *         {
-     *           "dateFrom": "2025-01-15T10:30:00.000Z",
-     *           "dateTo": "2025-01-15T10:30:00.000Z",
-     *           "description": "Zaliczka na media",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "period": "202501",
-     *           "quantity": "52.40",
-     *           "totalAmount": "1250.00",
-     *           "unit": "m³",
-     *           "unitPrice": "4.85"
-     *         }
-     *       ],
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "homeownersAssociation": {
-     *         "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *         "createdAt": "2025-01-15T10:30:00.000Z",
-     *         "externalId": "TEST01",
-     *         "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *         "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Wspólnota Mieszkaniowa Lipowa",
-     *         "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "updatedAt": "2025-01-15T10:30:00.000Z"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "postalCode": "00-001",
-     *       "shareRatio": 0.0423
-     *     }
-     */
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     ApartmentCharges: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
       charges: components['schemas']['PeriodItem'][];
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -1871,25 +1586,19 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
+      shareRatio: null | number;
     };
-    /**
-     * @description Apartment option for meeting-ballot entry: id, label and share.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "label": "Lipowa 5/1"
-     *     }
-     */
+    /** @description Apartment option for meeting-ballot entry: id, label and share. */
     ApartmentOption: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -1902,192 +1611,31 @@ export interface components {
        */
       label: string;
     };
-    /**
-     * @description Admin view of one apartment's settlements with the selected period, year and readings.
-     * @example {
-     *       "annual": {
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "items": [
-     *           {
-     *             "amount": "150.40",
-     *             "basisDescription": "Powierzchnia 52,40 m²",
-     *             "coefficient": "0.85",
-     *             "communityAmount": "320.50",
-     *             "communityBasis": "52.40",
-     *             "flatBasis": "52.40",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "name": "Jan Kowalski",
-     *             "periodFrom": "2025-01-01",
-     *             "periodTo": "2025-01-01",
-     *             "title": "Zaliczka na media"
-     *           }
-     *         ],
-     *         "origin": {
-     *           "issuedOn": "2025-01-01",
-     *           "sourceFileName": "rozliczenie-2025.pdf"
-     *         },
-     *         "periodFrom": "2025-01-01",
-     *         "periodTo": "2025-01-01",
-     *         "printedOwner": "Jan Kowalski",
-     *         "totalAmount": "1250.00"
-     *       },
-     *       "annualPeriods": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01"
-     *         }
-     *       ],
-     *       "readingMeters": [
-     *         {
-     *           "device": "Wodomierz główny",
-     *           "label": "Wodomierz główny"
-     *         }
-     *       ],
-     *       "readings": [
-     *         {
-     *           "consumption": "14.30",
-     *           "device": "Wodomierz główny",
-     *           "endDate": "2025-01-15T10:30:00.000Z",
-     *           "endValue": "134.80",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Wodomierz główny",
-     *           "serialNumber": "2025-0042",
-     *           "startDate": "2025-01-15T10:30:00.000Z",
-     *           "startValue": "120.50",
-     *           "unit": "m³",
-     *           "utilityName": "Woda zimna"
-     *         }
-     *       ],
-     *       "readingsQuery": {
-     *         "meter": "Wodomierz główny",
-     *         "sort": {
-     *           "direction": "asc",
-     *           "key": "billing-period-202501"
-     *         }
-     *       },
-     *       "utility": {
-     *         "advanceAmount": "200.00",
-     *         "consumptionAmount": "69.55",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "origin": {
-     *           "issuedOn": "2025-01-01",
-     *           "sourceFileName": "rozliczenie-2025.pdf"
-     *         },
-     *         "otherLines": [
-     *           {
-     *             "amount": "150.40",
-     *             "dateFrom": "2025-01-01",
-     *             "dateTo": "2025-01-01",
-     *             "description": "Woda zimna i ciepła",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "kind": "Lipowa 5/1",
-     *             "quantity": "52.40",
-     *             "unitPrice": "4.85"
-     *           }
-     *         ],
-     *         "otherMeters": [
-     *           {
-     *             "consumption": "14.30",
-     *             "device": "Wodomierz główny",
-     *             "endDate": "2025-01-15T10:30:00.000Z",
-     *             "endValue": "134.80",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "label": "Wodomierz główny",
-     *             "serialNumber": "2025-0042",
-     *             "startDate": "2025-01-15T10:30:00.000Z",
-     *             "startValue": "120.50",
-     *             "unit": "m³",
-     *             "utilityName": "Woda zimna"
-     *           }
-     *         ],
-     *         "periodFrom": "2025-01-01",
-     *         "periodTo": "2025-01-01",
-     *         "printedOwner": "Jan Kowalski",
-     *         "totalAmount": "1250.00",
-     *         "utilities": [
-     *           {
-     *             "advanceQuantity": "10.00",
-     *             "amount": "150.40",
-     *             "code": "cold_water",
-     *             "consumption": "14.30",
-     *             "difference": "12.30",
-     *             "lines": [
-     *               {
-     *                 "amount": "150.40",
-     *                 "dateFrom": "2025-01-01",
-     *                 "dateTo": "2025-01-01",
-     *                 "description": "Woda zimna i ciepła",
-     *                 "id": "cmiqi2top0006x0ko1234abcd",
-     *                 "kind": "Lipowa 5/1",
-     *                 "quantity": "52.40",
-     *                 "unitPrice": "4.85"
-     *               }
-     *             ],
-     *             "meters": [
-     *               {
-     *                 "consumption": "14.30",
-     *                 "device": "Wodomierz główny",
-     *                 "endDate": "2025-01-15T10:30:00.000Z",
-     *                 "endValue": "134.80",
-     *                 "id": "cmiqi2top0006x0ko1234abcd",
-     *                 "label": "Wodomierz główny",
-     *                 "serialNumber": "2025-0042",
-     *                 "startDate": "2025-01-15T10:30:00.000Z",
-     *                 "startValue": "120.50",
-     *                 "unit": "m³",
-     *                 "utilityName": "Woda zimna"
-     *               }
-     *             ],
-     *             "name": "Jan Kowalski",
-     *             "unit": "m³"
-     *           }
-     *         ]
-     *       },
-     *       "utilityPeriods": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Admin view of one apartment's settlements with the selected period, year and readings. */
     ApartmentSettlements: {
       /** @description Annual settlements of the apartment, grouped by settlement year; empty when none were imported. */
-      annual: components['schemas']['AnnualSettlement'] | null;
+      annual: components['schemas']['AnnualSettlement'];
       /** @description Settlement periods (YYYYMM, Europe/Warsaw) for which an annual settlement exists; empty when none. */
       annualPeriods: components['schemas']['Period'][];
       /** @description Meters that have readings for the apartment, for the meter picker; empty when there are none. */
       readingMeters: components['schemas']['MeterOption'][];
       /** @description Meter readings in the selected order; empty when the apartment has no readings for the meter. */
       readings: components['schemas']['MeterReading'][];
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The meter, period and sort the readings are shown with; see ReadingsQuery. */
       readingsQuery: components['schemas']['ReadingsQuery'];
       /** @description Utility settlements of the apartment by period; see UtilitySettlement. */
-      utility: components['schemas']['UtilitySettlement'] | null;
+      utility: components['schemas']['UtilitySettlement'];
       /** @description Periods (YYYYMM, Europe/Warsaw) for which a utility settlement exists; empty when none. */
       utilityPeriods: components['schemas']['Period'][];
     };
-    /**
-     * @description Apartment counts of an association in the statistics (all, active, assigned).
-     * @example {
-     *       "active": 3,
-     *       "count": 3,
-     *       "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *       "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *       "rangeTo": "2025-12-31T00:00:00.000Z"
-     *     }
-     */
+    /** @description Rows and last-change date of one data type in the statistics. */
     ApartmentStats: {
       /**
-       * Format: int64
        * @description Number of active apartments in the group; a count, never negative.
        * @example 3
        */
       active: number;
       /**
-       * Format: int64
        * @description Number of records in the group; a count, never negative.
        * @example 3
        */
@@ -2096,28 +1644,19 @@ export interface components {
        * @description Date-time (UTC ISO 8601) of the last change to the group; null when nothing was ever recorded.
        * @example 2025-01-15T10:30:00.000Z
        */
-      lastChangedAt: string | null;
+      lastChangedAt: null | string;
       /**
        * @description Start of the data range as a UTC ISO date-time; null when the group holds no data.
        * @example 2025-01-01T00:00:00.000Z
        */
-      rangeFrom: string | null;
+      rangeFrom: null | string;
       /**
        * @description End of the data range as a UTC ISO date-time; null when the group holds no data.
        * @example 2025-12-31T00:00:00.000Z
        */
-      rangeTo: string | null;
+      rangeTo: null | string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "externalId": "TEST01",
-     *       "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *       "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Association summary with apartment counts, next to an apartment row. */
     ApartmentsHoaNotice: {
       /**
        * @description External identifier of the association in the legacy export; empty for associations created in this system.
@@ -2128,12 +1667,12 @@ export interface components {
        * @description Footer notice text of the association shown on tenant views; null when the association sets no footer.
        * @example Dyżury administracji: poniedziałek 16:00-18:00
        */
-      footer: string | null;
+      footer: null | string;
       /**
        * @description Header notice text of the association shown on tenant views; null when the association sets no header.
        * @example Ważne: od stycznia zmieniają się stawki zaliczek
        */
-      header: string | null;
+      header: null | string;
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
        * @example cmiqi2top0006x0ko1234abcd
@@ -2145,31 +1684,23 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "limit": 20,
-     *       "page": 1,
-     *       "total": 42,
-     *       "totalPages": 42
-     *     }
-     */
+    /** @description Pagination fields of a list answer: current page (from 1), page size and total row count. */
     ApartmentsPagination: {
       /**
        * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many rows one page holds.
        * @example 20
        */
       limit: number;
       /**
        * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The current page, starting at 1.
        * @example 1
        */
       page: number;
       /**
        * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many rows match in total.
        * @example 42
        */
       total: number;
@@ -2180,14 +1711,7 @@ export interface components {
        */
       totalPages: number;
     };
-    /**
-     * @description Account assigned to an apartment: id, name, e-mail and role.
-     * @example {
-     *       "email": "jan.kowalski@example.pl",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Account assigned to an apartment: id, name, e-mail and role. */
     AssignedUser: {
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
@@ -2203,34 +1727,16 @@ export interface components {
        * @description Display name of the record (association, account or meter); never empty in a complete record.
        * @example Jan Kowalski
        */
-      name: string | null;
+      name: null | string;
     };
-    /**
-     * @description Per-association slice of the database statistics, sized by the association's data.
-     * @example {
-     *       "annualSettlements": 3,
-     *       "apartments": 3,
-     *       "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "charges": 3,
-     *       "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "lastChargePeriod": "202412",
-     *       "name": "Jan Kowalski",
-     *       "notifications": 3,
-     *       "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "payments": 3,
-     *       "utilitySettlements": 3
-     *     }
-     */
+    /** @description Per-association slice of the database statistics, sized by the association's data. */
     AssociationStats: {
       /**
-       * Format: int64
        * @description Number of stored annual settlement documents; a count, never negative.
        * @example 3
        */
       annualSettlements: number;
       /**
-       * Format: int64
        * @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none.
        * @example 3
        */
@@ -2239,9 +1745,8 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last apartments import for the association; null when apartments were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      apartmentsDataDate: string | null;
+      apartmentsDataDate: null | string;
       /**
-       * Format: int64
        * @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges.
        * @example 3
        */
@@ -2250,7 +1755,7 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last charges import for the association; null when charges were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      chargesDataDate: string | null;
+      chargesDataDate: null | string;
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
        * @example cmiqi2top0006x0ko1234abcd
@@ -2260,14 +1765,13 @@ export interface components {
        * @description Last charge period (YYYYMM, Europe/Warsaw) stored for the association; null when it has no charges.
        * @example 202412
        */
-      lastChargePeriod: string | null;
+      lastChargePeriod: null | string;
       /**
        * @description Display name of the record (association, account or meter); never empty in a complete record.
        * @example Jan Kowalski
        */
       name: string;
       /**
-       * Format: int64
        * @description Dashboard notifications derived from the association's data, newest first; empty when there is nothing to notify about.
        * @example 3
        */
@@ -2276,328 +1780,126 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last notifications import for the association; null when never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      notificationsDataDate: string | null;
+      notificationsDataDate: null | string;
       /**
-       * Format: int64
        * @description Payments of the apartment, oldest first; empty when the apartment has no payments.
        * @example 3
        */
       payments: number;
       /**
-       * Format: int64
        * @description Number of stored utility settlement documents; a count, never negative.
        * @example 3
        */
       utilitySettlements: number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "count": 3
-     *     }
-     */
     Awaiting: {
       /**
-       * Format: int64
        * @description Number of records in the group; a count, never negative.
        * @example 3
        */
       count: number;
     };
-    /**
-     * @description Results of importing several associations in one request, one entry per association.
-     * @example {
-     *       "errors": [
-     *         {
-     *           "file": "lok.txt",
-     *           "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *           "kind": "duplicate-records",
-     *           "message": "Invalid amount on line 12",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "results": [
-     *         {
-     *           "apartments": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "charges": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *           "errors": [
-     *             {
-     *               "kind": "duplicate-records",
-     *               "message": "Invalid amount on line 12",
-     *               "year": 2025
-     *             }
-     *           ],
-     *           "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *           "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *           "notifications": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "payments": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "pendingChargeRemoval": {
-     *             "kept": 3,
-     *             "removed": 3
-     *           },
-     *           "warnings": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "difference": "12.30",
-     *               "kind": "line-total",
-     *               "lineNo": 3,
-     *               "message": "Invalid amount on line 12",
-     *               "months": {
-     *                 "differing": 3,
-     *                 "explainedBySettlement": 3
-     *               },
-     *               "period": "202501",
-     *               "year": 2025
-     *             }
-     *           ],
-     *           "yearBalances": [
-     *             {
-     *               "calculatedClosing": "120.60",
-     *               "closingMismatch": true,
-     *               "issueCount": 3,
-     *               "newRecordsOpening": "45.20",
-     *               "openingBalance": "45.20",
-     *               "records": [
-     *                 {
-     *                   "apartmentLabel": "Lipowa 5/1",
-     *                   "closing": "120.60",
-     *                   "difference": "12.30",
-     *                   "isNew": true,
-     *                   "nextOpening": "45.20",
-     *                   "opening": "45.20",
-     *                   "ownerId": "cmiqi2top0006x0ko1234abcd",
-     *                   "status": "Lipowa 5/1"
-     *                 }
-     *               ],
-     *               "status": "ok",
-     *               "year": 2025
-     *             }
-     *           ]
-     *         }
-     *       ],
-     *       "success": true
-     *     }
-     */
+    /** @description Results of importing several associations in one request, one entry per association. */
     BatchImportResult: {
       /** @description Errors found while processing, in the order they occurred; empty when there were none. */
       errors: components['schemas']['ImportError'][];
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      results: (components['schemas']['HOAImportResult'] | null)[];
+      /** @description Outcome of each validated association, in the order the files were read. */
+      results: components['schemas']['HOAImportResult'][];
       /**
        * @description True when the whole batch (or file) was processed without a blocking error.
        * @example true
        */
       success: boolean;
     };
-    /**
-     * @description Counts of a bulk-assign run: assigned, skipped and error entries.
-     * @example {
-     *       "assigned": 3,
-     *       "errors": 3,
-     *       "skipped": 3
-     *     }
-     */
+    /** @description Counts of a bulk-assign run: assigned, skipped and error entries. */
     BulkAssignSummary: {
       /**
-       * Format: int64
        * @description Number of apartments assigned to an account by this action; a count, never negative.
        * @example 3
        */
       assigned: number;
       /**
-       * Format: int64
        * @description Errors found while processing, in the order they occurred; empty when there were none.
        * @example 3
        */
       errors: number;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many requested assignments were skipped because they were not allowed; a count, never negative.
        * @example 3
        */
       skipped: number;
     };
-    /**
-     * @description Counts of a bulk-create run: created, skipped, errored and e-mail-failed entries.
-     * @example {
-     *       "created": 3,
-     *       "emailFailed": 3,
-     *       "errors": 3,
-     *       "skipped": 3
-     *     }
-     */
+    /** @description Counts of a bulk-create run: created, skipped, errored and e-mail-failed entries. */
     BulkCreateSummary: {
       /**
-       * Format: int64
        * @description Number of records created by the import or action; a count, never negative.
        * @example 3
        */
       created: number;
       /**
-       * Format: int64
        * @description Number of invitation e-mails that could not be sent; a count, never negative.
        * @example 3
        */
       emailFailed: number;
       /**
-       * Format: int64
        * @description Errors found while processing, in the order they occurred; empty when there were none.
        * @example 3
        */
       errors: number;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many requested accounts were skipped because the e-mail was already taken or invalid; a count, never negative.
        * @example 3
        */
       skipped: number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartmentIds": [
-     *         "Lipowa 5/1"
-     *       ]
-     *     }
-     */
     BulkIDsRequest: {
       /** @description The unassigned apartments of the batch. */
       apartmentIds: string[];
     };
-    /**
-     * @description Stored charges an import would remove, kept for admin confirmation before deletion.
-     * @example {
-     *       "kept": 3,
-     *       "removed": 3
-     *     }
-     */
+    /** @description Stored charges an import would remove, kept for admin confirmation before deletion. */
     ChargeRemoval: {
       /**
-       * Format: int64
        * @description Number of stored charges kept by the import; a count, never negative.
        * @example 3
        */
       kept: number;
       /**
-       * Format: int64
        * @description Number of stored records removed by the import; a count, never negative.
        * @example 3
        */
       removed: number;
     };
-    /**
-     * @description Charge totals of the caller's apartments for the current and the previous period, in PLN.
-     * @example {
-     *       "current": {
-     *         "count": 3,
-     *         "period": "202501",
-     *         "total": "150.40"
-     *       },
-     *       "previous": {
-     *         "count": 3,
-     *         "period": "202501",
-     *         "total": "150.40"
-     *       }
-     *     }
-     */
+    /** @description Charge totals of the caller's apartments for the current and the previous period, in PLN. */
     ChargeTotals: {
       /** @description Totals for the current period; see PeriodTotal. */
       current: components['schemas']['PeriodTotal'];
       /** @description Totals for the previous period; see PeriodTotal. */
       previous: components['schemas']['PeriodTotal'];
     };
-    /**
-     * @description One apartment of the charges overview (or payment overview) with its association and its charge periods.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "charges": [
-     *         {
-     *           "dateFrom": "2025-01-15T10:30:00.000Z",
-     *           "dateTo": "2025-01-15T10:30:00.000Z",
-     *           "description": "Zaliczka na media",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "period": "202501",
-     *           "quantity": "52.40",
-     *           "totalAmount": "1250.00",
-     *           "unit": "m³",
-     *           "unitPrice": "4.85"
-     *         }
-     *       ],
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "homeownersAssociation": {
-     *         "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *         "createdAt": "2025-01-15T10:30:00.000Z",
-     *         "externalId": "TEST01",
-     *         "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *         "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Wspólnota Mieszkaniowa Lipowa",
-     *         "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "updatedAt": "2025-01-15T10:30:00.000Z"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "postalCode": "00-001",
-     *       "shareRatio": 0.0423
-     *     }
-     */
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     ChargesApartment: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
       charges: components['schemas']['PeriodItem'][];
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -2629,128 +1931,63 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
+      shareRatio: null | number;
     };
-    /**
-     * @description Charge summary per apartment of the caller: the caller's apartments that have charges, each with its association and charge periods.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "address": "Lipowa 5/1",
-     *           "building": "Lipowa 5",
-     *           "charges": [
-     *             {
-     *               "dateFrom": "2025-01-15T10:30:00.000Z",
-     *               "dateTo": "2025-01-15T10:30:00.000Z",
-     *               "description": "Zaliczka na media",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "period": "202501",
-     *               "quantity": "52.40",
-     *               "totalAmount": "1250.00",
-     *               "unit": "m³",
-     *               "unitPrice": "4.85"
-     *             }
-     *           ],
-     *           "city": "Warszawa",
-     *           "email": "jan.kowalski@example.pl",
-     *           "externalApartmentId": "A-1042",
-     *           "externalOwnerId": "WL-77",
-     *           "homeownersAssociation": {
-     *             "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *             "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *             "createdAt": "2025-01-15T10:30:00.000Z",
-     *             "externalId": "TEST01",
-     *             "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *             "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "name": "Wspólnota Mieszkaniowa Lipowa",
-     *             "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *             "updatedAt": "2025-01-15T10:30:00.000Z"
-     *           },
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "isActive": true,
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski",
-     *           "postalCode": "00-001",
-     *           "shareRatio": 0.0423
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Charge summary per apartment of the caller: the caller's apartments that have charges, each with its association and charge periods. */
     ChargesOverview: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['ChargesApartment'][];
     };
-    /**
-     * @description Ballot counts per answer of a question: Za, Przeciw, Wstrzymał(a) się.
-     * @example {
-     *       "ABSTAIN": 3,
-     *       "AGAINST": 3,
-     *       "FOR": 3
-     *     }
-     */
+    /** @description Ballot counts per answer of a question: Za, Przeciw, Wstrzymał(a) się. */
     ChoiceCounts: {
       /**
-       * Format: int64
        * @description Ballots counted as 'Wstrzymał(a) się' (abstain) for this question; a count, never negative.
        * @example 3
        */
       ABSTAIN: number;
       /**
-       * Format: int64
        * @description Ballots counted as 'Przeciw' (against) for this question; a count, never negative.
        * @example 3
        */
       AGAINST: number;
       /**
-       * Format: int64
        * @description Ballots counted as 'Za' (for) for this question; a count, never negative.
        * @example 3
        */
       FOR: number;
     };
-    /**
-     * @description Ballot shares per answer of a question, as fractions of the total share.
-     * @example {
-     *       "ABSTAIN": 0.0423,
-     *       "AGAINST": 0.0423,
-     *       "FOR": 0.0423
-     *     }
-     */
+    /** @description Ballot shares per answer of a question, as fractions of the total share. */
     ChoiceShares: {
       /**
+       * Format: double
        * @description Ballots counted as 'Wstrzymał(a) się' (abstain) for this question; a count, never negative.
        * @example 0.0423
        */
       ABSTAIN: number;
       /**
+       * Format: double
        * @description Ballots counted as 'Przeciw' (against) for this question; a count, never negative.
        * @example 0.0423
        */
       AGAINST: number;
       /**
+       * Format: double
        * @description Ballots counted as 'Za' (for) for this question; a count, never negative.
        * @example 0.0423
        */
       FOR: number;
     };
-    /**
-     * @description Admin confirmation of one preview finding, by key and reason.
-     * @example {
-     *       "key": "billing-period-202501",
-     *       "reason": "owner-annotation"
-     *     }
-     */
+    /** @description Admin confirmation of one preview finding, by key and reason. */
     Confirmation: {
       /**
        * @description Machine key of this entry: the field, period or sort key it refers to; never empty.
@@ -2758,22 +1995,13 @@ export interface components {
        */
       key: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Why the document needs a confirmation before it is stored: owner-annotation or replace.
        * @example owner-annotation
        * @enum {string}
        */
       reason: 'owner-annotation' | 'replace';
     };
-    /**
-     * @description Dashboard context of the caller: user id, the visible year window and the current, previous and cutoff periods.
-     * @example {
-     *       "currentPeriod": "202501",
-     *       "cutoffPeriod": "202412",
-     *       "previousPeriod": "202412",
-     *       "startYear": 2025,
-     *       "userId": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
+    /** @description Dashboard context of the caller: user id, the visible year window and the current, previous and cutoff periods. */
     Context: {
       /**
        * @description Current settlement period in YYYYMM format (Europe/Warsaw), for example '202501'.
@@ -2791,7 +2019,6 @@ export interface components {
        */
       previousPeriod: string;
       /**
-       * Format: int64
        * @description First year (for example 2025) shown in the tenant's history window.
        * @example 2025
        */
@@ -2802,16 +2029,6 @@ export interface components {
        */
       userId: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "email": "anna@example.com",
-     *       "name": "Anna Kowalska",
-     *       "password": "SekretneHaslo1!",
-     *       "role": "TENANT",
-     *       "status": "APPROVED"
-     *     }
-     */
     CreateUserRequest: {
       /**
        * @description The e-mail address of the new account.
@@ -2822,7 +2039,7 @@ export interface components {
        * @description The display name of the new account, the full name shown to users in the app.
        * @example Anna Kowalska
        */
-      name?: string | null;
+      name?: null | string;
       /**
        * @description The initial password; the account must change it at first sign-in when mustChangePassword applies.
        * @example SekretneHaslo1!
@@ -2832,24 +2049,14 @@ export interface components {
        * @description ADMIN or TENANT; defaults to TENANT.
        * @example TENANT
        */
-      role?: string | null;
+      role?: null | string;
       /**
        * @description PENDING, APPROVED or REJECTED; defaults to PENDING.
        * @example APPROVED
        */
-      status?: string | null;
+      status?: null | string;
     };
-    /**
-     * @description Account created by an admin action, with its id and initial status.
-     * @example {
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "email": "jan.kowalski@example.pl",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski",
-     *       "role": "TENANT",
-     *       "status": "APPROVED"
-     *     }
-     */
+    /** @description Account created by an admin action, with its id and initial status. */
     CreatedUser: {
       /**
        * Format: date-time
@@ -2871,32 +2078,23 @@ export interface components {
        * @description Display name of the record (association, account or meter); never empty in a complete record.
        * @example Jan Kowalski
        */
-      name: string | null;
+      name: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Role of the created account: ADMIN or TENANT.
        * @example TENANT
        * @enum {string}
        */
       role: 'ADMIN' | 'TENANT';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Approval status of the created account: PENDING, APPROVED or REJECTED.
        * @example APPROVED
        * @enum {string}
        */
       status: 'PENDING' | 'APPROVED' | 'REJECTED';
     };
-    /**
-     * @description Rows and last-change date of one data type in the statistics.
-     * @example {
-     *       "count": 3,
-     *       "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *       "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *       "rangeTo": "2025-12-31T00:00:00.000Z"
-     *     }
-     */
+    /** @description Rows and last-change date of one data type in the statistics. */
     DataTypeStats: {
       /**
-       * Format: int64
        * @description Number of records in the group; a count, never negative.
        * @example 3
        */
@@ -2905,285 +2103,52 @@ export interface components {
        * @description Date-time (UTC ISO 8601) of the last change to the group; null when nothing was ever recorded.
        * @example 2025-01-15T10:30:00.000Z
        */
-      lastChangedAt: string | null;
+      lastChangedAt: null | string;
       /**
        * @description Start of the data range as a UTC ISO date-time; null when the group holds no data.
        * @example 2025-01-01T00:00:00.000Z
        */
-      rangeFrom: string | null;
+      rangeFrom: null | string;
       /**
        * @description End of the data range as a UTC ISO date-time; null when the group holds no data.
        * @example 2025-12-31T00:00:00.000Z
        */
-      rangeTo: string | null;
+      rangeTo: null | string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example Lipowa 5/1
-     */
-    DataimportRecordStatus: string;
-    /**
-     * @description The apartment the settlement views open on for the caller; null when the caller has none.
-     * @example {
-     *       "apartmentId": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
+    /** @description The apartment the settlement views open on for the caller; null when the caller has none. */
     DefaultApartment: {
       /**
        * @description cuid2 identifier of the apartment this record belongs to; always the caller's own apartment on tenant endpoints.
        * @example cmiqi2top0006x0ko1234abcd
        */
-      apartmentId: string | null;
+      apartmentId: null | string;
     };
-    /**
-     * @description Full admin view of one apartment: association, assignee, charges, payments and settlement views.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "chargeNotifications": [
-     *         {
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "description": "Zaliczka na media",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "lineNo": 3,
-     *           "quantity": "52.40",
-     *           "totalAmount": "1250.00",
-     *           "unit": "m³",
-     *           "unitPrice": "4.85",
-     *           "updatedAt": "2025-01-15T10:30:00.000Z"
-     *         }
-     *       ],
-     *       "charges": [
-     *         {
-     *           "dateFrom": "2025-01-15T10:30:00.000Z",
-     *           "dateTo": "2025-01-15T10:30:00.000Z",
-     *           "description": "Zaliczka na media",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "period": "202501",
-     *           "quantity": "52.40",
-     *           "totalAmount": "1250.00",
-     *           "unit": "m³",
-     *           "unitPrice": "4.85"
-     *         }
-     *       ],
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "homeownersAssociation": {
-     *         "externalId": "TEST01",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Jan Kowalski"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "payments": [
-     *         {
-     *           "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *           "calculatedCharges": [
-     *             "150.40"
-     *           ],
-     *           "calculatedClosingBalance": "120.60",
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "dateFrom": "2025-01-15T10:30:00.000Z",
-     *           "dateTo": "2025-01-15T10:30:00.000Z",
-     *           "iD": "cmiqi2top0006x0ko1234abcd",
-     *           "openingBalance": "45.20",
-     *           "openingDebt": "45.20",
-     *           "openingSurplus": "0.00",
-     *           "payments": [
-     *             "150.40"
-     *           ],
-     *           "updatedAt": "2025-01-15T10:30:00.000Z",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "postalCode": "00-001",
-     *       "settlements": {
-     *         "annual": {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "items": [
-     *             {
-     *               "amount": "150.40",
-     *               "basisDescription": "Powierzchnia 52,40 m²",
-     *               "coefficient": "0.85",
-     *               "communityAmount": "320.50",
-     *               "communityBasis": "52.40",
-     *               "flatBasis": "52.40",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "name": "Jan Kowalski",
-     *               "periodFrom": "2025-01-01",
-     *               "periodTo": "2025-01-01",
-     *               "title": "Zaliczka na media"
-     *             }
-     *           ],
-     *           "origin": {
-     *             "issuedOn": "2025-01-01",
-     *             "sourceFileName": "rozliczenie-2025.pdf"
-     *           },
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01",
-     *           "printedOwner": "Jan Kowalski",
-     *           "totalAmount": "1250.00"
-     *         },
-     *         "annualPeriods": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "periodFrom": "2025-01-01",
-     *             "periodTo": "2025-01-01"
-     *           }
-     *         ],
-     *         "readingMeters": [
-     *           {
-     *             "device": "Wodomierz główny",
-     *             "label": "Wodomierz główny"
-     *           }
-     *         ],
-     *         "readings": [
-     *           {
-     *             "consumption": "14.30",
-     *             "device": "Wodomierz główny",
-     *             "endDate": "2025-01-15T10:30:00.000Z",
-     *             "endValue": "134.80",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "label": "Wodomierz główny",
-     *             "serialNumber": "2025-0042",
-     *             "startDate": "2025-01-15T10:30:00.000Z",
-     *             "startValue": "120.50",
-     *             "unit": "m³",
-     *             "utilityName": "Woda zimna"
-     *           }
-     *         ],
-     *         "readingsQuery": {
-     *           "meter": "Wodomierz główny",
-     *           "sort": {
-     *             "direction": "asc",
-     *             "key": "billing-period-202501"
-     *           }
-     *         },
-     *         "utility": {
-     *           "advanceAmount": "200.00",
-     *           "consumptionAmount": "69.55",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "origin": {
-     *             "issuedOn": "2025-01-01",
-     *             "sourceFileName": "rozliczenie-2025.pdf"
-     *           },
-     *           "otherLines": [
-     *             {
-     *               "amount": "150.40",
-     *               "dateFrom": "2025-01-01",
-     *               "dateTo": "2025-01-01",
-     *               "description": "Woda zimna i ciepła",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "kind": "Lipowa 5/1",
-     *               "quantity": "52.40",
-     *               "unitPrice": "4.85"
-     *             }
-     *           ],
-     *           "otherMeters": [
-     *             {
-     *               "consumption": "14.30",
-     *               "device": "Wodomierz główny",
-     *               "endDate": "2025-01-15T10:30:00.000Z",
-     *               "endValue": "134.80",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "label": "Wodomierz główny",
-     *               "serialNumber": "2025-0042",
-     *               "startDate": "2025-01-15T10:30:00.000Z",
-     *               "startValue": "120.50",
-     *               "unit": "m³",
-     *               "utilityName": "Woda zimna"
-     *             }
-     *           ],
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01",
-     *           "printedOwner": "Jan Kowalski",
-     *           "totalAmount": "1250.00",
-     *           "utilities": [
-     *             {
-     *               "advanceQuantity": "10.00",
-     *               "amount": "150.40",
-     *               "code": "cold_water",
-     *               "consumption": "14.30",
-     *               "difference": "12.30",
-     *               "lines": [
-     *                 {
-     *                   "amount": "150.40",
-     *                   "dateFrom": "2025-01-01",
-     *                   "dateTo": "2025-01-01",
-     *                   "description": "Woda zimna i ciepła",
-     *                   "id": "cmiqi2top0006x0ko1234abcd",
-     *                   "kind": "Lipowa 5/1",
-     *                   "quantity": "52.40",
-     *                   "unitPrice": "4.85"
-     *                 }
-     *               ],
-     *               "meters": [
-     *                 {
-     *                   "consumption": "14.30",
-     *                   "device": "Wodomierz główny",
-     *                   "endDate": "2025-01-15T10:30:00.000Z",
-     *                   "endValue": "134.80",
-     *                   "id": "cmiqi2top0006x0ko1234abcd",
-     *                   "label": "Wodomierz główny",
-     *                   "serialNumber": "2025-0042",
-     *                   "startDate": "2025-01-15T10:30:00.000Z",
-     *                   "startValue": "120.50",
-     *                   "unit": "m³",
-     *                   "utilityName": "Woda zimna"
-     *                 }
-     *               ],
-     *               "name": "Jan Kowalski",
-     *               "unit": "m³"
-     *             }
-     *           ]
-     *         },
-     *         "utilityPeriods": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "periodFrom": "2025-01-01",
-     *             "periodTo": "2025-01-01"
-     *           }
-     *         ]
-     *       },
-     *       "shareRatio": 0.0423,
-     *       "user": {
-     *         "email": "jan.kowalski@example.pl",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Jan Kowalski"
-     *       },
-     *       "validFrom": "2025-01-01T00:00:00.000Z",
-     *       "validTo": "2025-12-31T00:00:00.000Z"
-     *     }
-     */
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     DetailResponse: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
-      /** @description Charge notifications shown on the dashboard for the apartment, newest first; empty when there is nothing to notify about. */
+      building: null | string;
+      /** @description Charge notifications of the apartment, newest period first; empty when none were imported. */
       chargeNotifications: components['schemas']['Notification'][];
-      /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
+      /** @description Charges of the apartment grouped by period; empty when none were imported. */
       charges: components['schemas']['PeriodItem'][];
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -3194,7 +2159,7 @@ export interface components {
        * @example WL-77
        */
       externalOwnerId: string;
-      /** @description The homeowners' association of the apartment; see the association schema for its fields. */
+      /** @description The homeowners' association the apartment belongs to, with its notice text. */
       homeownersAssociation: components['schemas']['HoaSummary'];
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -3215,56 +2180,37 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
-      /** @description Payments of the apartment, oldest first; empty when the apartment has no payments. */
+      owner: null | string;
+      /** @description Payment records of the apartment by year; empty when none were imported. */
       payments: components['schemas']['Payments'][];
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /** @description Settlement documents stored for the apartment (utility and annual); empty when none were imported. */
-      settlements: components['schemas']['ApartmentSettlements'] | null;
+      settlements: components['schemas']['ApartmentSettlements'];
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
-      /** @description The account this section describes; see the user schema for its fields. */
-      user: components['schemas']['AssignedUser'] | null;
+      shareRatio: null | number;
+      /** @description The account assigned to the apartment; null when the apartment is unassigned. */
+      user: components['schemas']['AssignedUser'];
       /**
        * Format: date-time
        * @description First day from which the detail view is valid, as a UTC ISO date-time; null when unbounded.
        * @example 2025-01-01T00:00:00.000Z
        */
-      validFrom: string;
+      validFrom: null | string;
       /**
        * Format: date-time
        * @description Last day for which the detail view is valid, as a UTC ISO date-time; null when unbounded.
        * @example 2025-12-31T00:00:00.000Z
        */
-      validTo: string;
+      validTo: null | string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example Lipowa 5/1
-     */
-    Direction: string;
-    /**
-     * @description Voter eligible to ballot, with hasVoted flag and apartment share.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Lipowa 5/1"
-     *         }
-     *       ],
-     *       "email": "jan.kowalski@example.pl",
-     *       "hasVoted": true,
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Voter eligible to ballot, with hasVoted flag and apartment share. */
     EligibleVoter: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['ApartmentOption'][];
@@ -3289,23 +2235,11 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
     EmptyData: Record<string, never>;
-    /**
-     * @description One uploaded file sent as base64 (after gzip), with its name.
-     * @example {
-     *       "content": "H4sIAAAAAAAAAwtJLUktLskvLSpOzcwpzUjMS8xPVVBI0QAA",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description One uploaded file sent as base64 (after gzip), with its name. */
     EncodedFile: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The file content, base64-encoded.
        * @example H4sIAAAAAAAAAwtJLUktLskvLSpOzcwpzUjMS8xPVVBI0QAA
        */
       content: string;
@@ -3315,58 +2249,35 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Per-entity import counts: created, updated, unchanged, deleted and skipped records.
-     * @example {
-     *       "created": 3,
-     *       "deleted": 3,
-     *       "skipped": 3,
-     *       "total": 42,
-     *       "updated": 3
-     *     }
-     */
+    /** @description Per-entity import counts: created, updated, unchanged, deleted and skipped records. */
     EntityStats: {
       /**
-       * Format: int64
        * @description Number of records created by the import or action; a count, never negative.
        * @example 3
        */
       created: number;
       /**
-       * Format: int64
        * @description Number of records deleted by the import or action; a count, never negative.
        * @example 3
        */
       deleted: number;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many records of this kind the import skipped; a count, never negative.
        * @example 3
        */
       skipped: number;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many records of this kind the import read; a count, never negative.
        * @example 42
        */
       total: number;
       /**
-       * Format: int64
        * @description Number of records updated by the import; a count, never negative.
        * @example 3
        */
       updated: number;
     };
-    /**
-     * @description The one error shape of every endpoint; the SPA maps code to a Polish message and falls back to message.
-     * @example {
-     *       "code": "invalid",
-     *       "fields": {
-     *         "email": "Nieprawidłowy adres e-mail"
-     *       },
-     *       "message": "Invalid request data"
-     *     }
-     */
+    /** @description The one error shape of every endpoint; the SPA maps code to a Polish message and falls back to message. */
     Error: {
       /**
        * @description Stable machine-readable code of the failure.
@@ -3397,13 +2308,6 @@ export interface components {
        */
       message: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "email": "anna@example.com",
-     *       "turnstileToken": "1x00000000000000000000AA"
-     *     }
-     */
     ForgotPasswordRequest: {
       /**
        * @description The address to send the reset link to.
@@ -3416,106 +2320,15 @@ export interface components {
        */
       turnstileToken?: string;
     };
-    /**
-     * @description Public Google sign-in configuration: client id and whether Google sign-in is enabled.
-     * @example {
-     *       "enabled": true
-     *     }
-     */
+    /** @description Public Google sign-in configuration: client id and whether Google sign-in is enabled. */
     GoogleBody: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Whether sign-in with Google is switched on for the login page.
        * @example true
        */
       enabled: boolean;
     };
-    /**
-     * @description Result of one legacy-export import: per-entity counts, warnings, errors and year balances.
-     * @example {
-     *       "apartments": {
-     *         "created": 3,
-     *         "deleted": 3,
-     *         "skipped": 3,
-     *         "total": 42,
-     *         "updated": 3
-     *       },
-     *       "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "charges": {
-     *         "created": 3,
-     *         "deleted": 3,
-     *         "skipped": 3,
-     *         "total": 42,
-     *         "updated": 3
-     *       },
-     *       "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *       "errors": [
-     *         {
-     *           "kind": "duplicate-records",
-     *           "message": "Invalid amount on line 12",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *       "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *       "notifications": {
-     *         "created": 3,
-     *         "deleted": 3,
-     *         "skipped": 3,
-     *         "total": 42,
-     *         "updated": 3
-     *       },
-     *       "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "payments": {
-     *         "created": 3,
-     *         "deleted": 3,
-     *         "skipped": 3,
-     *         "total": 42,
-     *         "updated": 3
-     *       },
-     *       "pendingChargeRemoval": {
-     *         "kept": 3,
-     *         "removed": 3
-     *       },
-     *       "warnings": [
-     *         {
-     *           "apartmentExternalId": "A-1042",
-     *           "difference": "12.30",
-     *           "kind": "line-total",
-     *           "lineNo": 3,
-     *           "message": "Invalid amount on line 12",
-     *           "months": {
-     *             "differing": 3,
-     *             "explainedBySettlement": 3
-     *           },
-     *           "period": "202501",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "yearBalances": [
-     *         {
-     *           "calculatedClosing": "120.60",
-     *           "closingMismatch": true,
-     *           "issueCount": 3,
-     *           "newRecordsOpening": "45.20",
-     *           "openingBalance": "45.20",
-     *           "records": [
-     *             {
-     *               "apartmentLabel": "Lipowa 5/1",
-     *               "closing": "120.60",
-     *               "difference": "12.30",
-     *               "isNew": true,
-     *               "nextOpening": "45.20",
-     *               "opening": "45.20",
-     *               "ownerId": "cmiqi2top0006x0ko1234abcd",
-     *               "status": "Lipowa 5/1"
-     *             }
-     *           ],
-     *           "status": "ok",
-     *           "year": 2025
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Result of one legacy-export import: per-entity counts, warnings, errors and year balances. */
     HOAImportResult: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['EntityStats'];
@@ -3524,15 +2337,15 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last apartments import for the association; null when apartments were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      apartmentsDataDate?: string;
+      apartmentsDataDate?: null | string;
       /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
-      charges?: components['schemas']['EntityStats'] | null;
+      charges?: components['schemas']['EntityStats'];
       /**
        * Format: date-time
        * @description Date (UTC ISO date-time) of the last charges import for the association; null when charges were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      chargesDataDate?: string;
+      chargesDataDate?: null | string;
       /** @description Errors found while processing, in the order they occurred; empty when there were none. */
       errors: components['schemas']['ImportErrorItem'][];
       /**
@@ -3544,96 +2357,66 @@ export interface components {
        * @description Display name of the homeowners' association (for example 'Wspólnota Lipowa'); never empty.
        * @example Wspólnota Mieszkaniowa Lipowa
        */
-      hoaName?: string | null;
+      hoaName?: null | string;
       /** @description Dashboard notifications derived from the association's data, newest first; empty when there is nothing to notify about. */
-      notifications?: components['schemas']['EntityStats'] | null;
+      notifications?: components['schemas']['EntityStats'];
       /**
        * Format: date-time
        * @description Date (UTC ISO date-time) of the last notifications import for the association; null when never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      notificationsDataDate?: string;
+      notificationsDataDate?: null | string;
       /** @description Payments of the apartment, oldest first; empty when the apartment has no payments. */
-      payments?: components['schemas']['EntityStats'] | null;
+      payments?: components['schemas']['EntityStats'];
       /** @description Stored charges the import would remove, asking for admin confirmation before anything is deleted; null when nothing would be removed. */
-      pendingChargeRemoval?: components['schemas']['ChargeRemoval'] | null;
+      pendingChargeRemoval?: components['schemas']['ChargeRemoval'];
       /** @description Non-blocking findings for this file or document, in the order they occurred; empty when there were none. */
       warnings: components['schemas']['ImportWarning'][];
       /** @description Per-year balance rows of the import validation, oldest year first; empty when no year was checked. */
       yearBalances?: components['schemas']['YearBalanceRow'][];
     };
-    /**
-     * @description Health probe answer: status text, UTC timestamp and per-component checks; also used for 503 answers.
-     * @example {
-     *       "checks": {
-     *         "application": true,
-     *         "database": true
-     *       },
-     *       "status": "Lipowa 5/1",
-     *       "timestamp": "2025-01-15T10:30:00.000Z"
-     *     }
-     */
+    /** @description Health probe answer: status text, UTC timestamp and per-component checks; also used for 503 answers. */
     HealthBody: {
       /** @description Per-component health results of the health probe (database, application); see the health schema. */
-      checks?: components['schemas']['HealthChecks'] | null;
+      checks?: components['schemas']['HealthChecks'];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Probe status: healthy, degraded or unhealthy for the health probe; alive for liveness; ready or not_ready for readiness.
        * @example Lipowa 5/1
        */
       status: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description When the probe answered, as an ISO 8601 date-time in UTC.
        * @example 2025-01-15T10:30:00.000Z
        */
       timestamp: string;
     };
-    /**
-     * @description Per-component results of the health probe (database writer, application).
-     * @example {
-     *       "application": true,
-     *       "database": true
-     *     }
-     */
+    /** @description Per-component results of the health probe (database writer, application). */
     HealthChecks: {
       /**
        * @description Liveness of the application process itself on the health probe; true while the process answers.
        * @example true
        */
-      application?: boolean | null;
+      application?: null | boolean;
       /**
        * @description True when the health probe could answer a query on the writer database.
        * @example true
        */
       database: boolean;
     };
-    /**
-     * @description Full homeowners' association record: external id, notice header/footer, last data-import dates and audit timestamps (UTC).
-     * @example {
-     *       "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "externalId": "TEST01",
-     *       "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *       "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Wspólnota Mieszkaniowa Lipowa",
-     *       "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "updatedAt": "2025-01-15T10:30:00.000Z"
-     *     }
-     */
+    /** @description Full homeowners' association record: external id, notice header/footer, last data-import dates and audit timestamps (UTC). */
     HoaFull: {
       /**
        * Format: date-time
        * @description Date (UTC ISO date-time) of the last apartments import for the association; null when apartments were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      apartmentsDataDate: string;
+      apartmentsDataDate: null | string;
       /**
        * Format: date-time
        * @description Date (UTC ISO date-time) of the last charges import for the association; null when charges were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      chargesDataDate: string;
+      chargesDataDate: null | string;
       /**
        * Format: date-time
        * @description Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null.
@@ -3649,12 +2432,12 @@ export interface components {
        * @description Footer notice text of the association shown on tenant views; null when the association sets no footer.
        * @example Dyżury administracji: poniedziałek 16:00-18:00
        */
-      footer: string | null;
+      footer: null | string;
       /**
        * @description Header notice text of the association shown on tenant views; null when the association sets no header.
        * @example Ważne: od stycznia zmieniają się stawki zaliczek
        */
-      header: string | null;
+      header: null | string;
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
        * @example cmiqi2top0006x0ko1234abcd
@@ -3670,7 +2453,7 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last notifications import for the association; null when never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      notificationsDataDate: string;
+      notificationsDataDate: null | string;
       /**
        * Format: date-time
        * @description Date-time (UTC ISO 8601) of the last change to the record; never null.
@@ -3678,23 +2461,9 @@ export interface components {
        */
       updatedAt: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartmentCount": 3,
-     *       "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "externalId": "TEST01",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski",
-     *       "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *       "updatedAt": "2025-01-15T10:30:00.000Z"
-     *     }
-     */
+    /** @description One row of an association or voting list with counts sized by the row's data. */
     HoaListItem: {
       /**
-       * Format: int64
        * @description Number of apartments in the group; a count, never negative.
        * @example 3
        */
@@ -3704,13 +2473,13 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last apartments import for the association; null when apartments were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      apartmentsDataDate: string;
+      apartmentsDataDate: null | string;
       /**
        * Format: date-time
        * @description Date (UTC ISO date-time) of the last charges import for the association; null when charges were never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      chargesDataDate: string;
+      chargesDataDate: null | string;
       /**
        * Format: date-time
        * @description Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null.
@@ -3737,7 +2506,7 @@ export interface components {
        * @description Date (UTC ISO date-time) of the last notifications import for the association; null when never imported.
        * @example 2025-01-15T10:30:00.000Z
        */
-      notificationsDataDate: string;
+      notificationsDataDate: null | string;
       /**
        * Format: date-time
        * @description Date-time (UTC ISO 8601) of the last change to the record; never null.
@@ -3745,12 +2514,7 @@ export interface components {
        */
       updatedAt: string;
     };
-    /**
-     * @description Association id and display name, embedded in apartment rows.
-     * @example {
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Association id and display name, embedded in apartment rows. */
     HoaName: {
       /**
        * @description Display name of the record (association, account or meter); never empty in a complete record.
@@ -3758,13 +2522,7 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Association display name only, embedded where the id is not needed.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Association display name only, embedded where the id is not needed. */
     HoaNameOnly: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -3777,26 +2535,17 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Association header/footer notices shown on the tenant dashboard; null when a notice is not set.
-     * @example {
-     *       "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *       "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
     HoaNotice: {
       /**
        * @description Footer notice text of the association shown on tenant views; null when the association sets no footer.
        * @example Dyżury administracji: poniedziałek 16:00-18:00
        */
-      footer: string | null;
+      footer: null | string;
       /**
        * @description Header notice text of the association shown on tenant views; null when the association sets no header.
        * @example Ważne: od stycznia zmieniają się stawki zaliczek
        */
-      header: string | null;
+      header: null | string;
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
        * @example cmiqi2top0006x0ko1234abcd
@@ -3808,14 +2557,7 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Association summary with apartment counts, next to an apartment row.
-     * @example {
-     *       "externalId": "TEST01",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Association summary with apartment counts, next to an apartment row. */
     HoaSummary: {
       /**
        * @description External identifier of the association in the legacy export; empty for associations created in this system.
@@ -3833,34 +2575,12 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description List of homeowners' associations for administration, ordered by name.
-     * @example {
-     *       "homeownersAssociations": [
-     *         {
-     *           "apartmentCount": 3,
-     *           "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "externalId": "TEST01",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "name": "Jan Kowalski",
-     *           "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "updatedAt": "2025-01-15T10:30:00.000Z"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description List of homeowners' associations for administration, ordered by name. */
     Hoas: {
       /** @description Homeowners' associations listed for the caller or the admin, ordered by name. */
       homeownersAssociations: components['schemas']['HoaListItem'][];
     };
-    /**
-     * @description Result carrying only the created record's cuid2 id.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
+    /** @description Result carrying only the created record's cuid2 id. */
     IDResult: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -3868,29 +2588,20 @@ export interface components {
        */
       id: string;
     };
-    /**
-     * @description A blocking import error with the file and external id it refers to.
-     * @example {
-     *       "file": "lok.txt",
-     *       "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *       "kind": "duplicate-records",
-     *       "message": "Invalid amount on line 12",
-     *       "year": 2025
-     *     }
-     */
+    /** @description A blocking import error with the file and external id it refers to. */
     ImportError: {
       /**
        * @description Name of the export file the error refers to; empty when the error is not tied to one file.
        * @example lok.txt
        */
-      file?: string | null;
+      file?: null | string;
       /**
        * @description cuid2 identifier of the homeowners' association; on admin apartment endpoints it is part of the address and need not equal the apartment's association.
        * @example cmiqi2top0006x0ko1234abcd
        */
-      hoaId?: string | null;
+      hoaId?: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Machine-readable kind of the import failure.
        * @example duplicate-records
        * @enum {string}
        */
@@ -3903,28 +2614,20 @@ export interface components {
         | 'missing-files'
         | 'file-error';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Human-readable explanation of the import failure, in English.
        * @example Invalid amount on line 12
        */
       message: string;
       /**
-       * Format: int64
        * @description Calendar year this record belongs to (for example 2025), in Europe/Warsaw time.
        * @example 2025
        */
-      year?: number | null;
+      year?: null | number;
     };
-    /**
-     * @description One error entry of a failed import file, with kind, external id and message.
-     * @example {
-     *       "kind": "duplicate-records",
-     *       "message": "Invalid amount on line 12",
-     *       "year": 2025
-     *     }
-     */
+    /** @description One error entry of a failed import file, with kind, external id and message. */
     ImportErrorItem: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Machine-readable kind of the import failure.
        * @example duplicate-records
        * @enum {string}
        */
@@ -3937,49 +2640,17 @@ export interface components {
         | 'missing-files'
         | 'file-error';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Human-readable explanation of the import failure, in English.
        * @example Invalid amount on line 12
        */
       message: string;
       /**
-       * Format: int64
        * @description Calendar year this record belongs to (for example 2025), in Europe/Warsaw time.
        * @example 2025
        */
-      year?: number | null;
+      year?: null | number;
     };
-    /**
-     * @description Import outcome of one uploaded printout file with its statistics and warnings.
-     * @example {
-     *       "errors": [
-     *         {
-     *           "apartmentExternalId": "A-1042",
-     *           "fileName": "rozliczenie-2025.pdf",
-     *           "kind": "unreadable",
-     *           "message": "Invalid amount on line 12",
-     *           "page": 1,
-     *           "severity": "error"
-     *         }
-     *       ],
-     *       "fileName": "rozliczenie-2025.pdf",
-     *       "imported": true,
-     *       "stats": {
-     *         "created": 3,
-     *         "unchanged": 3,
-     *         "updated": 3
-     *       },
-     *       "warnings": [
-     *         {
-     *           "apartmentExternalId": "A-1042",
-     *           "fileName": "rozliczenie-2025.pdf",
-     *           "kind": "unreadable",
-     *           "message": "Invalid amount on line 12",
-     *           "page": 1,
-     *           "severity": "error"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Import outcome of one uploaded printout file with its statistics and warnings. */
     ImportFile: {
       /** @description Errors found while processing, in the order they occurred; empty when there were none. */
       errors: components['schemas']['Issue'][];
@@ -3998,31 +2669,18 @@ export interface components {
       /** @description Non-blocking findings for this file or document, in the order they occurred; empty when there were none. */
       warnings: components['schemas']['Issue'][];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "cleanImport": true,
-     *       "confirmedChargeRemovals": {
-     *         "cmiqi2top0006x0ko1234abcd": 2025
-     *       },
-     *       "files": [
-     *         {
-     *           "content": "H4sIAAAAAAAAAwtJLUktLskvLSpOzcwpzUjMS8xPVVBI0QAA",
-     *           "name": "lok.txt",
-     *           "path": "TEST01/lok.txt"
-     *         }
-     *       ],
-     *       "skipFullValidation": true,
-     *       "skipValidation": true
-     *     }
-     */
     ImportRequestBody: {
       /**
        * @description Remove stored charges the files no longer keep (asks for confirmation first).
        * @example true
        */
       cleanImport?: boolean;
-      /** @description Per-HOA counts of charge removals the admin has seen and accepts. */
+      /**
+       * @description Per-HOA counts of charge removals the admin has seen and accepts.
+       * @example {
+       *       "hoa_1": 2
+       *     }
+       */
       confirmedChargeRemovals?: {
         [key: string]: number;
       };
@@ -4039,49 +2697,11 @@ export interface components {
        */
       skipValidation?: boolean;
     };
-    /**
-     * @description Result of a settlement import: per-file statistics, removals and findings.
-     * @example {
-     *       "files": [
-     *         {
-     *           "errors": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "fileName": "rozliczenie-2025.pdf",
-     *               "kind": "unreadable",
-     *               "message": "Invalid amount on line 12",
-     *               "page": 1,
-     *               "severity": "error"
-     *             }
-     *           ],
-     *           "fileName": "rozliczenie-2025.pdf",
-     *           "imported": true,
-     *           "stats": {
-     *             "created": 3,
-     *             "unchanged": 3,
-     *             "updated": 3
-     *           },
-     *           "warnings": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "fileName": "rozliczenie-2025.pdf",
-     *               "kind": "unreadable",
-     *               "message": "Invalid amount on line 12",
-     *               "page": 1,
-     *               "severity": "error"
-     *             }
-     *           ]
-     *         }
-     *       ],
-     *       "removed": 3,
-     *       "success": true
-     *     }
-     */
+    /** @description Result of a settlement import: per-file statistics, removals and findings. */
     ImportResponse: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Outcome of each uploaded file, in upload order. */
       files: components['schemas']['ImportFile'][];
       /**
-       * Format: int64
        * @description Number of stored records removed by the import; a count, never negative.
        * @example 3
        */
@@ -4092,50 +2712,25 @@ export interface components {
        */
       success: boolean;
     };
-    /**
-     * @description Per-file import counts: imported, created, updated, unchanged and removed records.
-     * @example {
-     *       "created": 3,
-     *       "unchanged": 3,
-     *       "updated": 3
-     *     }
-     */
+    /** @description Per-file import counts: imported, created, updated, unchanged and removed records. */
     ImportStats: {
       /**
-       * Format: int64
        * @description Number of records created by the import or action; a count, never negative.
        * @example 3
        */
       created: number;
       /**
-       * Format: int64
        * @description Number of records the import found unchanged; a count, never negative.
        * @example 3
        */
       unchanged: number;
       /**
-       * Format: int64
        * @description Number of records updated by the import; a count, never negative.
        * @example 3
        */
       updated: number;
     };
-    /**
-     * @description A non-blocking import warning (for example a differing month) with its context.
-     * @example {
-     *       "apartmentExternalId": "A-1042",
-     *       "difference": "12.30",
-     *       "kind": "line-total",
-     *       "lineNo": 3,
-     *       "message": "Invalid amount on line 12",
-     *       "months": {
-     *         "differing": 3,
-     *         "explainedBySettlement": 3
-     *       },
-     *       "period": "202501",
-     *       "year": 2025
-     *     }
-     */
+    /** @description A non-blocking import warning (for example a differing month) with its context. */
     ImportWarning: {
       /**
        * @description External identifier of the apartment in the legacy export (the lok key); empty when the record is not matched to an apartment.
@@ -4146,9 +2741,9 @@ export interface components {
        * @description Difference between two compared amounts in PLN as a decimal string; positive means the first amount is larger.
        * @example 12.30
        */
-      difference?: string | null;
+      difference?: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Machine-readable kind of the import warning.
        * @example line-total
        * @enum {string}
        */
@@ -4160,54 +2755,42 @@ export interface components {
         | 'charges-removed'
         | 'skipped-records';
       /**
-       * Format: int64
        * @description Line number of the row on the printed settlement (1-based), used to reconcile the import with the printout.
        * @example 3
        */
-      lineNo?: number | null;
+      lineNo?: null | number;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Human-readable explanation of the import warning, in English.
        * @example Invalid amount on line 12
        */
       message: string;
       /** @description Monthly rows of the year in chronological order (YYYYMM); empty when the year has no rows. */
-      months?: components['schemas']['MonthCounts'] | null;
+      months?: components['schemas']['MonthCounts'];
       /**
        * @description Accounting period in YYYYMM format (Europe/Warsaw), for example '202501' for January 2025.
        * @example 202501
        */
-      period?: string | null;
+      period?: null | string;
       /**
-       * Format: int64
        * @description Calendar year this record belongs to (for example 2025), in Europe/Warsaw time.
        * @example 2025
        */
-      year?: number | null;
+      year?: null | number;
     };
-    /**
-     * @description One finding (error or warning) of a settlement preview or import, with the apartment it refers to.
-     * @example {
-     *       "apartmentExternalId": "A-1042",
-     *       "fileName": "rozliczenie-2025.pdf",
-     *       "kind": "unreadable",
-     *       "message": "Invalid amount on line 12",
-     *       "page": 1,
-     *       "severity": "error"
-     *     }
-     */
+    /** @description One finding (error or warning) of a settlement preview or import, with the apartment it refers to. */
     Issue: {
       /**
        * @description External identifier of the apartment in the legacy export (the lok key); empty when the record is not matched to an apartment.
        * @example A-1042
        */
-      apartmentExternalId?: string | null;
+      apartmentExternalId?: null | string;
       /**
        * @description Name of the uploaded printout file, for example 'rozliczenie-2025.pdf'.
        * @example rozliczenie-2025.pdf
        */
       fileName: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Machine-readable kind of the issue found in the settlement printout.
        * @example unreadable
        * @enum {string}
        */
@@ -4222,16 +2805,15 @@ export interface components {
         | 'aborted'
         | 'rounding';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Human-readable explanation of the issue, in English.
        * @example Invalid amount on line 12
        */
       message: string;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The printout page the issue was found on; null when unknown.
        * @example 1
        */
-      page?: number | null;
+      page?: null | number;
       /**
        * @description Severity of the finding: error blocks the settlement import, warning is only reported.
        * @example error
@@ -4239,19 +2821,7 @@ export interface components {
        */
       severity: 'error' | 'warning';
     };
-    /**
-     * @description One charge line of a utility settlement: kind, description, period dates, quantity, unit price and amount in PLN.
-     * @example {
-     *       "amount": "150.40",
-     *       "dateFrom": "2025-01-01",
-     *       "dateTo": "2025-01-01",
-     *       "description": "Woda zimna i ciepła",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "kind": "Lipowa 5/1",
-     *       "quantity": "52.40",
-     *       "unitPrice": "4.85"
-     *     }
-     */
+    /** @description One charge line of a utility settlement: kind, description, period dates, quantity, unit price and amount in PLN. */
     Line: {
       /**
        * @description Amount of this settlement line in PLN as a decimal string; positive means charged to the apartment.
@@ -4259,17 +2829,17 @@ export interface components {
        */
       amount: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description First day of the line's period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       dateFrom: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Last day of the line's period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       dateTo: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Description of the settlement line as printed, for example the utility name.
        * @example Woda zimna i ciepła
        */
       description: string;
@@ -4278,8 +2848,11 @@ export interface components {
        * @example cmiqi2top0006x0ko1234abcd
        */
       id: string;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      kind: components['schemas']['LineKind'];
+      /**
+       * @description Kind of the settlement line, for example an advance or a consumption line.
+       * @example ADVANCE
+       */
+      kind: string;
       /**
        * @description Quantity of the charge in its unit (for example m², m³ or a flat month); a decimal string.
        * @example 52.40
@@ -4291,28 +2864,12 @@ export interface components {
        */
       unitPrice: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example Lipowa 5/1
-     */
-    LineKind: string;
-    /**
-     * @description Ballot cast through a confirmation link, with answers per question.
-     * @example {
-     *       "answers": {
-     *         "cmiqi2top0006x0ko1234abcd": "Za"
-     *       },
-     *       "apartment": "Lipowa 5/1",
-     *       "apartmentId": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
+    /** @description Ballot cast through a confirmation link, with answers per question. */
     LinkBallot: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      answers: {
-        [key: string]: 'Za' | 'Przeciw' | 'Wstrzymał(a) się';
-      };
+      /** @description The answers the confirmation link casts, by apartment id and then question id. */
+      answers: components['schemas']['Answers'];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The apartment the ballot is cast for, shown as its address.
        * @example Lipowa 5/1
        */
       apartment: string;
@@ -4322,23 +2879,8 @@ export interface components {
        */
       apartmentId: string;
     };
-    /**
-     * @description One row of an association or voting list with counts sized by the row's data.
-     * @example {
-     *       "ballotCount": 3,
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "endsAt": "2025-01-15T10:30:00.000Z",
-     *       "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *       "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "questionCount": 3,
-     *       "status": "ACTIVE",
-     *       "title": "Budżet wspólnoty na 2026 rok"
-     *     }
-     */
     ListItem: {
       /**
-       * Format: int64
        * @description Number of ballots cast in the voting (or for the question); a count, never negative.
        * @example 3
        */
@@ -4351,10 +2893,10 @@ export interface components {
       createdAt: string;
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Deadline of the voting as an ISO date-time; null when it never closes on its own.
        * @example 2025-01-15T10:30:00.000Z
        */
-      endsAt: string;
+      endsAt: null | string;
       /**
        * @description cuid2 identifier of the homeowners' association; on admin apartment endpoints it is part of the address and need not equal the apartment's association.
        * @example cmiqi2top0006x0ko1234abcd
@@ -4371,13 +2913,12 @@ export interface components {
        */
       id: string;
       /**
-       * Format: int64
        * @description Number of questions in the voting; a count, never negative.
        * @example 3
        */
       questionCount: number;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Status of the voting: DRAFT, ACTIVE, CLOSED or ARCHIVED.
        * @example ACTIVE
        * @enum {string}
        */
@@ -4388,60 +2929,13 @@ export interface components {
        */
       title: string;
     };
-    /**
-     * @description One page of user accounts with pagination fields.
-     * @example {
-     *       "pagination": {
-     *         "limit": 20,
-     *         "page": 1,
-     *         "total": 42,
-     *         "totalPages": 42
-     *       },
-     *       "users": [
-     *         {
-     *           "apartments": [
-     *             {
-     *               "address": "Lipowa 5/1",
-     *               "building": "Lipowa 5",
-     *               "city": "Warszawa",
-     *               "email": "jan.kowalski@example.pl",
-     *               "externalApartmentId": "A-1042",
-     *               "externalOwnerId": "WL-77",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "isActive": true,
-     *               "number": "5/1",
-     *               "owner": "Jan Kowalski",
-     *               "postalCode": "00-001",
-     *               "shareRatio": 0.0423
-     *             }
-     *           ],
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "email": "jan.kowalski@example.pl",
-     *           "emailVerified": true,
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "mustChangePassword": true,
-     *           "name": "Jan Kowalski",
-     *           "role": "TENANT",
-     *           "status": "APPROVED",
-     *           "updatedAt": "2025-01-15T10:30:00.000Z"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description One page of user accounts with pagination fields. */
     ListPage: {
       /** @description Pagination fields of the page (page, limit, total, totalPages); see Pagination. */
       pagination: components['schemas']['AdminPagination'];
       /** @description User accounts on this page, ordered by the requested sort; empty when none match. */
       users: components['schemas']['Users'][];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "email": "anna@example.com",
-     *       "password": "SekretneHaslo1!",
-     *       "turnstileToken": "1x00000000000000000000AA"
-     *     }
-     */
     LoginRequest: {
       /**
        * @description The e-mail address of the account.
@@ -4459,19 +2953,7 @@ export interface components {
        */
       turnstileToken?: string;
     };
-    /**
-     * @description The signed-in account as stored: id, name, e-mail, role, status and password flags.
-     * @example {
-     *       "authMethod": "CREDENTIALS",
-     *       "email": "jan.kowalski@example.pl",
-     *       "emailVerified": true,
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "mustChangePassword": true,
-     *       "name": "Jan Kowalski",
-     *       "role": "TENANT",
-     *       "status": "APPROVED"
-     *     }
-     */
+    /** @description The signed-in account as stored: id, name, e-mail, role, status and password flags. */
     Me: {
       /**
        * @description How the account signs in: CREDENTIALS (e-mail and password) or GOOGLE.
@@ -4503,48 +2985,33 @@ export interface components {
        * @description Display name of the record (association, account or meter); never empty in a complete record.
        * @example Jan Kowalski
        */
-      name: string | null;
+      name: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Role of the signed-in account: ADMIN or TENANT.
        * @example TENANT
        * @enum {string}
        */
       role: 'ADMIN' | 'TENANT';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Approval status of the signed-in account: PENDING, APPROVED or REJECTED.
        * @example APPROVED
        * @enum {string}
        */
       status: 'PENDING' | 'APPROVED' | 'REJECTED';
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Lipowa 5/1"
-     *         }
-     *       ]
-     *     }
-     */
     MeetingApartments: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['ApartmentOption'][];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "answers": {
-     *         "cmiqi2top0006x0ko1234abcd": {
-     *           "cmiqi2top0006x0ko1234abcd": "Lipowa 5/1"
-     *         }
-     *       },
-     *       "apartmentId": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
     MeetingBallotRequest: {
-      /** @description Answers by apartment id, then question id, each one Za, Przeciw or Wstrzymał(a) się. */
+      /**
+       * @description Answers by apartment id, then question id, each one Za, Przeciw or Wstrzymał(a) się.
+       * @example {
+       *       "apt_1": {
+       *         "q_1": "Za"
+       *       }
+       *     }
+       */
       answers: {
         [key: string]: {
           [key: string]: string;
@@ -4556,16 +3023,10 @@ export interface components {
        */
       apartmentId: string;
     };
-    /**
-     * @description Meter device option for the readings picker of an apartment.
-     * @example {
-     *       "device": "Wodomierz główny",
-     *       "label": "Wodomierz główny"
-     *     }
-     */
+    /** @description Meter device option for the readings picker of an apartment. */
     MeterOption: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Name of the meter device, as printed on the settlement.
        * @example Wodomierz główny
        */
       device: string;
@@ -4575,22 +3036,7 @@ export interface components {
        */
       label: string;
     };
-    /**
-     * @description One meter reading pair of a settlement: device, serial number, start/end dates and values, consumption in the meter unit.
-     * @example {
-     *       "consumption": "14.30",
-     *       "device": "Wodomierz główny",
-     *       "endDate": "2025-01-15T10:30:00.000Z",
-     *       "endValue": "134.80",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "label": "Wodomierz główny",
-     *       "serialNumber": "2025-0042",
-     *       "startDate": "2025-01-15T10:30:00.000Z",
-     *       "startValue": "120.50",
-     *       "unit": "m³",
-     *       "utilityName": "Woda zimna"
-     *     }
-     */
+    /** @description One meter reading pair of a settlement: device, serial number, start/end dates and values, consumption in the meter unit. */
     MeterReading: {
       /**
        * @description Consumption between the start and end reading, in the meter's unit (for example m³ or kWh); a decimal string, never negative for a valid reading pair.
@@ -4598,12 +3044,12 @@ export interface components {
        */
       consumption: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Name of the meter device the reading belongs to, as printed on the settlement.
        * @example Wodomierz główny
        */
       device: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Date of the end reading as an ISO date-time in UTC.
        * @example 2025-01-15T10:30:00.000Z
        */
       endDate: string;
@@ -4628,7 +3074,7 @@ export interface components {
        */
       serialNumber: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Date of the start reading as an ISO date-time in UTC.
        * @example 2025-01-15T10:30:00.000Z
        */
       startDate: string;
@@ -4646,36 +3092,22 @@ export interface components {
        * @description Name of the utility (for example cold water or heating) as printed on the settlement.
        * @example Woda zimna
        */
-      utilityName: string | null;
+      utilityName: null | string;
     };
-    /**
-     * @description Monthly differing/explained counts of a year validation.
-     * @example {
-     *       "differing": 3,
-     *       "explainedBySettlement": 3
-     *     }
-     */
+    /** @description Monthly differing/explained counts of a year validation. */
     MonthCounts: {
       /**
-       * Format: int64
        * @description Number of months whose stored and recalculated values differ; a count, never negative.
        * @example 3
        */
       differing: number;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many of the month's differences the settlement documents explain; a count, never negative.
        * @example 3
        */
       explainedBySettlement: number;
     };
-    /**
-     * @description Charges of one month in PLN as a decimal string, with the period in YYYYMM format.
-     * @example {
-     *       "period": "202501",
-     *       "totalAmount": "1250.00"
-     *     }
-     */
+    /** @description Charges of one month in PLN as a decimal string, with the period in YYYYMM format. */
     MonthlyCharge: {
       /**
        * @description Accounting period in YYYYMM format (Europe/Warsaw), for example '202501' for January 2025.
@@ -4688,18 +3120,7 @@ export interface components {
        */
       totalAmount: string;
     };
-    /**
-     * @description Monthly charge sums ending at the current month for one apartment, for the dashboard chart.
-     * @example {
-     *       "apartmentId": "cmiqi2top0006x0ko1234abcd",
-     *       "charges": [
-     *         {
-     *           "period": "202501",
-     *           "totalAmount": "1250.00"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Monthly charge sums ending at the current month for one apartment, for the dashboard chart. */
     MonthlyCharges: {
       /**
        * @description cuid2 identifier of the apartment this record belongs to; always the caller's own apartment on tenant endpoints.
@@ -4709,16 +3130,6 @@ export interface components {
       /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
       charges: components['schemas']['MonthlyCharge'][];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "externalId": "TEST01",
-     *       "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *       "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
     Notice: {
       /**
        * @description External identifier of the association in the legacy export; empty for associations created in this system.
@@ -4729,12 +3140,12 @@ export interface components {
        * @description Footer notice text of the association shown on tenant views; null when the association sets no footer.
        * @example Dyżury administracji: poniedziałek 16:00-18:00
        */
-      footer: string | null;
+      footer: null | string;
       /**
        * @description Header notice text of the association shown on tenant views; null when the association sets no header.
        * @example Ważne: od stycznia zmieniają się stawki zaliczek
        */
-      header: string | null;
+      header: null | string;
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
        * @example cmiqi2top0006x0ko1234abcd
@@ -4746,38 +3157,12 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Associations carrying a dashboard notice, with header and footer texts.
-     * @example {
-     *       "homeownersAssociations": [
-     *         {
-     *           "externalId": "TEST01",
-     *           "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *           "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "name": "Jan Kowalski"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Associations carrying a dashboard notice, with header and footer texts. */
     Notices: {
       /** @description Homeowners' associations listed for the caller or the admin, ordered by name. */
       homeownersAssociations: components['schemas']['Notice'][];
     };
-    /**
-     * @description Dashboard charge notification of an apartment (period, quantity, unit price and total in PLN).
-     * @example {
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "description": "Zaliczka na media",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "lineNo": 3,
-     *       "quantity": "52.40",
-     *       "totalAmount": "1250.00",
-     *       "unit": "m³",
-     *       "unitPrice": "4.85",
-     *       "updatedAt": "2025-01-15T10:30:00.000Z"
-     *     }
-     */
+    /** @description Dashboard charge notification of an apartment (period, quantity, unit price and total in PLN). */
     Notification: {
       /**
        * Format: date-time
@@ -4786,7 +3171,7 @@ export interface components {
        */
       createdAt: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Description of the charge notification, for example the utility it covers.
        * @example Zaliczka na media
        */
       description: string;
@@ -4796,7 +3181,6 @@ export interface components {
        */
       id: string;
       /**
-       * Format: int64
        * @description Line number of the row on the printed settlement (1-based), used to reconcile the import with the printout.
        * @example 3
        */
@@ -4828,63 +3212,35 @@ export interface components {
        */
       updatedAt: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "userIds": [
-     *         "Lipowa 5/1"
-     *       ]
-     *     }
-     */
     NotifyRequest: {
       /** @description The accounts to send the voting e-mail to; an empty list notifies every eligible voter. */
       userIds: string[];
     };
-    /**
-     * @description Counts of a voting notification run: sent and failed e-mails.
-     * @example {
-     *       "failed": 3,
-     *       "sent": 3
-     *     }
-     */
+    /** @description Counts of a voting notification run: sent and failed e-mails. */
     NotifyResult: {
       /**
-       * Format: int64
        * @description Number of e-mails (or items) that failed to send; a count, never negative.
        * @example 3
        */
       failed: number;
       /**
-       * Format: int64
        * @description Number of e-mails successfully sent; a count, never negative.
        * @example 3
        */
       sent: number;
     };
-    /**
-     * @description Apartment option for pickers: id, address label and association id.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "homeownersAssociation": {
-     *         "name": "Jan Kowalski"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski"
-     *     }
-     */
+    /** @description Apartment option for pickers: id, address label and association id. */
     Option: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /** @description The homeowners' association of the apartment; see the association schema for its fields. */
       homeownersAssociation: components['schemas']['HoaName'];
       /**
@@ -4901,18 +3257,12 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
     };
-    /**
-     * @description Provenance of a stored settlement: source file name and the printed owner.
-     * @example {
-     *       "issuedOn": "2025-01-01",
-     *       "sourceFileName": "rozliczenie-2025.pdf"
-     *     }
-     */
+    /** @description Provenance of a stored settlement: source file name and the printed owner. */
     Origin: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Date the source document was issued, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       issuedOn: string;
@@ -4922,25 +3272,12 @@ export interface components {
        */
       sourceFileName: string;
     };
-    /**
-     * @description The caller's own ballot in a voting: answers per question and the apartment share.
-     * @example {
-     *       "answers": {
-     *         "cmiqi2top0006x0ko1234abcd": "Za"
-     *       },
-     *       "apartment": "Lipowa 5/1",
-     *       "fromMeeting": true,
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "share": 0.0423
-     *     }
-     */
+    /** @description The caller's own ballot in a voting: answers per question and the apartment share. */
     OwnBallot: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      answers: {
-        [key: string]: 'Za' | 'Przeciw' | 'Wstrzymał(a) się';
-      };
+      /** @description The caller's own answers by apartment id, then question id. */
+      answers: components['schemas']['Answers'];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The apartment the ballot was cast for, shown as its address.
        * @example Lipowa 5/1
        */
       apartment: string;
@@ -4958,128 +3295,39 @@ export interface components {
        * @description Apartment's share in the community as a fraction between 0 and 1 (numerator/denominator); null when the denominator is zero or unknown.
        * @example 0.0423
        */
-      share: number | null;
+      share: null | number;
     };
-    /**
-     * @description One page of apartments for administration, with pagination fields.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "address": "Lipowa 5/1",
-     *           "building": "Lipowa 5",
-     *           "city": "Warszawa",
-     *           "email": "jan.kowalski@example.pl",
-     *           "externalApartmentId": "A-1042",
-     *           "externalOwnerId": "WL-77",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "isActive": true,
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski",
-     *           "postalCode": "00-001",
-     *           "shareRatio": 0.0423
-     *         }
-     *       ],
-     *       "hoa": {
-     *         "externalId": "TEST01",
-     *         "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *         "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Jan Kowalski"
-     *       },
-     *       "pagination": {
-     *         "limit": 20,
-     *         "page": 1,
-     *         "total": 42,
-     *         "totalPages": 42
-     *       }
-     *     }
-     */
+    /** @description One page of apartments for administration, with pagination fields. */
     Page: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['Summary'][];
       /** @description The homeowners' association this entry belongs to; see HoaNameOnly. */
-      hoa: components['schemas']['ApartmentsHoaNotice'] | null;
+      hoa: components['schemas']['ApartmentsHoaNotice'];
       /** @description Pagination fields of the page (page, limit, total, totalPages); see Pagination. */
       pagination: components['schemas']['ApartmentsPagination'];
     };
-    /**
-     * @description Pagination fields of a list answer.
-     * @example {
-     *       "limit": 20,
-     *       "page": 1,
-     *       "total": 42
-     *     }
-     */
-    Pagination: {
-      /**
-       * Format: int64
-       * @description How many rows one page holds.
-       * @example 20
-       */
-      limit: number;
-      /**
-       * Format: int64
-       * @description The current page, starting at 1.
-       * @example 1
-       */
-      page: number;
-      /**
-       * Format: int64
-       * @description How many rows match in total.
-       * @example 42
-       */
-      total: number;
-    };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "homeownersAssociation": {
-     *         "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *         "createdAt": "2025-01-15T10:30:00.000Z",
-     *         "externalId": "TEST01",
-     *         "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *         "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Wspólnota Mieszkaniowa Lipowa",
-     *         "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "updatedAt": "2025-01-15T10:30:00.000Z"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "postalCode": "00-001",
-     *       "shareRatio": 0.0423
-     *     }
-     */
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     PaymentApartment: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -5111,74 +3359,21 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
+      shareRatio: null | number;
     };
-    /**
-     * @description Monthly charges and payments of one apartment for one year, with opening and closing balances in PLN.
-     * @example {
-     *       "apartment": {
-     *         "address": "Lipowa 5/1",
-     *         "building": "Lipowa 5",
-     *         "city": "Warszawa",
-     *         "email": "jan.kowalski@example.pl",
-     *         "externalApartmentId": "A-1042",
-     *         "externalOwnerId": "WL-77",
-     *         "homeownersAssociation": {
-     *           "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "externalId": "TEST01",
-     *           "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *           "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "name": "Wspólnota Mieszkaniowa Lipowa",
-     *           "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "updatedAt": "2025-01-15T10:30:00.000Z"
-     *         },
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "isActive": true,
-     *         "number": "5/1",
-     *         "owner": "Jan Kowalski",
-     *         "postalCode": "00-001",
-     *         "shareRatio": 0.0423
-     *       },
-     *       "cutoffPeriod": "202412",
-     *       "payment": {
-     *         "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *         "calculatedCharges": [
-     *           "150.40"
-     *         ],
-     *         "calculatedClosingBalance": "120.60",
-     *         "createdAt": "2025-01-15T10:30:00.000Z",
-     *         "dateFrom": "2025-01-15T10:30:00.000Z",
-     *         "dateTo": "2025-01-15T10:30:00.000Z",
-     *         "iD": "cmiqi2top0006x0ko1234abcd",
-     *         "openingBalance": "45.20",
-     *         "openingDebt": "45.20",
-     *         "openingSurplus": "0.00",
-     *         "payments": [
-     *           "150.40"
-     *         ],
-     *         "updatedAt": "2025-01-15T10:30:00.000Z",
-     *         "year": 2025
-     *       },
-     *       "paymentYears": [
-     *         2025
-     *       ]
-     *     }
-     */
+    /** @description Monthly charges and payments of one apartment for one year, with opening and closing balances in PLN. */
     PaymentDetails: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The apartment the payment details belong to, with its association. */
       apartment: components['schemas']['PaymentApartment'];
       /**
        * @description Last period (YYYYMM, Europe/Warsaw) included in the stored data; charges after it are not shown.
@@ -5190,36 +3385,13 @@ export interface components {
       /** @description Years (for example 2025) for which payments exist for the apartment, newest first; empty when there are none. */
       paymentYears: number[];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *       "calculatedCharges": [
-     *         "150.40"
-     *       ],
-     *       "calculatedClosingBalance": "120.60",
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "dateFrom": "2025-01-15T10:30:00.000Z",
-     *       "dateTo": "2025-01-15T10:30:00.000Z",
-     *       "iD": "cmiqi2top0006x0ko1234abcd",
-     *       "openingBalance": "45.20",
-     *       "openingDebt": "45.20",
-     *       "openingSurplus": "0.00",
-     *       "payments": [
-     *         "150.40"
-     *       ],
-     *       "updatedAt": "2025-01-15T10:30:00.000Z",
-     *       "year": 2025
-     *     }
-     */
+    /** @description Payment summary of one apartment for one year: balances and dates in PLN, plus twelve monthly payment and charge amounts (januaryPayments to decemberPayments, calculatedJanuaryCharges to calculatedDecemberCharges). */
     Payments: {
       /**
        * @description cuid2 identifier of the apartment the payment summary belongs to.
        * @example cmiqi2top0006x0ko1234abcd
        */
-      apartmentID: string;
-      /** @description Charges recalculated for the year, in PLN as a decimal string; positive is charged to the tenant. */
-      calculatedCharges: string[];
+      apartmentId: string;
       /**
        * @description Closing balance recalculated from the stored rows, in PLN as a decimal string; positive means the tenant still owes that amount.
        * @example 120.60
@@ -5233,13 +3405,13 @@ export interface components {
       createdAt: string;
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Start of the period the payment summary covers, as an ISO date-time in UTC.
        * @example 2025-01-15T10:30:00.000Z
        */
       dateFrom: string;
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description End of the period the payment summary covers, as an ISO date-time in UTC.
        * @example 2025-01-15T10:30:00.000Z
        */
       dateTo: string;
@@ -5247,7 +3419,7 @@ export interface components {
        * @description cuid2 identifier of the apartment of this payment summary.
        * @example cmiqi2top0006x0ko1234abcd
        */
-      iD: string;
+      id: string;
       /**
        * @description Balance at the start of the year in PLN as a decimal string; positive means owed by the tenant.
        * @example 45.20
@@ -5263,8 +3435,6 @@ export interface components {
        * @example 0.00
        */
       openingSurplus: string;
-      /** @description Payments of the apartment, oldest first; empty when the apartment has no payments. */
-      payments: string[];
       /**
        * Format: date-time
        * @description Date-time (UTC ISO 8601) of the last change to the record; never null.
@@ -5272,83 +3442,33 @@ export interface components {
        */
       updatedAt: string;
       /**
-       * Format: int64
        * @description Calendar year this record belongs to (for example 2025), in Europe/Warsaw time.
        * @example 2025
        */
       year: number;
     };
-    /**
-     * @description One apartment of the payments overview with its association and payment years.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "homeownersAssociation": {
-     *         "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *         "createdAt": "2025-01-15T10:30:00.000Z",
-     *         "externalId": "TEST01",
-     *         "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *         "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Wspólnota Mieszkaniowa Lipowa",
-     *         "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *         "updatedAt": "2025-01-15T10:30:00.000Z"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "payments": [
-     *         {
-     *           "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *           "calculatedCharges": [
-     *             "150.40"
-     *           ],
-     *           "calculatedClosingBalance": "120.60",
-     *           "createdAt": "2025-01-15T10:30:00.000Z",
-     *           "dateFrom": "2025-01-15T10:30:00.000Z",
-     *           "dateTo": "2025-01-15T10:30:00.000Z",
-     *           "iD": "cmiqi2top0006x0ko1234abcd",
-     *           "openingBalance": "45.20",
-     *           "openingDebt": "45.20",
-     *           "openingSurplus": "0.00",
-     *           "payments": [
-     *             "150.40"
-     *           ],
-     *           "updatedAt": "2025-01-15T10:30:00.000Z",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "postalCode": "00-001",
-     *       "shareRatio": 0.0423
-     *     }
-     */
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     PaymentsApartment: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -5380,86 +3500,26 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
       /** @description Payments of the apartment, oldest first; empty when the apartment has no payments. */
       payments: components['schemas']['Payments'][];
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
+      shareRatio: null | number;
     };
-    /**
-     * @description Payment years and closing balances per apartment of the caller; amounts in PLN as decimal strings.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "address": "Lipowa 5/1",
-     *           "building": "Lipowa 5",
-     *           "city": "Warszawa",
-     *           "email": "jan.kowalski@example.pl",
-     *           "externalApartmentId": "A-1042",
-     *           "externalOwnerId": "WL-77",
-     *           "homeownersAssociation": {
-     *             "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *             "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *             "createdAt": "2025-01-15T10:30:00.000Z",
-     *             "externalId": "TEST01",
-     *             "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *             "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "name": "Wspólnota Mieszkaniowa Lipowa",
-     *             "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *             "updatedAt": "2025-01-15T10:30:00.000Z"
-     *           },
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "isActive": true,
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski",
-     *           "payments": [
-     *             {
-     *               "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *               "calculatedCharges": [
-     *                 "150.40"
-     *               ],
-     *               "calculatedClosingBalance": "120.60",
-     *               "createdAt": "2025-01-15T10:30:00.000Z",
-     *               "dateFrom": "2025-01-15T10:30:00.000Z",
-     *               "dateTo": "2025-01-15T10:30:00.000Z",
-     *               "iD": "cmiqi2top0006x0ko1234abcd",
-     *               "openingBalance": "45.20",
-     *               "openingDebt": "45.20",
-     *               "openingSurplus": "0.00",
-     *               "payments": [
-     *                 "150.40"
-     *               ],
-     *               "updatedAt": "2025-01-15T10:30:00.000Z",
-     *               "year": 2025
-     *             }
-     *           ],
-     *           "postalCode": "00-001",
-     *           "shareRatio": 0.0423
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Payment years and closing balances per apartment of the caller; amounts in PLN as decimal strings. */
     PaymentsOverview: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['PaymentsApartment'][];
     };
-    /**
-     * @description Stored-period range (periodFrom/periodTo) replaced by an import.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "periodFrom": "2025-01-01",
-     *       "periodTo": "2025-01-01"
-     *     }
-     */
+    /** @description Stored-period range (periodFrom/periodTo) replaced by an import. */
     Period: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -5467,45 +3527,31 @@ export interface components {
        */
       id: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description First day of the settlement period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodFrom: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Last day of the settlement period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodTo: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "dateFrom": "2025-01-15T10:30:00.000Z",
-     *       "dateTo": "2025-01-15T10:30:00.000Z",
-     *       "description": "Zaliczka na media",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "period": "202501",
-     *       "quantity": "52.40",
-     *       "totalAmount": "1250.00",
-     *       "unit": "m³",
-     *       "unitPrice": "4.85"
-     *     }
-     */
     PeriodItem: {
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
-       * @example 2025-01-15T10:30:00.000Z
+       * @description Start of the charge's period, as an ISO date-time in UTC.
+       * @example 2025-01-01T00:00:00.000Z
        */
       dateFrom: string;
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
-       * @example 2025-01-15T10:30:00.000Z
+       * @description End of the charge's period, as an ISO date-time in UTC.
+       * @example 2025-01-31T00:00:00.000Z
        */
       dateTo: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Description of the charge, for example the utility or the fee.
        * @example Zaliczka na media
        */
       description: string;
@@ -5540,17 +3586,9 @@ export interface components {
        */
       unitPrice: string;
     };
-    /**
-     * @description Aggregate of charges in one period: the period (YYYYMM), the number of charges and their total in PLN.
-     * @example {
-     *       "count": 3,
-     *       "period": "202501",
-     *       "total": "150.40"
-     *     }
-     */
+    /** @description Aggregate of charges in one period: the period (YYYYMM), the number of charges and their total in PLN. */
     PeriodTotal: {
       /**
-       * Format: int64
        * @description Number of records in the group; a count, never negative.
        * @example 3
        */
@@ -5566,69 +3604,22 @@ export interface components {
        */
       total: string;
     };
-    /**
-     * @description Stored privacy policy text (Markdown), rendered by the SPA; null content when none is stored.
-     * @example {
-     *       "privacyPolicy": "# Polityka prywatności\n\nWspólnota administruje danymi lokatorów."
-     *     }
-     */
+    /** @description Stored privacy policy text (Markdown), rendered by the SPA; null content when none is stored. */
     Policy: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The privacy policy Markdown text; null when none is published.
        * @example # Polityka prywatności
        *
        *     Wspólnota administruje danymi lokatorów.
        */
-      privacyPolicy: string | null;
+      privacyPolicy: null | string;
     };
-    /**
-     * @description Parsed preview of one uploaded printout file, with records and warnings.
-     * @example {
-     *       "documentType": "utility",
-     *       "errors": [
-     *         {
-     *           "apartmentExternalId": "A-1042",
-     *           "fileName": "rozliczenie-2025.pdf",
-     *           "kind": "unreadable",
-     *           "message": "Invalid amount on line 12",
-     *           "page": 1,
-     *           "severity": "error"
-     *         }
-     *       ],
-     *       "fileName": "rozliczenie-2025.pdf",
-     *       "records": [
-     *         {
-     *           "apartmentExternalId": "A-1042",
-     *           "apartmentLabel": "Lipowa 5/1",
-     *           "confirmations": [
-     *             "owner-annotation"
-     *           ],
-     *           "key": "billing-period-202501",
-     *           "matchedOwner": "Jan Kowalski",
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01",
-     *           "printedOwner": "Jan Kowalski",
-     *           "status": "Lipowa 5/1",
-     *           "totalAmount": "1250.00"
-     *         }
-     *       ],
-     *       "warnings": [
-     *         {
-     *           "apartmentExternalId": "A-1042",
-     *           "fileName": "rozliczenie-2025.pdf",
-     *           "kind": "unreadable",
-     *           "message": "Invalid amount on line 12",
-     *           "page": 1,
-     *           "severity": "error"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Parsed preview of one uploaded printout file, with records and warnings. */
     PreviewFile: {
       /**
        * @description Kind of settlement document: utility (media) or annual (yearly rozliczenie).
        * @example utility
-       * @enum {string|null}
+       * @enum {null|string}
        */
       documentType: 'utility' | 'annual' | null;
       /** @description Errors found while processing, in the order they occurred; empty when there were none. */
@@ -5643,35 +3634,19 @@ export interface components {
       /** @description Non-blocking findings for this file or document, in the order they occurred; empty when there were none. */
       warnings: components['schemas']['Issue'][];
     };
-    /**
-     * @description One parsed settlement record of a preview, matched to an apartment and owner annotations.
-     * @example {
-     *       "apartmentExternalId": "A-1042",
-     *       "apartmentLabel": "Lipowa 5/1",
-     *       "confirmations": [
-     *         "owner-annotation"
-     *       ],
-     *       "key": "billing-period-202501",
-     *       "matchedOwner": "Jan Kowalski",
-     *       "periodFrom": "2025-01-01",
-     *       "periodTo": "2025-01-01",
-     *       "printedOwner": "Jan Kowalski",
-     *       "status": "Lipowa 5/1",
-     *       "totalAmount": "1250.00"
-     *     }
-     */
+    /** @description One parsed settlement record of a preview, matched to an apartment and owner annotations. */
     PreviewRecord: {
       /**
        * @description External identifier of the apartment in the legacy export (the lok key); empty when the record is not matched to an apartment.
        * @example A-1042
        */
-      apartmentExternalId: string | null;
+      apartmentExternalId: null | string;
       /**
        * @description Human-readable label of the apartment (its address), as printed or exported; never empty.
        * @example Lipowa 5/1
        */
       apartmentLabel: string;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Confirmations the record needs before it can be stored; empty when none are needed. */
       confirmations: ('owner-annotation' | 'replace')[];
       /**
        * @description Machine key of this entry: the field, period or sort key it refers to; never empty.
@@ -5682,14 +3657,14 @@ export interface components {
        * @description Owner annotation matched on the printout for this apartment; empty when the printout names no owner.
        * @example Jan Kowalski
        */
-      matchedOwner: string | null;
+      matchedOwner: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description First day of the record's period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodFrom: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Last day of the record's period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodTo: string;
@@ -5698,108 +3673,45 @@ export interface components {
        * @example Jan Kowalski
        */
       printedOwner: string;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      status: components['schemas']['RecordStatus'];
+      /**
+       * @description What the import does with the record: new, changed, unchanged or blocked.
+       * @example new
+       */
+      status: string;
       /**
        * @description Total amount in PLN as a decimal string; positive is charged, except on payment summaries where positive means paid by the tenant.
        * @example 1250.00
        */
       totalAmount: string;
     };
-    /**
-     * @description Preview of a settlement import without writing: parsed records, findings and removals.
-     * @example {
-     *       "files": [
-     *         {
-     *           "documentType": "utility",
-     *           "errors": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "fileName": "rozliczenie-2025.pdf",
-     *               "kind": "unreadable",
-     *               "message": "Invalid amount on line 12",
-     *               "page": 1,
-     *               "severity": "error"
-     *             }
-     *           ],
-     *           "fileName": "rozliczenie-2025.pdf",
-     *           "records": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "apartmentLabel": "Lipowa 5/1",
-     *               "confirmations": [
-     *                 "owner-annotation"
-     *               ],
-     *               "key": "billing-period-202501",
-     *               "matchedOwner": "Jan Kowalski",
-     *               "periodFrom": "2025-01-01",
-     *               "periodTo": "2025-01-01",
-     *               "printedOwner": "Jan Kowalski",
-     *               "status": "Lipowa 5/1",
-     *               "totalAmount": "1250.00"
-     *             }
-     *           ],
-     *           "warnings": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "fileName": "rozliczenie-2025.pdf",
-     *               "kind": "unreadable",
-     *               "message": "Invalid amount on line 12",
-     *               "page": 1,
-     *               "severity": "error"
-     *             }
-     *           ]
-     *         }
-     *       ],
-     *       "removals": 3
-     *     }
-     */
+    /** @description Preview of a settlement import without writing: parsed records, findings and removals. */
     PreviewResponse: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Preview of each uploaded file, in upload order. */
       files: components['schemas']['PreviewFile'][];
       /**
-       * Format: int64
        * @description Charge removals the import would perform, grouped per association and period; empty when nothing would be removed.
        * @example 3
        */
       removals: number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "currentPassword": "SekretneHaslo1!",
-     *       "name": "Jan Kowalski",
-     *       "newPassword": "SekretneHaslo1!"
-     *     }
-     */
     ProfileRequest: {
       /**
-       * Format: byte
        * @description The current password as a JSON string; required to change the password unless a forced change is pending.
        * @example SekretneHaslo1!
        */
       currentPassword?: string;
       /**
-       * Format: byte
        * @description The new display name as a JSON string.
        * @example Jan Kowalski
        */
       name?: string;
       /**
-       * Format: byte
        * @description The new password as a JSON string.
        * @example SekretneHaslo1!
        */
       newPassword?: string;
     };
-    /**
-     * @description One voting question with its 1-based position and text.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "position": 3,
-     *       "text": "Czy przyjmujecie budżet na 2026 rok?"
-     *     }
-     */
+    /** @description One voting question with its 1-based position and text. */
     Question: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -5807,23 +3719,16 @@ export interface components {
        */
       id: string;
       /**
-       * Format: int64
        * @description 1-based position of the question within the voting, in display order.
        * @example 3
        */
       position: number;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The text of the question the voters answer.
        * @example Czy przyjmujecie budżet na 2026 rok?
        */
       text: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "text": "Czy przyjmujecie budżet?"
-     *     }
-     */
     QuestionRequest: {
       /**
        * @description The text of the question voters answer (Za / Przeciw / Wstrzymal sie).
@@ -5831,27 +3736,7 @@ export interface components {
        */
       text: string;
     };
-    /**
-     * @description Per-question result: ballot counts per answer, shares and whether it passed.
-     * @example {
-     *       "canStillPass": true,
-     *       "counts": {
-     *         "ABSTAIN": 3,
-     *         "AGAINST": 3,
-     *         "FOR": 3
-     *       },
-     *       "passed": true,
-     *       "questionId": "cmiqi2top0006x0ko1234abcd",
-     *       "shares": {
-     *         "ABSTAIN": 0.0423,
-     *         "AGAINST": 0.0423,
-     *         "FOR": 0.0423
-     *       },
-     *       "text": "Czy przyjmujecie budżet na 2026 rok?",
-     *       "total": 42,
-     *       "totalShare": 0.6125
-     *     }
-     */
+    /** @description Per-question result: ballot counts per answer, shares and whether it passed. */
     QuestionResult: {
       /**
        * @description True when the ballots cast so far do not yet make the outcome mathematically certain.
@@ -5873,75 +3758,45 @@ export interface components {
       /** @description Per-question ballot shares (for/against/abstain) as fractions of the total share; see ChoiceShares. */
       shares: components['schemas']['ChoiceShares'];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The text of the question the results belong to.
        * @example Czy przyjmujecie budżet na 2026 rok?
        */
       text: string;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many ballots answered the question; a count, never negative.
        * @example 42
        */
       total: number;
       /**
+       * Format: double
        * @description Share (fraction 0-1) of all ballots cast for this question.
        * @example 0.6125
        */
       totalShare: number;
     };
-    /**
-     * @description Sort key and direction of meter readings.
-     * @example {
-     *       "direction": "asc",
-     *       "key": "billing-period-202501"
-     *     }
-     */
+    /** @description Sort key and direction of meter readings. */
     ReadingSort: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Sort direction: asc or desc.
        * @example asc
        */
-      direction: components['schemas']['Direction'];
+      direction: string;
       /**
        * @description Machine key of this entry: the field, period or sort key it refers to; never empty.
        * @example billing-period-202501
        */
       key: string;
     };
-    /**
-     * @description Query of the meter-readings view: meter device and sort field/direction.
-     * @example {
-     *       "meter": "Wodomierz główny",
-     *       "sort": {
-     *         "direction": "asc",
-     *         "key": "billing-period-202501"
-     *       }
-     *     }
-     */
+    /** @description Query of the meter-readings view: meter device and sort field/direction. */
     ReadingsQuery: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The meter device the readings are filtered by; null for every meter.
        * @example Wodomierz główny
        */
-      meter: string | null;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      meter: null | string;
+      /** @description The sort key and direction of the readings; see ReadingSort. */
       sort: components['schemas']['ReadingSort'];
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example Lipowa 5/1
-     */
-    RecordStatus: string;
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "email": "anna@example.com",
-     *       "isFirstAdmin": true,
-     *       "name": "Anna Kowalska",
-     *       "password": "SekretneHaslo1!",
-     *       "turnstileToken": "1x00000000000000000000AA"
-     *     }
-     */
     RegisterRequest: {
       /**
        * @description The e-mail address of the new account.
@@ -5969,12 +3824,6 @@ export interface components {
        */
       turnstileToken?: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "requiresVerification": true
-     *     }
-     */
     RegisteredBody: {
       /**
        * @description Whether the new account must confirm its e-mail address before signing in.
@@ -5982,13 +3831,7 @@ export interface components {
        */
       requiresVerification: boolean;
     };
-    /**
-     * @description Rename request/result of an association: id and new display name.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
+    /** @description Rename request/result of an association: id and new display name. */
     Rename: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -6001,13 +3844,6 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "name": "Jan Kowalski"
-     *     }
-     */
     RenameRequest: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -6020,27 +3856,14 @@ export interface components {
        */
       name: string;
     };
-    /**
-     * @description Outcome of resending the verification e-mail.
-     * @example {
-     *       "message": "Invalid amount on line 12"
-     *     }
-     */
+    /** @description Outcome of resending the verification e-mail. */
     Resent: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Result text of the resend request, in English.
        * @example Invalid amount on line 12
        */
       message: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "password": "SekretneHaslo1!",
-     *       "token": "cmiqi2top0006x0ko1234abcd",
-     *       "turnstileToken": "1x00000000000000000000AA"
-     *     }
-     */
     ResetPasswordRequest: {
       /**
        * @description The new password chosen for the account, as a JSON string; the password rules apply (length and strength).
@@ -6058,32 +3881,17 @@ export interface components {
        */
       turnstileToken?: string;
     };
-    /**
-     * @description Current session answer: the signed-in user id, the mustChangePassword hint and the cookie expiry (UTC ISO date-time).
-     * @example {
-     *       "expires": "2025-01-15T10:30:00.000Z",
-     *       "user": {
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "mustChangePassword": true
-     *       }
-     *     }
-     */
+    /** @description Current session answer: the signed-in user id, the mustChangePassword hint and the cookie expiry (UTC ISO date-time). */
     SessionBody: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description When the session cookie expires, as an ISO date-time in UTC.
        * @example 2025-01-15T10:30:00.000Z
        */
       expires: string;
       /** @description The account this section describes; see the user schema for its fields. */
       user: components['schemas']['SessionUser'];
     };
-    /**
-     * @description Session identity carried by the cookie: account id and the mustChangePassword redirect hint (never authorization).
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "mustChangePassword": true
-     *     }
-     */
+    /** @description Session identity carried by the cookie: account id and the mustChangePassword redirect hint (never authorization). */
     SessionUser: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -6096,13 +3904,7 @@ export interface components {
        */
       mustChangePassword: boolean;
     };
-    /**
-     * @description Result of activating or deactivating an apartment: its id and new active flag.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true
-     *     }
-     */
+    /** @description Result of activating or deactivating an apartment: its id and new active flag. */
     SetActive: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -6115,13 +3917,6 @@ export interface components {
        */
       isActive: boolean;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartmentId": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true
-     *     }
-     */
     SetActiveRequest: {
       /**
        * @description cuid2 identifier of the apartment this record belongs to; always the caller's own apartment on tenant endpoints.
@@ -6132,37 +3927,23 @@ export interface components {
        * @description True when the apartment is active and visible to its tenant; inactive apartments are hidden from tenants.
        * @example true
        */
-      isActive: boolean | null;
+      isActive: null | boolean;
     };
-    /**
-     * @description Application settings as the browser receives them (history window, privacy policy text).
-     * @example {
-     *       "privacyPolicy": "# Polityka prywatności\n\nWspólnota administruje danymi lokatorów.",
-     *       "tenantHistoryYearsBack": 3
-     *     }
-     */
+    /** @description Application settings as the browser receives them (history window, privacy policy text). */
     Settings: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The privacy policy text in Markdown; empty when none is set.
        * @example # Polityka prywatności
        *
        *     Wspólnota administruje danymi lokatorów.
        */
-      privacyPolicy: string | null;
+      privacyPolicy: null | string;
       /**
-       * Format: int64
        * @description How many years back tenants see payment history (0 means unlimited); an integer number of years.
        * @example 3
        */
       tenantHistoryYearsBack: number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "privacyPolicy": "# Polityka prywatności\n\nWspólnota administruje danymi lokatorów.",
-     *       "tenantHistoryYearsBack": 2
-     *     }
-     */
     SettingsUpdateRequest: {
       /**
        * @description The privacy policy Markdown text; must not contain unresolved [[placeholders]].
@@ -6170,33 +3951,13 @@ export interface components {
        *
        *     Wspólnota administruje danymi lokatorów.
        */
-      privacyPolicy?: string | null;
+      privacyPolicy?: null | string;
       /**
-       * Format: int64
        * @description How many previous years residents see; must be 0 or at least 1 and at most 10.
        * @example 2
        */
-      tenantHistoryYearsBack?: number | null;
+      tenantHistoryYearsBack?: null | number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "cleanImport": true,
-     *       "confirmations": [
-     *         {
-     *           "key": "billing-period-202501",
-     *           "reason": "owner-annotation"
-     *         }
-     *       ],
-     *       "files": [
-     *         {
-     *           "content": "H4sIAAAAAAAAAwtJLUktLskvLSpOzcwpzUjMS8xPVVBI0QAA",
-     *           "name": "Jan Kowalski"
-     *         }
-     *       ],
-     *       "skipValidation": true
-     *     }
-     */
     SettlementUploadRequest: {
       /**
        * @description Remove stored settlements of the same kind and periods first.
@@ -6213,13 +3974,7 @@ export interface components {
        */
       skipValidation?: boolean;
     };
-    /**
-     * @description Setup check answer: needsSetup and hasAdmin flags for first-admin registration.
-     * @example {
-     *       "hasAdmin": true,
-     *       "needsSetup": true
-     *     }
-     */
+    /** @description Setup check answer: needsSetup and hasAdmin flags for first-admin registration. */
     SetupBody: {
       /**
        * @description True when at least one administrator account already exists, so first-admin registration is closed.
@@ -6232,145 +3987,52 @@ export interface components {
        */
       needsSetup: boolean;
     };
-    /**
-     * @description Database statistics: entity row counts, last-change dates and per-association breakdowns.
-     * @example {
-     *       "annualSettlements": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "apartments": {
-     *         "active": 3,
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "associations": [
-     *         {
-     *           "annualSettlements": 3,
-     *           "apartments": 3,
-     *           "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "charges": 3,
-     *           "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "lastChargePeriod": "202412",
-     *           "name": "Jan Kowalski",
-     *           "notifications": 3,
-     *           "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "payments": 3,
-     *           "utilitySettlements": 3
-     *         }
-     *       ],
-     *       "charges": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "hoa": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "meterReadings": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "notifications": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "payments": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "users": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       },
-     *       "utilitySettlements": {
-     *         "count": 3,
-     *         "lastChangedAt": "2025-01-15T10:30:00.000Z",
-     *         "rangeFrom": "2025-01-01T00:00:00.000Z",
-     *         "rangeTo": "2025-12-31T00:00:00.000Z"
-     *       }
-     *     }
-     */
+    /** @description Database statistics: entity row counts, last-change dates and per-association breakdowns. */
     Stats: {
-      /** @description Number of stored annual settlement documents; a count, never negative. */
+      /** @description Row count and last-change date of the annual settlement documents. */
       annualSettlements: components['schemas']['DataTypeStats'];
-      /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
+      /** @description Row count and last-change date of the apartments, with the active and assigned breakdown. */
       apartments: components['schemas']['ApartmentStats'];
       /** @description Homeowners' associations covered by the statistics, one entry per association; empty when none exist. */
-      associations?: components['schemas']['AssociationStats'][] | null;
-      /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
+      associations?: null | components['schemas']['AssociationStats'][];
+      /** @description Row count and last-change date of the stored charges. */
       charges: components['schemas']['DataTypeStats'];
-      /** @description The homeowners' association this entry belongs to; see HoaNameOnly. */
+      /** @description Row count and last-change date of the homeowners' associations. */
       hoa: components['schemas']['DataTypeStats'];
-      /** @description Meter readings stored for the apartment, newest first; empty when no reading was imported. */
+      /** @description Row count and last-change date of the stored meter readings. */
       meterReadings: components['schemas']['DataTypeStats'];
-      /** @description Dashboard notifications derived from the association's data, newest first; empty when there is nothing to notify about. */
+      /** @description Row count and last-change date of the stored charge notifications. */
       notifications: components['schemas']['DataTypeStats'];
-      /** @description Payments of the apartment, oldest first; empty when the apartment has no payments. */
+      /** @description Row count and last-change date of the stored payment records. */
       payments: components['schemas']['DataTypeStats'];
-      /** @description User accounts on this page, ordered by the requested sort; empty when none match. */
+      /** @description Row count and last-change date of the user accounts. */
       users: components['schemas']['DataTypeStats'];
-      /** @description Number of stored utility settlement documents; a count, never negative. */
+      /** @description Row count and last-change date of the utility settlement documents. */
       utilitySettlements: components['schemas']['DataTypeStats'];
     };
-    /**
-     * @description Number of votings per status (DRAFT, ACTIVE, CLOSED, ARCHIVED).
-     * @example {
-     *       "ACTIVE": 3,
-     *       "ARCHIVED": 3,
-     *       "CLOSED": 3,
-     *       "DRAFT": 3
-     *     }
-     */
+    /** @description Number of votings per status (DRAFT, ACTIVE, CLOSED, ARCHIVED). */
     StatusCounts: {
       /**
-       * Format: int64
        * @description Votings currently in the ACTIVE status; a count, never negative.
        * @example 3
        */
       ACTIVE: number;
       /**
-       * Format: int64
        * @description Votings in the ARCHIVED status; a count, never negative.
        * @example 3
        */
       ARCHIVED: number;
       /**
-       * Format: int64
        * @description Votings in the CLOSED status; a count, never negative.
        * @example 3
        */
       CLOSED: number;
       /**
-       * Format: int64
        * @description Votings in the DRAFT status; a count, never negative.
        * @example 3
        */
       DRAFT: number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "status": "ACTIVE"
-     *     }
-     */
     StatusRequest: {
       /**
        * @description The new status: DRAFT, ACTIVE, CLOSED or ARCHIVED.
@@ -6378,30 +4040,14 @@ export interface components {
        */
       status: string;
     };
-    /**
-     * @description Result of a status change: the updated account record.
-     * @example {
-     *       "status": "ACTIVE"
-     *     }
-     */
     StatusResult: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The voting's status after the change: DRAFT, ACTIVE, CLOSED or ARCHIVED.
        * @example ACTIVE
        * @enum {string}
        */
       status: 'DRAFT' | 'ACTIVE' | 'CLOSED' | 'ARCHIVED';
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartmentIds": [
-     *         "Lipowa 5/1"
-     *       ],
-     *       "status": "APPROVED",
-     *       "userId": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
     StatusUpdateRequest: {
       /** @description Apartments assigned to the account when approving. */
       apartmentIds?: string[];
@@ -6416,44 +4062,28 @@ export interface components {
        */
       userId: string;
     };
-    /**
-     * @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates.
-     * @example {
-     *       "address": "Lipowa 5/1",
-     *       "building": "Lipowa 5",
-     *       "city": "Warszawa",
-     *       "email": "jan.kowalski@example.pl",
-     *       "externalApartmentId": "A-1042",
-     *       "externalOwnerId": "WL-77",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski",
-     *       "postalCode": "00-001",
-     *       "shareRatio": 0.0423
-     *     }
-     */
+    /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
     Summary: {
       /**
        * @description Full postal address of the apartment, for example 'Lipowa 5/1'; never empty for a stored apartment.
        * @example Lipowa 5/1
        */
-      address: string | null;
+      address: null | string;
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /**
        * @description City of the apartment address; never empty for a stored apartment.
        * @example Warszawa
        */
-      city: string | null;
+      city: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description External identifier of the apartment in the legacy export; empty for apartments created in this system.
        * @example A-1042
@@ -6483,36 +4113,21 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
       /**
        * @description Postal code of the apartment address (for example '00-001'); empty when the export has none.
        * @example 00-001
        */
-      postalCode: string | null;
+      postalCode: null | string;
       /**
        * @description Apartment's share in the community as a fraction between 0 and 1, computed by the database; null for a denominator of zero or less.
        * @example 0.0423
        */
-      shareRatio: number | null;
+      shareRatio: null | number;
     };
-    /**
-     * @description One voting of the tenant list with the caller's ballot state.
-     * @example {
-     *       "apartmentCount": 3,
-     *       "awaitingVote": true,
-     *       "endsAt": "2025-01-15T10:30:00.000Z",
-     *       "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "open": true,
-     *       "questionCount": 3,
-     *       "status": "ACTIVE",
-     *       "title": "Budżet wspólnoty na 2026 rok",
-     *       "votedApartmentCount": 3
-     *     }
-     */
+    /** @description One voting of the tenant list with the caller's ballot state. */
     Tenant: {
       /**
-       * Format: int64
        * @description Number of apartments in the group; a count, never negative.
        * @example 3
        */
@@ -6524,10 +4139,10 @@ export interface components {
       awaitingVote: boolean;
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Deadline of the voting as an ISO date-time; null when it never closes on its own.
        * @example 2025-01-15T10:30:00.000Z
        */
-      endsAt: string;
+      endsAt: null | string;
       /**
        * @description Display name of the homeowners' association (for example 'Wspólnota Lipowa'); never empty.
        * @example Wspólnota Mieszkaniowa Lipowa
@@ -6539,18 +4154,17 @@ export interface components {
        */
       id: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Whether the voting is still open for the caller's ballot.
        * @example true
        */
       open: boolean;
       /**
-       * Format: int64
        * @description Number of questions in the voting; a count, never negative.
        * @example 3
        */
       questionCount: number;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Status of the voting: DRAFT, ACTIVE, CLOSED or ARCHIVED.
        * @example ACTIVE
        * @enum {string}
        */
@@ -6561,65 +4175,22 @@ export interface components {
        */
       title: string;
       /**
-       * Format: int64
        * @description Number of apartments whose ballot was cast in the voting; a count, never negative.
        * @example 3
        */
       votedApartmentCount: number;
     };
-    /**
-     * @description Tenant view of one voting: questions, the caller's ballot state and turnout counts.
-     * @example {
-     *       "open": true,
-     *       "ownBallots": [
-     *         {
-     *           "answers": {
-     *             "cmiqi2top0006x0ko1234abcd": "Za"
-     *           },
-     *           "apartment": "Lipowa 5/1",
-     *           "fromMeeting": true,
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "share": 0.0423
-     *         }
-     *       ],
-     *       "ownedApartmentCount": 3,
-     *       "voting": {
-     *         "allowAbstain": true,
-     *         "description": "Zaliczka na media",
-     *         "endsAt": "2025-01-15T10:30:00.000Z",
-     *         "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *         "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "questions": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "position": 3,
-     *             "text": "Czy przyjmujecie budżet na 2026 rok?"
-     *           }
-     *         ],
-     *         "status": "ACTIVE",
-     *         "title": "Budżet wspólnoty na 2026 rok"
-     *       },
-     *       "waitingApartments": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Lipowa 5/1",
-     *           "share": 0.0423
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Tenant view of one voting: questions, the caller's ballot state and turnout counts. */
     TenantDetail: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Whether the voting is still open for the caller's ballot.
        * @example true
        */
       open: boolean;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The caller's own ballots in the voting, one per apartment; empty when none were cast. */
       ownBallots: components['schemas']['OwnBallot'][];
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many of the caller's apartments may vote in the voting; a count, never negative.
        * @example 3
        */
       ownedApartmentCount: number;
@@ -6628,235 +4199,40 @@ export interface components {
       /** @description Apartments that still owe a ballot in the voting, ordered by address; empty when every eligible apartment voted. */
       waitingApartments: components['schemas']['WaitingApartment'][];
     };
-    /**
-     * @description Settlements of one apartment for the tenant view: utility and annual documents plus meter readings.
-     * @example {
-     *       "apartment": {
-     *         "address": "Lipowa 5/1",
-     *         "building": "Lipowa 5",
-     *         "homeownersAssociation": {
-     *           "name": "Jan Kowalski"
-     *         },
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "number": "5/1",
-     *         "owner": "Jan Kowalski"
-     *       },
-     *       "apartments": [
-     *         {
-     *           "address": "Lipowa 5/1",
-     *           "building": "Lipowa 5",
-     *           "homeownersAssociation": {
-     *             "name": "Jan Kowalski"
-     *           },
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski"
-     *         }
-     *       ],
-     *       "data": {
-     *         "annual": {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "items": [
-     *             {
-     *               "amount": "150.40",
-     *               "basisDescription": "Powierzchnia 52,40 m²",
-     *               "coefficient": "0.85",
-     *               "communityAmount": "320.50",
-     *               "communityBasis": "52.40",
-     *               "flatBasis": "52.40",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "name": "Jan Kowalski",
-     *               "periodFrom": "2025-01-01",
-     *               "periodTo": "2025-01-01",
-     *               "title": "Zaliczka na media"
-     *             }
-     *           ],
-     *           "origin": {
-     *             "issuedOn": "2025-01-01",
-     *             "sourceFileName": "rozliczenie-2025.pdf"
-     *           },
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01",
-     *           "printedOwner": "Jan Kowalski",
-     *           "totalAmount": "1250.00"
-     *         },
-     *         "annualPeriods": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "periodFrom": "2025-01-01",
-     *             "periodTo": "2025-01-01"
-     *           }
-     *         ],
-     *         "readingMeters": [
-     *           {
-     *             "device": "Wodomierz główny",
-     *             "label": "Wodomierz główny"
-     *           }
-     *         ],
-     *         "readings": [
-     *           {
-     *             "consumption": "14.30",
-     *             "device": "Wodomierz główny",
-     *             "endDate": "2025-01-15T10:30:00.000Z",
-     *             "endValue": "134.80",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "label": "Wodomierz główny",
-     *             "serialNumber": "2025-0042",
-     *             "startDate": "2025-01-15T10:30:00.000Z",
-     *             "startValue": "120.50",
-     *             "unit": "m³",
-     *             "utilityName": "Woda zimna"
-     *           }
-     *         ],
-     *         "readingsQuery": {
-     *           "meter": "Wodomierz główny",
-     *           "sort": {
-     *             "direction": "asc",
-     *             "key": "billing-period-202501"
-     *           }
-     *         },
-     *         "utility": {
-     *           "advanceAmount": "200.00",
-     *           "consumptionAmount": "69.55",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "origin": {
-     *             "issuedOn": "2025-01-01",
-     *             "sourceFileName": "rozliczenie-2025.pdf"
-     *           },
-     *           "otherLines": [
-     *             {
-     *               "amount": "150.40",
-     *               "dateFrom": "2025-01-01",
-     *               "dateTo": "2025-01-01",
-     *               "description": "Woda zimna i ciepła",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "kind": "Lipowa 5/1",
-     *               "quantity": "52.40",
-     *               "unitPrice": "4.85"
-     *             }
-     *           ],
-     *           "otherMeters": [
-     *             {
-     *               "consumption": "14.30",
-     *               "device": "Wodomierz główny",
-     *               "endDate": "2025-01-15T10:30:00.000Z",
-     *               "endValue": "134.80",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "label": "Wodomierz główny",
-     *               "serialNumber": "2025-0042",
-     *               "startDate": "2025-01-15T10:30:00.000Z",
-     *               "startValue": "120.50",
-     *               "unit": "m³",
-     *               "utilityName": "Woda zimna"
-     *             }
-     *           ],
-     *           "periodFrom": "2025-01-01",
-     *           "periodTo": "2025-01-01",
-     *           "printedOwner": "Jan Kowalski",
-     *           "totalAmount": "1250.00",
-     *           "utilities": [
-     *             {
-     *               "advanceQuantity": "10.00",
-     *               "amount": "150.40",
-     *               "code": "cold_water",
-     *               "consumption": "14.30",
-     *               "difference": "12.30",
-     *               "lines": [
-     *                 {
-     *                   "amount": "150.40",
-     *                   "dateFrom": "2025-01-01",
-     *                   "dateTo": "2025-01-01",
-     *                   "description": "Woda zimna i ciepła",
-     *                   "id": "cmiqi2top0006x0ko1234abcd",
-     *                   "kind": "Lipowa 5/1",
-     *                   "quantity": "52.40",
-     *                   "unitPrice": "4.85"
-     *                 }
-     *               ],
-     *               "meters": [
-     *                 {
-     *                   "consumption": "14.30",
-     *                   "device": "Wodomierz główny",
-     *                   "endDate": "2025-01-15T10:30:00.000Z",
-     *                   "endValue": "134.80",
-     *                   "id": "cmiqi2top0006x0ko1234abcd",
-     *                   "label": "Wodomierz główny",
-     *                   "serialNumber": "2025-0042",
-     *                   "startDate": "2025-01-15T10:30:00.000Z",
-     *                   "startValue": "120.50",
-     *                   "unit": "m³",
-     *                   "utilityName": "Woda zimna"
-     *                 }
-     *               ],
-     *               "name": "Jan Kowalski",
-     *               "unit": "m³"
-     *             }
-     *           ]
-     *         },
-     *         "utilityPeriods": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "periodFrom": "2025-01-01",
-     *             "periodTo": "2025-01-01"
-     *           }
-     *         ]
-     *       }
-     *     }
-     */
+    /** @description Settlements of one apartment for the tenant view: utility and annual documents plus meter readings. */
     TenantSettlements: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The apartment the settlements belong to, with its association. */
       apartment: components['schemas']['Option'];
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['Option'][];
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The settlements of the apartment: its periods and the selected documents. */
       data: components['schemas']['ApartmentSettlements'];
     };
-    /**
-     * @description Public Turnstile configuration: site key and whether captcha is enabled.
-     * @example {
-     *       "enabled": true,
-     *       "siteKey": "1x00000000000000000000AA"
-     *     }
-     */
+    /** @description Public Turnstile configuration: site key and whether captcha is enabled. */
     TurnstileBody: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Whether the Turnstile captcha is switched on for the sign-in and registration forms.
        * @example true
        */
       enabled: boolean;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description The public Turnstile site key; null when the captcha is off.
        * @example 1x00000000000000000000AA
        */
-      siteKey: string | null;
+      siteKey: null | string;
     };
-    /**
-     * @description Apartment without an assignee, with its association and address parts.
-     * @example {
-     *       "building": "Lipowa 5",
-     *       "email": "jan.kowalski@example.pl",
-     *       "hasTwinWithTenant": true,
-     *       "homeownersAssociation": {
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "name": "Jan Kowalski"
-     *       },
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "isActive": true,
-     *       "number": "5/1",
-     *       "owner": "Jan Kowalski"
-     *     }
-     */
+    /** @description Apartment without an assignee, with its association and address parts. */
     UnassignedApartment: {
       /**
        * @description Building part of the address (street and building number, for example 'Lipowa 5'); never empty.
        * @example Lipowa 5
        */
-      building: string | null;
+      building: null | string;
       /**
        * @description E-mail address of the account, normalised to lower case; the identity of the account.
        * @example jan.kowalski@example.pl
        */
-      email: string | null;
+      email: null | string;
       /**
        * @description True when an unassigned apartment shares its address with an apartment that already has a tenant account.
        * @example true
@@ -6883,30 +4259,9 @@ export interface components {
        * @description Owner of the apartment as exported (name or external owner key); empty when unknown.
        * @example Jan Kowalski
        */
-      owner: string | null;
+      owner: null | string;
     };
-    /**
-     * @description Association of unassigned apartments: id, name and apartment count.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "building": "Lipowa 5",
-     *           "email": "jan.kowalski@example.pl",
-     *           "hasTwinWithTenant": true,
-     *           "homeownersAssociation": {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "name": "Jan Kowalski"
-     *           },
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "isActive": true,
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski"
-     *         }
-     *       ],
-     *       "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *       "hoaName": "Wspólnota Mieszkaniowa Lipowa"
-     *     }
-     */
+    /** @description Association of unassigned apartments: id, name and apartment count. */
     UnassignedHoa: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['UnassignedApartment'][];
@@ -6921,51 +4276,14 @@ export interface components {
        */
       hoaName: string;
     };
-    /**
-     * @description One page of apartments that have no assigned account yet, with pagination fields.
-     * @example {
-     *       "hoas": [
-     *         {
-     *           "apartments": [
-     *             {
-     *               "building": "Lipowa 5",
-     *               "email": "jan.kowalski@example.pl",
-     *               "hasTwinWithTenant": true,
-     *               "homeownersAssociation": {
-     *                 "id": "cmiqi2top0006x0ko1234abcd",
-     *                 "name": "Jan Kowalski"
-     *               },
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "isActive": true,
-     *               "number": "5/1",
-     *               "owner": "Jan Kowalski"
-     *             }
-     *           ],
-     *           "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *           "hoaName": "Wspólnota Mieszkaniowa Lipowa"
-     *         }
-     *       ],
-     *       "pagination": {
-     *         "limit": 20,
-     *         "page": 1,
-     *         "total": 42,
-     *         "totalPages": 42
-     *       }
-     *     }
-     */
+    /** @description One page of apartments that have no assigned account yet, with pagination fields. */
     UnassignedPage: {
       /** @description Homeowners' associations on this page, ordered by name; empty when none match. */
       hoas: components['schemas']['UnassignedHoa'][];
       /** @description Pagination fields of the page (page, limit, total, totalPages); see Pagination. */
       pagination: components['schemas']['ApartmentsPagination'];
     };
-    /**
-     * @description Settings values changed by an update, with the stored result.
-     * @example {
-     *       "privacyPolicy": "# Polityka prywatności\n\nWspólnota administruje danymi lokatorów.",
-     *       "tenantHistoryYearsBack": 3
-     *     }
-     */
+    /** @description Settings values changed by an update, with the stored result. */
     UpdatedSettings: {
       /**
        * @description The stored privacy policy text.
@@ -6973,22 +4291,13 @@ export interface components {
        *
        *     Wspólnota administruje danymi lokatorów.
        */
-      privacyPolicy?: string | null;
+      privacyPolicy?: null | string;
       /**
-       * Format: int64
        * @description The stored history window in years.
        * @example 3
        */
-      tenantHistoryYearsBack?: number | null;
+      tenantHistoryYearsBack?: null | number;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "content": "H4sIAAAAAAAAAwtJLUktLskvLSpOzcwpzUjMS8xPVVBI0QAA",
-     *       "name": "lok.txt",
-     *       "path": "TEST01/lok.txt"
-     *     }
-     */
     UploadedFileBody: {
       /**
        * @description The file bytes, base64-encoded after gzip compression.
@@ -7006,112 +4315,12 @@ export interface components {
        */
       path?: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "user": {
-     *         "apartments": [
-     *           {
-     *             "address": "Lipowa 5/1",
-     *             "building": "Lipowa 5",
-     *             "city": "Warszawa",
-     *             "email": "jan.kowalski@example.pl",
-     *             "externalApartmentId": "A-1042",
-     *             "externalOwnerId": "WL-77",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "isActive": true,
-     *             "number": "5/1",
-     *             "owner": "Jan Kowalski",
-     *             "postalCode": "00-001",
-     *             "shareRatio": 0.0423
-     *           }
-     *         ],
-     *         "createdAt": "2025-01-15T10:30:00.000Z",
-     *         "email": "jan.kowalski@example.pl",
-     *         "emailVerified": true,
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "mustChangePassword": true,
-     *         "name": "Jan Kowalski",
-     *         "role": "TENANT",
-     *         "status": "APPROVED",
-     *         "updatedAt": "2025-01-15T10:30:00.000Z"
-     *       }
-     *     }
-     */
+    /** @description Result of a status change: the updated account record. */
     UsecaseStatusResult: {
       /** @description The account this section describes; see the user schema for its fields. */
       user: components['schemas']['Users'];
     };
-    /**
-     * @description Tenant dashboard view: the caller's account with apartments, charge notifications and payments.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "address": "Lipowa 5/1",
-     *           "building": "Lipowa 5",
-     *           "chargeNotifications": [
-     *             {
-     *               "createdAt": "2025-01-15T10:30:00.000Z",
-     *               "description": "Zaliczka na media",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "lineNo": 3,
-     *               "quantity": "52.40",
-     *               "totalAmount": "1250.00",
-     *               "unit": "m³",
-     *               "unitPrice": "4.85",
-     *               "updatedAt": "2025-01-15T10:30:00.000Z"
-     *             }
-     *           ],
-     *           "city": "Warszawa",
-     *           "email": "jan.kowalski@example.pl",
-     *           "externalApartmentId": "A-1042",
-     *           "externalOwnerId": "WL-77",
-     *           "homeownersAssociation": {
-     *             "footer": "Dyżury administracji: poniedziałek 16:00-18:00",
-     *             "header": "Ważne: od stycznia zmieniają się stawki zaliczek",
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "name": "Jan Kowalski"
-     *           },
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "isActive": true,
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski",
-     *           "payments": [
-     *             {
-     *               "apartmentID": "cmiqi2top0006x0ko1234abcd",
-     *               "calculatedCharges": [
-     *                 "150.40"
-     *               ],
-     *               "calculatedClosingBalance": "120.60",
-     *               "createdAt": "2025-01-15T10:30:00.000Z",
-     *               "dateFrom": "2025-01-15T10:30:00.000Z",
-     *               "dateTo": "2025-01-15T10:30:00.000Z",
-     *               "iD": "cmiqi2top0006x0ko1234abcd",
-     *               "openingBalance": "45.20",
-     *               "openingDebt": "45.20",
-     *               "openingSurplus": "0.00",
-     *               "payments": [
-     *                 "150.40"
-     *               ],
-     *               "updatedAt": "2025-01-15T10:30:00.000Z",
-     *               "year": 2025
-     *             }
-     *           ],
-     *           "postalCode": "00-001",
-     *           "shareRatio": 0.0423
-     *         }
-     *       ],
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "email": "jan.kowalski@example.pl",
-     *       "emailVerified": true,
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "mustChangePassword": true,
-     *       "name": "Jan Kowalski",
-     *       "role": "TENANT",
-     *       "status": "APPROVED",
-     *       "updatedAt": "2025-01-15T10:30:00.000Z"
-     *     }
-     */
+    /** @description Tenant dashboard view: the caller's account with apartments, charge notifications and payments. */
     User: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
       apartments: components['schemas']['Apartment'][];
@@ -7145,15 +4354,15 @@ export interface components {
        * @description Display name of the record (association, account or meter); never empty in a complete record.
        * @example Jan Kowalski
        */
-      name: string | null;
+      name: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Role of the signed-in account: ADMIN or TENANT.
        * @example TENANT
        * @enum {string}
        */
       role: 'ADMIN' | 'TENANT';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Approval status of the signed-in account: PENDING, APPROVED or REJECTED.
        * @example APPROVED
        * @enum {string}
        */
@@ -7165,39 +4374,9 @@ export interface components {
        */
       updatedAt: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "apartments": [
-     *         {
-     *           "address": "Lipowa 5/1",
-     *           "building": "Lipowa 5",
-     *           "city": "Warszawa",
-     *           "email": "jan.kowalski@example.pl",
-     *           "externalApartmentId": "A-1042",
-     *           "externalOwnerId": "WL-77",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "isActive": true,
-     *           "number": "5/1",
-     *           "owner": "Jan Kowalski",
-     *           "postalCode": "00-001",
-     *           "shareRatio": 0.0423
-     *         }
-     *       ],
-     *       "createdAt": "2025-01-15T10:30:00.000Z",
-     *       "email": "jan.kowalski@example.pl",
-     *       "emailVerified": true,
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "mustChangePassword": true,
-     *       "name": "Jan Kowalski",
-     *       "role": "TENANT",
-     *       "status": "APPROVED",
-     *       "updatedAt": "2025-01-15T10:30:00.000Z"
-     *     }
-     */
     Users: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
-      apartments?: components['schemas']['Summary'][] | null;
+      apartments?: null | components['schemas']['Summary'][];
       /**
        * Format: date-time
        * @description Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null.
@@ -7228,15 +4407,15 @@ export interface components {
        * @description Display name of the record (association, account or meter); never empty in a complete record.
        * @example Jan Kowalski
        */
-      name: string | null;
+      name: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Role of the account: ADMIN or TENANT.
        * @example TENANT
        * @enum {string}
        */
       role: 'ADMIN' | 'TENANT';
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Approval status of the account: PENDING, APPROVED or REJECTED.
        * @example APPROVED
        * @enum {string}
        */
@@ -7248,45 +4427,7 @@ export interface components {
        */
       updatedAt: string;
     };
-    /**
-     * @description Utility settlement lines of one document, grouped by utility kind.
-     * @example {
-     *       "advanceQuantity": "10.00",
-     *       "amount": "150.40",
-     *       "code": "cold_water",
-     *       "consumption": "14.30",
-     *       "difference": "12.30",
-     *       "lines": [
-     *         {
-     *           "amount": "150.40",
-     *           "dateFrom": "2025-01-01",
-     *           "dateTo": "2025-01-01",
-     *           "description": "Woda zimna i ciepła",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "kind": "Lipowa 5/1",
-     *           "quantity": "52.40",
-     *           "unitPrice": "4.85"
-     *         }
-     *       ],
-     *       "meters": [
-     *         {
-     *           "consumption": "14.30",
-     *           "device": "Wodomierz główny",
-     *           "endDate": "2025-01-15T10:30:00.000Z",
-     *           "endValue": "134.80",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Wodomierz główny",
-     *           "serialNumber": "2025-0042",
-     *           "startDate": "2025-01-15T10:30:00.000Z",
-     *           "startValue": "120.50",
-     *           "unit": "m³",
-     *           "utilityName": "Woda zimna"
-     *         }
-     *       ],
-     *       "name": "Jan Kowalski",
-     *       "unit": "m³"
-     *     }
-     */
+    /** @description Utility settlement lines of one document, grouped by utility kind. */
     Utility: {
       /**
        * @description Advance quantity (for example metered units) in the unit printed on the settlement; a decimal string.
@@ -7299,7 +4440,7 @@ export interface components {
        */
       amount: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Machine code of the utility, for example cold_water or heating.
        * @example cold_water
        */
       code: string;
@@ -7313,9 +4454,9 @@ export interface components {
        * @example 12.30
        */
       difference: string;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Settlement lines of the utility, in printout order; empty when there are none. */
       lines: components['schemas']['Line'][];
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description Meters of the utility with their readings; empty when the utility has none. */
       meters: components['schemas']['MeterReading'][];
       /**
        * @description Display name of the record (association, account or meter); never empty in a complete record.
@@ -7326,89 +4467,9 @@ export interface components {
        * @description Unit of the quantity (for example m², m³, kWh or 'szt.'); empty when the charge is flat.
        * @example m³
        */
-      unit: string | null;
+      unit: null | string;
     };
-    /**
-     * @description Utility settlement document of an apartment: header, origin, lines, readings and totals in PLN.
-     * @example {
-     *       "advanceAmount": "200.00",
-     *       "consumptionAmount": "69.55",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "origin": {
-     *         "issuedOn": "2025-01-01",
-     *         "sourceFileName": "rozliczenie-2025.pdf"
-     *       },
-     *       "otherLines": [
-     *         {
-     *           "amount": "150.40",
-     *           "dateFrom": "2025-01-01",
-     *           "dateTo": "2025-01-01",
-     *           "description": "Woda zimna i ciepła",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "kind": "Lipowa 5/1",
-     *           "quantity": "52.40",
-     *           "unitPrice": "4.85"
-     *         }
-     *       ],
-     *       "otherMeters": [
-     *         {
-     *           "consumption": "14.30",
-     *           "device": "Wodomierz główny",
-     *           "endDate": "2025-01-15T10:30:00.000Z",
-     *           "endValue": "134.80",
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "label": "Wodomierz główny",
-     *           "serialNumber": "2025-0042",
-     *           "startDate": "2025-01-15T10:30:00.000Z",
-     *           "startValue": "120.50",
-     *           "unit": "m³",
-     *           "utilityName": "Woda zimna"
-     *         }
-     *       ],
-     *       "periodFrom": "2025-01-01",
-     *       "periodTo": "2025-01-01",
-     *       "printedOwner": "Jan Kowalski",
-     *       "totalAmount": "1250.00",
-     *       "utilities": [
-     *         {
-     *           "advanceQuantity": "10.00",
-     *           "amount": "150.40",
-     *           "code": "cold_water",
-     *           "consumption": "14.30",
-     *           "difference": "12.30",
-     *           "lines": [
-     *             {
-     *               "amount": "150.40",
-     *               "dateFrom": "2025-01-01",
-     *               "dateTo": "2025-01-01",
-     *               "description": "Woda zimna i ciepła",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "kind": "Lipowa 5/1",
-     *               "quantity": "52.40",
-     *               "unitPrice": "4.85"
-     *             }
-     *           ],
-     *           "meters": [
-     *             {
-     *               "consumption": "14.30",
-     *               "device": "Wodomierz główny",
-     *               "endDate": "2025-01-15T10:30:00.000Z",
-     *               "endValue": "134.80",
-     *               "id": "cmiqi2top0006x0ko1234abcd",
-     *               "label": "Wodomierz główny",
-     *               "serialNumber": "2025-0042",
-     *               "startDate": "2025-01-15T10:30:00.000Z",
-     *               "startValue": "120.50",
-     *               "unit": "m³",
-     *               "utilityName": "Woda zimna"
-     *             }
-     *           ],
-     *           "name": "Jan Kowalski",
-     *           "unit": "m³"
-     *         }
-     *       ]
-     *     }
-     */
+    /** @description Stored-period range (periodFrom/periodTo) replaced by an import. */
     UtilitySettlement: {
       /**
        * @description Advance payment amount in PLN (decimal string) shown on the utility settlement printout.
@@ -7425,19 +4486,19 @@ export interface components {
        * @example cmiqi2top0006x0ko1234abcd
        */
       id: string;
-      /** @description Provenance of the settlement document: the source printout file and its dates; see Origin. */
-      origin: components['schemas']['Origin'] | null;
+      /** @description Where the settlement document came from: the source file and its issue date; null when it was not read from a file. */
+      origin: components['schemas']['Origin'];
       /** @description Remaining settlement lines not shown individually, in printout order; empty when there are none. */
       otherLines: components['schemas']['Line'][];
       /** @description Meters other than the selected one, with their readings; empty when the apartment has one meter. */
       otherMeters: components['schemas']['MeterReading'][];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description First day of the settlement period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodFrom: string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Last day of the settlement period, as YYYY-MM-DD.
        * @example 2025-01-01
        */
       periodTo: string;
@@ -7454,108 +4515,7 @@ export interface components {
       /** @description Utility settlement lines grouped by utility kind; empty when the document has none. */
       utilities: components['schemas']['Utility'][];
     };
-    /**
-     * @description Validation answer: findings without writing, with success flag and full-validation flag.
-     * @example {
-     *       "errors": [
-     *         {
-     *           "file": "lok.txt",
-     *           "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *           "kind": "duplicate-records",
-     *           "message": "Invalid amount on line 12",
-     *           "year": 2025
-     *         }
-     *       ],
-     *       "fullValidationSkipped": true,
-     *       "results": [
-     *         {
-     *           "apartments": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "apartmentsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "charges": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "chargesDataDate": "2025-01-15T10:30:00.000Z",
-     *           "errors": [
-     *             {
-     *               "kind": "duplicate-records",
-     *               "message": "Invalid amount on line 12",
-     *               "year": 2025
-     *             }
-     *           ],
-     *           "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *           "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *           "notifications": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "notificationsDataDate": "2025-01-15T10:30:00.000Z",
-     *           "payments": {
-     *             "created": 3,
-     *             "deleted": 3,
-     *             "skipped": 3,
-     *             "total": 42,
-     *             "updated": 3
-     *           },
-     *           "pendingChargeRemoval": {
-     *             "kept": 3,
-     *             "removed": 3
-     *           },
-     *           "warnings": [
-     *             {
-     *               "apartmentExternalId": "A-1042",
-     *               "difference": "12.30",
-     *               "kind": "line-total",
-     *               "lineNo": 3,
-     *               "message": "Invalid amount on line 12",
-     *               "months": {
-     *                 "differing": 3,
-     *                 "explainedBySettlement": 3
-     *               },
-     *               "period": "202501",
-     *               "year": 2025
-     *             }
-     *           ],
-     *           "yearBalances": [
-     *             {
-     *               "calculatedClosing": "120.60",
-     *               "closingMismatch": true,
-     *               "issueCount": 3,
-     *               "newRecordsOpening": "45.20",
-     *               "openingBalance": "45.20",
-     *               "records": [
-     *                 {
-     *                   "apartmentLabel": "Lipowa 5/1",
-     *                   "closing": "120.60",
-     *                   "difference": "12.30",
-     *                   "isNew": true,
-     *                   "nextOpening": "45.20",
-     *                   "opening": "45.20",
-     *                   "ownerId": "cmiqi2top0006x0ko1234abcd",
-     *                   "status": "Lipowa 5/1"
-     *                 }
-     *               ],
-     *               "status": "ok",
-     *               "year": 2025
-     *             }
-     *           ]
-     *         }
-     *       ],
-     *       "success": true
-     *     }
-     */
+    /** @description Results of importing several associations in one request, one entry per association. */
     ValidationResponse: {
       /** @description Errors found while processing, in the order they occurred; empty when there were none. */
       errors: components['schemas']['ImportError'][];
@@ -7564,20 +4524,14 @@ export interface components {
        * @example true
        */
       fullValidationSkipped: boolean;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      results: (components['schemas']['HOAImportResult'] | null)[];
+      /** @description Outcome of each validated association, in the order the files were read. */
+      results: components['schemas']['HOAImportResult'][];
       /**
        * @description True when the whole batch (or file) was processed without a blocking error.
        * @example true
        */
       success: boolean;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "token": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
     VerifyEmailRequest: {
       /**
        * @description The single-use verification token from the e-mail link.
@@ -7585,12 +4539,6 @@ export interface components {
        */
       token: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "version": "0.12.0"
-     *     }
-     */
     VersionBody: {
       /**
        * @description The application version injected at build time from the git tag (for example 0.12.0), or dev in local builds.
@@ -7598,19 +4546,15 @@ export interface components {
        */
       version: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "answers": {
-     *         "cmiqi2top0006x0ko1234abcd": {
-     *           "cmiqi2top0006x0ko1234abcd": "Lipowa 5/1"
-     *         }
-     *       },
-     *       "declared": true
-     *     }
-     */
     VoteActionRequestBody: {
-      /** @description Answers by apartment id, then question id (confirmation branch). */
+      /**
+       * @description Answers by apartment id, then question id (confirmation branch).
+       * @example {
+       *       "apt_1": {
+       *         "q_1": "Za"
+       *       }
+       *     }
+       */
       answers?: {
         [key: string]: {
           [key: string]: string;
@@ -7620,23 +4564,15 @@ export interface components {
        * @description Must be true to cast the ballot (confirm branch).
        * @example true
        */
-      declared?: boolean | null;
+      declared?: null | boolean;
     };
-    /**
-     * @description Answer of the vote-action endpoint: confirmation expiry or the cast ballot count.
-     * @example {
-     *       "ballots": 3,
-     *       "expiresAt": "2027-01-15T10:00:00.000Z",
-     *       "votingId": "cmiqi2top0006x0ko1234abcd"
-     *     }
-     */
+    /** @description Answer of the vote-action endpoint: confirmation expiry or the cast ballot count. */
     VoteActionResponse: {
       /**
-       * Format: int64
        * @description How many ballots the confirmation cast (confirm branch).
        * @example 3
        */
-      ballots?: number | null;
+      ballots?: null | number;
       /**
        * @description When the confirmation link expires (confirmation branch), as an ISO date-time.
        * @example 2027-01-15T10:00:00.000Z
@@ -7648,74 +4584,23 @@ export interface components {
        */
       votingId?: string;
     };
-    /**
-     * @description Answer behind an e-mailed confirmation link: the voting, confirmed answers and cast ballots.
-     * @example {
-     *       "ballots": [
-     *         {
-     *           "answers": {
-     *             "cmiqi2top0006x0ko1234abcd": "Za"
-     *           },
-     *           "apartment": "Lipowa 5/1",
-     *           "apartmentId": "cmiqi2top0006x0ko1234abcd"
-     *         }
-     *       ],
-     *       "voting": {
-     *         "allowAbstain": true,
-     *         "description": "Zaliczka na media",
-     *         "endsAt": "2025-01-15T10:30:00.000Z",
-     *         "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *         "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *         "id": "cmiqi2top0006x0ko1234abcd",
-     *         "questions": [
-     *           {
-     *             "id": "cmiqi2top0006x0ko1234abcd",
-     *             "position": 3,
-     *             "text": "Czy przyjmujecie budżet na 2026 rok?"
-     *           }
-     *         ],
-     *         "status": "ACTIVE",
-     *         "title": "Budżet wspólnoty na 2026 rok"
-     *       }
-     *     }
-     */
+    /** @description Answer behind an e-mailed confirmation link: the voting, confirmed answers and cast ballots. */
     VoteLink: {
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The ballots the confirmation link casts, one per apartment. */
       ballots: components['schemas']['LinkBallot'][];
       /** @description The voting this section belongs to; see the voting schema for its fields. */
       voting: components['schemas']['Voting'];
     };
-    /**
-     * @description One eligible voter of a voting: account, apartment, share and ballot state.
-     * @example {
-     *       "accountName": "Jan Kowalski",
-     *       "answers": {
-     *         "cmiqi2top0006x0ko1234abcd": "Za"
-     *       },
-     *       "apartment": {
-     *         "address": "Lipowa 5/1",
-     *         "building": "Lipowa 5",
-     *         "number": "5/1"
-     *       },
-     *       "ballotId": "cmiqi2top0006x0ko1234abcd",
-     *       "fromMeeting": true,
-     *       "owner": "Jan Kowalski",
-     *       "share": 0.0423,
-     *       "votedAt": "2025-01-15T10:30:00.000Z",
-     *       "voterEmail": "jan.kowalski@example.pl"
-     *     }
-     */
+    /** @description One eligible voter of a voting: account, apartment, share and ballot state. */
     Voter: {
       /**
        * @description Display name of the account that owns the apartment; empty when the apartment is unassigned.
        * @example Jan Kowalski
        */
-      accountName: string | null;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      answers: {
-        [key: string]: 'Za' | 'Przeciw' | 'Wstrzymał(a) się';
-      };
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      accountName: null | string;
+      /** @description The voter's answers by apartment id, then question id; empty before the voter has voted. */
+      answers: components['schemas']['Answers'];
+      /** @description The apartment the voter votes for, with its address. */
       apartment: components['schemas']['ApartmentAddress'];
       /**
        * @description cuid2 identifier of the ballot cast by this voter; null when the voter has not cast one.
@@ -7736,7 +4621,7 @@ export interface components {
        * @description Share of the voter's apartment in the community as a fraction between 0 and 1; null when the share denominator is zero or unknown.
        * @example 0.0423
        */
-      share: number | null;
+      share: null | number;
       /**
        * Format: date-time
        * @description Date-time (UTC ISO 8601) when this voter cast the ballot; null when no ballot was cast.
@@ -7747,45 +4632,25 @@ export interface components {
        * @description E-mail address the voter was notified at; empty when the voter has no account e-mail.
        * @example jan.kowalski@example.pl
        */
-      voterEmail: string | null;
+      voterEmail: null | string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "allowAbstain": true,
-     *       "description": "Zaliczka na media",
-     *       "endsAt": "2025-01-15T10:30:00.000Z",
-     *       "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *       "hoaName": "Wspólnota Mieszkaniowa Lipowa",
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "questions": [
-     *         {
-     *           "id": "cmiqi2top0006x0ko1234abcd",
-     *           "position": 3,
-     *           "text": "Czy przyjmujecie budżet na 2026 rok?"
-     *         }
-     *       ],
-     *       "status": "ACTIVE",
-     *       "title": "Budżet wspólnoty na 2026 rok"
-     *     }
-     */
     Voting: {
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Whether the abstain answer is offered to the voters; defaults to true.
        * @example true
        */
       allowAbstain: boolean;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description An optional longer description shown above the questions; null when none is set.
        * @example Zaliczka na media
        */
-      description: string | null;
+      description: null | string;
       /**
        * Format: date-time
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Deadline of the voting as an ISO date-time; null when it never closes on its own.
        * @example 2025-01-15T10:30:00.000Z
        */
-      endsAt: string;
+      endsAt: null | string;
       /**
        * @description cuid2 identifier of the homeowners' association; on admin apartment endpoints it is part of the address and need not equal the apartment's association.
        * @example cmiqi2top0006x0ko1234abcd
@@ -7801,10 +4666,10 @@ export interface components {
        * @example cmiqi2top0006x0ko1234abcd
        */
       id: string;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
+      /** @description The questions the voters answer, in display order. */
       questions: components['schemas']['Question'][];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Status of the voting: DRAFT, ACTIVE, CLOSED or ARCHIVED.
        * @example ACTIVE
        * @enum {string}
        */
@@ -7815,37 +4680,22 @@ export interface components {
        */
       title: string;
     };
-    /**
-     * @description Object exchanged with the API; every field is documented below.
-     * @example {
-     *       "allowAbstain": true,
-     *       "description": "Zaliczka na media",
-     *       "endsAt": "2027-01-31T23:59:00Z",
-     *       "hoaId": "cmiqi2top0006x0ko1234abcd",
-     *       "questions": [
-     *         {
-     *           "text": "Czy przyjmujecie budżet?"
-     *         }
-     *       ],
-     *       "title": "Budżet na rok 2027"
-     *     }
-     */
     VotingInputRequest: {
       /**
        * @description Whether the abstain answer is offered; defaults to true.
        * @example true
        */
-      allowAbstain?: boolean | null;
+      allowAbstain?: null | boolean;
       /**
        * @description An optional longer description shown above the questions.
        * @example Zaliczka na media
        */
-      description?: string | null;
+      description?: null | string;
       /**
        * @description The deadline as an ISO date-time; null means the voting never closes on its own.
        * @example 2027-01-31T23:59:00Z
        */
-      endsAt?: string | null;
+      endsAt?: null | string;
       /**
        * @description The association the voting belongs to.
        * @example cmiqi2top0006x0ko1234abcd
@@ -7859,14 +4709,7 @@ export interface components {
        */
       title: string;
     };
-    /**
-     * @description Apartment still owing a ballot in the voting, with its share.
-     * @example {
-     *       "id": "cmiqi2top0006x0ko1234abcd",
-     *       "label": "Lipowa 5/1",
-     *       "share": 0.0423
-     *     }
-     */
+    /** @description Apartment still owing a ballot in the voting, with its share. */
     WaitingApartment: {
       /**
        * @description cuid2 identifier of the record this object describes; stable across requests and never null.
@@ -7882,32 +4725,9 @@ export interface components {
        * @description Apartment's share in the community as a fraction between 0 and 1 (numerator/denominator); null when the denominator is zero or unknown.
        * @example 0.0423
        */
-      share: number | null;
+      share: null | number;
     };
-    /**
-     * @description Year balance recalculated during validation, with issue count and opening/closing balances in PLN.
-     * @example {
-     *       "calculatedClosing": "120.60",
-     *       "closingMismatch": true,
-     *       "issueCount": 3,
-     *       "newRecordsOpening": "45.20",
-     *       "openingBalance": "45.20",
-     *       "records": [
-     *         {
-     *           "apartmentLabel": "Lipowa 5/1",
-     *           "closing": "120.60",
-     *           "difference": "12.30",
-     *           "isNew": true,
-     *           "nextOpening": "45.20",
-     *           "opening": "45.20",
-     *           "ownerId": "cmiqi2top0006x0ko1234abcd",
-     *           "status": "Lipowa 5/1"
-     *         }
-     *       ],
-     *       "status": "ok",
-     *       "year": 2025
-     *     }
-     */
+    /** @description Year balance recalculated during validation, with issue count and opening/closing balances in PLN. */
     YearBalanceRow: {
       /**
        * @description Recalculated closing balance for the year in PLN as a decimal string; positive means the tenant still owes that amount.
@@ -7920,8 +4740,7 @@ export interface components {
        */
       closingMismatch: boolean;
       /**
-       * Format: int64
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description How many issues were found for the year; a count, never negative.
        * @example 3
        */
       issueCount: number;
@@ -7938,31 +4757,18 @@ export interface components {
       /** @description Settlement records parsed from the document, in printout order; empty for an unreadable document. */
       records: components['schemas']['YearRecord'][];
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Result of the year's balance check: ok, warning or error.
        * @example ok
        * @enum {string}
        */
       status: 'ok' | 'warning' | 'error';
       /**
-       * Format: int64
        * @description Calendar year this record belongs to (for example 2025), in Europe/Warsaw time.
        * @example 2025
        */
       year: number;
     };
-    /**
-     * @description One imported year row of an apartment: labels, balances in PLN and new-record flags.
-     * @example {
-     *       "apartmentLabel": "Lipowa 5/1",
-     *       "closing": "120.60",
-     *       "difference": "12.30",
-     *       "isNew": true,
-     *       "nextOpening": "45.20",
-     *       "opening": "45.20",
-     *       "ownerId": "cmiqi2top0006x0ko1234abcd",
-     *       "status": "Lipowa 5/1"
-     *     }
-     */
+    /** @description One imported year row of an apartment: labels, balances in PLN and new-record flags. */
     YearRecord: {
       /**
        * @description Human-readable label of the apartment (its address), as printed or exported; never empty.
@@ -7978,9 +4784,9 @@ export interface components {
        * @description Difference between two compared amounts in PLN as a decimal string; positive means the first amount is larger.
        * @example 12.30
        */
-      difference: string | null;
+      difference: null | string;
       /**
-       * @description Value returned by the API for this record; null or empty when the underlying data is absent.
+       * @description Whether the year is new in the import, with no earlier record for it.
        * @example true
        */
       isNew: boolean;
@@ -7988,7 +4794,7 @@ export interface components {
        * @description Opening balance carried from the previous year, in PLN as a decimal string; positive means owed by the tenant.
        * @example 45.20
        */
-      nextOpening: string | null;
+      nextOpening: null | string;
       /**
        * @description Opening balance of the year in PLN as a decimal string; positive means the tenant owed that amount at the start of the year.
        * @example 45.20
@@ -7999,8 +4805,11 @@ export interface components {
        * @example cmiqi2top0006x0ko1234abcd
        */
       ownerId: string;
-      /** @description Value returned by the API for this record; null or empty when the underlying data is absent. */
-      status: components['schemas']['DataimportRecordStatus'];
+      /**
+       * @description How the year's record compares with the stored data: match, mismatch, ended or last.
+       * @example match
+       */
+      status: string;
     };
   };
   responses: never;
@@ -8020,7 +4829,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description The signed-in account as stored: id, name, e-mail, role, status and password flags. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8056,7 +4865,7 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['ProfileRequest'];
       };
@@ -8136,7 +4945,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Outcome of resending the verification e-mail. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8186,46 +4995,22 @@ export interface operations {
   listAdminApartments: {
     parameters: {
       query?: {
-        /**
-         * @description The page, starting at 1; invalid values fall back to 1.
-         * @example 1
-         */
-        page?: number | null;
-        /**
-         * @description Rows per page; invalid values fall back to 20.
-         * @example 20
-         */
-        limit?: number | null;
-        /**
-         * @description Only apartments of this association.
-         * @example cmiqi2top0006x0ko1234abcd
-         */
-        hoaId?: string | null;
-        /**
-         * @description Free-text search over address, owner and external ids.
-         * @example Lipowa
-         */
-        search?: string | null;
-        /**
-         * @description true shows only active apartments.
-         * @example true
-         */
-        activeOnly?: string | null;
-        /**
-         * @description Only apartments assignable to this user id.
-         * @example cmiqi2top0006x0ko1234abcd
-         */
-        assignableTo?: string | null;
-        /**
-         * @description Sort column: label, owner or share.
-         * @example label
-         */
-        sort?: string | null;
-        /**
-         * @description Sort direction: asc or desc.
-         * @example asc
-         */
-        order?: string | null;
+        /** @description The page, starting at 1; invalid values fall back to 1. */
+        page?: null | number;
+        /** @description Rows per page; invalid values fall back to 20. */
+        limit?: null | number;
+        /** @description Only apartments of this association. */
+        hoaId?: null | string;
+        /** @description Free-text search over address, owner and external ids. */
+        search?: null | string;
+        /** @description true shows only active apartments. */
+        activeOnly?: null | string;
+        /** @description Only apartments assignable to this user id. */
+        assignableTo?: null | string;
+        /** @description Sort column: label, owner or share. */
+        sort?: null | string;
+        /** @description Sort direction: asc or desc. */
+        order?: null | string;
       };
       header?: never;
       path?: never;
@@ -8233,7 +5018,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description One page of apartments for administration, with pagination fields. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8278,13 +5063,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['SetActiveRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Result of activating or deactivating an apartment: its id and new active flag. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8361,31 +5146,16 @@ export interface operations {
   getAdminApartment: {
     parameters: {
       query?: {
-        /**
-         * @description The utility settlement period (YYYYMM) to show.
-         * @example 202501
-         */
-        period?: string | null;
-        /**
-         * @description The annual settlement year to show.
-         * @example 2025
-         */
-        year?: string | null;
-        /**
-         * @description The meter device to filter readings by.
-         * @example Wodomierz główny
-         */
-        meter?: string | null;
-        /**
-         * @description Reading sort key.
-         * @example Lipowa 5/1
-         */
-        readingSort?: string | null;
-        /**
-         * @description Reading sort direction: asc or desc.
-         * @example Lipowa 5/1
-         */
-        readingOrder?: string | null;
+        /** @description The utility settlement period (YYYYMM) to show. */
+        period?: null | string;
+        /** @description The annual settlement year to show. */
+        year?: null | string;
+        /** @description The meter device to filter readings by. */
+        meter?: null | string;
+        /** @description Reading sort key. */
+        readingSort?: null | string;
+        /** @description Reading sort direction: asc or desc. */
+        readingOrder?: null | string;
       };
       header?: never;
       path: {
@@ -8398,7 +5168,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8448,11 +5218,8 @@ export interface operations {
   listHoas: {
     parameters: {
       query?: {
-        /**
-         * @description Free-text filter over the association name.
-         * @example Lipowa
-         */
-        search?: string | null;
+        /** @description Free-text filter over the association name. */
+        search?: null | string;
       };
       header?: never;
       path?: never;
@@ -8460,7 +5227,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description List of homeowners' associations for administration, ordered by name. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8505,13 +5272,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['RenameRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Rename request/result of an association: id and new display name. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8594,7 +5361,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Associations carrying a dashboard notice, with header and footer texts. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8639,13 +5406,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['ImportRequestBody'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Results of importing several associations in one request, one entry per association. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8717,13 +5484,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['SettlementUploadRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Result of a settlement import: per-file statistics, removals and findings. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8795,13 +5562,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['SettlementUploadRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Preview of a settlement import without writing: parsed records, findings and removals. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8873,13 +5640,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['ImportRequestBody'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Results of importing several associations in one request, one entry per association. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8953,7 +5720,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Application settings as the browser receives them (history window, privacy policy text). */
       200: {
         headers: {
           [name: string]: unknown;
@@ -8998,13 +5765,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['SettingsUpdateRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Settings values changed by an update, with the stored result. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9076,13 +5843,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['SettingsUpdateRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Settings values changed by an update, with the stored result. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9150,11 +5917,8 @@ export interface operations {
   getAdminStats: {
     parameters: {
       query?: {
-        /**
-         * @description true adds the per-association breakdown rows.
-         * @example true
-         */
-        associations?: string | null;
+        /** @description true adds the per-association breakdown rows. */
+        associations?: null | string;
       };
       header?: never;
       path?: never;
@@ -9162,7 +5926,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Database statistics: entity row counts, last-change dates and per-association breakdowns. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9203,21 +5967,12 @@ export interface operations {
   listUnassignedApartments: {
     parameters: {
       query?: {
-        /**
-         * @description The page, starting at 1.
-         * @example 1
-         */
-        page?: number | null;
-        /**
-         * @description Rows per page, at most 100.
-         * @example 10
-         */
-        limit?: number | null;
-        /**
-         * @description assignable shows only apartments that can be assigned.
-         * @example assignable
-         */
-        mode?: string | null;
+        /** @description The page, starting at 1. */
+        page?: null | number;
+        /** @description Rows per page, at most 100. */
+        limit?: null | number;
+        /** @description assignable shows only apartments that can be assigned. */
+        mode?: null | string;
       };
       header?: never;
       path?: never;
@@ -9225,7 +5980,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description One page of apartments that have no assigned account yet, with pagination fields. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9266,41 +6021,20 @@ export interface operations {
   listUsers: {
     parameters: {
       query?: {
-        /**
-         * @description Only accounts with this role: ADMIN or TENANT.
-         * @example TENANT
-         */
-        role?: string | null;
-        /**
-         * @description Only accounts in this status: PENDING, APPROVED or REJECTED.
-         * @example PENDING
-         */
-        status?: string | null;
-        /**
-         * @description The page, starting at 1.
-         * @example 1
-         */
-        page?: number | null;
-        /**
-         * @description Rows per page.
-         * @example 50
-         */
-        limit?: number | null;
-        /**
-         * @description Free-text search over e-mail and name.
-         * @example anna
-         */
-        search?: string | null;
-        /**
-         * @description Sort column.
-         * @example Lipowa 5/1
-         */
-        sort?: string | null;
-        /**
-         * @description Sort direction: asc or desc.
-         * @example Lipowa 5/1
-         */
-        order?: string | null;
+        /** @description Only accounts with this role: ADMIN or TENANT. */
+        role?: null | string;
+        /** @description Only accounts in this status: PENDING, APPROVED or REJECTED. */
+        status?: null | string;
+        /** @description The page, starting at 1. */
+        page?: null | number;
+        /** @description Rows per page. */
+        limit?: null | number;
+        /** @description Free-text search over e-mail and name. */
+        search?: null | string;
+        /** @description Sort column. */
+        sort?: null | string;
+        /** @description Sort direction: asc or desc. */
+        order?: null | string;
       };
       header?: never;
       path?: never;
@@ -9308,7 +6042,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description One page of user accounts with pagination fields. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9362,13 +6096,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['CreateUserRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Account created by an admin action, with its id and initial status. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9440,13 +6174,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['StatusUpdateRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Result of a status change: the updated account record. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9527,13 +6261,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['BulkIDsRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Counts of a bulk-assign run: assigned, skipped and error entries. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9605,13 +6339,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['BulkIDsRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Counts of a bulk-create run: created, skipped, errored and e-mail-failed entries. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9679,26 +6413,14 @@ export interface operations {
   listAdminVotings: {
     parameters: {
       query?: {
-        /**
-         * @description Only votings of this association id.
-         * @example cmiqi2top0006x0ko1234abcd
-         */
-        hoa?: string | null;
-        /**
-         * @description Only votings in this status: DRAFT, ACTIVE, CLOSED or ARCHIVED.
-         * @example ACTIVE
-         */
-        status?: string | null;
-        /**
-         * @description Sort key: title, hoa, status, questions, ballots, endsAt or createdAt.
-         * @example createdAt
-         */
-        sort?: string | null;
-        /**
-         * @description Sort direction: asc or desc.
-         * @example desc
-         */
-        order?: string | null;
+        /** @description Only votings of this association id. */
+        hoa?: null | string;
+        /** @description Only votings in this status: DRAFT, ACTIVE, CLOSED or ARCHIVED. */
+        status?: null | string;
+        /** @description Sort key: title, hoa, status, questions, ballots, endsAt or createdAt. */
+        sort?: null | string;
+        /** @description Sort direction: asc or desc. */
+        order?: null | string;
       };
       header?: never;
       path?: never;
@@ -9706,7 +6428,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Admin list of votings with per-status counts and the page of votings. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9751,13 +6473,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['VotingInputRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Result carrying only the created record's cuid2 id. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9843,7 +6565,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Admin view of one voting: questions with results, shares, eligible voters and meeting-ballot apartments. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9900,13 +6622,13 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['VotingInputRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Result carrying only the created record's cuid2 id. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -9992,7 +6714,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Result carrying only the created record's cuid2 id. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -10051,11 +6773,8 @@ export interface operations {
   listMeetingApartments: {
     parameters: {
       query?: {
-        /**
-         * @description Free-text filter over owner and address.
-         * @example Kowalska
-         */
-        search?: string | null;
+        /** @description Free-text filter over owner and address. */
+        search?: null | string;
       };
       header?: never;
       path: {
@@ -10123,13 +6842,13 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['MeetingBallotRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Result carrying only the created record's cuid2 id. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -10217,7 +6936,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Result carrying only the created record's cuid2 id. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -10283,13 +7002,13 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['NotifyRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Counts of a voting notification run: sent and failed e-mails. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -10373,7 +7092,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['StatusRequest'];
       };
@@ -10487,7 +7206,7 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['VerifyEmailRequest'];
       };
@@ -10583,13 +7302,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['LoginRequest'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Current session answer: the signed-in user id, the mustChangePassword hint and the cookie expiry (UTC ISO date-time). */
       200: {
         headers: {
           [name: string]: unknown;
@@ -10679,7 +7398,7 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['ForgotPasswordRequest'];
       };
@@ -10748,7 +7467,7 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['ResetPasswordRequest'];
       };
@@ -10817,7 +7536,7 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['RegisterRequest'];
       };
@@ -10888,13 +7607,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Current session answer: the signed-in user id, the mustChangePassword hint and the cookie expiry (UTC ISO date-time). */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['SessionBody'] | null;
+          'application/json': components['schemas']['SessionBody'];
         };
       };
       /** @description Internal server error */
@@ -10917,13 +7636,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Current session answer: the signed-in user id, the mustChangePassword hint and the cookie expiry (UTC ISO date-time). */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['SessionBody'] | null;
+          'application/json': components['schemas']['SessionBody'];
         };
       };
       /** @description Signed in but not allowed (or a cross-origin mutation) */
@@ -10958,7 +7677,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Apartment row for administration: address parts, owner, e-mail, share, assignees and audit dates. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11014,7 +7733,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Charge summary per apartment of the caller: the caller's apartments that have charges, each with its association and charge periods. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11061,7 +7780,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Public Google sign-in configuration: client id and whether Google sign-in is enabled. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11090,7 +7809,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Public Turnstile configuration: site key and whether captcha is enabled. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11119,7 +7838,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Charge totals of the caller's apartments for the current and the previous period, in PLN. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11166,7 +7885,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Dashboard context of the caller: user id, the visible year window and the current, previous and cutoff periods. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11260,7 +7979,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Tenant dashboard view: the caller's account with apartments, charge notifications and payments. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11363,7 +8082,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Health probe answer: status text, UTC timestamp and per-component checks; also used for 503 answers. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11392,7 +8111,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Health probe answer: status text, UTC timestamp and per-component checks; also used for 503 answers. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11421,7 +8140,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Health probe answer: status text, UTC timestamp and per-component checks; also used for 503 answers. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11449,13 +8168,13 @@ export interface operations {
         /** @description The apartment id; only the caller's own apartments answer. */
         apartmentId: string;
         /** @description The payment year. */
-        year: string;
+        year: number;
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Monthly charges and payments of one apartment for one year, with opening and closing balances in PLN. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11511,7 +8230,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Payment years and closing balances per apartment of the caller; amounts in PLN as decimal strings. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11558,7 +8277,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Stored privacy policy text (Markdown), rendered by the SPA; null content when none is stored. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11587,7 +8306,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Stored privacy policy text (Markdown), rendered by the SPA; null content when none is stored. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11610,31 +8329,16 @@ export interface operations {
   getApartmentSettlements: {
     parameters: {
       query?: {
-        /**
-         * @description The utility settlement period (YYYYMM) to show.
-         * @example 202501
-         */
-        period?: string | null;
-        /**
-         * @description The annual settlement year to show.
-         * @example 2025
-         */
-        year?: string | null;
-        /**
-         * @description The meter device to filter readings by.
-         * @example Wodomierz główny
-         */
-        meter?: string | null;
-        /**
-         * @description Reading sort key.
-         * @example Lipowa 5/1
-         */
-        readingSort?: string | null;
-        /**
-         * @description Reading sort direction: asc or desc.
-         * @example Lipowa 5/1
-         */
-        readingOrder?: string | null;
+        /** @description The utility settlement period (YYYYMM) to show. */
+        period?: null | string;
+        /** @description The annual settlement year to show. */
+        year?: null | string;
+        /** @description The meter device to filter readings by. */
+        meter?: null | string;
+        /** @description Reading sort key. */
+        readingSort?: null | string;
+        /** @description Reading sort direction: asc or desc. */
+        readingOrder?: null | string;
       };
       header?: never;
       path: {
@@ -11645,7 +8349,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Settlements of one apartment for the tenant view: utility and annual documents plus meter readings. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11701,7 +8405,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description The apartment the settlement views open on for the caller; null when the caller has none. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11748,7 +8452,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Setup check answer: needsSetup and hasAdmin flags for first-admin registration. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11932,7 +8636,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Answer behind an e-mailed confirmation link: the voting, confirmed answers and cast ballots. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -11991,7 +8695,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description OK */
+      /** @description Tenant view of one voting: questions, the caller's ballot state and turnout counts. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -12050,13 +8754,13 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         'application/json': components['schemas']['VoteActionRequestBody'];
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Answer of the vote-action endpoint: confirmation expiry or the cast ballot count. */
       200: {
         headers: {
           [name: string]: unknown;

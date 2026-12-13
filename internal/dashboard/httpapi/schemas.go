@@ -7,9 +7,17 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
+// Path parameters of the tenant charge and payment operations.
+type apartmentPath struct {
+	ApartmentID string `path:"apartmentId" description:"The apartment id; only the caller's own apartments answer." format:"cuid2" example:"cmiqi2top0006x0ko1234abcd"`
+}
+
+type paymentPath struct {
+	ApartmentID string `path:"apartmentId" description:"The apartment id; only the caller's own apartments answer." format:"cuid2" example:"cmiqi2top0006x0ko1234abcd"`
+	Year        int64  `path:"year" description:"The payment year." example:"2025"`
+}
+
 func registerSchemas(r *httpx.Router) {
-	apartment := httpx.ParamDoc{Description: "The apartment id; only the caller's own apartments answer.", Format: "cuid2", Example: "cmiqi2top0006x0ko1234abcd"}
-	year := httpx.ParamDoc{Description: "The payment year.", Format: "int64", Example: "2025"}
 	r.RegisterSchema(http.MethodGet, "/api/dashboard/context", httpx.RouteSchema{
 		OperationID: "getDashboardContext", Summary: "Read the dashboard context",
 		Description: "Requires a signed-in, approved account (pending or rejected accounts are refused). The caller's dashboard context: apartments, current period and display settings.",
@@ -44,7 +52,7 @@ func registerSchemas(r *httpx.Router) {
 		OperationID: "getApartmentCharges", Summary: "Read charges of one apartment",
 		Description: "Requires a signed-in session. Charges of one of the caller's apartments grouped by period; 404 when the apartment is not the caller's.",
 		Response:    dashboard.ApartmentChargesDto{},
-		PathParams:  map[string]httpx.ParamDoc{"apartmentId": apartment},
+		Params:      apartmentPath{},
 		ErrorCodes:  []string{httpx.CodeUnauthenticated, httpx.CodeForbidden, httpx.CodeNotFound, httpx.CodeFailed},
 	})
 	r.RegisterSchema(http.MethodGet, "/api/payments/overview", httpx.RouteSchema{
@@ -57,7 +65,7 @@ func registerSchemas(r *httpx.Router) {
 		OperationID: "getPaymentDetails", Summary: "Read one apartment's payments for a year",
 		Description: "Requires a signed-in session. Monthly charges and payments with opening and closing balances for one of the caller's apartments and year; amounts as decimal strings in złoty. A year outside 1900-2100 or not a number is 404.",
 		Response:    dashboard.PaymentDetailsDto{},
-		PathParams:  map[string]httpx.ParamDoc{"apartmentId": apartment, "year": year},
+		Params:      paymentPath{},
 		ErrorCodes:  []string{httpx.CodeUnauthenticated, httpx.CodeForbidden, httpx.CodeNotFound, httpx.CodeFailed},
 	})
 }

@@ -37,7 +37,7 @@ type handlers struct {
 
 // AwaitingDto is the badge count of the navigation.
 type AwaitingDto struct {
-	Count int `json:"count"`
+	Count int `json:"count" description:"Number of records in the group; a count, never negative." example:"3" required:"true"`
 }
 
 // Register adds the voting endpoints.

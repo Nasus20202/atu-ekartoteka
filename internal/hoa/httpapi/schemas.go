@@ -8,7 +8,7 @@ import (
 )
 
 type hoaListQuery struct {
-	Search *string `query:"search" json:"search,omitempty" doc:"Free-text filter over the association name." example:"Lipowa"`
+	Search *string `query:"search" json:"search,omitempty" description:"Free-text filter over the association name." example:"Lipowa"`
 }
 
 func registerSchemas(r *httpx.Router) {

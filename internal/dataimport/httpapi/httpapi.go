@@ -53,8 +53,9 @@ func Register(r *httpx.Router, deps Deps) {
 }
 
 type validationResponse struct {
+	_ struct{} `description:"Validation answer: findings without writing, with success flag and full-validation flag."`
 	dataimport.BatchImportResult
-	FullValidationSkipped bool `json:"fullValidationSkipped"`
+	FullValidationSkipped bool `json:"fullValidationSkipped" description:"True when the full cross-checks of the stored data were skipped by request." example:"true" required:"true"`
 }
 
 func (h *handlers) importFiles(c *gin.Context) {

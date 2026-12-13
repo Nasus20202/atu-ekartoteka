@@ -26,17 +26,19 @@ const (
 
 // BulkCreateSummary counts the accounts of one invitation batch.
 type BulkCreateSummary struct {
-	Created     int `json:"created"`
-	Skipped     int `json:"skipped"`
-	Errors      int `json:"errors"`
-	EmailFailed int `json:"emailFailed"`
+	_           struct{} `description:"Counts of a bulk-create run: created, skipped, errored and e-mail-failed entries."`
+	Created     int      `json:"created" description:"Number of records created by the import or action; a count, never negative." example:"3" required:"true"`
+	Skipped     int      `json:"skipped" example:"3" required:"true" description:"How many requested accounts were skipped because the e-mail was already taken or invalid; a count, never negative."`
+	Errors      int      `json:"errors" description:"Errors found while processing, in the order they occurred; empty when there were none." example:"3" required:"true"`
+	EmailFailed int      `json:"emailFailed" description:"Number of invitation e-mails that could not be sent; a count, never negative." example:"3" required:"true"`
 }
 
 // BulkAssignSummary counts the apartments of one assignment batch.
 type BulkAssignSummary struct {
-	Assigned int `json:"assigned"`
-	Skipped  int `json:"skipped"`
-	Errors   int `json:"errors"`
+	_        struct{} `description:"Counts of a bulk-assign run: assigned, skipped and error entries."`
+	Assigned int      `json:"assigned" description:"Number of apartments assigned to an account by this action; a count, never negative." example:"3" required:"true"`
+	Skipped  int      `json:"skipped" example:"3" required:"true" description:"How many requested assignments were skipped because they were not allowed; a count, never negative."`
+	Errors   int      `json:"errors" description:"Errors found while processing, in the order they occurred; empty when there were none." example:"3" required:"true"`
 }
 
 type emailGroup struct {

@@ -18,8 +18,9 @@ import (
 
 // ListPage is one page of the admin user list.
 type ListPage struct {
-	Users      []users.Dto      `json:"users"`
-	Pagination admin.Pagination `json:"pagination"`
+	_          struct{}         `description:"One page of user accounts with pagination fields."`
+	Users      []users.Dto      `json:"users" description:"User accounts on this page, ordered by the requested sort; empty when none match." required:"true"`
+	Pagination admin.Pagination `json:"pagination" description:"Pagination fields of the page (page, limit, total, totalPages); see Pagination." required:"true"`
 }
 
 // List parses the list query and returns one page of users as DTOs. The
@@ -60,12 +61,13 @@ func listErrorMessage(message string) string {
 
 // CreatedUser is an account an admin created.
 type CreatedUser struct {
-	ID        string       `json:"id"`
-	Email     string       `json:"email"`
-	Name      *string      `json:"name"`
-	Role      users.Role   `json:"role"`
-	Status    users.Status `json:"status"`
-	CreatedAt isotime.Time `json:"createdAt"`
+	_         struct{}     `description:"Account created by an admin action, with its id and initial status."`
+	ID        string       `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Email     string       `json:"email" description:"E-mail address of the account, normalised to lower case; the identity of the account." example:"jan.kowalski@example.pl" required:"true"`
+	Name      *string      `json:"name" description:"Display name of the record (association, account or meter); never empty in a complete record." example:"Jan Kowalski" required:"true"`
+	Role      users.Role   `json:"role" example:"TENANT" required:"true" description:"Role of the created account: ADMIN or TENANT."`
+	Status    users.Status `json:"status" example:"APPROVED" required:"true" description:"Approval status of the created account: PENDING, APPROVED or REJECTED."`
+	CreatedAt isotime.Time `json:"createdAt" description:"Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null." example:"2025-01-15T10:30:00.000Z" required:"true"`
 }
 
 // CreateInput is what the browser sent. Email and password arrive as strings

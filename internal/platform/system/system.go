@@ -82,14 +82,16 @@ func timestamp() string {
 }
 
 type healthChecks struct {
-	Database    bool  `json:"database"`
-	Application *bool `json:"application,omitempty"`
+	_           struct{} `description:"Per-component results of the health probe (database writer, application)."`
+	Database    bool     `json:"database" description:"True when the health probe could answer a query on the writer database." example:"true" required:"true"`
+	Application *bool    `json:"application,omitempty" description:"Liveness of the application process itself on the health probe; true while the process answers." example:"true"`
 }
 
 type healthBody struct {
-	Status    string        `json:"status"`
-	Timestamp string        `json:"timestamp"`
-	Checks    *healthChecks `json:"checks,omitempty"`
+	_         struct{}      `description:"Health probe answer: status text, UTC timestamp and per-component checks; also used for 503 answers."`
+	Status    string        `json:"status" example:"Lipowa 5/1" required:"true" description:"Probe status: healthy, degraded or unhealthy for the health probe; alive for liveness; ready or not_ready for readiness."`
+	Timestamp string        `json:"timestamp" example:"2025-01-15T10:30:00.000Z" required:"true" description:"When the probe answered, as an ISO 8601 date-time in UTC."`
+	Checks    *healthChecks `json:"checks,omitempty" description:"Per-component health results of the health probe (database, application); see the health schema."`
 }
 
 // health checks both liveness and readiness. A failing reader degrades
@@ -156,8 +158,9 @@ func (h *handlers) tracking(c *gin.Context) {
 }
 
 type turnstileBody struct {
-	SiteKey *string `json:"siteKey"`
-	Enabled bool    `json:"enabled"`
+	_       struct{} `description:"Public Turnstile configuration: site key and whether captcha is enabled."`
+	SiteKey *string  `json:"siteKey" example:"1x00000000000000000000AA" required:"true" description:"The public Turnstile site key; null when the captcha is off."`
+	Enabled bool     `json:"enabled" example:"true" required:"true" description:"Whether the Turnstile captcha is switched on for the sign-in and registration forms."`
 }
 
 func (h *handlers) turnstile(c *gin.Context) {
@@ -170,7 +173,8 @@ func (h *handlers) turnstile(c *gin.Context) {
 }
 
 type googleBody struct {
-	Enabled bool `json:"enabled"`
+	_       struct{} `description:"Public Google sign-in configuration: client id and whether Google sign-in is enabled."`
+	Enabled bool     `json:"enabled" example:"true" required:"true" description:"Whether sign-in with Google is switched on for the login page."`
 }
 
 func (h *handlers) google(c *gin.Context) {
@@ -181,8 +185,9 @@ func (h *handlers) google(c *gin.Context) {
 }
 
 type setupBody struct {
-	NeedsSetup bool `json:"needsSetup"`
-	HasAdmin   bool `json:"hasAdmin"`
+	_          struct{} `description:"Setup check answer: needsSetup and hasAdmin flags for first-admin registration."`
+	NeedsSetup bool     `json:"needsSetup" description:"True when no administrator account exists yet and first-admin registration is offered." example:"true" required:"true"`
+	HasAdmin   bool     `json:"hasAdmin" description:"True when at least one administrator account already exists, so first-admin registration is closed." example:"true" required:"true"`
 }
 
 // setupCheck tells the login page whether first-admin setup is needed.

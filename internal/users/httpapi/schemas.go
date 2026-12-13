@@ -9,31 +9,31 @@ import (
 )
 
 type createUserRequest struct {
-	Email    string  `json:"email" validate:"required" doc:"The e-mail address of the new account." example:"anna@example.com"`
-	Password string  `json:"password" validate:"required" doc:"The initial password; the account must change it at first sign-in when mustChangePassword applies."`
-	Name     *string `json:"name,omitempty" doc:"The display name of the new account, the full name shown to users in the app." example:"Anna Kowalska"`
-	Role     *string `json:"role,omitempty" doc:"ADMIN or TENANT; defaults to TENANT." example:"TENANT"`
-	Status   *string `json:"status,omitempty" doc:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED"`
+	Email    string  `json:"email" validate:"required" description:"The e-mail address of the new account." example:"anna@example.com" required:"true"`
+	Password string  `json:"password" validate:"required" description:"The initial password; the account must change it at first sign-in when mustChangePassword applies." example:"SekretneHaslo1!" required:"true"`
+	Name     *string `json:"name,omitempty" description:"The display name of the new account, the full name shown to users in the app." example:"Anna Kowalska"`
+	Role     *string `json:"role,omitempty" description:"ADMIN or TENANT; defaults to TENANT." example:"TENANT"`
+	Status   *string `json:"status,omitempty" description:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED"`
 }
 
 type statusUpdateRequest struct {
-	UserID       string   `json:"userId" validate:"required" doc:"The account to update." example:"cmiqi2top0006x0ko1234abcd"`
-	Status       string   `json:"status" validate:"required" doc:"The new status: PENDING, APPROVED or REJECTED." example:"APPROVED"`
-	ApartmentIDs []string `json:"apartmentIds,omitempty" doc:"Apartments assigned to the account when approving."`
+	UserID       string   `json:"userId" validate:"required" description:"The account to update." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
+	Status       string   `json:"status" validate:"required" description:"The new status: PENDING, APPROVED or REJECTED." example:"APPROVED" required:"true"`
+	ApartmentIDs []string `json:"apartmentIds,omitempty" description:"Apartments assigned to the account when approving."`
 }
 
 type bulkIDsRequest struct {
-	ApartmentIDs []string `json:"apartmentIds" validate:"required" doc:"The unassigned apartments of the batch."`
+	ApartmentIDs []string `json:"apartmentIds" validate:"required" description:"The unassigned apartments of the batch." required:"true"`
 }
 
 type usersListQuery struct {
-	Role   *string `query:"role" json:"role,omitempty" doc:"Only accounts with this role: ADMIN or TENANT." example:"TENANT"`
-	Status *string `query:"status" json:"status,omitempty" doc:"Only accounts in this status: PENDING, APPROVED or REJECTED." example:"PENDING"`
-	Page   *int64  `query:"page" json:"page,omitempty" doc:"The page, starting at 1." example:"1"`
-	Limit  *int64  `query:"limit" json:"limit,omitempty" doc:"Rows per page." example:"50"`
-	Search *string `query:"search" json:"search,omitempty" doc:"Free-text search over e-mail and name." example:"anna"`
-	Sort   *string `query:"sort" json:"sort,omitempty" doc:"Sort column."`
-	Order  *string `query:"order" json:"order,omitempty" doc:"Sort direction: asc or desc."`
+	Role   *string `query:"role" json:"role,omitempty" description:"Only accounts with this role: ADMIN or TENANT." example:"TENANT"`
+	Status *string `query:"status" json:"status,omitempty" description:"Only accounts in this status: PENDING, APPROVED or REJECTED." example:"PENDING"`
+	Page   *int64  `query:"page" json:"page,omitempty" description:"The page, starting at 1." example:"1"`
+	Limit  *int64  `query:"limit" json:"limit,omitempty" description:"Rows per page." example:"50"`
+	Search *string `query:"search" json:"search,omitempty" description:"Free-text search over e-mail and name." example:"anna"`
+	Sort   *string `query:"sort" json:"sort,omitempty" description:"Sort column." example:"Lipowa 5/1"`
+	Order  *string `query:"order" json:"order,omitempty" description:"Sort direction: asc or desc." example:"Lipowa 5/1"`
 }
 
 func registerSchemas(r *httpx.Router) {

@@ -8,7 +8,7 @@ import (
 )
 
 type statsQuery struct {
-	Associations *string `query:"associations" json:"associations,omitempty" doc:"true adds the per-association breakdown rows." example:"true"`
+	Associations *string `query:"associations" json:"associations,omitempty" description:"true adds the per-association breakdown rows." example:"true"`
 }
 
 func registerSchemas(r *httpx.Router) {

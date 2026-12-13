@@ -89,8 +89,10 @@ func toDocumentDTO(s StoredSettlement) DocumentDTO {
 }
 
 func toLineDTO(l StoredLine) LineDTO {
-	return LineDTO{l.ID, l.Kind, l.Description, DateToIso(l.DateFrom), DateToIso(l.DateTo),
-		FormatDecimal(l.Quantity), FormatDecimal(l.UnitPrice), FormatDecimal(l.Amount)}
+	return LineDTO{
+		ID: l.ID, Kind: l.Kind, Description: l.Description, DateFrom: DateToIso(l.DateFrom), DateTo: DateToIso(l.DateTo),
+		Quantity: FormatDecimal(l.Quantity), UnitPrice: FormatDecimal(l.UnitPrice), Amount: FormatDecimal(l.Amount),
+	}
 }
 
 // ToReadingDTO maps a stored reading of a settlement with the given summary
@@ -100,8 +102,12 @@ func ToReadingDTO(r StoredMeterReading, codes []string) MeterReadingDTO {
 	if code, ok := GroupByCode(r.Device, codes); ok {
 		name = StringPtr(UtilityName(code))
 	}
-	return MeterReadingDTO{r.ID, r.Device, r.SerialNumber, r.Label, r.Unit, DateToIso(r.StartDate), FormatDecimal(r.StartValue),
-		DateToIso(r.EndDate), FormatDecimal(r.EndValue), FormatDecimal(r.Consumption), name}
+	return MeterReadingDTO{
+		ID: r.ID, Device: r.Device, SerialNumber: r.SerialNumber, Label: r.Label, Unit: r.Unit,
+		StartDate: DateToIso(r.StartDate), StartValue: FormatDecimal(r.StartValue),
+		EndDate: DateToIso(r.EndDate), EndValue: FormatDecimal(r.EndValue), Consumption: FormatDecimal(r.Consumption),
+		UtilityName: name,
+	}
 }
 
 // ToUtilityDTO maps a stored utility settlement with its lines and readings
