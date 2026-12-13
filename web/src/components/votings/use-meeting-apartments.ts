@@ -1,3 +1,4 @@
+import { useDebouncedValue } from '@tanstack/react-pacer';
 import {
   keepPreviousData,
   useQuery,
@@ -5,7 +6,6 @@ import {
 } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { MeetingApartmentDto } from '@/lib/voting/dto/meeting-apartment-dto';
 import { fetchJson, QUERY_OPTIONS } from '@/platform/api';
 
@@ -27,7 +27,9 @@ async function fetchApartments([, votingId, search]: readonly [
 export function useMeetingApartments(votingId: string) {
   const [search, setSearch] = useState('');
   const term = search.trim();
-  const debounced = useDebouncedValue(term, APARTMENT_SEARCH_DEBOUNCE_MS);
+  const [debounced] = useDebouncedValue(term, {
+    wait: APARTMENT_SEARCH_DEBOUNCE_MS,
+  });
   const queryClient = useQueryClient();
   const { data, error, isLoading } = useQuery<
     MeetingApartmentDto[],

@@ -1,7 +1,7 @@
+import { useDebouncedValue } from '@tanstack/react-pacer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { fetchJson, QUERY_OPTIONS } from '@/platform/api';
 
 const HOA_SEARCH_DEBOUNCE_MS = 200;
@@ -27,7 +27,7 @@ async function fetchHoaOptions([, search]: readonly [string, string]): Promise<
 export function useHoaOptions(all: HoaOption[]) {
   const [search, setSearch] = useState('');
   const term = search.trim();
-  const debounced = useDebouncedValue(term, HOA_SEARCH_DEBOUNCE_MS);
+  const [debounced] = useDebouncedValue(term, { wait: HOA_SEARCH_DEBOUNCE_MS });
 
   const { data, error, isLoading } = useQuery<
     HoaOption[],
