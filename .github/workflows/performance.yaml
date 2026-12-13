@@ -46,6 +46,7 @@ jobs:
           k6-version: '2.4.0'
 
       - name: Run performance tests
+        id: perf
         run: mkdir -p perf-results && k6 run perf/load-test.ts
         env:
           PERF_BASE_URL: http://localhost:3000
@@ -54,15 +55,16 @@ jobs:
         if: always()
         run: cat perf-results/summary.md >> "$GITHUB_STEP_SUMMARY" || true
 
-      - name: Comment the performance summary on the PR
+      - name: Report the performance tests on the PR
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.number }}
+          OUTCOME: ${{ steps.perf.outcome }}
         run: |
-          { echo "**Performance tests**"; echo; cat perf-results/summary.md; } > perf-comment.md
-          .github/scripts/sticky-comment.sh performance perf-comment.md
+          { echo "<details><summary>k6 summary</summary>"; echo; cat perf-results/summary.md 2>/dev/null || echo "No summary: the run did not finish."; echo; echo "</details>"; } > perf-report.md
+          .github/scripts/ci-report.py performance "Performance" "$OUTCOME" perf-report.md
 
       - name: Show application logs
         if: failure()

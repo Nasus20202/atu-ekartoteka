@@ -206,6 +206,10 @@ so a test that only passes on a retry still fails the job and the flake gets
 fixed instead of staying hidden. Local runs do not retry, so nothing is marked
 flaky there.
 
+On a pull request, every job (Go, web, each E2E browser, performance) writes
+its result into one `CI results` comment, in its own section, through
+`.github/scripts/ci-report.py`. A new push updates the sections in place.
+
 ## Local mocks
 
 The same server runs for local development, so the app can send mail, sign in

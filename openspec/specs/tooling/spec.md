@@ -612,6 +612,22 @@ A husky `pre-commit` hook SHALL run `lint-staged` (Prettier and ESLint for TypeS
 
 ---
 
+### Requirement: One CI Results Comment
+
+CI SHALL report on a pull request in one comment, `CI results`, in which every job (Go, web, each E2E browser, performance) owns one section with the same layout: a status icon and title, the job's figures, and a link to the run.
+
+#### Scenario: A push refreshes the report
+
+- **GIVEN** a pull request that already has the `CI results` comment
+- **WHEN** a job finishes on a new push, passing or failing
+- **THEN** it rewrites only its own section of that comment, in a fixed section order, and adds no new comment
+
+#### Scenario: Jobs finishing together
+
+- **GIVEN** two jobs that write their sections at the same time
+- **WHEN** one write overwrites the other
+- **THEN** each job reads the comment back and writes again until its section is there, and a second report comment created by the race is merged into the oldest and deleted
+
 ### Requirement: Dependency Updates With Renovate
 
 Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, and every tool version pinned outside `package.json`/`go.mod` (golangci-lint, govulncheck, deadcode, k6, the Go and Node toolchain images) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
