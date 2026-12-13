@@ -38,7 +38,8 @@ export const RAMP_DOWN = __ENV.PERF_RAMP_DOWN || '20s';
 // Peak load per scenario. The app, Postgres and k6 share one CI runner, so
 // the peak stays well below its saturation point: near it, runner-to-runner
 // CPU differences tripled the measured latency and the run measured the
-// runner instead of the app.
+// runner instead of the app. Tripling the earlier load left the Go server's
+// latency unchanged.
 export const USER_VUS = Number(__ENV.PERF_USER_VUS || 150);
 export const ADMIN_VUS = Number(__ENV.PERF_ADMIN_VUS || 15);
 export const PUBLIC_RATE = Number(__ENV.PERF_PUBLIC_RATE || 60);
