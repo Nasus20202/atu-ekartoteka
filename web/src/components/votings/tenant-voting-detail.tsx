@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { OwnAnswersCard } from '@/components/votings/own-answers-card';
@@ -13,6 +11,7 @@ import {
   throwNotFound,
   useApiData,
 } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

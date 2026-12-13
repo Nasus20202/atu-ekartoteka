@@ -1,5 +1,4 @@
 import { ListChecks } from 'lucide-react';
-import { Navigate } from 'react-router';
 
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { CardListSkeleton } from '@/components/skeletons/card-list-skeleton';
@@ -8,6 +7,7 @@ import { TenantVotingCard } from '@/components/votings/tenant-voting-card';
 import type { TenantVotingDto } from '@/lib/voting/dto/tenant-voting-dto';
 import { VotingStatus } from '@/lib/voting/types/voting';
 import { isApiForbidden, useApiData } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const VOTINGS_PATH = '/api/votings';
 const DASHBOARD_PATH = '/dashboard';

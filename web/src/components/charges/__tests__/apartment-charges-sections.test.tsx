@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMockCharge } from '@/__tests__/fixtures';
+import { renderRouted } from '@/__tests__/render-routed';
 import { ApartmentChargesContent } from '@/components/charges/apartment-charges-content';
 import { ApartmentChargesHeader } from '@/components/charges/apartment-charges-header';
 import {
@@ -27,21 +27,13 @@ const APARTMENT = {
   charges: [createMockCharge()],
 };
 
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route
-          path="/dashboard/charges/:apartmentId"
-          element={
-            <>
-              <ApartmentChargesHeader />
-              <ApartmentChargesContent />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>
+async function renderAt(address: string) {
+  return renderRouted(
+    <>
+      <ApartmentChargesHeader />
+      <ApartmentChargesContent />
+    </>,
+    { path: '/dashboard/charges/:apartmentId', address }
   );
 }
 
@@ -51,7 +43,7 @@ describe('ApartmentChargesHeader and ApartmentChargesContent', () => {
       '/api/charges/apartments/apt-1': { body: APARTMENT },
     });
 
-    renderAt('/dashboard/charges/apt-1');
+    await renderAt('/dashboard/charges/apt-1');
 
     expect(
       await screen.findByRole('heading', { name: /Testowa 1\/10/ })
@@ -66,7 +58,7 @@ describe('ApartmentChargesHeader and ApartmentChargesContent', () => {
       },
     });
 
-    renderAt('/dashboard/charges/apt-1');
+    await renderAt('/dashboard/charges/apt-1');
 
     expect(
       await screen.findByText(
@@ -83,17 +75,13 @@ describe('ApartmentChargesHeader and ApartmentChargesContent', () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/charges/apt-1']}>
-        <Routes>
-          <Route
-            path="/dashboard/charges/:apartmentId"
-            element={<ApartmentChargesContent />}
-          />
-          <Route path="/dashboard" element={<p>Panel</p>} />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<ApartmentChargesContent />, {
+      path: '/dashboard/charges/:apartmentId',
+      address: '/dashboard/charges/apt-1',
+      routes: {
+        '/dashboard': <p>Panel</p>,
+      },
+    });
 
     expect(await screen.findByText('Panel')).toBeInTheDocument();
   });
@@ -108,12 +96,11 @@ describe('ApartmentChargesHeader and ApartmentChargesContent', () => {
         },
       });
 
-      render(
-        <MemoryRouter initialEntries={['/dashboard/charges/apt-1']}>
-          <SectionBoundary>
-            <ApartmentChargesContent />
-          </SectionBoundary>
-        </MemoryRouter>
+      await renderRouted(
+        <SectionBoundary>
+          <ApartmentChargesContent />
+        </SectionBoundary>,
+        { path: '/dashboard/charges/apt-1' }
       );
 
       expect(await screen.findByText('Błąd sekcji')).toBeInTheDocument();
@@ -126,16 +113,10 @@ describe('ApartmentChargesHeader and ApartmentChargesContent', () => {
       vi.fn(() => new Promise(() => undefined))
     );
 
-    const { container } = render(
-      <MemoryRouter initialEntries={['/dashboard/charges/apt-1']}>
-        <Routes>
-          <Route
-            path="/dashboard/charges/:apartmentId"
-            element={<ApartmentChargesContent />}
-          />
-        </Routes>
-      </MemoryRouter>
-    );
+    const { container } = await renderRouted(<ApartmentChargesContent />, {
+      path: '/dashboard/charges/:apartmentId',
+      address: '/dashboard/charges/apt-1',
+    });
 
     expect(container.querySelector('h1')).toBeNull();
     expect(screen.queryByText('Brak naliczeń')).not.toBeInTheDocument();

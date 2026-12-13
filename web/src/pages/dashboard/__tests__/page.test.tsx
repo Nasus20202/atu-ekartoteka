@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import {
   APPROVED_ACCOUNT,
   DASHBOARD_CONTEXT,
@@ -30,11 +30,7 @@ describe('DashboardPage', () => {
       '/api/dashboard/votings': { body: [] },
     });
 
-    render(
-      <MemoryRouter>
-        <DashboardPage />
-      </MemoryRouter>
-    );
+    await renderRouted(<DashboardPage />);
 
     expect(
       await screen.findByRole('heading', { name: 'Witaj, Jan Kowalski!' })

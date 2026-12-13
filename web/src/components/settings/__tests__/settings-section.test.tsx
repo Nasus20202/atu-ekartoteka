@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { SettingsSection } from '@/components/settings/settings-section';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
@@ -11,22 +11,23 @@ vi.mock('@/components/providers/confirm-dialog', () => ({
   useConfirm: () => vi.fn(),
 }));
 
-function show(routes: Record<string, { body: unknown; status?: number }>) {
+async function show(
+  routes: Record<string, { body: unknown; status?: number }>
+) {
   const fetchMock = mockApiFetch(routes);
-  render(
-    <MemoryRouter initialEntries={['/admin/settings']}>
-      <Routes>
-        <Route path="/admin/settings" element={<SettingsSection />} />
-        <Route path="/dashboard" element={<div>dashboard</div>} />
-      </Routes>
-    </MemoryRouter>
-  );
+  await renderRouted(<SettingsSection />, {
+    path: '/admin/settings',
+    address: '/admin/settings',
+    routes: {
+      '/dashboard': <div>dashboard</div>,
+    },
+  });
   return fetchMock;
 }
 
 describe('SettingsSection', () => {
   it('renders the form with the stored value', async () => {
-    show({
+    await show({
       [SETTINGS_PATH]: {
         body: { tenantHistoryYearsBack: 4, privacyPolicy: null },
       },
@@ -40,7 +41,7 @@ describe('SettingsSection', () => {
   });
 
   it('shows the stored policy as published', async () => {
-    show({
+    await show({
       [SETTINGS_PATH]: {
         body: { tenantHistoryYearsBack: 4, privacyPolicy: '# Polityka' },
       },
@@ -50,7 +51,7 @@ describe('SettingsSection', () => {
   });
 
   it('shows an unpublished policy when none is stored', async () => {
-    show({
+    await show({
       [SETTINGS_PATH]: {
         body: { tenantHistoryYearsBack: 4, privacyPolicy: null },
       },
@@ -60,7 +61,7 @@ describe('SettingsSection', () => {
   });
 
   it('redirects to the dashboard when the API refuses', async () => {
-    show({
+    await show({
       [SETTINGS_PATH]: { body: { error: 'Forbidden' }, status: 403 },
     });
 

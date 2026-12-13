@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderRouted } from '@/__tests__/render-routed';
 
 vi.mock('@/components/navigation/back-button', () => ({
   BackButton: () => <button type="button">Wstecz</button>,
@@ -27,18 +28,12 @@ const apartment = {
   homeownersAssociation: { name: 'Wspólnota Testowa' },
 };
 
-function renderSection(address: string) {
-  return render(
-    <MemoryRouter initialEntries={[address]}>
-      <Routes>
-        <Route
-          path="/dashboard/settlements/:apartmentId"
-          element={<TenantSettlementsSection />}
-        />
-        <Route path="/dashboard" element={<div>dashboard-page</div>} />
-      </Routes>
-    </MemoryRouter>
-  );
+async function renderSection(address: string) {
+  return renderRouted(<TenantSettlementsSection />, {
+    path: '/dashboard/settlements/:apartmentId',
+    address,
+    routes: { '/dashboard': <div>dashboard-page</div> },
+  });
 }
 
 describe('TenantSettlementsSection', () => {
@@ -53,7 +48,9 @@ describe('TenantSettlementsSection', () => {
       },
     });
 
-    const { container } = renderSection('/dashboard/settlements/a1?period=u1');
+    const { container } = await renderSection(
+      '/dashboard/settlements/a1?period=u1'
+    );
 
     expect(await screen.findByTestId('shell')).toHaveTextContent(
       '"apartments":[{"value":"a1","label":"Lipowa 5/1"}]'
@@ -75,7 +72,7 @@ describe('TenantSettlementsSection', () => {
       },
     });
 
-    renderSection('/dashboard/settlements/a1?view=meters');
+    await renderSection('/dashboard/settlements/a1?view=meters');
 
     expect(await screen.findByTestId('shell')).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -88,7 +85,7 @@ describe('TenantSettlementsSection', () => {
       '/api/settlements/apartments/a1': { status: 403, body: {} },
     });
 
-    renderSection('/dashboard/settlements/a1');
+    await renderSection('/dashboard/settlements/a1');
 
     expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
   });

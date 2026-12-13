@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import AdminUsersPage from '@/pages/admin/users/page';
 
 vi.mock('@/components/users/admin-users-content', () => ({
@@ -27,26 +27,18 @@ describe('AdminUsersPage', () => {
             })
       )
     );
-    render(
-      <MemoryRouter initialEntries={['/admin/users']}>
-        <AdminUsersPage />
-      </MemoryRouter>
-    );
+    await renderRouted(<AdminUsersPage />, { path: '/admin/users' });
 
     expect(await screen.findByText('users-loaded')).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
-  it('shows a skeleton while the users load', () => {
+  it('shows a skeleton while the users load', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => new Promise<Response>(() => {}))
     );
-    render(
-      <MemoryRouter initialEntries={['/admin/users']}>
-        <AdminUsersPage />
-      </MemoryRouter>
-    );
+    await renderRouted(<AdminUsersPage />, { path: '/admin/users' });
 
     expect(screen.queryByText('users-loaded')).not.toBeInTheDocument();
     expect(screen.getByTestId('users-page-skeleton')).toBeInTheDocument();

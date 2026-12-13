@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMockPayment } from '@/__tests__/fixtures';
+import { renderRouted } from '@/__tests__/render-routed';
 import {
   mockApiFetch,
   SectionBoundary,
@@ -39,16 +39,10 @@ describe('PaymentDetailsPage', () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/payments/apt-1/2025']}>
-        <Routes>
-          <Route
-            path="/dashboard/payments/:apartmentId/:year"
-            element={<PaymentDetailsPage />}
-          />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentDetailsPage />, {
+      path: '/dashboard/payments/:apartmentId/:year',
+      address: '/dashboard/payments/apt-1/2025',
+    });
 
     expect(
       await screen.findByRole('heading', { name: /Wpłaty - Testowa 1\/10/ })
@@ -65,17 +59,13 @@ describe('PaymentDetailsPage', () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/payments/apt-1/2025']}>
-        <Routes>
-          <Route
-            path="/dashboard/payments/:apartmentId/:year"
-            element={<PaymentDetailsPage />}
-          />
-          <Route path="/dashboard" element={<p>Panel</p>} />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentDetailsPage />, {
+      path: '/dashboard/payments/:apartmentId/:year',
+      address: '/dashboard/payments/apt-1/2025',
+      routes: {
+        '/dashboard': <p>Panel</p>,
+      },
+    });
 
     expect(await screen.findByText('Panel')).toBeInTheDocument();
   });
@@ -90,12 +80,11 @@ describe('PaymentDetailsPage', () => {
         },
       });
 
-      render(
-        <MemoryRouter initialEntries={['/dashboard/payments/apt-1/2025']}>
-          <SectionBoundary>
-            <PaymentDetailsPage />
-          </SectionBoundary>
-        </MemoryRouter>
+      await renderRouted(
+        <SectionBoundary>
+          <PaymentDetailsPage />
+        </SectionBoundary>,
+        { path: '/dashboard/payments/apt-1/2025' }
       );
 
       expect(await screen.findByText('Błąd sekcji')).toBeInTheDocument();
@@ -105,12 +94,11 @@ describe('PaymentDetailsPage', () => {
   it('shows the boundary for an unreadable year', async () => {
     mockApiFetch({});
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/payments/apt-1/abc']}>
-        <SectionBoundary>
-          <PaymentDetailsPage />
-        </SectionBoundary>
-      </MemoryRouter>
+    await renderRouted(
+      <SectionBoundary>
+        <PaymentDetailsPage />
+      </SectionBoundary>,
+      { path: '/dashboard/payments/apt-1/abc' }
     );
 
     expect(await screen.findByText('Błąd sekcji')).toBeInTheDocument();
@@ -138,16 +126,10 @@ describe('PaymentDetailsPage', () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/payments/apt-1/2025']}>
-        <Routes>
-          <Route
-            path="/dashboard/payments/:apartmentId/:year"
-            element={<PaymentDetailsPage />}
-          />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentDetailsPage />, {
+      path: '/dashboard/payments/:apartmentId/:year',
+      address: '/dashboard/payments/apt-1/2025',
+    });
 
     expect(await screen.findByText('Dane lokalu')).toBeInTheDocument();
   });

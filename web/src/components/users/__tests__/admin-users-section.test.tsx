@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { AdminUsersSection } from '@/components/users/admin-users-section';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
@@ -16,16 +16,17 @@ vi.mock('@/components/users/admin-users-content', () => ({
   },
 }));
 
-function show(routes: Record<string, { body: unknown; status?: number }>) {
+async function show(
+  routes: Record<string, { body: unknown; status?: number }>
+) {
   const fetchMock = mockApiFetch(routes);
-  render(
-    <MemoryRouter initialEntries={['/admin/users']}>
-      <Routes>
-        <Route path="/admin/users" element={<AdminUsersSection />} />
-        <Route path="/dashboard" element={<div>dashboard</div>} />
-      </Routes>
-    </MemoryRouter>
-  );
+  await renderRouted(<AdminUsersSection />, {
+    path: '/admin/users',
+    address: '/admin/users',
+    routes: {
+      '/dashboard': <div>dashboard</div>,
+    },
+  });
   return fetchMock;
 }
 
@@ -33,7 +34,7 @@ describe('AdminUsersSection', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('loads the first page of pending tenants', async () => {
-    const fetchMock = show({
+    const fetchMock = await show({
       [FIRST_PAGE_PATH]: {
         body: {
           users: [{ id: 'u1' }],
@@ -53,7 +54,7 @@ describe('AdminUsersSection', () => {
   });
 
   it('redirects to the dashboard when the API refuses', async () => {
-    show({
+    await show({
       [FIRST_PAGE_PATH]: { body: { error: 'Forbidden' }, status: 403 },
     });
 

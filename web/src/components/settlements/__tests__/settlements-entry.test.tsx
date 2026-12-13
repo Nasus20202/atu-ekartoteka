@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderRouted } from '@/__tests__/render-routed';
 
 vi.mock('@/components/navigation/back-button', () => ({
   BackButton: () => <button type="button">Wstecz</button>,
@@ -11,19 +12,15 @@ import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
 const ENTRY_PATH = '/api/settlements/default-apartment';
 
-function renderEntry() {
-  return render(
-    <MemoryRouter initialEntries={['/dashboard/settlements']}>
-      <Routes>
-        <Route path="/dashboard/settlements" element={<SettlementsEntry />} />
-        <Route
-          path="/dashboard/settlements/:apartmentId"
-          element={<div>apartment-page</div>}
-        />
-        <Route path="/dashboard" element={<div>dashboard-page</div>} />
-      </Routes>
-    </MemoryRouter>
-  );
+async function renderEntry() {
+  return await renderRouted(<SettlementsEntry />, {
+    path: '/dashboard/settlements',
+    address: '/dashboard/settlements',
+    routes: {
+      '/dashboard/settlements/:apartmentId': <div>apartment-page</div>,
+      '/dashboard': <div>dashboard-page</div>,
+    },
+  });
 }
 
 describe('SettlementsEntry', () => {
@@ -32,7 +29,7 @@ describe('SettlementsEntry', () => {
       [ENTRY_PATH]: { body: { apartmentId: 'a1' } },
     });
 
-    renderEntry();
+    await renderEntry();
 
     expect(await screen.findByText('apartment-page')).toBeInTheDocument();
     expect(
@@ -43,7 +40,7 @@ describe('SettlementsEntry', () => {
   it('says when the tenant has no apartment', async () => {
     mockApiFetch({ [ENTRY_PATH]: { body: { apartmentId: null } } });
 
-    const { container } = renderEntry();
+    const { container } = await renderEntry();
 
     expect(
       await screen.findByText('Nie masz przypisanych lokali.')
@@ -59,7 +56,7 @@ describe('SettlementsEntry', () => {
   it('sends a tenant without access to the dashboard', async () => {
     mockApiFetch({ [ENTRY_PATH]: { status: 403, body: {} } });
 
-    renderEntry();
+    await renderEntry();
 
     expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
   });

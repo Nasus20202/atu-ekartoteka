@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router';
+import { Outlet } from '@tanstack/react-router';
 
 import { AppFooter } from '@/components/layout/app-footer';
 import { ScrollToTop } from '@/components/layout/scroll-to-top';

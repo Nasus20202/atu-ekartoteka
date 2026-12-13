@@ -1,5 +1,4 @@
 import { FileText } from 'lucide-react';
-import { Navigate } from 'react-router';
 
 import { MultiChargesDisplay } from '@/components/charges/multi-charges-display';
 import { REVEAL_CLASS } from '@/components/layout/reveal';
@@ -12,6 +11,7 @@ import {
   toActivePeriod,
 } from '@/pages/dashboard/charges/charges-by-period';
 import { isApiForbidden, useApiData } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 import { useSearchParams } from '@/platform/router/hooks';
 
 const OVERVIEW_PATH = '/api/charges/overview';

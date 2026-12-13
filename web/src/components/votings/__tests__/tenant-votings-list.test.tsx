@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { TenantVotingsList } from '@/components/votings/tenant-votings-list';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
-function row(id: string, status: string, awaitingVote = false) {
+async function row(id: string, status: string, awaitingVote = false) {
   return {
     id,
     title: `Głosowanie ${id}`,
@@ -20,24 +20,20 @@ function row(id: string, status: string, awaitingVote = false) {
   };
 }
 
-function show(body: unknown, status = 200) {
+async function show(body: unknown, status = 200) {
   mockApiFetch({ '/api/votings': { body, status } });
-  return render(
-    <MemoryRouter>
-      <TenantVotingsList />
-    </MemoryRouter>
-  );
+  return await renderRouted(<TenantVotingsList />);
 }
 
 describe('TenantVotingsList', () => {
   it('shows an empty state without votings', async () => {
-    show([]);
+    await show([]);
 
     expect(await screen.findByText('Brak głosowań')).toBeInTheDocument();
   });
 
   it('groups active votings and closed votings under their own headings', async () => {
-    show([row('a', 'ACTIVE', true), row('r', 'CLOSED')]);
+    await show([await row('a', 'ACTIVE', true), await row('r', 'CLOSED')]);
 
     expect(
       await screen.findByRole('heading', { name: 'Aktywne głosowania' })
@@ -54,7 +50,7 @@ describe('TenantVotingsList', () => {
   });
 
   it('leaves out a heading without votings', async () => {
-    show([row('a', 'ACTIVE')]);
+    await show([await row('a', 'ACTIVE')]);
 
     expect(
       await screen.findByRole('heading', { name: 'Aktywne głosowania' })

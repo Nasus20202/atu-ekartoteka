@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { PaymentYearRow } from '@/components/payments/payment-year-row';
 import { CardListSkeleton } from '@/components/skeletons/card-list-skeleton';
@@ -16,6 +14,7 @@ import {
   toPaymentYearEntries,
 } from '@/pages/dashboard/payments/payment-year-entries';
 import { isApiForbidden, useApiData } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const OVERVIEW_PATH = '/api/payments/overview';
 const DASHBOARD_PATH = '/dashboard';

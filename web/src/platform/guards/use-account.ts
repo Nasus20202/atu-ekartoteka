@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 
 import { homePathFor } from '@/lib/auth/rules/home-path';
 import type { AccountMe } from '@/lib/auth/types/account-me';
@@ -20,7 +20,17 @@ async function fetchAccount(path: string): Promise<AccountMe | null> {
   return response.json();
 }
 
-const fetchAccountKey = ([, path]: ApiKey) => fetchAccount(path);
+/** The one query of the account: the navbar, the sections and the guards share it. */
+const accountQueryOptions = {
+  queryKey: ACCOUNT_KEY,
+  queryFn: ({ queryKey }: { queryKey: ApiKey }) => fetchAccount(queryKey[1]),
+  ...QUERY_OPTIONS,
+};
+
+/** The account from the cache, or fetched once; what the route guards read. */
+export function ensureAccount(queryClient: QueryClient) {
+  return queryClient.ensureQueryData(accountQueryOptions);
+}
 
 /**
  * The signed-in account for the client-side guards and the navbar. `account`
@@ -35,10 +45,8 @@ export function useAccount(enabled = true) {
     AccountMe | null,
     ApiKey
   >({
-    queryKey: ACCOUNT_KEY,
-    queryFn: ({ queryKey }) => fetchAccountKey(queryKey),
+    ...accountQueryOptions,
     enabled,
-    ...QUERY_OPTIONS,
   });
 
   return { account: data, error, isLoading } as const;

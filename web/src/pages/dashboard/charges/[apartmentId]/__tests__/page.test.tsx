@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMockCharge } from '@/__tests__/fixtures';
+import { renderRouted } from '@/__tests__/render-routed';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 import ApartmentChargesPage from '@/pages/dashboard/charges/[apartmentId]/page';
 
@@ -29,16 +29,10 @@ describe('ApartmentChargesPage', () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard/charges/apt-1']}>
-        <Routes>
-          <Route
-            path="/dashboard/charges/:apartmentId"
-            element={<ApartmentChargesPage />}
-          />
-        </Routes>
-      </MemoryRouter>
-    );
+    await renderRouted(<ApartmentChargesPage />, {
+      path: '/dashboard/charges/:apartmentId',
+      address: '/dashboard/charges/apt-1',
+    });
 
     expect(
       await screen.findByRole('heading', { name: /Testowa 1\/10/ })

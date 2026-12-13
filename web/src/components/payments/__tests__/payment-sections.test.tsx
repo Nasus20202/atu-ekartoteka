@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMockPayment } from '@/__tests__/fixtures';
+import { renderRouted } from '@/__tests__/render-routed';
 import { PaymentApartmentSection } from '@/components/payments/payment-apartment-section';
 import { PaymentDetailsHeader } from '@/components/payments/payment-details-header';
 import { PaymentSummarySection } from '@/components/payments/payment-summary-section';
@@ -39,23 +39,18 @@ const DETAILS = {
   cutoffPeriod: '202506',
 };
 
-function renderDetails() {
-  return render(
-    <MemoryRouter initialEntries={['/dashboard/payments/apt-1/2025']}>
-      <Routes>
-        <Route
-          path="/dashboard/payments/:apartmentId/:year"
-          element={
-            <>
-              <PaymentDetailsHeader />
-              <PaymentSummarySection />
-              <PaymentTableSection />
-              <PaymentApartmentSection />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>
+async function renderDetails() {
+  return await renderRouted(
+    <>
+      <PaymentDetailsHeader />
+      <PaymentSummarySection />
+      <PaymentTableSection />
+      <PaymentApartmentSection />
+    </>,
+    {
+      path: '/dashboard/payments/:apartmentId/:year',
+      address: '/dashboard/payments/apt-1/2025',
+    }
   );
 }
 
@@ -65,7 +60,7 @@ describe('payment detail sections', () => {
       '/api/payments/apartments/apt-1/2025': { body: DETAILS },
     });
 
-    renderDetails();
+    await renderDetails();
 
     expect(
       await screen.findByRole('heading', { name: /Wpłaty - Testowa 1\/10/ })
@@ -82,7 +77,7 @@ describe('payment detail sections', () => {
       '/api/payments/apartments/apt-1/2025': { body: DETAILS },
     });
 
-    renderDetails();
+    await renderDetails();
 
     await screen.findByText('Podsumowanie roku 2025');
 

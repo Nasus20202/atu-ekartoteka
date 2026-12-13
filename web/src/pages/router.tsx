@@ -1,20 +1,18 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import type { RouterHistory } from '@tanstack/react-router';
 
 import GlobalError from '@/pages/global-error';
+import RootLayout from '@/pages/layout';
+import NotFound from '@/pages/not-found';
 import { APP_TREE } from '@/pages/routes';
-import { createRouteBoundary } from '@/platform/router/route-boundary';
-import { toRoute } from '@/platform/router/segment';
+import { createSegmentRouter } from '@/platform/router/create-router';
 
-/** The application routes under the last-resort boundary of the root layout. */
-function appRoutes(): RouteObject[] {
-  return [
-    {
-      ErrorBoundary: createRouteBoundary({ ErrorPage: GlobalError }),
-      children: [toRoute(APP_TREE)],
-    },
-  ];
-}
-
-export function createAppRouter() {
-  return createBrowserRouter(appRoutes());
+/** The application router: the root layout and its last-resort error page, then the pages. */
+export function createAppRouter(history?: RouterHistory) {
+  return createSegmentRouter({
+    tree: APP_TREE,
+    Root: RootLayout,
+    RootError: GlobalError,
+    NotFound,
+    history,
+  });
 }

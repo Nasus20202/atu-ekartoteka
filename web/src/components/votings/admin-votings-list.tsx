@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { AdminVotingsBrowser } from '@/components/votings/admin-votings-browser';
 import { AdminVotingsSkeleton } from '@/components/votings/admin-votings-skeleton';
@@ -14,6 +12,7 @@ import {
   VOTING_LIST_PARAMS,
 } from '@/lib/voting/rules/voting-list-query';
 import { isApiForbidden, useApiData } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 import { useSearchParams } from '@/platform/router/hooks';
 
 const DASHBOARD_PATH = '/dashboard';

@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { ProfileForm } from '@/components/account/profile-form';
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { FormCardSkeleton } from '@/components/skeletons/form-card-skeleton';
@@ -11,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useAccount } from '@/platform/guards/use-account';
+import { Navigate } from '@/platform/router';
 
 const LOGIN_PATH = '/login';
 

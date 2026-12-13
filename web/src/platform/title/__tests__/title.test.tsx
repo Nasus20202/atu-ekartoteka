@@ -1,7 +1,13 @@
-import { act, render } from '@testing-library/react';
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
+import {
+  createMemoryHistory,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { act, render, type RenderResult } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { lazyPage, treeWith } from '@/platform/router/__tests__/segment-tree';
+import { createSegmentRouter } from '@/platform/router/create-router';
 import { useDocumentTitle } from '@/platform/title';
 import { findRoute, findRouteByPattern, ROUTES } from '@/platform/title/routes';
 import { useRouteTitle } from '@/platform/title/use-document-title';
@@ -17,10 +23,22 @@ function Dynamic({ title }: { title?: string | null }) {
 }
 
 function routerAt(path: string, element: React.ReactNode = null) {
-  return createMemoryRouter(
-    [{ Component: Layout, children: [{ path: '*', element }] }],
-    { initialEntries: [path] }
-  );
+  return createSegmentRouter({
+    tree: treeWith([{ path: '*', page: lazyPage(() => element) }]),
+    Root: Layout,
+    NotFound: () => null,
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+}
+
+async function mount(path: string, element?: React.ReactNode) {
+  const router = routerAt(path, element);
+  let view!: RenderResult;
+  await act(async () => {
+    view = render(<RouterProvider router={router} />);
+    await router.load();
+  });
+  return { router, view };
 }
 
 describe('route table', () => {
@@ -44,38 +62,38 @@ describe('route table', () => {
 
 describe('document title', () => {
   it('follows the matched route on every navigation', async () => {
-    const router = routerAt('/login');
-    render(<RouterProvider router={router} />);
+    const { router } = await mount('/login');
     expect(document.title).toBe('Logowanie | ATU Ekartoteka');
 
-    await act(() => router.navigate('/dashboard'));
+    await act(() => router.navigate({ to: '/dashboard' }));
     expect(document.title).toBe('ATU Ekartoteka');
 
-    await act(() => router.navigate('/admin/users/management'));
+    await act(() => router.navigate({ to: '/admin/users/management' }));
     expect(document.title).toBe('Zarządzanie kontami | ATU Ekartoteka');
 
-    await act(() => router.navigate('/no-such-page'));
+    await act(() => router.navigate({ to: '/no-such-page' }));
     expect(document.title).toBe('Strona nie znaleziona | ATU Ekartoteka');
   });
 
   it('lets a page set a dynamic title and gives the route title back', async () => {
-    const router = routerAt('/admin/apartments/h1', <Dynamic title={null} />);
-    const view = render(<RouterProvider router={router} />);
+    const { view } = await mount(
+      '/admin/apartments/h1',
+      <Dynamic title={null} />
+    );
     expect(document.title).toBe('Mieszkania wspólnoty | ATU Ekartoteka');
 
-    const withTitle = routerAt(
+    view.unmount();
+    const second = await mount(
       '/admin/apartments/h1',
       <>
         <Dynamic title="Wspólnota Lipowa" />
         <Dynamic title="Coś poszło nie tak!" />
       </>
     );
-    view.unmount();
-    const second = render(<RouterProvider router={withTitle} />);
     expect(document.title).toBe('Coś poszło nie tak! | ATU Ekartoteka');
 
-    second.unmount();
-    render(<RouterProvider router={routerAt('/admin/apartments/h1')} />);
+    second.view.unmount();
+    await mount('/admin/apartments/h1');
     expect(document.title).toBe('Mieszkania wspólnoty | ATU Ekartoteka');
   });
 

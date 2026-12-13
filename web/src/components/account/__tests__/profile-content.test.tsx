@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { ProfileContent } from '@/components/account/profile-content';
 import { AuthMethod } from '@/lib/auth/types/account';
 import { useAccount } from '@/platform/guards/use-account';
@@ -16,7 +16,7 @@ vi.mock('@/components/account/profile-form', () => ({
   },
 }));
 
-function answer(result: Partial<ReturnType<typeof useAccount>>) {
+async function answer(result: Partial<ReturnType<typeof useAccount>>) {
   vi.mocked(useAccount).mockReturnValue({
     account: undefined,
     error: undefined,
@@ -25,16 +25,11 @@ function answer(result: Partial<ReturnType<typeof useAccount>>) {
   } as ReturnType<typeof useAccount>);
 }
 
-function renderAt() {
-  const router = createMemoryRouter(
-    [
-      { path: '/dashboard/profile', element: <ProfileContent /> },
-      { path: '/login', element: <div>login</div> },
-    ],
-    { initialEntries: ['/dashboard/profile'] }
-  );
-  render(<RouterProvider router={router} />);
-  return router;
+async function renderAt() {
+  return renderRouted(<ProfileContent />, {
+    path: '/dashboard/profile',
+    routes: { '/login': <div>login</div> },
+  });
 }
 
 describe('ProfileContent', () => {
@@ -42,15 +37,15 @@ describe('ProfileContent', () => {
     vi.clearAllMocks();
   });
 
-  it('renders the profile form for the signed-in user', () => {
-    answer({
+  it('renders the profile form for the signed-in user', async () => {
+    await answer({
       account: {
         name: 'Jan',
         authMethod: AuthMethod.GOOGLE,
       } as ReturnType<typeof useAccount>['account'],
     });
 
-    renderAt();
+    await renderAt();
 
     expect(screen.getByText('Edytuj profil')).toBeInTheDocument();
     expect(form).toHaveBeenCalledWith({
@@ -59,19 +54,19 @@ describe('ProfileContent', () => {
     });
   });
 
-  it('shows the form skeleton while the account loads', () => {
-    answer({ isLoading: true });
+  it('shows the form skeleton while the account loads', async () => {
+    await answer({ isLoading: true });
 
-    renderAt();
+    await renderAt();
 
     expect(screen.queryByText('Edytuj profil')).not.toBeInTheDocument();
     expect(form).not.toHaveBeenCalled();
   });
 
-  it('opens the login page when the user no longer exists', () => {
-    answer({ account: null });
+  it('opens the login page when the user no longer exists', async () => {
+    await answer({ account: null });
 
-    const router = renderAt();
+    const { router } = await renderAt();
 
     expect(screen.getByText('login')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');

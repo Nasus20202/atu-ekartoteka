@@ -1,13 +1,7 @@
-import { type ComponentType, useCallback } from 'react';
-import {
-  Navigate,
-  useLocation,
-  useNavigate,
-  useRouteError,
-} from 'react-router';
+import { isNotFound, useRouter } from '@tanstack/react-router';
+import type { ComponentType, ReactNode } from 'react';
 
 import { isApiNotFound } from '@/platform/api/api-error';
-import { NotFoundSignal, RedirectSignal } from '@/platform/router/signals';
 
 export interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -21,43 +15,51 @@ export interface RouteBoundaryPages {
   ErrorPage?: ComponentType<ErrorPageProps>;
 }
 
-function toError(error: unknown): Error {
+export interface RouteErrorProps {
+  error: unknown;
+  reset: () => void;
+}
+
+/** The thrown value as an `Error`, for the error pages. */
+export function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
 /**
- * The boundary of a route segment: shows its not-found page for `notFound()`
- * (and for a read answered with 404), follows `redirect()`, shows its error
- * page for anything else, and passes on what it has no page for.
+ * Rethrows an error the segment has no page for, so the nearest segment above
+ * with an error page shows it (a React error boundary passes what its fallback
+ * throws on to its parent).
  */
-export function createRouteBoundary({
-  NotFound,
-  ErrorPage,
-}: RouteBoundaryPages) {
-  return function RouteBoundary() {
-    const error = useRouteError();
-    const navigate = useNavigate();
-    const location = useLocation();
+export function passUpError({ error }: RouteErrorProps): ReactNode {
+  throw error;
+}
 
-    // A new history entry makes the router render the segment again, and
-    // gives its reads new keys, so a failed read is requested once more
-    const reset = useCallback(() => {
-      void navigate(
-        { pathname: location.pathname, search: location.search },
-        { replace: true, preventScrollReset: true }
-      );
-    }, [navigate, location.pathname, location.search]);
+/**
+ * The boundary props of a segment, as TanStack Router takes them: its
+ * not-found page for `notFound()` (and for a read answered with 404), its
+ * error page for anything else. A segment with neither has no boundary.
+ */
+export function boundaryOf({ NotFound, ErrorPage }: RouteBoundaryPages) {
+  if (!NotFound && !ErrorPage) return {};
 
-    if (error instanceof RedirectSignal) {
-      return <Navigate to={error.path} replace />;
-    }
-    if (error instanceof NotFoundSignal || isApiNotFound(error)) {
-      if (NotFound) return <NotFound />;
+  return {
+    ...(NotFound ? { notFoundComponent: NotFound } : {}),
+    errorComponent: function RouteError({ error, reset }: RouteErrorProps) {
+      const router = useRouter();
+
+      if (isNotFound(error) || isApiNotFound(error)) {
+        if (NotFound) return <NotFound />;
+        throw error;
+      }
+      if (ErrorPage) {
+        // A new history entry would be shown again; invalidating reloads the loaders
+        const retry = () => {
+          void router.invalidate();
+          reset();
+        };
+        return <ErrorPage error={toError(error)} reset={retry} />;
+      }
       throw error;
-    }
-    if (ErrorPage) {
-      return <ErrorPage error={toError(error)} reset={reset} />;
-    }
-    throw error;
+    },
   };
 }

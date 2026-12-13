@@ -1,5 +1,3 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,6 +17,7 @@ import {
   throwNotFound,
   useApiData,
 } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

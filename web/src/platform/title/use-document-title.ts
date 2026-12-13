@@ -1,5 +1,5 @@
+import { useLocation } from '@tanstack/react-router';
 import { useLayoutEffect } from 'react';
-import { useLocation } from 'react-router';
 
 import { PAGE_TITLES } from '@/lib/shared/document-title';
 import { findRoute } from '@/platform/title/routes';
@@ -19,7 +19,7 @@ export function useDocumentTitle(title: string | null | undefined) {
 
 /** Keeps `document.title` equal to the title of the matched route in `@routes`. */
 export function useRouteTitle() {
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
 
   useLayoutEffect(() => {
     const route = findRoute(pathname);

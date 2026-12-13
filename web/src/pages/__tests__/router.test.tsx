@@ -1,7 +1,8 @@
+import { RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { appApi, mockAppApi } from '@/pages/__tests__/app-api-mock';
 import { createAppRouter } from '@/pages/router';
 import { apiFetch } from '@/platform/api/api-fetch';
 import { sessionStore } from '@/platform/session/store';
@@ -9,94 +10,21 @@ import { ROUTES } from '@/platform/title/routes';
 
 vi.mock('@marsidev/react-turnstile', () => ({ Turnstile: () => null }));
 
-const SESSION = {
-  user: { id: 'u1', mustChangePassword: false },
-  expires: '2027-01-01T00:00:00.000Z',
-};
-
-let session: unknown = null;
-let account: object | null = null;
-const signOutPosts: string[] = [];
-
-function mockApi() {
-  global.fetch = vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url === '/api/auth/session') return Response.json(session);
-    if (url === '/api/auth/logout') {
-      signOutPosts.push(url);
-      session = null;
-      return new Response(null, { status: 204 });
-    }
-    if (url === '/api/account/me') {
-      return account
-        ? Response.json(account)
-        : new Response(null, { status: 401 });
-    }
-    if (url === '/api/votings/awaiting') return Response.json({ count: 0 });
-    if (url === '/api/dashboard/context') {
-      return Response.json({
-        userId: 'u1',
-        startYear: 2024,
-        currentPeriod: '2026-12',
-        previousPeriod: '2026-11',
-        cutoffPeriod: '2026-12',
-      });
-    }
-    if (url === '/api/dashboard/user') {
-      return Response.json({
-        id: 'u1',
-        name: 'Admin',
-        email: 'admin@example.com',
-        role: 'ADMIN',
-        status: 'APPROVED',
-        apartments: [],
-      });
-    }
-    if (url === '/api/dashboard/charge-totals') {
-      return Response.json({
-        current: { period: '2026-12', count: 0, total: '0' },
-        previous: { period: '2026-11', count: 0, total: '0' },
-      });
-    }
-    if (url === '/api/dashboard/monthly-charges') return Response.json([]);
-    if (url === '/api/dashboard/votings') return Response.json([]);
-    if (url === '/api/charges/overview')
-      return Response.json({ apartments: [] });
-    if (url === '/api/payments/overview') {
-      return Response.json({ apartments: [] });
-    }
-    if (/^\/api\/(charges|payments)\/apartments\//.test(url)) {
-      return Response.json(
-        { error: 'Not found', code: 'not-found' },
-        { status: 404 }
-      );
-    }
-    if (url === '/api/expired') return new Response(null, { status: 401 });
-    if (url === '/api/config/turnstile') {
-      return Response.json({ enabled: false, siteKey: null });
-    }
-    if (url === '/api/privacy') {
-      return Response.json({ privacyPolicy: '# Prywatność test' });
-    }
-    return Response.json({ enabled: false });
-  }) as typeof fetch;
-}
-
-const mounted: Array<{ unmount: () => void; dispose: () => void }> = [];
+const mounted: Array<{ unmount: () => void }> = [];
 
 async function renderAt(path: string) {
   window.history.pushState({}, '', path);
   const router = createAppRouter();
   await act(async () => {
     const view = render(<RouterProvider router={router} />);
-    mounted.push({ unmount: view.unmount, dispose: () => router.dispose() });
+    mounted.push({ unmount: view.unmount });
   });
   return router;
 }
 
 function signInAdmin() {
-  session = SESSION;
-  account = {
+  appApi.session = SESSION;
+  appApi.account = {
     id: 'u1',
     name: 'Admin',
     role: 'ADMIN',
@@ -106,28 +34,31 @@ function signInAdmin() {
 
 const pathOf = (pattern: string) => pattern.replace(/:[a-zA-Z]+/g, 'x1');
 
+const SESSION = {
+  user: { id: 'u1', mustChangePassword: false },
+  expires: '2027-01-01T00:00:00.000Z',
+};
+
 describe('application router', () => {
   beforeEach(() => {
-    session = null;
-    account = null;
-    signOutPosts.length = 0;
+    appApi.session = null;
+    appApi.account = null;
+    appApi.signOutPosts.length = 0;
     sessionStore.reset();
     window.history.pushState({}, '', '/');
     vi.stubGlobal('BroadcastChannel', undefined);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockApi();
+    mockAppApi();
   });
 
   afterEach(async () => {
     while (mounted.length > 0) {
-      const entry = mounted.pop();
-      entry?.unmount();
-      entry?.dispose();
+      mounted.pop()?.unmount();
     }
     await act(async () => cleanup());
     vi.restoreAllMocks();
-    session = null;
-    account = null;
+    appApi.session = null;
+    appApi.account = null;
     sessionStore.reset();
     window.history.pushState({}, '', '/');
   });
@@ -156,7 +87,7 @@ describe('application router', () => {
     const router = await renderAt('/admin/users?q=1');
 
     expect(await screen.findByLabelText('Email')).toBeInTheDocument();
-    expect(router.state.location.search).toBe(
+    expect(router.state.location.searchStr).toBe(
       '?callbackUrl=%2Fadmin%2Fusers%3Fq%3D1'
     );
     await waitFor(() =>
@@ -193,15 +124,15 @@ describe('application router', () => {
   );
 
   it('sends the root and /admin to the home of an admin', async () => {
-    session = SESSION;
-    account = { id: 'u1', role: 'ADMIN', status: 'APPROVED' };
+    appApi.session = SESSION;
+    appApi.account = { id: 'u1', role: 'ADMIN', status: 'APPROVED' };
     const router = await renderAt('/');
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/admin/apartments')
     );
 
-    await act(() => router.navigate('/admin'));
+    await act(() => router.navigate({ to: '/admin' }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/admin/apartments')
     );
@@ -216,14 +147,15 @@ describe('application router', () => {
       ['/forgot-password', 'Przywracanie hasła'],
       ['/reset-password', 'Nieprawidłowy link'],
     ]) {
-      await act(() => router.navigate(path));
+      await act(() => router.navigate({ to: path }));
       expect(await screen.findByText(title)).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);
     }
   });
 
   it('holds a user who must change the password on the change page', async () => {
-    session = {
+    signInAdmin();
+    appApi.session = {
       ...SESSION,
       user: { ...SESSION.user, mustChangePassword: true },
     };
@@ -235,8 +167,8 @@ describe('application router', () => {
   });
 
   it('signs out and opens the login page when a read is refused', async () => {
-    session = SESSION;
-    account = {
+    appApi.session = SESSION;
+    appApi.account = {
       id: 'u1',
       name: 'Tenant',
       role: 'TENANT',
@@ -249,7 +181,7 @@ describe('application router', () => {
       await apiFetch('/api/expired').catch(() => undefined);
     });
 
-    expect(signOutPosts).toHaveLength(1);
+    expect(appApi.signOutPosts).toHaveLength(1);
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     await waitFor(() =>
       expect(screen.queryByTestId('google-slot-skeleton')).toBeNull()
@@ -260,6 +192,5 @@ describe('application router', () => {
     const router = createAppRouter();
 
     expect(router.state.location.pathname).toBe(window.location.pathname);
-    router.dispose();
   });
 });

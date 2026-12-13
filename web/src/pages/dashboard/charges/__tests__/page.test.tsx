@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 import ChargesPage from '@/pages/dashboard/charges/page';
 
@@ -11,11 +11,7 @@ describe('ChargesPage', () => {
       '/api/charges/overview': { body: { apartments: [] } },
     });
 
-    render(
-      <MemoryRouter>
-        <ChargesPage />
-      </MemoryRouter>
-    );
+    await renderRouted(<ChargesPage />);
 
     expect(
       screen.getByRole('heading', { name: 'Naliczenia' })

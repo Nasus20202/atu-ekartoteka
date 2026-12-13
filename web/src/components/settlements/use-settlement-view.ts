@@ -50,8 +50,9 @@ export function useSettlementView() {
       params.set(SETTLEMENT_PARAMS.view, next);
     }
     const query = params.toString();
+    // The router's history entry keeps its state; only the address changes
     window.history.replaceState(
-      null,
+      window.history.state,
       '',
       query ? `${pathname}?${query}` : pathname
     );

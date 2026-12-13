@@ -1,19 +1,24 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import PrivacyLayout from '@/pages/privacy/layout';
+import {
+  lazyPage,
+  renderSegmentsAt,
+  treeWith,
+} from '@/platform/router/__tests__/segment-tree';
 
 describe('PrivacyLayout', () => {
-  it('shows the content above the footer', () => {
-    render(
-      <MemoryRouter initialEntries={['/privacy']}>
-        <Routes>
-          <Route element={<PrivacyLayout />}>
-            <Route path="/privacy" element={<p>polityka</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+  it('shows the content above the footer', async () => {
+    await renderSegmentsAt(
+      '/privacy',
+      treeWith([
+        {
+          path: 'privacy',
+          Layout: PrivacyLayout,
+          page: lazyPage(() => <p>polityka</p>),
+        },
+      ])
     );
 
     expect(

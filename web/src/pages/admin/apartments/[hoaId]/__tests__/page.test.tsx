@@ -1,9 +1,8 @@
 import { screen } from '@testing-library/react';
 import { use } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import { renderSuspended } from '@/__tests__/render-suspended';
+import { renderRouted } from '@/__tests__/render-routed';
 import HoaApartmentsPage from '@/pages/admin/apartments/[hoaId]/page';
 
 const pending = vi.hoisted(() => ({ section: false }));
@@ -16,16 +15,10 @@ vi.mock('@/components/apartments/hoa-apartments-section', () => ({
 }));
 
 async function renderPage() {
-  return renderSuspended(
-    <MemoryRouter initialEntries={['/admin/apartments/hoa-1']}>
-      <Routes>
-        <Route
-          path="/admin/apartments/:hoaId"
-          element={<HoaApartmentsPage />}
-        />
-      </Routes>
-    </MemoryRouter>
-  );
+  return renderRouted(<HoaApartmentsPage />, {
+    path: '/admin/apartments/:hoaId',
+    address: '/admin/apartments/hoa-1',
+  });
 }
 
 describe('HoaApartmentsPage', () => {

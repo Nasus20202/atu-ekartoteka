@@ -1,10 +1,9 @@
-import { Navigate } from 'react-router';
-
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { PaymentApartmentDetailsCard } from '@/components/payments/payment-apartment-details-card';
 import { usePaymentDetails } from '@/components/payments/use-payment-details';
 import { SkeletonCard } from '@/components/skeletons/skeleton-card';
 import { isApiForbidden } from '@/pages/dashboard/use-api-data';
+import { Navigate } from '@/platform/router';
 
 const DASHBOARD_PATH = '/dashboard';
 

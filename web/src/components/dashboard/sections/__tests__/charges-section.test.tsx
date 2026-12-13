@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderRouted } from '@/__tests__/render-routed';
 import { ChargesSection } from '@/components/dashboard/sections/charges-section';
 import {
   APPROVED_ACCOUNT,
@@ -42,12 +42,10 @@ describe('ChargesSection', () => {
   it('shows the current and previous month totals for an approved account', async () => {
     mockApiFetch(routes());
 
-    render(
-      <MemoryRouter>
-        <SectionBoundary>
-          <ChargesSection />
-        </SectionBoundary>
-      </MemoryRouter>
+    await renderRouted(
+      <SectionBoundary>
+        <ChargesSection />
+      </SectionBoundary>
     );
 
     expect(await screen.findByText('Naliczenia')).toBeInTheDocument();
@@ -63,12 +61,10 @@ describe('ChargesSection', () => {
       })
     );
 
-    const { container } = render(
-      <MemoryRouter>
-        <SectionBoundary>
-          <ChargesSection />
-        </SectionBoundary>
-      </MemoryRouter>
+    const { container } = await renderRouted(
+      <SectionBoundary>
+        <ChargesSection />
+      </SectionBoundary>
     );
 
     expect(container.querySelector('a[href="/dashboard/charges"]')).toBeNull();
@@ -84,12 +80,10 @@ describe('ChargesSection', () => {
       routes({ [path]: { status: 500, body: { message: 'boom' } } })
     );
 
-    render(
-      <MemoryRouter>
-        <SectionBoundary>
-          <ChargesSection />
-        </SectionBoundary>
-      </MemoryRouter>
+    await renderRouted(
+      <SectionBoundary>
+        <ChargesSection />
+      </SectionBoundary>
     );
 
     expect(await screen.findByText('Błąd sekcji')).toBeInTheDocument();
@@ -104,12 +98,10 @@ describe('ChargesSection', () => {
       '/api/dashboard/user': { body: DASHBOARD_USER },
     });
 
-    render(
-      <MemoryRouter>
-        <SectionBoundary>
-          <ChargesSection />
-        </SectionBoundary>
-      </MemoryRouter>
+    await renderRouted(
+      <SectionBoundary>
+        <ChargesSection />
+      </SectionBoundary>
     );
 
     expect(await screen.findByText('Naliczenia')).toBeInTheDocument();

@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMockPayment } from '@/__tests__/fixtures';
+import { renderRouted } from '@/__tests__/render-routed';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 import PaymentsPage from '@/pages/dashboard/payments/page';
 
@@ -33,11 +33,7 @@ describe('PaymentsPage', () => {
       },
     });
 
-    render(
-      <MemoryRouter>
-        <PaymentsPage />
-      </MemoryRouter>
-    );
+    await renderRouted(<PaymentsPage />);
 
     expect(screen.getByRole('heading', { name: 'Wpłaty' })).toBeInTheDocument();
     expect(await screen.findByText('Rok 2025')).toBeInTheDocument();
