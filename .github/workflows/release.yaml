@@ -37,11 +37,6 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          version: '12.28.0'
-
       - name: Bump up ${{ github.event.inputs.increment }} version
         id: increment_version
         env:
@@ -59,9 +54,17 @@ jobs:
             COMMITS=$(git log "${CURRENT_VERSION}..HEAD" --format="- %s" --no-merges)
           fi
 
-          # Bump version (without creating commit/tag)
-          pnpm version "$INCREMENT" --no-git-tag-version
-          VERSION="v$(jq -r '.version' package.json)"
+          # Next version from the latest vX.Y.Z tag (tags are the single
+          # source of truth; no package.json carries a version field).
+          BASE="${CURRENT_VERSION#v}"
+          if [ -z "$BASE" ]; then BASE="0.0.0"; fi
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+          case "$INCREMENT" in
+            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+            patch) PATCH=$((PATCH + 1)) ;;
+          esac
+          VERSION="v${MAJOR}.${MINOR}.${PATCH}"
           echo "New version: $VERSION"
           echo "new-version=$VERSION" >> $GITHUB_OUTPUT
 
@@ -90,8 +93,8 @@ jobs:
             echo "Warning: CHANGELOG.md not found"
           fi
 
-          # Commit version bump and changelog together
-          git add package.json CHANGELOG.md
+          # Commit the changelog entry (the tag itself carries the version)
+          git add CHANGELOG.md
           git commit -m "ci: bump version to ${VERSION}"
           git tag -a "${VERSION}" -m "Release ${VERSION}"
 
