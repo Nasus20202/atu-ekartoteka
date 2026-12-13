@@ -8,6 +8,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { keepSentinelOffScreen } from '@/__tests__/helpers/sentinel-off-screen';
 import { AdminUsersContent } from '@/components/users/admin-users-content';
 
 const confirmMock = vi.fn();
@@ -185,6 +186,8 @@ const approvedUser = {
 };
 
 describe('AdminUsersContent', () => {
+  keepSentinelOffScreen();
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();

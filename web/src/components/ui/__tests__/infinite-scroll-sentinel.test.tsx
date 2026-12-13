@@ -22,15 +22,48 @@ function intersect(isIntersecting = true) {
 }
 
 const defaults = { hasMore: true, loading: false, error: null };
+const BELOW_THE_FOLD_PX = 10000;
+
+/** Places every element `top` pixels from the top of the viewport. */
+function placeAt(top: number) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    DOMRect.fromRect({ x: 0, y: top, width: 100, height: 40 })
+  );
+}
 
 describe('InfiniteScrollSentinel', () => {
   beforeEach(() => {
     observers.length = 0;
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    placeAt(BELOW_THE_FOLD_PX);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('loads the next page when a page arrives and the sentinel is still in view', () => {
+    const onLoadMore = vi.fn();
+    const { rerender } = render(
+      <InfiniteScrollSentinel {...defaults} loading onLoadMore={onLoadMore} />
+    );
+    placeAt(0);
+
+    rerender(<InfiniteScrollSentinel {...defaults} onLoadMore={onLoadMore} />);
+
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not load while the sentinel is out of view', () => {
+    const onLoadMore = vi.fn();
+    const { rerender } = render(
+      <InfiniteScrollSentinel {...defaults} onLoadMore={onLoadMore} />
+    );
+
+    rerender(<InfiniteScrollSentinel {...defaults} onLoadMore={onLoadMore} />);
+
+    expect(onLoadMore).not.toHaveBeenCalled();
   });
 
   it('loads more when the sentinel becomes visible', () => {

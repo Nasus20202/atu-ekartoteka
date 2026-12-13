@@ -4,7 +4,15 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
-const PREFETCH_MARGIN = '200px';
+const PREFETCH_MARGIN_PX = 200;
+
+function isNearViewport(target: HTMLElement) {
+  const { top, bottom } = target.getBoundingClientRect();
+  return (
+    top < window.innerHeight + PREFETCH_MARGIN_PX &&
+    bottom > -PREFETCH_MARGIN_PX
+  );
+}
 
 interface InfiniteScrollSentinelProps {
   hasMore: boolean;
@@ -34,11 +42,19 @@ export function InfiniteScrollSentinel({
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) handleVisible();
       },
-      { rootMargin: PREFETCH_MARGIN }
+      { rootMargin: `${PREFETCH_MARGIN_PX}px` }
     );
     observer.observe(target);
     return () => observer.disconnect();
   }, [autoLoad]);
+
+  // The observer reports only crossings. When a page arrives and the sentinel
+  // is still in view, nothing crosses (WebKit can also batch the loading flag
+  // away), so every render measures it as well.
+  useEffect(() => {
+    const target = targetRef.current;
+    if (autoLoad && target && isNearViewport(target)) handleVisible();
+  });
 
   if (!hasMore && !loading && !error) return null;
 
