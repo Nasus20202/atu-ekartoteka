@@ -280,6 +280,12 @@ The application SHALL be fully usable on mobile viewports (>= 375 px) as well as
 - **WHEN** an admin modal dialog is rendered on a viewport narrower than 640 px
 - **THEN** the modal card has at least 16 px clearance from each screen edge
 
+#### Scenario: Long text in a modal on mobile
+
+- **GIVEN** a modal showing text with long unbroken runs, such as a notice footer with dotted fill-in lines
+- **WHEN** it is rendered on a phone
+- **THEN** its content wraps to the card's width, so the title and the text are never cut off at the right edge
+
 #### Scenario: Navigable list row tap target
 
 - **WHEN** a list row whose primary purpose is navigation is rendered on any viewport

@@ -17,6 +17,9 @@ const HEADER = 'Nagłówek zawiadomienia wspólnoty';
 const FOOTER = 'Stopka zawiadomienia wspólnoty';
 const MODAL_HEADER = 'Nagłówek zawiadomienia – modal';
 const MODAL_FOOTER = 'Stopka zawiadomienia – modal';
+// A dotted fill-in line, as in real notice files, with no space to wrap at
+const LONG_FOOTER = `Wpłaty: VII${'.'.repeat(80)}VIII${'.'.repeat(80)}IX`;
+const PHONE_VIEWPORT = { width: 412, height: 839 };
 
 test.describe('HOA notification header and footer', () => {
   test.afterEach(async () => {
@@ -78,5 +81,24 @@ test.describe('HOA notices dialog', () => {
     await dialog.getByRole('button', { name: 'Zamknij', exact: true }).click();
 
     await expect(dialog).toBeHidden();
+  });
+
+  test('fits a phone screen with long notice lines', async ({ adminPage }) => {
+    await adminPage.setViewportSize(PHONE_VIEWPORT);
+    await setHoaNotice(TEST_HOA, MODAL_HEADER, LONG_FOOTER);
+    await openHoaList(adminPage);
+
+    await adminPage.getByRole('button', { name: 'Nagłówki i stopki' }).click();
+
+    const dialog = adminPage.getByRole('dialog');
+    await expect(
+      dialog.getByText('Nagłówki i stopki powiadomień')
+    ).toBeVisible();
+    // Nothing in the dialog is wider than the dialog itself
+    await expect
+      .poll(() =>
+        dialog.evaluate((node) => node.scrollWidth - node.clientWidth)
+      )
+      .toBe(0);
   });
 });
