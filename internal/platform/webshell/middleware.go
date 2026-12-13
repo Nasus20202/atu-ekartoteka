@@ -104,6 +104,6 @@ func redirect(w http.ResponseWriter, r *http.Request, status int, target string)
 	w.Header()["Content-Type"] = nil // no Content-Type is sent; this also stops net/http from sniffing one
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead {
-		_, _ = w.Write([]byte(target)) //nolint:gosec // G705: the body of a redirect is never rendered // nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- body is the server-generated redirect target path
+		_, _ = w.Write([]byte(target)) // nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- body is the server-generated redirect target path
 	}
 }
