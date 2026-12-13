@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 
@@ -22,10 +21,8 @@ import (
 // Telemetry is what the telemetry package contributes once it is merged.
 // The zero value disables it.
 type Telemetry struct {
-	// HTTPMiddleware wraps every request (server spans). Outermost. It takes
-	// the router's pattern lookup, because the pattern of a fallback page is
-	// not one Gin matched.
-	HTTPMiddleware func(routePattern func(*http.Request) string) gin.HandlerFunc
+	// HTTPMiddleware wraps every request (server spans for the API). Outermost.
+	HTTPMiddleware func() gin.HandlerFunc
 	// DatabaseOptions carries database.WithQueryTracer(telemetry.QueryTracer()).
 	DatabaseOptions []database.Option
 	// TraceID returns the trace ID of the active span, for failed requests.

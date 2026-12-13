@@ -83,7 +83,7 @@ func TestExportToTheMockCollector(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(HTTPMiddleware())
-	engine.GET("/login", func(c *gin.Context) {
+	engine.GET("/api/auth/session", func(c *gin.Context) {
 		r := c.Request
 		var one int
 		err := conn.QueryRow(r.Context(), "select 1").Scan(&one)
@@ -98,7 +98,7 @@ func TestExportToTheMockCollector(t *testing.T) {
 	server := httptest.NewServer(engine)
 	defer server.Close()
 
-	for _, path := range []string{"/api/health/readiness", "/login"} {
+	for _, path := range []string{"/api/health/readiness", "/api/auth/session"} {
 		response, err := http.Get(server.URL + path)
 		require.NoError(t, err)
 		_ = response.Body.Close()

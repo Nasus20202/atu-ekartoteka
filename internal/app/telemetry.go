@@ -3,9 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"net/http"
-
-	"github.com/gin-gonic/gin"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/config"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
@@ -13,7 +10,6 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	systemstore "github.com/nasus20202/atu-ekartoteka/internal/platform/system/store"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
-	"github.com/nasus20202/atu-ekartoteka/internal/platform/webshell"
 )
 
 // Version is the service.version resource attribute. The release build sets
@@ -53,22 +49,12 @@ func setupTelemetry(ctx context.Context, cfg config.Config) (Telemetry, error) {
 		return Telemetry{Shutdown: shutdown}, nil
 	}
 	return Telemetry{
-		HTTPMiddleware:  httpMiddleware,
+		HTTPMiddleware:  telemetry.HTTPMiddleware,
 		DatabaseOptions: []database.Option{database.WithQueryTracer(dbtrace.QueryTracer)},
 		TraceID:         telemetry.ActiveTraceID,
 		Shutdown:        shutdown,
 		enabled:         true,
 	}, nil
-}
-
-// routePattern names page requests after their routes.json pattern; API
-// routes are named from Gin's matched full path instead.
-func routePattern(shell *webshell.Shell) func(*http.Request) string {
-	return shell.Pattern
-}
-
-func httpMiddleware(routePattern func(*http.Request) string) gin.HandlerFunc {
-	return telemetry.HTTPMiddleware(telemetry.WithRoutePattern(routePattern))
 }
 
 // startDatabaseMetrics registers the pool metrics and the two database

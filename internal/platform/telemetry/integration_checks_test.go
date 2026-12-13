@@ -17,16 +17,16 @@ func checkTraces(t *testing.T, endpoint, runID string) {
 
 	var login *capturedSpan
 	for i, span := range spans {
-		if span.scope == HTTPScopeName && span.name == "GET /login" && span.serviceName == testServiceName {
+		if span.scope == HTTPScopeName && span.name == "GET /api/auth/session" && span.serviceName == testServiceName {
 			login = &spans[i]
 		}
 		assert.False(t, span.scope == HTTPScopeName && strings.Contains(span.name, "/api/health/readiness"), "readiness traced: %v", span)
 		assert.NotEqual(t, "select 2", span.attributes["db.query.text"], "readiness query traced: %v", span)
 	}
-	require.NotNil(t, login, "no GET /login server span among %d spans", len(spans))
+	require.NotNil(t, login, "no GET /api/auth/session server span among %d spans", len(spans))
 	assert.Equal(t, serverSpanKind, login.kind, "login span %+v", *login)
 	assert.True(t, traceIDPattern.MatchString(login.traceID), "login span %+v", *login)
-	assert.Equal(t, "/login", login.attributes["http.route"], "login attributes %v", login.attributes)
+	assert.Equal(t, "/api/auth/session", login.attributes["http.route"], "login attributes %v", login.attributes)
 	assert.Equal(t, "GET", login.attributes["http.request.method"], "login attributes %v", login.attributes)
 	assert.Equal(t, "test", login.resource["service.version"], "resource %v", login.resource)
 	assert.Equal(t, "e2e", login.resource["k8s.namespace.name"], "resource %v", login.resource)
@@ -108,7 +108,7 @@ func checkMetrics(t *testing.T, endpoint, runID string) {
 	}
 	routed := false
 	for _, p := range metrics["http.server.request.duration"] {
-		routed = routed || p.attributes["http.route"] == "/login"
+		routed = routed || p.attributes["http.route"] == "/api/auth/session"
 	}
 	assert.True(t, routed, "http.server.request.duration has no http.route=/login (dashboard groups by it)")
 }

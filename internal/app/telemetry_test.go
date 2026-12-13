@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -70,7 +71,8 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 
 	paths := []string{
 		"/login", "/api/setup/check", "/api/test/failed-login", "/api/health/readiness",
-		"/admin/apartments/cmiqi2top0006x0ko1234abcd", "/no-such-page/12345", "/login?callbackUrl=/api/health",
+		"/admin/apartments/cmiqi2top0006x0ko1234abcd", "/no-such-page/12345", "/api/no-such/12345",
+		"/api/setup/check?next=/api/health",
 	}
 	// Redirects are not followed: the guarded page answers 307 to /login, and
 	// following it would add a /login request of its own.
@@ -85,18 +87,17 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 	shutdown()
 
 	spans, logs, _ := receiver.snapshot()
-	login := findSpan(spans, "GET /login")
+	failed := findSpan(spans, "GET /api/test/failed-login")
 	setup := findSpan(spans, "GET /api/setup/check")
-	require.NotNil(t, login, "server spans missing: %v", spanNames(spans))
+	require.NotNil(t, failed, "server spans missing: %v", spanNames(spans))
 	require.NotNil(t, setup, "server spans missing: %v", spanNames(spans))
-	for _, span := range []*receivedSpan{login, setup} {
+	for _, span := range []*receivedSpan{failed, setup} {
 		assert.Equal(t, int32(serverKind), span.kind, "server span %+v", *span)
 		assert.Equal(t, telemetry.HTTPScopeName, span.scope, "server span %+v", *span)
 		assert.True(t, traceIDPattern.MatchString(span.traceID), "server span %+v", *span)
 	}
-	assert.Equal(t, "/login", login.attributes["http.route"], "routes %q %q", login.attributes["http.route"], setup.attributes["http.route"])
-	assert.Equal(t, "/api/setup/check", setup.attributes["http.route"], "routes %q %q", login.attributes["http.route"], setup.attributes["http.route"])
-	assertPageSpans(t, spans)
+	assert.Equal(t, "/api/setup/check", setup.attributes["http.route"], "route %q", setup.attributes["http.route"])
+	assertOnlyAPISpans(t, spans)
 	for _, span := range spans {
 		assert.NotEqual(t, "GET /api/health/readiness", span.name, "readiness traced: %+v", span)
 		assert.NotEqual(t, `SELECT "id" FROM "User" LIMIT 1`, span.attributes["db.query.text"], "readiness traced: %+v", span)
@@ -110,27 +111,29 @@ func TestTelemetryThroughTheServer(t *testing.T) {
 	assertLogInTrace(t, logs, spans, "Checked if admin user exists", "INFO")
 }
 
-// Pages are named after their routes.json pattern, unknown paths after the
-// normalised path; a query naming the health probe is still traced.
-func assertPageSpans(t *testing.T, spans []receivedSpan) {
+// Only the API is traced: pages (known or not) get no server span, an
+// unknown API path is named after its normalised path, and a query that
+// names the health probe does not hide the request.
+func assertOnlyAPISpans(t *testing.T, spans []receivedSpan) {
 	t.Helper()
-	page := findSpan(spans, "GET /admin/apartments/:hoaId")
-	assert.NotNil(t, page, "page span: %v", spanNames(spans))
-	assert.Equal(t, "/admin/apartments/:hoaId", page.attributes["http.route"], "page span: %v", spanNames(spans))
-	unknown := findSpan(spans, "GET /no-such-page/*")
-	assert.NotNil(t, unknown, "unknown path span: %v", spanNames(spans))
+	for _, span := range spans {
+		if span.scope == telemetry.HTTPScopeName {
+			assert.True(t, strings.HasPrefix(span.name, "GET /api/"), "page traced: %s", span.name)
+		}
+	}
+	unknown := findSpan(spans, "GET /api/no-such/*")
+	assert.NotNil(t, unknown, "unknown API path span: %v", spanNames(spans))
 	if unknown != nil {
 		_, ok := unknown.attributes["http.route"]
 		assert.False(t, ok, "unknown path has a route: %v", unknown.attributes)
 	}
-	// Two /login requests: the plain one and the one whose query names the probe.
-	logins := map[string]bool{}
+	setups := map[string]bool{}
 	for _, span := range spans {
-		if span.name == "GET /login" {
-			logins[span.spanID] = true
+		if span.name == "GET /api/setup/check" {
+			setups[span.spanID] = true
 		}
 	}
-	assert.Len(t, logins, 2, "GET /login spans: %d (the one with ?callbackUrl=/api/health must be traced)", len(logins))
+	assert.Len(t, setups, 2, "setup spans: %d (the one with ?next=/api/health must be traced)", len(setups))
 }
 
 func waitForPoolMetrics(t *testing.T, receiver *otlpReceiver) {
