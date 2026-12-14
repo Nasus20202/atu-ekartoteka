@@ -60,23 +60,29 @@ func (s *Settings) PrivacyPolicy(ctx context.Context) (*string, error) {
 
 // Update stores the set fields of the update, keeping the others, and returns
 // the values that were asked for. Nothing is written when they already match.
+// The read and the write run in one transaction, so a concurrent update cannot
+// slip between them on another connection.
 func (s *Settings) Update(ctx context.Context, values settings.Values, now time.Time) (settings.Values, error) {
-	current, err := all(ctx, New(s.db.Writer()))
-	if err != nil {
-		return settings.Values{}, err
-	}
-	merged := current
-	if values.TenantHistoryYearsBack != nil {
-		merged.TenantHistoryYearsBack = *values.TenantHistoryYearsBack
-	}
-	if values.HasPrivacyPolicy {
-		merged.PrivacyPolicy = values.PrivacyPolicy
-	}
-	if sameSettings(current, merged) {
-		return values, nil
-	}
-	_, err = New(s.db.Writer()).UpsertSettings(ctx, UpsertSettingsParams{
-		YearsBack: int32(merged.TenantHistoryYearsBack), PrivacyPolicy: merged.PrivacyPolicy, Now: now, //nolint:gosec // G115: ParseYearsBack bounds the value to Min..MaxTenantHistoryYearsBack
+	err := s.db.InTx(ctx, func(ctx context.Context, tx database.Querier) error {
+		queries := New(tx)
+		current, err := all(ctx, queries)
+		if err != nil {
+			return err
+		}
+		merged := current
+		if values.TenantHistoryYearsBack != nil {
+			merged.TenantHistoryYearsBack = *values.TenantHistoryYearsBack
+		}
+		if values.HasPrivacyPolicy {
+			merged.PrivacyPolicy = values.PrivacyPolicy
+		}
+		if sameSettings(current, merged) {
+			return nil
+		}
+		_, err = queries.UpsertSettings(ctx, UpsertSettingsParams{
+			YearsBack: int32(merged.TenantHistoryYearsBack), PrivacyPolicy: merged.PrivacyPolicy, Now: now, //nolint:gosec // G115: ParseYearsBack bounds the value to Min..MaxTenantHistoryYearsBack
+		})
+		return err
 	})
 	if err != nil {
 		return settings.Values{}, err

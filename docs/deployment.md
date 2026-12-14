@@ -97,6 +97,11 @@ Verify the split on staging:
   `db.replica.lag_seconds` shows the current lag.
 - Make a change in the admin UI and immediately reload the list: it must
   show the change (sticky window), then keep showing it from the replica.
+- Browser dev tools: the answer to a save carries the
+  `ekartoteka_writer_sticky` cookie, also when the answer has a JSON body;
+  the read-only POSTs (the sign-in, the session refresh, the sign-out, the
+  browser telemetry, the import validation, the settlement preview and the
+  voting notification) do not.
 
 ## Releasing
 

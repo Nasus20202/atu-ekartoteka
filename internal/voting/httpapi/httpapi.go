@@ -57,7 +57,7 @@ func Register(r *httpx.Router, deps Deps) {
 	r.Put(httpx.Admin, "/api/admin/votings/:votingId", h.updateVoting)
 	r.Post(httpx.Admin, "/api/admin/votings/:votingId/status", h.changeStatus)
 	r.Delete(httpx.Admin, "/api/admin/votings/:votingId", h.deleteVoting)
-	r.Post(httpx.Admin, "/api/admin/votings/:votingId/notify", h.notifyVoters)
+	r.Post(httpx.Admin, "/api/admin/votings/:votingId/notify", httpx.ReadOnly, h.notifyVoters)
 	r.Post(httpx.Admin, "/api/admin/votings/:votingId/meeting-ballots", h.addMeetingBallot)
 	r.Delete(httpx.Admin, "/api/admin/votings/:votingId/meeting-ballots/:apartmentId", h.removeMeetingBallot)
 	r.Get(httpx.Admin, "/api/admin/votings/:votingId/apartments", h.meetingApartments)

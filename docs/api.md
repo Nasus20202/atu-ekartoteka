@@ -37,7 +37,11 @@ Authentication is the session cookie (`ekartoteka_session`, or
 browser origin are refused by the cross-origin check (403), which is the
 CSRF defence; there is no token. After a successful mutation a client
 reads from the writer for `READER_STICKY_WINDOW`, so lists reflect
-writes immediately even while a read replica lags.
+writes immediately even while a read replica lags. The POSTs that only
+read (`/api/auth/session`, `/api/auth/login`, `/api/auth/logout`, the two
+browser telemetry endpoints, `/api/admin/import/validate`,
+`/api/admin/import/settlements/preview` and the voting notification) are
+registered as read-only and leave the client on the replica.
 
 Every error answer uses one shape, `{"code", "message"}` (plus `fields`
 on validation answers in the spec). The codes are:

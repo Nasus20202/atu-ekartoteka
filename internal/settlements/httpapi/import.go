@@ -39,7 +39,7 @@ type importHandlers struct {
 func RegisterImport(r *httpx.Router, deps ImportDeps) {
 	h := &importHandlers{Service: deps.Service}
 	r.Post(httpx.Admin.Attempt("Unauthorized settlement import attempt"), "/api/admin/import/settlements", h.importSettlements)
-	r.Post(httpx.Admin.Attempt("Unauthorized settlement preview attempt"), "/api/admin/import/settlements/preview", h.previewSettlements)
+	r.Post(httpx.Admin.Attempt("Unauthorized settlement preview attempt"), "/api/admin/import/settlements/preview", httpx.ReadOnly, h.previewSettlements)
 	registerImportSchemas(r)
 }
 

@@ -31,6 +31,10 @@ review. The same rules, phrased for coding agents, are in
   lives only in `store/*/queries.sql` (through sqlc) and in `migrations/`.
 - `httpapi` handlers decode, call one use case and encode; they never import
   another domain's `httpapi`.
+- A write that spans several statements, or reads before it writes, goes
+  through `db.InTx`; a single statement needs no transaction, and a flow that
+  must not hold one across an external call (a code, an e-mail) says so in a
+  comment.
 - Domain roots import nothing from `internal/platform` except
   `internal/platform/clock`.
 - The SPA talks to the server only through `web/src/platform/api`; components

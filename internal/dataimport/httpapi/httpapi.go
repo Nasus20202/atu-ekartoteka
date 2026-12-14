@@ -48,7 +48,7 @@ func (h *handlers) logger() *zap.Logger {
 func Register(r *httpx.Router, deps Deps) {
 	h := &handlers{Deps: deps}
 	r.Post(httpx.Admin, "/api/admin/import", h.importFiles)
-	r.Post(httpx.Admin, "/api/admin/import/validate", h.validate)
+	r.Post(httpx.Admin, "/api/admin/import/validate", httpx.ReadOnly, h.validate)
 	registerSchemas(r)
 }
 
