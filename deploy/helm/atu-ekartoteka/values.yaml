@@ -1,65 +1,61 @@
 # Default values for atu-ekartoteka.
-#
-# Environment-specific values (hostnames, replicas, resources, config) belong in
-# the infrastructure repository. Resource names are fixed ("ekartoteka", ...) so
-# that an existing release can be adopted without renaming anything.
+# Environment-specific settings (hostnames, resources, config, replicas) belong in
+# the values file of the environment that deploys the chart.
 
-# Name used for the Deployment, Service, HTTPRoutes and migrations Job.
+# -- Overrides the name of the Deployment, Service, HTTPRoutes and migrations Job.
+# The default keeps the names the application has always used, so an existing
+# release can be adopted without renaming resources.
 fullnameOverride: ekartoteka
 
 image:
+  # -- Image repository.
   repository: ghcr.io/nasus20202/atu-ekartoteka
-  # Defaults to the chart's appVersion when empty.
+  # -- Image tag. Defaults to the chart's `appVersion`.
   tag: ""
-  # Optional sha256 digest ("sha256:...") appended to the image reference.
+  # -- Image digest in the form `sha256:...`. When set, the reference is pinned to it.
   digest: ""
+  # -- Image pull policy.
   pullPolicy: IfNotPresent
 
+# -- Number of app replicas.
 replicaCount: 2
 
+# -- Port the app listens on inside the container.
 containerPort: 3000
 
-strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxUnavailable: 1
-    maxSurge: 1
+# -- Deployment update strategy. Empty leaves the Kubernetes default.
+strategy: {}
 
-resources:
-  requests:
-    cpu: 20m
-    memory: 96Mi
-  limits:
-    cpu: 500m
-    memory: 384Mi
+# -- Resource requests and limits for the app container. Empty means none are set.
+resources: {}
 
-# Extra plain environment variables for the app container, as a list of
-# {name, value} entries.
-env:
-  - name: GOMEMLIMIT
-    value: 320MiB
+# -- Extra plain environment variables for the app container, as `name`/`value` entries.
+env: []
 
-# Non-secret configuration, rendered into the ConfigMap that is loaded with envFrom.
 configMap:
+  # -- Name of the ConfigMap that is loaded into the app container with `envFrom`.
   name: ekartoteka-config
+  # -- Non-secret configuration, one key per setting. A change rolls the pods.
   data: {}
 
-# Secrets loaded with envFrom. Created outside this chart (SealedSecrets).
-secretRefs:
-  - ekartoteka-secrets
-  - ekartoteka-email-secrets
-  - ekartoteka-cf-turnstile-secret
-  - ekartoteka-google-oauth-secret
+# -- Names of Secrets loaded into the app container with `envFrom`. They are
+# created outside this chart, for example as SealedSecrets.
+secretRefs: []
 
 postgres:
-  # Secret with "username" and "password" keys.
+  # -- Secret with the `username` and `password` keys used to connect to Postgres.
   secretName: pg-ekartoteka
+  # -- Database name.
   database: ekartoteka
+  # -- Service that the app writes to.
   writeHost: ekartoteka-postgres-rw
+  # -- Service that the app reads from when a replica is available.
   readHost: ekartoteka-postgres-ro
+  # -- Postgres port.
   port: 5432
 
 probes:
+  # -- Readiness probe. Failing it removes the pod from the Service.
   readiness:
     httpGet:
       path: /api/health/readiness
@@ -67,6 +63,7 @@ probes:
     initialDelaySeconds: 10
     periodSeconds: 10
     failureThreshold: 3
+  # -- Liveness probe. Failing it restarts the container.
   liveness:
     httpGet:
       path: /api/health/liveness
@@ -75,11 +72,13 @@ probes:
     periodSeconds: 10
     failureThreshold: 30
 
+# -- Pod-level security context.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
   runAsGroup: 65532
 
+# -- Container-level security context.
 securityContext:
   allowPrivilegeEscalation: false
   readOnlyRootFilesystem: true
@@ -87,44 +86,50 @@ securityContext:
     drop: ["ALL"]
 
 service:
+  # -- Service type.
   type: ClusterIP
+  # -- Service port.
   port: 3000
 
 gateway:
-  # Create HTTPRoutes attached to an existing Gateway (Gateway API).
+  # -- Create Gateway API HTTPRoutes attached to an existing Gateway.
   enabled: false
+  # -- Gateway the routes attach to.
   parentRef:
+    # -- Gateway name.
     name: public-gateway
+    # -- Gateway namespace.
     namespace: envoy-gateway-system
-  # Listener sectionNames for the HTTPS route and the HTTP-to-HTTPS redirect.
   https:
+    # -- Listener `sectionName` for the HTTPS route. Required when `gateway.enabled` is true.
     sectionName: ""
   http:
+    # -- Listener `sectionName` for the HTTP-to-HTTPS redirect. Required when `gateway.enabled` is true.
     sectionName: ""
   hsts:
+    # -- `max-age` of the Strict-Transport-Security header, in seconds.
     maxAge: 86400
-  # Request timeout for admin import routes. Envoy cuts requests after 15s by
-  # default; a settlements import can hold its transaction for up to 300s.
+  # -- Request timeout for `/api/admin/import`. Envoy cuts requests after 15s by default,
+  # and an import can hold its transaction for several minutes.
   importTimeout: 360s
 
 migrations:
+  # -- Run the database migrations as an Argo CD PreSync hook.
   enabled: true
-  # Runs /app/bin/ekartoteka migrate as an Argo CD PreSync hook.
+  # -- Retries before the migrations Job is marked failed.
   backoffLimit: 3
+  # -- Seconds to keep the finished migrations Job before it is garbage-collected.
   ttlSecondsAfterFinished: 3600
-  resources:
-    requests:
-      cpu: 10m
-      memory: 32Mi
-    limits:
-      memory: 128Mi
+  # -- Resource requests and limits for the migrations container. Empty means none are set.
+  resources: {}
 
 networkPolicy:
-  # Off by default. Enable only after verifying Envoy, Postgres and OTLP traffic
-  # in the target environment.
+  # -- Create a NetworkPolicy that limits ingress to the gateway and egress to the
+  # dependencies. Enable it only after checking the traffic in the target environment.
   enabled: false
-  # Namespace the Envoy Gateway proxies run in.
+  # -- Namespace of the Envoy Gateway proxies, allowed to reach the app.
   gatewayNamespace: envoy-gateway-system
-  # Namespace of the OTLP receiver (Grafana Alloy).
+  # -- Namespace of the OTLP receiver.
   telemetryNamespace: grafana
+  # -- Port of the OTLP gRPC receiver.
   telemetryPort: 4317

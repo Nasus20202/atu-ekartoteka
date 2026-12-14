@@ -26,8 +26,10 @@ spec:
           command: ["/app/bin/ekartoteka", "migrate"]
           env:
             {{- include "atu-ekartoteka.databaseEnv" . | nindent 12 }}
+          {{- with .Values.migrations.resources }}
           resources:
-            {{- toYaml .Values.migrations.resources | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           volumeMounts:
