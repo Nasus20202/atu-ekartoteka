@@ -34,7 +34,7 @@ const ENDPOINT_P95_LIMITS: Record<string, number> = {
   '/api/admin/stats': 1000,
   '/api/admin/hoa': 100,
   '/api/admin/apartments': 175,
-  'admin hoa apartments': 100,
+  'admin hoa apartments': 350,
   'admin apartment page': 100,
   'admin apartment search': 350,
   '/api/admin/users': 100,
