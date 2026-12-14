@@ -30,7 +30,11 @@ export async function openHoaList(page: Page) {
   await expect(page.getByText(TEST_HOA)).toBeVisible();
 }
 
-/** Opens the apartments list of the seeded HOA. */
+/**
+ * Opens the apartments list of the seeded HOA. The URL changes before the
+ * router shows the new page, so the heading of the HOA is awaited: until it is
+ * there, the HOA list's own search field is still on screen and would take input.
+ */
 export async function openHoaApartments(page: Page) {
   await openHoaList(page);
   await cardWithText(page, TEST_HOA)
@@ -39,6 +43,9 @@ export async function openHoaApartments(page: Page) {
   await page.waitForURL(HOA_APARTMENTS_URL, {
     timeout: NAVIGATION_TIMEOUT_MS,
   });
+  await expect(
+    page.getByRole('heading', { level: 1, name: TEST_HOA_NAME })
+  ).toBeVisible({ timeout: NAVIGATION_TIMEOUT_MS });
 }
 
 /** Opens the details page of the seeded apartment. */
