@@ -6,29 +6,26 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/runtime"
 
-	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
-	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
-	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 )
 
-// newPipelines creates the OTLP/HTTP (protobuf) exporters for
-// `{endpoint}/v1/{traces,metrics,logs}`: spans in batches through the
-// sanitizing exporter, metrics on the periodic reader, logs in batches.
-func newPipelines(ctx context.Context, settings Settings, res *resource.Resource) (pipelines, error) {
+// newPipelines creates the OTLP exporters for the endpoint, over gRPC or
+// HTTP/protobuf: spans in batches through the sanitizing exporter, metrics on
+// the periodic reader, logs in batches.
+func newPipelines(ctx context.Context, settings Settings, res *resource.Resource, useGRPC bool) (pipelines, error) {
 	endpoint := settings.ExporterEndpoint
-	traceExporter, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(signalURL(endpoint, "traces")))
+	traceExporter, err := newTraceExporter(ctx, endpoint, useGRPC)
 	if err != nil {
 		return pipelines{}, err
 	}
-	metricExporter, err := otlpmetrichttp.New(ctx, otlpmetrichttp.WithEndpointURL(signalURL(endpoint, "metrics")))
+	metricExporter, err := newMetricExporter(ctx, endpoint, useGRPC)
 	if err != nil {
 		return pipelines{}, errors.Join(err, traceExporter.Shutdown(ctx))
 	}
-	logExporter, err := otlploghttp.New(ctx, otlploghttp.WithEndpointURL(signalURL(endpoint, "logs")))
+	logExporter, err := newLogExporter(ctx, endpoint, useGRPC)
 	if err != nil {
 		return pipelines{}, errors.Join(err, traceExporter.Shutdown(ctx), metricExporter.Shutdown(ctx))
 	}

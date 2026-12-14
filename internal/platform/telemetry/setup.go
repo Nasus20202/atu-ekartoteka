@@ -56,10 +56,14 @@ func Setup(ctx context.Context, cfg Config) (Shutdown, error) {
 		return func(context.Context) error { return nil }, nil
 	}
 	endpoint := settings.ExporterEndpoint
+	useGRPC, validProtocol := usesGRPC(settings.Protocol)
+	if !validProtocol {
+		logger.Warn("Unsupported OTEL_EXPORTER_OTLP_PROTOCOL, using http/protobuf", zap.String("protocol", settings.Protocol))
+	}
 	res := buildResource(ctx, cfg.Version, settings, logger)
 	enableRuntimeOptIns()
 
-	pipelines, err := newPipelines(ctx, settings, res)
+	pipelines, err := newPipelines(ctx, settings, res, useGRPC)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +78,7 @@ func Setup(ctx context.Context, cfg Config) (Shutdown, error) {
 	// the logging core) to the log pipeline; the returned shutdown detaches it.
 	detachLogs := logging.AddCore(otelzap.NewCore(ScopeName, otelzap.WithLoggerProvider(pipelines.logs)))
 
-	logger.Info("Initializing OpenTelemetry", zap.String("endpoint", endpoint))
+	logger.Info("Initializing OpenTelemetry", zap.String("endpoint", endpoint), zap.String("protocol", protocolName(useGRPC)))
 	if err := runtime.Start(runtime.WithMeterProvider(pipelines.metrics)); err != nil {
 		logger.Error("Go runtime metrics not started", zap.Error(err))
 	}

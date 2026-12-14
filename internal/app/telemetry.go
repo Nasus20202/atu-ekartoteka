@@ -24,6 +24,7 @@ var Version = "dev"
 func telemetrySettings(cfg config.Config) telemetry.Settings {
 	return telemetry.Settings{
 		ExporterEndpoint:     cfg.OTel.ExporterEndpoint,
+		Protocol:             cfg.OTel.Protocol,
 		ServiceName:          cfg.OTel.ServiceName,
 		MetricExportInterval: cfg.OTel.MetricExportInterval,
 		ResourceAttributes:   cfg.OTel.ResourceAttributes,
@@ -50,13 +51,19 @@ func setupTelemetry(ctx context.Context, cfg config.Config) (Telemetry, error) {
 	if !settings.Enabled() {
 		return Telemetry{Shutdown: shutdown}, nil
 	}
+	browser, err := telemetry.NewBrowser(ctx, telemetry.Config{Settings: settings, Version: Version, Logger: logging.New("otel.browser")})
+	if err != nil {
+		return Telemetry{}, errors.Join(err, shutdown(ctx))
+	}
 	return Telemetry{
 		HTTPMiddleware:  telemetry.HTTPMiddleware,
 		DatabaseOptions: []database.Option{database.WithQueryTracer(dbtrace.QueryTracer)},
 		TraceID:         telemetry.ActiveTraceID,
-		Browser:         telemetry.NewBrowser(ctx, telemetry.Config{Settings: settings, Version: Version, Logger: logging.New("otel.browser")}),
-		Shutdown:        shutdown,
-		enabled:         true,
+		Browser:         browser,
+		Shutdown: func(ctx context.Context) error {
+			return errors.Join(browser.Close(), shutdown(ctx))
+		},
+		enabled: true,
 	}, nil
 }
 
