@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides structured logging, distributed tracing, and metrics collection so that the application's behaviour can be understood, debugged, and monitored in production. Logs are written by zap, traces and metrics are produced with the OpenTelemetry Go SDK, and all of them are exported over OTLP/HTTP to a configurable collector. The system degrades gracefully: if no collector endpoint is configured, telemetry is disabled and no errors are raised.
+Provides structured logging, distributed tracing, and metrics collection so that the application's behaviour can be understood, debugged, and monitored in production. Logs are written by zap, traces and metrics are produced with the OpenTelemetry Go SDK, and all of them are exported over OTLP to a configurable collector, over gRPC or HTTP/protobuf as `OTEL_EXPORTER_OTLP_PROTOCOL` selects. The system degrades gracefully: if no collector endpoint is configured, telemetry is disabled and no errors are raised.
 
 ---
 
@@ -64,7 +64,14 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 
 - **GIVEN** `OTEL_EXPORTER_ENDPOINT` is set at server start
 - **WHEN** telemetry is set up
-- **THEN** the trace, metric and log exporters send OTLP/HTTP to `{OTEL_EXPORTER_ENDPOINT}/v1/traces`, `/v1/metrics` and `/v1/logs`
+- **THEN** the trace, metric and log exporters send OTLP/HTTP protobuf to `{OTEL_EXPORTER_ENDPOINT}/v1/traces`, `/v1/metrics` and `/v1/logs` (the default protocol)
+
+#### Scenario: gRPC exporter
+
+- **GIVEN** `OTEL_EXPORTER_ENDPOINT` is set and `OTEL_EXPORTER_OTLP_PROTOCOL` is `grpc`
+- **WHEN** telemetry is set up
+- **THEN** the trace, metric and log exporters send OTLP/gRPC to `{OTEL_EXPORTER_ENDPOINT}` as it is, without a signal path
+- **AND** any other protocol value logs a warn line and the exporters use `http/protobuf`
 
 #### Scenario: No endpoint configured
 
@@ -130,7 +137,7 @@ The server SHALL produce OTLP traces when `OTEL_EXPORTER_ENDPOINT` is set.
 
 ### Requirement: Browser Telemetry
 
-When telemetry is on, the server SHALL announce `/api/telemetry` to the SPA in the page head, and the SPA SHALL send one span per page view with the page's `/api/` calls under it (their trace context continues on the server) to `/api/telemetry/traces`, and the web vitals to `/api/telemetry/logs`, as OTLP/HTTP protobuf. The server SHALL treat the data as untrusted: it rebuilds every record from validated fields only, under its own resource (service `<service>-web`) and scope, and refuses an export with any invalid record whole.
+When telemetry is on, the server SHALL announce `/api/telemetry` to the SPA in the page head, and the SPA SHALL send one span per page view with the page's `/api/` calls under it (their trace context continues on the server) to `/api/telemetry/traces`, and the web vitals to `/api/telemetry/logs`, as OTLP/HTTP protobuf. The server SHALL forward the accepted data to the collector on the protocol of its own exports, and SHALL treat the data as untrusted: it rebuilds every record from validated fields only, under its own resource (service `<service>-web`) and scope, and refuses an export with any invalid record whole.
 
 #### Scenario: Telemetry off
 
@@ -529,11 +536,12 @@ When an association's import is rolled back because its charge removal needs con
 
 ## Environment variables
 
-| Variable                      | Required | Default                         | Description                                                                                          |
-| ----------------------------- | -------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `OTEL_EXPORTER_ENDPOINT`      | No       | -                               | Base URL of the OTLP collector (e.g., `http://otel-collector:4318`); omitting disables all telemetry |
-| `OTEL_SERVICE_NAME`           | No       | `atu-ekartoteka`                | Value of the `service.name` resource attribute                                                       |
-| `OTEL_METRIC_EXPORT_INTERVAL` | No       | `60000`                         | Metric export interval in milliseconds                                                               |
-| `K8S_NAMESPACE`               | No       | -                               | Kubernetes namespace; sets `k8s.namespace.name` on all signals                                       |
-| `K8S_POD_NAME`                | No       | -                               | Kubernetes pod name; sets `k8s.pod.name` on all signals                                              |
-| `LOG_LEVEL`                   | No       | `info` (`debug` in development) | Minimum log level (`trace`, `debug`, `info`, `warn`, `error`, `fatal`)                               |
+| Variable                      | Required | Default                         | Description                                                                                                                |
+| ----------------------------- | -------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `OTEL_EXPORTER_ENDPOINT`      | No       | -                               | Base URL of the OTLP collector (e.g., `http://otel-collector:4318`, or `:4317` with gRPC); omitting disables all telemetry |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | No       | `http/protobuf`                 | OTLP protocol: `grpc` or `http/protobuf`; the endpoint port must match                                                     |
+| `OTEL_SERVICE_NAME`           | No       | `atu-ekartoteka`                | Value of the `service.name` resource attribute                                                                             |
+| `OTEL_METRIC_EXPORT_INTERVAL` | No       | `60000`                         | Metric export interval in milliseconds                                                                                     |
+| `K8S_NAMESPACE`               | No       | -                               | Kubernetes namespace; sets `k8s.namespace.name` on all signals                                                             |
+| `K8S_POD_NAME`                | No       | -                               | Kubernetes pod name; sets `k8s.pod.name` on all signals                                                                    |
+| `LOG_LEVEL`                   | No       | `info` (`debug` in development) | Minimum log level (`trace`, `debug`, `info`, `warn`, `error`, `fatal`)                                                     |

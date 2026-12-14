@@ -117,17 +117,18 @@ it (see [privacy policy](privacy-policy.md)).
 
 ## Logging and telemetry
 
-| Variable                          | Default                                           | Notes                                                                          |
-| --------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `LOG_LEVEL`                       | `debug` in development, `info` otherwise          | `debug`, `info`, `warn`, `error`.                                              |
-| `ENABLE_TEST_LOGS`                | `false`                                           | Test runs are silent unless this is `true`.                                    |
-| `OTEL_EXPORTER_ENDPOINT`          | unset                                             | OTLP/HTTP endpoint for traces, metrics and logs, e.g. `http://localhost:4318`. |
-| `OTEL_METRIC_EXPORT_INTERVAL`     | `60000`                                           | How often metrics are pushed, in milliseconds.                                 |
-| `OTEL_SERVICE_NAME`               | `atu-ekartoteka`                                  | Service name in the telemetry backend.                                         |
-| `OTEL_RESOURCE_ATTRIBUTES`        | unset                                             | Extra resource attributes, standard OpenTelemetry format.                      |
-| `K8S_NAMESPACE`                   | unset                                             | Sets the `k8s.namespace.name` resource attribute on every signal.              |
-| `K8S_POD_NAME`                    | unset                                             | Sets the `k8s.pod.name` resource attribute on every signal.                    |
-| `OTEL_GO_X_RUNTIME_METRICS_OPTIN` | `go.memory.gc.cycles,go.memory.gc.pause.duration` | Opt-in Go runtime metrics; the default feeds the dashboard's GC panel.         |
+| Variable                          | Default                                           | Notes                                                                                                               |
+| --------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `LOG_LEVEL`                       | `debug` in development, `info` otherwise          | `debug`, `info`, `warn`, `error`.                                                                                   |
+| `ENABLE_TEST_LOGS`                | `false`                                           | Test runs are silent unless this is `true`.                                                                         |
+| `OTEL_EXPORTER_ENDPOINT`          | unset                                             | OTLP endpoint for traces, metrics and logs: `http://localhost:4318` for HTTP, or `http://localhost:4317` with gRPC. |
+| `OTEL_EXPORTER_OTLP_PROTOCOL`     | `http/protobuf`                                   | `grpc` or `http/protobuf`. Match the endpoint port: 4317 for gRPC, 4318 for HTTP.                                   |
+| `OTEL_METRIC_EXPORT_INTERVAL`     | `60000`                                           | How often metrics are pushed, in milliseconds.                                                                      |
+| `OTEL_SERVICE_NAME`               | `atu-ekartoteka`                                  | Service name in the telemetry backend.                                                                              |
+| `OTEL_RESOURCE_ATTRIBUTES`        | unset                                             | Extra resource attributes, standard OpenTelemetry format.                                                           |
+| `K8S_NAMESPACE`                   | unset                                             | Sets the `k8s.namespace.name` resource attribute on every signal.                                                   |
+| `K8S_POD_NAME`                    | unset                                             | Sets the `k8s.pod.name` resource attribute on every signal.                                                         |
+| `OTEL_GO_X_RUNTIME_METRICS_OPTIN` | `go.memory.gc.cycles,go.memory.gc.pause.duration` | Opt-in Go runtime metrics; the default feeds the dashboard's GC panel.                                              |
 
 ## Docker only
 

@@ -27,10 +27,10 @@
 - **A cron scheduler** runs the hourly cleanup jobs inside the server process;
   each run is claimed in the `CronRun` table, so several replicas still run a
   job once per tick.
-- **OpenTelemetry** exports traces, metrics and logs over OTLP/HTTP when an
-  endpoint is set. Logs are zap JSON on stdout: UTC millisecond `ts`,
-  dotted logger name, `caller`, `msg`, and `request_id`/`trace_id`/
-  `user_id` from the request context when known.
+- **OpenTelemetry** exports traces, metrics and logs over OTLP, over gRPC or
+  HTTP/protobuf, when an endpoint is set. Logs are zap JSON on stdout: UTC
+  millisecond `ts`, dotted logger name, `caller`, `msg`, and
+  `request_id`/`trace_id`/`user_id` from the request context when known.
 - **PDFs** (charges, payments, notice, settlements) are generated in the
   browser from `@react-pdf/renderer` components, loaded on demand.
 - **Settlement printouts** are read on the server by a pure-Go
