@@ -8,6 +8,7 @@ import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
 import { UNVERIFIED_PASSWORD } from './test-credentials';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -22,6 +23,7 @@ async function run(query: string, params: unknown[]): Promise<void> {
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
 }
 
 /** Creates the approved account for the apartment's email and assigns it. */

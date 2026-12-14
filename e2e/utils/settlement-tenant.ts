@@ -10,7 +10,10 @@ import { deleteSettlements } from './delete-settlements';
 import { loadSql } from './load-sql';
 import { seedSettlements } from './seed-settlements';
 import { E2E_PASSWORD } from './test-credentials';
-import { waitForReplicaVisible } from './wait-for-replica';
+import {
+  waitForReplicaCatchUp,
+  waitForReplicaVisible,
+} from './wait-for-replica';
 
 const BCRYPT_ROUNDS = 10;
 // Far enough back to stay outside any history window an admin might set
@@ -99,13 +102,14 @@ export type SettlementTenant = Awaited<
 >;
 
 /** Gives the tenant the other apartment as well. */
-export function assignSecondApartment(tenant: SettlementTenant) {
-  return withClient(async (client) => {
+export async function assignSecondApartment(tenant: SettlementTenant) {
+  await withClient(async (client) => {
     await client.query(loadSql('assign-apartment-to-user-by-email.sql'), [
       tenant.foreignId,
       tenant.email,
     ]);
   });
+  await waitForReplicaCatchUp();
 }
 
 export function deleteSettlementTenant(tenant: SettlementTenant) {

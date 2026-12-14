@@ -15,6 +15,7 @@ import {
   reopen,
   tomorrowForDeadlineField,
 } from '../../utils/voting';
+import { waitForReplicaCatchUp } from '../../utils/wait-for-replica';
 
 const NOT_FOUND = 'Strona nie znaleziona';
 const ABSTAIN = 'Wstrzymał(a) się';
@@ -58,6 +59,8 @@ test('a published voting cannot be changed and an archived one is hidden', async
   // The results stay with the admin
   await expect(adminPage.getByRole('tab', { name: 'Wyniki' })).toBeVisible();
 
+  // The owner made no write of their own, so they read from the replica
+  await waitForReplicaCatchUp();
   await reopen(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Głosowania' })

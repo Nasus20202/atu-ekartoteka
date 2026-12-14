@@ -6,6 +6,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export const SCROLL_HOA_NAME = 'E2E Scroll HOA';
 
@@ -23,23 +24,25 @@ function connect() {
 export async function createScrollTestHoa(count: number): Promise<string> {
   const client = connect();
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+  let hoaId: string;
   try {
     await client.connect();
     const hoa = await client.query(loadSql('insert-scroll-hoa.sql'), [
       `SCROLL-${suffix}`,
       SCROLL_HOA_NAME,
     ]);
-    const hoaId = hoa.rows[0].id as string;
+    hoaId = hoa.rows[0].id as string;
 
     await client.query(loadSql('insert-scroll-apartments.sql'), [
       hoaId,
       suffix,
       count,
     ]);
-    return hoaId;
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
+  return hoaId;
 }
 
 export async function deleteScrollTestHoa(hoaId: string): Promise<void> {
@@ -51,4 +54,5 @@ export async function deleteScrollTestHoa(hoaId: string): Promise<void> {
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
 }
