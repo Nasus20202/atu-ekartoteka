@@ -6,10 +6,35 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  CHART_REPOSITORY: oci://ghcr.io/nasus20202/atu-ekartoteka/helm
 
 jobs:
+  metadata:
+    name: Compute tags
+    runs-on: ubuntu-26.04
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+
+    steps:
+      # The same tag set is used for the image and the chart, so both are
+      # always published under matching tags.
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+            type=raw,value={{date 'YYYYMMDD-HHmmss'}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+
   publish:
     name: Run
+    needs: metadata
     runs-on: ubuntu-26.04
 
     steps:
@@ -26,23 +51,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=sha
-            type=raw,value={{date 'YYYYMMDD-HHmmss'}}
-            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
-
       - name: Push the tested image
         env:
-          TAGS: ${{ steps.meta.outputs.tags }}
+          TAGS: ${{ needs.metadata.outputs.tags }}
           REGISTRY_CREDS: ${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}
         run: |
           for tag in $TAGS; do
@@ -52,8 +63,8 @@ jobs:
 
   publish-chart:
     name: Publish Helm Chart
+    needs: metadata
     runs-on: ubuntu-26.04
-    if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: read
       packages: write
@@ -65,16 +76,37 @@ jobs:
       - name: Lint chart
         run: helm lint deploy/helm/atu-ekartoteka
 
-      - name: Package and push chart to GHCR
+      - name: Package and push chart
         env:
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          TAGS: ${{ needs.metadata.outputs.tags }}
           ACTOR: ${{ github.actor }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Chart and app share one version: the tag vX.Y.Z gives chart X.Y.Z.
-          VERSION="${REF_NAME#v}"
+          # A release tag vX.Y.Z gives chart X.Y.Z. Other builds get a
+          # prerelease version from the commit, which is valid semver and a
+          # valid OCI tag.
+          if [ "$REF_TYPE" = "tag" ]; then
+            VERSION="${REF_NAME#v}"
+          else
+            VERSION="0.0.0-${SHA:0:7}"
+          fi
           helm package deploy/helm/atu-ekartoteka \
             --version "$VERSION" --app-version "$VERSION" \
             --destination "$RUNNER_TEMP"
           printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
-          helm push "$RUNNER_TEMP/atu-ekartoteka-$VERSION.tgz" oci://ghcr.io/nasus20202/atu-ekartoteka/helm
+          helm push "$RUNNER_TEMP/atu-ekartoteka-$VERSION.tgz" "$CHART_REPOSITORY"
+
+          # Alias the chart under every image tag (sha, branch, date, and for
+          # releases X.Y.Z, X.Y, X and latest). Tags are the last ":" part of
+          # each image reference.
+          for ref in $TAGS; do
+            tag="${ref##*:}"
+            if [ "$tag" != "$VERSION" ]; then
+              skopeo copy --src-creds "$ACTOR:$TOKEN" --dest-creds "$ACTOR:$TOKEN" \
+                "docker://${CHART_REPOSITORY#oci://}:$VERSION" \
+                "docker://${CHART_REPOSITORY#oci://}:$tag"
+            fi
+          done
