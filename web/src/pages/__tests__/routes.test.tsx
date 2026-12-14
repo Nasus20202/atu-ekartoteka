@@ -1,40 +1,44 @@
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
+import type { AnyRoute } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
 
-import { APP_PAGES } from '@/pages/routes';
-import { pagePatterns } from '@/platform/router/segment';
 import { ROUTES } from '@/platform/title/routes';
+import { routeTree } from '@/routeTree.gen';
 
-const sorted = (values: string[]) => [...values].sort();
-
-/** `/admin/apartments/:hoaId` -> `admin/apartments/[hoaId]`, the folder of the page. */
-const folderOf = (pattern: string) =>
-  pattern
+/**
+ * The address of a route: its id is added to the address of its parent. The
+ * pathless layouts (`_app`) and the route groups add nothing, so their ids
+ * start with `_` and are skipped.
+ */
+function addressOf(parent: string, route: AnyRoute): string {
+  const id = String((route.options as { id?: string }).id ?? '');
+  const segments = id
     .split('/')
-    .filter(Boolean)
-    .map((part) => (part.startsWith(':') ? `[${part.slice(1)}]` : part))
-    .join('/');
+    .filter((part) => part !== '' && !part.startsWith('_'));
+  const base = parent.replace(/\/$/, '');
+  return (
+    segments.reduce((address, segment) => `${address}/${segment}`, base) || '/'
+  );
+}
 
-const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const GROUPS = ['', '(auth)'];
-const pageExists = (folder: string) =>
-  GROUPS.some((group) => existsSync(join(APP_DIR, group, folder, 'page.tsx')));
+/** The address of a page as routes.json writes it: `/items/:id`. */
+const toPattern = (address: string) => address.replace(/\$(\w+)/g, ':$1');
+
+/** The pages of the file-based tree: the routes without child routes, except the catch-all of unknown addresses. */
+function pagesOf(route: AnyRoute, parent = ''): string[] {
+  const children = Object.values(route.children ?? {}) as AnyRoute[];
+  return children.flatMap((child) => {
+    const address = addressOf(parent, child);
+    if (Object.keys(child.children ?? {}).length > 0)
+      return pagesOf(child, address);
+    return address === '/$' ? [] : [toPattern(address)];
+  });
+}
 
 describe('route tree', () => {
   it('has exactly the pages of routes.json', () => {
-    expect(sorted(pagePatterns(APP_PAGES))).toEqual(
-      sorted(ROUTES.map((route) => route.pattern))
-    );
-  });
+    const pages = pagesOf(routeTree).sort();
+    const patterns = ROUTES.map((route) => route.pattern).sort();
 
-  it('keeps every page in the folder of its address, as src/app did', () => {
-    const missing = ROUTES.map((route) => route.pattern).filter(
-      (pattern) => !pageExists(folderOf(pattern))
-    );
-
-    expect(missing).toEqual([]);
+    expect(pages).toEqual(patterns);
   });
 });

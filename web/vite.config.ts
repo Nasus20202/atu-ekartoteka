@@ -1,3 +1,4 @@
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -54,7 +55,15 @@ const proxy = {
 };
 
 export default defineConfig({
-  plugins: [react()],
+  // Generates src/routeTree.gen.ts from the files of src/routes before the app and the tests load it
+  plugins: [
+    tanstackRouter({
+      target: 'react',
+      routesDirectory: './src/routes',
+      generatedRouteTree: './src/routeTree.gen.ts',
+    }),
+    react(),
+  ],
   resolve: { alias: ALIASES },
   build: {
     outDir: 'dist',

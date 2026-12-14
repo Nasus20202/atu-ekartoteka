@@ -8,15 +8,18 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderRouted } from '@/__tests__/render-routed';
-import { lazyPage, treeWith } from '@/platform/router/__tests__/segment-tree';
-import { createSegmentRouter } from '@/platform/router/create-router';
+import {
+  createSegmentRouter,
+  lazyPage,
+  type Segment,
+  treeWith,
+} from '@/platform/router/__tests__/segment-tree';
 import {
   useParams,
   usePathname,
   useSearchParams,
 } from '@/platform/router/hooks';
 import { Link } from '@/platform/router/link';
-import type { Segment } from '@/platform/router/segment';
 import { useRouter } from '@/platform/router/use-router';
 
 function Where() {

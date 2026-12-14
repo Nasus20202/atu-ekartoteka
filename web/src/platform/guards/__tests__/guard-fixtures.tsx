@@ -5,8 +5,8 @@ import { SessionGate } from '@/platform/guards/session-gate';
 import {
   lazyPage,
   renderSegmentsAt,
+  type Segment,
 } from '@/platform/router/__tests__/segment-tree';
-import type { Segment } from '@/platform/router/segment';
 import { useSession } from '@/platform/session/session-provider';
 import type { Session } from '@/platform/session/types';
 

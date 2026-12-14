@@ -6,10 +6,10 @@ import {
   lazyPage,
   RefreshRoot,
   renderSegmentsAt,
+  type Segment,
   treeWith,
 } from '@/platform/router/__tests__/segment-tree';
 import { ErrorPageProps } from '@/platform/router/route-boundary';
-import { type Segment } from '@/platform/router/segment';
 
 const NotFoundPage = () => <p>Globalne 404</p>;
 

@@ -8,11 +8,12 @@ import { apiKey } from '@/platform/api/api-keys';
 import { getQueryClient } from '@/platform/api/query-client';
 import {
   lazyPage,
+  pagePatterns,
   RefreshRoot,
   renderSegmentsAt,
+  type Segment,
   treeWith,
 } from '@/platform/router/__tests__/segment-tree';
-import { pagePatterns, type Segment } from '@/platform/router/segment';
 
 type RouteLoader = NonNullable<Segment['loader']>;
 
