@@ -111,9 +111,10 @@ it (see [privacy policy](privacy-policy.md)).
 
 ## Reverse proxy
 
-| Variable          | Default | Notes                                                                                                                                                                                                                                                                                   |
-| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TRUSTED_PROXIES` | empty   | Comma-separated addresses or CIDR ranges of the proxies in front of the app. The client address (used by the per-address rate limits) is taken from `X-Forwarded-For` only for requests that come through one of them. Empty: the connection address is used and the header is ignored. |
+| Variable            | Default | Notes                                                                                                                                                                                                                                                                                    |
+| ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRUSTED_PROXIES`   | empty   | Comma-separated addresses or CIDR ranges of the proxies in front of the app. The client address (used by the per-address rate limits) is taken from `X-Forwarded-For` only for requests that come through one of them. Empty: the connection address is used and the header is ignored.  |
+| `HTTP_IDLE_TIMEOUT` | `2m`    | How long an idle keep-alive connection stays open (Go duration). Behind a gateway, set it above the gateway's upstream idle timeout (Envoy Gateway defaults to 1h), for example `2h`; a shorter value lets the gateway reuse a connection the app has closed, and the client gets a 503. |
 
 ## Logging and telemetry
 

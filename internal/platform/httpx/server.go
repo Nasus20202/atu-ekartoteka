@@ -12,23 +12,25 @@ import (
 
 const (
 	readHeaderTimeout = 10 * time.Second
-	idleTimeout       = 120 * time.Second
 	shutdownTimeout   = 30 * time.Second
 )
 
 // Serve listens on the address until the context is canceled, then stops
 // accepting connections and waits for requests in flight to finish.
-func Serve(ctx context.Context, address string, handler http.Handler, logger *zap.Logger) error {
+// idleTimeout is how long an idle keep-alive connection stays open; it must
+// be longer than the gateway's upstream idle timeout, or the gateway can reuse
+// a connection this server has just closed and the client gets a 503.
+func Serve(ctx context.Context, address string, handler http.Handler, logger *zap.Logger, idleTimeout time.Duration) error {
 	var listenConfig net.ListenConfig
 	listener, err := listenConfig.Listen(ctx, "tcp", address)
 	if err != nil {
 		return err
 	}
-	return ServeListener(ctx, listener, handler, logger)
+	return ServeListener(ctx, listener, handler, logger, idleTimeout)
 }
 
 // ServeListener is Serve on an existing listener.
-func ServeListener(ctx context.Context, listener net.Listener, handler http.Handler, logger *zap.Logger) error {
+func ServeListener(ctx context.Context, listener net.Listener, handler http.Handler, logger *zap.Logger, idleTimeout time.Duration) error {
 	server := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: readHeaderTimeout,

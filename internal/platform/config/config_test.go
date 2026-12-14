@@ -109,3 +109,11 @@ func TestConnectionTimeoutAndDurationFallbacks(t *testing.T) {
 	cfg = FromEnv(env(map[string]string{"DATABASE_MAX_REPLICA_LAG": "soon"}))
 	assert.EqualValues(t, 0, cfg.DatabaseMaxReplicaLag, "unreadable lag = %v, want zero fallback", cfg.DatabaseMaxReplicaLag)
 }
+
+func TestHTTPIdleTimeout(t *testing.T) {
+	assert.Equal(t, defaultHTTPIdleTimeout, FromEnv(env(nil)).HTTPIdleTimeout, "unset keeps the direct-exposure default")
+	assert.Equal(t, 2*time.Hour, FromEnv(env(map[string]string{"HTTP_IDLE_TIMEOUT": "2h"})).HTTPIdleTimeout, "a gateway deployment sets it above the gateway idle timeout")
+	assert.Equal(t, defaultHTTPIdleTimeout, FromEnv(env(map[string]string{"HTTP_IDLE_TIMEOUT": "0s"})).HTTPIdleTimeout, "zero would disable the idle timeout, so it falls back")
+	assert.Equal(t, defaultHTTPIdleTimeout, FromEnv(env(map[string]string{"HTTP_IDLE_TIMEOUT": "-1m"})).HTTPIdleTimeout, "negative falls back")
+	assert.Equal(t, defaultHTTPIdleTimeout, FromEnv(env(map[string]string{"HTTP_IDLE_TIMEOUT": "soon"})).HTTPIdleTimeout, "unreadable falls back")
+}

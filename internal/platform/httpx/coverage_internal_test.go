@@ -158,7 +158,7 @@ func TestServeListenerShutdown(t *testing.T) {
 	go func() {
 		done <- ServeListener(ctx, listener, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
-		}), zap.NewNop())
+		}), zap.NewNop(), time.Minute)
 	}()
 	// Let the server accept, then cancel: shutdown must complete cleanly.
 	time.Sleep(50 * time.Millisecond)
@@ -174,7 +174,7 @@ func TestServeListenerShutdown(t *testing.T) {
 func TestServeBadAddress(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	err := Serve(ctx, "256.256.256.256:99999", http.NewServeMux(), zap.NewNop())
+	err := Serve(ctx, "256.256.256.256:99999", http.NewServeMux(), zap.NewNop(), time.Minute)
 	require.Error(t, err, "invalid listen address must fail")
 }
 
@@ -366,7 +366,7 @@ func TestServeListenerOnClosedListener(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- ServeListener(ctx, listener, http.NewServeMux(), zap.NewNop())
+		done <- ServeListener(ctx, listener, http.NewServeMux(), zap.NewNop(), time.Minute)
 	}()
 	select {
 	case err := <-done:

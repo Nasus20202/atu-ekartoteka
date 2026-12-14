@@ -66,7 +66,7 @@ func Serve(ctx context.Context, cfg config.Config) error {
 	defer cron.StopJobs(scheduler, logging.New("cron.init"))
 
 	logger.Info("Server initialization complete")
-	return httpx.Serve(ctx, cfg.ListenAddress(), router, logging.New("server"))
+	return httpx.Serve(ctx, cfg.ListenAddress(), router, logging.New("server"), cfg.HTTPIdleTimeout)
 }
 
 // warnIgnoredSettings reports, once at start-up, each variable whose value
