@@ -8,6 +8,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export async function setHoaImportDates(
   date: Date | string | null
@@ -25,4 +26,5 @@ export async function setHoaImportDates(
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
 }

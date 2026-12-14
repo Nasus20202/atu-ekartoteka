@@ -5,6 +5,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export async function setHoaNotice(
   externalId: string,
@@ -25,4 +26,5 @@ export async function setHoaNotice(
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
 }

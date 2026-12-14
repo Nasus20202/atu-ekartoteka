@@ -11,6 +11,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export async function createTwinUnassignedApartment(): Promise<{
   id: string;
@@ -24,6 +25,7 @@ export async function createTwinUnassignedApartment(): Promise<{
 
   const client = new pg.Client({ connectionString: dbUrl });
 
+  let twin: { id: string; externalOwnerId: string };
   try {
     await client.connect();
 
@@ -54,8 +56,10 @@ export async function createTwinUnassignedApartment(): Promise<{
       ]
     );
 
-    return { id: result.rows[0].id as string, externalOwnerId };
+    twin = { id: result.rows[0].id as string, externalOwnerId };
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
+  return twin;
 }

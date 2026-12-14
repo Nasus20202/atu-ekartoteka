@@ -159,6 +159,13 @@ needs a HOA therefore opens the seeded one (`TEST_HOA` in
 another spec owns can disappear between the render and the click, and the page
 then shows "not found".
 
+The Docker stack reads lists from a replica that replays one second behind
+the primary, and signing in does not make the browser read from the primary.
+A helper that writes straight to the database (seeding, changing or deleting
+rows a page then shows) therefore waits before it returns: for one row with
+`waitForReplicaVisible`, or for the replica to replay everything written so far
+with `waitForReplicaCatchUp` (both in `e2e/utils/wait-for-replica.ts`).
+
 `e2e/fixtures.ts` wraps `page.goto`, so a navigation the browser aborts does not
 fail the test: the wrapper waits for the navigation that won, then for React to
 mount on `#root` and for every loading skeleton on the page to be replaced by

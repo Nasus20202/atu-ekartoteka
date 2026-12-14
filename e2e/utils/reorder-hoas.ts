@@ -6,6 +6,7 @@
 import * as pg from 'pg';
 
 import { loadSql } from './load-sql';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export const REORDER_HOA_FIRST = 'Aaa Kolejność Pierwsza';
 export const REORDER_HOA_SECOND = 'Aaa Kolejność Druga';
@@ -20,9 +21,9 @@ export async function createReorderHoas(): Promise<string[]> {
   if (!dbUrl) throw new Error('DATABASE_URL is not set');
 
   const client = new pg.Client({ connectionString: dbUrl });
+  const ids: string[] = [];
   try {
     await client.connect();
-    const ids: string[] = [];
     for (const { externalId, name } of REORDER_HOAS) {
       const result = await client.query(loadSql('insert-scroll-hoa.sql'), [
         externalId,
@@ -30,10 +31,11 @@ export async function createReorderHoas(): Promise<string[]> {
       ]);
       ids.push(result.rows[0].id);
     }
-    return ids;
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
+  return ids;
 }
 
 export async function deleteReorderHoas(ids: string[]): Promise<void> {
@@ -49,4 +51,5 @@ export async function deleteReorderHoas(ids: string[]): Promise<void> {
   } finally {
     await client.end();
   }
+  await waitForReplicaCatchUp();
 }

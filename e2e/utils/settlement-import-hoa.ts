@@ -7,6 +7,7 @@ import * as pg from 'pg';
 
 import { deleteSettlements } from './delete-settlements';
 import { loadSql } from './load-sql';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export interface ImportHoa {
   hoaId: string;
@@ -45,11 +46,16 @@ async function withClient<T>(work: (client: pg.Client) => Promise<T>) {
   if (!dbUrl) throw new Error('DATABASE_URL is not set');
   const client = new pg.Client({ connectionString: dbUrl });
   await client.connect();
+  let result: T;
   try {
-    return await work(client);
+    result = await work(client);
   } finally {
     await client.end();
   }
+  // The app reads lists from the lagging replica, so a change is only done
+  // once the replica shows it
+  await waitForReplicaCatchUp();
+  return result;
 }
 
 export function createImportHoa(): Promise<ImportHoa> {
