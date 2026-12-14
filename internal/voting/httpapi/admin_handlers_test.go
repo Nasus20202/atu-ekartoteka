@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
 	"github.com/stretchr/testify/assert"
@@ -48,6 +49,13 @@ func (a accountAccess) FindContact(ctx context.Context, userID string) (*voting.
 
 func setupAdminVotingHandlers(t *testing.T) http.Handler {
 	t.Helper()
+	return setupAdminVotingHandlersWith(t)
+}
+
+// setupAdminVotingHandlersWith is the same router with extra middleware, added
+// before the routes so it wraps them.
+func setupAdminVotingHandlersWith(t *testing.T, middleware ...gin.HandlerFunc) http.Handler {
+	t.Helper()
 	fresh := dbtest.New(t)
 	db := fresh.Open(t)
 	ctx := context.Background()
@@ -71,6 +79,9 @@ func setupAdminVotingHandlers(t *testing.T) http.Handler {
 		Logger:   logging.New,
 	}
 	router := httpx.NewRouter(authAdmin{}, adminChecker{admin: true}, zap.NewNop())
+	for _, mw := range middleware {
+		router.Use(mw)
+	}
 	httpapi.Register(router, httpapi.Deps{Service: service})
 	return router
 }
@@ -138,6 +149,30 @@ func TestVotingAdminHandlersLifecycle(t *testing.T) {
 	_ = json.Unmarshal(second.Body.Bytes(), &secondBody)
 	rec := callAdmin(t, server, http.MethodDelete, "/api/admin/votings/"+secondBody.ID, "")
 	assert.Equal(t, http.StatusOK, rec.Code, "delete draft: %d %s", rec.Code, rec.Body.String())
+}
+
+// The notification reads the voting and sends e-mails; it writes nothing, so
+// the route is read-only and it must not make the admin's client read from
+// the writer.
+func TestNotificationDoesNotRenewTheStickyCookie(t *testing.T) {
+	t.Parallel()
+	server := setupAdminVotingHandlersWith(t, httpx.StickyWriter([]byte("test-key"), time.Minute, false))
+
+	created := callAdmin(t, server, http.MethodPost, "/api/admin/votings",
+		`{"hoaId":"h1","title":"Powiadomienie","questions":[{"text":"Czy budżet?"}]}`)
+	require.Equal(t, http.StatusOK, created.Code, "create: %d %s", created.Code, created.Body.String())
+	var body struct {
+		ID string `json:"id"`
+	}
+	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &body), "create body %s", created.Body.String())
+	require.NotEmpty(t, body.ID, "create body %s", created.Body.String())
+
+	activated := callAdmin(t, server, http.MethodPost, "/api/admin/votings/"+body.ID+"/status", `{"status":"ACTIVE"}`)
+	require.Equal(t, http.StatusOK, activated.Code, "activate: %d %s", activated.Code, activated.Body.String())
+
+	notified := callAdmin(t, server, http.MethodPost, "/api/admin/votings/"+body.ID+"/notify", `{"userIds":["tenant-1"]}`)
+	require.Equal(t, http.StatusOK, notified.Code, "notify: %d %s", notified.Code, notified.Body.String())
+	assert.Empty(t, notified.Header().Get("Set-Cookie"), "notify set a cookie: %q", notified.Header().Get("Set-Cookie"))
 }
 
 func TestVotingAdminMalformedBodies(t *testing.T) {

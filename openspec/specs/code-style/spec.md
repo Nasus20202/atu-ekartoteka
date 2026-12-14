@@ -273,6 +273,60 @@ Database access SHALL go through the `store` packages, which use sqlc-generated 
 
 ---
 
+### Requirement: Multi-statement writes run in a transaction
+
+A write that takes more than one statement, or that reads before it writes, SHALL run through `db.InTx`; a transaction SHALL be skipped only for a single statement or for a flow that deliberately spans an external call.
+
+#### Scenario: A read followed by a write
+
+- **GIVEN** a store method that reads the current row and then upserts, such as `settings.Update`
+- **WHEN** it is implemented or changed
+- **THEN** the read and the write share one `db.InTx` closure, so a concurrent update cannot slip between them
+
+#### Scenario: Several statements of one operation
+
+- **GIVEN** an operation of two or more statements, such as the two deletes of `Voting.DeleteMeetingBallot` or the import run
+- **WHEN** it is implemented or changed
+- **THEN** it runs in one transaction and commits or rolls back as a whole
+
+#### Scenario: No transaction when it is wrong
+
+- **GIVEN** a single-statement write, or a flow that sends an e-mail between its statements, such as `auth/usecase/verification.go`
+- **WHEN** it is implemented or changed
+- **THEN** it stays outside `db.InTx`, and a comment says why
+
+---
+
+### Requirement: Read-your-writes cookie
+
+A request that changes data SHALL make the client read from the writer for `READER_STICKY_WINDOW` through the signed `ekartoteka_writer_sticky` cookie, and the cookie SHALL be written with the response headers, so an answer with a body carries it as well.
+
+#### Scenario: A write with a response body
+
+- **GIVEN** a mutating request (POST, PUT, PATCH or DELETE) that answers 2xx
+- **WHEN** the response has a body
+- **THEN** it carries the sticky cookie, because the cookie is added at the first header write and not after the handler returned
+
+#### Scenario: A refused request
+
+- **GIVEN** a mutating request answered with a 4xx or 5xx status
+- **WHEN** the response is sent
+- **THEN** no sticky cookie is sent
+
+#### Scenario: A POST that only reads
+
+- **GIVEN** a route registered with `httpx.ReadOnly` (the sign-in, the session refresh, the sign-out, the browser telemetry, the import validation, the settlement preview and the voting notification)
+- **WHEN** it answers 2xx
+- **THEN** no sticky cookie is sent, so the client keeps reading from the replica
+
+#### Scenario: The cookie is asserted through a real server
+
+- **GIVEN** a test that asserts the cookie
+- **WHEN** it makes the request
+- **THEN** it goes through `httptest.NewServer`, because `httptest.ResponseRecorder` keeps the headers in memory and accepts a `Set-Cookie` written after the body
+
+---
+
 ### Requirement: Use cases live in use-case packages
 
 An `httpapi` handler SHALL stay thin: it decodes the request, calls one use case and encodes the result. The business logic SHALL live in `internal/<domain>/usecase/` as a plain function over typed arguments that returns a typed result which the handler maps to a status code.

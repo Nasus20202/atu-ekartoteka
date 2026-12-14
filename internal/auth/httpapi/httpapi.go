@@ -50,9 +50,9 @@ func Register(r *httpx.Router, deps Deps) {
 	h := &handlers{Deps: deps, logger: deps.Logger(moduleAuth)}
 
 	r.Get(httpx.Public, "/api/auth/session", h.readSession)
-	r.Post(httpx.Public, "/api/auth/session", h.readSession)
-	r.Post(httpx.Public, "/api/auth/login", httpx.RateLimit(600, 60, "email"), h.login)
-	r.Post(httpx.Public, "/api/auth/logout", h.logout)
+	r.Post(httpx.Public, "/api/auth/session", httpx.ReadOnly, h.readSession)
+	r.Post(httpx.Public, "/api/auth/login", httpx.ReadOnly, httpx.RateLimit(600, 60, "email"), h.login)
+	r.Post(httpx.Public, "/api/auth/logout", httpx.ReadOnly, h.logout)
 	r.Get(httpx.Public, "/api/auth/google", h.startGoogle)
 	r.Get(httpx.Public, "/api/auth/callback/google", h.finishGoogle)
 

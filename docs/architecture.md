@@ -15,7 +15,9 @@
 - **PostgreSQL** through **pgx** pools and **sqlc**-generated queries. Money
   values are `shopspring/decimal` end to end. If `DATABASE_REPLICA_URLS` is
   set, reads go to the replicas, writes to the primary; a use case that reads
-  right after a write stays on the writer.
+  right after a write stays on the writer, and a client that just changed data
+  reads from the writer for `READER_STICKY_WINDOW` (a route that never writes
+  is registered with `httpx.ReadOnly`, so it does not).
 - **Sessions** are the app's own: an HS256 JWT (lestrrat-go/jwx) in the
   `ekartoteka_session` cookie (`__Host-` prefixed on HTTPS), carrying only
   the account ID (`sub`). Roles, status and `mustChangePassword` are

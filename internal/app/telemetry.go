@@ -110,8 +110,8 @@ func registerBrowserTelemetry(r *httpx.Router, browser *telemetry.Browser) {
 	if browser != nil {
 		traces, logs = browser.Traces, browser.Logs
 	}
-	r.Post(httpx.Public, telemetry.BrowserTracesPath, httpx.RateLimit(browserTelemetryPerMinute, browserTelemetryBurst, ""), traces)
-	r.Post(httpx.Public, telemetry.BrowserLogsPath, httpx.RateLimit(browserTelemetryPerMinute, browserTelemetryBurst, ""), logs)
+	r.Post(httpx.Public, telemetry.BrowserTracesPath, httpx.ReadOnly, httpx.RateLimit(browserTelemetryPerMinute, browserTelemetryBurst, ""), traces)
+	r.Post(httpx.Public, telemetry.BrowserLogsPath, httpx.ReadOnly, httpx.RateLimit(browserTelemetryPerMinute, browserTelemetryBurst, ""), logs)
 	const access = "Public endpoint, rate-limited per address. The body is an OTLP/HTTP protobuf export; " +
 		"every record is validated and rebuilt from allowed fields under the server's own resource, " +
 		"an export with an invalid record is refused whole, and nothing is forwarded when telemetry is off."

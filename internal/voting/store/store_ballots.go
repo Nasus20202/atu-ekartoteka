@@ -91,19 +91,27 @@ func insertVotes(ctx context.Context, q *Queries, ballotID string, answers votin
 }
 
 // DeleteMeetingBallot removes a ballot entered by an admin, only while the
-// voting is a draft. The id may be the ballot's or its apartment's.
+// voting is a draft. The id may be the ballot's or its apartment's; both
+// deletes run in one transaction, so a second match cannot appear between
+// them.
 func (s *Votings) DeleteMeetingBallot(ctx context.Context, votingID, ballotOrApartmentID string) (bool, error) {
-	q := New(s.db.Writer())
-	rows, err := q.DeleteMeetingBallotByID(ctx, DeleteMeetingBallotByIDParams{
-		BallotID: ballotOrApartmentID, VotingID: votingID,
+	removed := false
+	err := s.db.InTx(ctx, func(ctx context.Context, tx database.Querier) error {
+		q := New(tx)
+		rows, err := q.DeleteMeetingBallotByID(ctx, DeleteMeetingBallotByIDParams{
+			BallotID: ballotOrApartmentID, VotingID: votingID,
+		})
+		if err != nil || rows > 0 {
+			removed = rows > 0
+			return err
+		}
+		rows, err = q.DeleteMeetingBallotByApartment(ctx, DeleteMeetingBallotByApartmentParams{
+			ApartmentID: ballotOrApartmentID, VotingID: votingID,
+		})
+		removed = rows > 0
+		return err
 	})
-	if err != nil || rows > 0 {
-		return rows > 0, err
-	}
-	rows, err = q.DeleteMeetingBallotByApartment(ctx, DeleteMeetingBallotByApartmentParams{
-		ApartmentID: ballotOrApartmentID, VotingID: votingID,
-	})
-	return rows > 0, err
+	return removed, err
 }
 
 // CastResult is the outcome of casting confirmed ballots.
