@@ -58,16 +58,10 @@ type rootCore struct {
 	ctx    context.Context
 }
 
+// Enabled follows LOG_LEVEL for every sink: extra cores (the OpenTelemetry
+// bridge) must not receive levels the configured level filters out.
 func (c *rootCore) Enabled(level zapcore.Level) bool {
-	if c.shared.level.Enabled(level) {
-		return true
-	}
-	for _, extra := range c.shared.extraCores() {
-		if extra.Enabled(level) {
-			return true
-		}
-	}
-	return false
+	return c.shared.level.Enabled(level)
 }
 
 func (c *rootCore) With(fields []zapcore.Field) zapcore.Core {
@@ -94,11 +88,13 @@ func (c *rootCore) Write(ent zapcore.Entry, fields []zapcore.Field) error {
 		ctx = c.ctx
 	}
 
-	var err error
-	if c.shared.level.Enabled(ent.Level) {
-		enriched := append(append([]zapcore.Field{}, clean...), contextFields(ctx)...)
-		err = errors.Join(err, c.shared.jsonCore.With(c.bound).Write(ent, enriched))
+	if !c.shared.level.Enabled(ent.Level) {
+		return nil
 	}
+
+	var err error
+	enriched := append(append([]zapcore.Field{}, clean...), contextFields(ctx)...)
+	err = errors.Join(err, c.shared.jsonCore.With(c.bound).Write(ent, enriched))
 	for _, extra := range c.shared.extraCores() {
 		if !extra.Enabled(ent.Level) {
 			continue

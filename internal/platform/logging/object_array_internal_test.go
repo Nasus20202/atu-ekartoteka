@@ -187,15 +187,14 @@ func TestRootCoreExtraBranchesAndDynamicWriterSync(t *testing.T) {
 	err = plain.Sync()
 	require.NoError(t, err, "plain sync = %v", err)
 
-	// Only the extra core enables the level.
+	// An extra core that accepts debug must not enable it below LOG_LEVEL.
 	sh := newShared(func(string) string { return "" })
 	sh.level = zap.NewAtomicLevelAt(zapcore.ErrorLevel)
 	observedCore, _ := observer.New(zapcore.DebugLevel)
 	sh.extras = append(sh.extras, observedCore)
 	core := &rootCore{shared: sh}
-	assert.True(t, core.Enabled(zapcore.InfoLevel), "extra core must enable info below the json level")
-	checked := core.Check(zapcore.Entry{Level: zapcore.InfoLevel}, &zapcore.CheckedEntry{})
-	assert.NotNil(t, checked, "checked entry expected")
+	assert.False(t, core.Enabled(zapcore.InfoLevel), "extra cores must not enable info below LOG_LEVEL")
+	assert.True(t, core.Enabled(zapcore.ErrorLevel), "the configured level still enables error")
 
 	// A disabled core returns the entry unchanged.
 	quiet := &rootCore{shared: &shared{level: zap.NewAtomicLevelAt(zapcore.ErrorLevel), jsonCore: zapcore.NewNopCore(), sink: &dynamicWriter{}}}
@@ -205,7 +204,8 @@ func TestRootCoreExtraBranchesAndDynamicWriterSync(t *testing.T) {
 	// A disabled extra core is skipped on write; a failing one joins its error.
 	disabledCore, _ := observer.New(zapcore.PanicLevel)
 	quiet.shared.extras = append(quiet.shared.extras, disabledCore)
-	enabled := &rootCore{shared: sh}
+	loud := &shared{level: zap.NewAtomicLevelAt(zapcore.InfoLevel), jsonCore: zapcore.NewNopCore(), sink: &dynamicWriter{}}
+	enabled := &rootCore{shared: loud}
 	enabled.shared.extras = append(enabled.shared.extras, failingCore{err: errors.New("extra down")})
 	err = enabled.Write(zapcore.Entry{Level: zapcore.InfoLevel, Message: "m"}, nil)
 	require.Error(t, err, "failing extra core must surface its error")

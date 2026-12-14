@@ -216,3 +216,20 @@ func TestAddCoreReceivesSanitizedRecords(t *testing.T) {
 	}
 	assert.Equal(t, 1, correlations, "exactly one correlation context field must reach the extra core, got %d: %+v", correlations, extra.state.fields)
 }
+
+func TestAddCoreFollowsConfiguredLevel(t *testing.T) {
+	logtest.Start(t)
+	restoreLevel := logging.SetLevel(zapcore.InfoLevel)
+	defer restoreLevel()
+	extra := &recordingCore{state: &recordingState{}}
+	restore := logging.AddCore(extra)
+	defer restore()
+
+	logger := logging.New("level-gate")
+	logger.Debug("probe")
+	assert.Empty(t, extra.state.entries, "debug records must not reach extra cores below LOG_LEVEL: %+v", extra.state.entries)
+
+	logger.Info("kept")
+	require.Len(t, extra.state.entries, 1, "info records at the configured level must reach extra cores")
+	assert.Equal(t, "kept", extra.state.entries[0].Message)
+}

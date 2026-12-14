@@ -28,7 +28,7 @@ The server SHALL emit structured logs with zap as JSON lines on stdout, carrying
 
 - **GIVEN** the `LOG_LEVEL` environment variable
 - **WHEN** the server starts
-- **THEN** only entries at or above the configured level are written; without `LOG_LEVEL` the level is `info`, or `debug` when `APP_ENV` is `development`
+- **THEN** only entries at or above the configured level are written, to stdout and to the OpenTelemetry log export alike; without `LOG_LEVEL` the level is `info`, or `debug` when `APP_ENV` is `development`
 
 #### Scenario: Logger naming
 
