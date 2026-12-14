@@ -5504,7 +5504,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name=\"lcp\" | unwrap browser_web_vital_value [$__range]))",
+                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name=\"lcp\" | unwrap attributes_browser_web_vital_value [$__range]))",
                         "legendFormat": "LCP",
                         "queryType": "instant"
                       },
@@ -5598,7 +5598,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name=\"inp\" | unwrap browser_web_vital_value [$__range]))",
+                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name=\"inp\" | unwrap attributes_browser_web_vital_value [$__range]))",
                         "legendFormat": "INP",
                         "queryType": "instant"
                       },
@@ -5692,7 +5692,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name=\"cls\" | unwrap browser_web_vital_value [$__range]))",
+                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name=\"cls\" | unwrap attributes_browser_web_vital_value [$__range]))",
                         "legendFormat": "CLS",
                         "queryType": "instant"
                       },
@@ -5786,7 +5786,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name=\"fcp\" | unwrap browser_web_vital_value [$__range]))",
+                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name=\"fcp\" | unwrap attributes_browser_web_vital_value [$__range]))",
                         "legendFormat": "FCP",
                         "queryType": "instant"
                       },
@@ -5880,7 +5880,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name=\"ttfb\" | unwrap browser_web_vital_value [$__range]))",
+                        "expr": "max(quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name=\"ttfb\" | unwrap attributes_browser_web_vital_value [$__range]))",
                         "legendFormat": "TTFB",
                         "queryType": "instant"
                       },
@@ -5974,8 +5974,8 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name=~\"lcp|inp|fcp|ttfb\" | unwrap browser_web_vital_value [$__auto]) by (browser_web_vital_name)",
-                        "legendFormat": "{{browser_web_vital_name}}"
+                        "expr": "quantile_over_time(0.75, {service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name=~\"lcp|inp|fcp|ttfb\" | unwrap attributes_browser_web_vital_value [$__auto]) by (attributes_browser_web_vital_name)",
+                        "legendFormat": "{{attributes_browser_web_vital_name}}"
                       },
                       "labels": {
                         "grafana.app/export-label": "loki-1"
@@ -6055,7 +6055,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "sum(count_over_time({service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_rating=\"good\" [$__range])) / sum(count_over_time({service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name!=\"\" [$__range]))",
+                        "expr": "sum(count_over_time({service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_rating=\"good\" [$__range])) / sum(count_over_time({service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name!=\"\" [$__range]))",
                         "legendFormat": "",
                         "queryType": "instant"
                       },
@@ -6149,7 +6149,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "sum(count_over_time({service_name=\"atu-ekartoteka-web\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | browser_web_vital_name!=\"\" [$__range]))",
+                        "expr": "sum(count_over_time({service_name=\"atu-ekartoteka-web\"} | json | resources_k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" | attributes_browser_web_vital_name!=\"\" [$__range]))",
                         "legendFormat": "",
                         "queryType": "instant"
                       },
