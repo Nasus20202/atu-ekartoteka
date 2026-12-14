@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.7] - 2026-12-14
+
+- fix(chart): create the ServiceAccount before the migrations hook (#1156)
+- chore(deps): update module golang.org/x/crypto to v0.59.0 [security] (#1155)
+
 ## [0.12.6] - 2026-12-14
 
 - feat(deploy): add atu-ekartoteka Helm chart (#1154)
