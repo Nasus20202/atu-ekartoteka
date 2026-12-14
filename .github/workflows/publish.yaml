@@ -99,14 +99,15 @@ jobs:
           printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
           helm push "$RUNNER_TEMP/atu-ekartoteka-$VERSION.tgz" "$CHART_REPOSITORY"
 
-          # Alias the chart under every image tag (sha, branch, date, and for
-          # releases X.Y.Z, X.Y, X and latest). Tags are the last ":" part of
-          # each image reference.
+          # helm push stores the chart at <repository>/<chart name>:<version>.
+          # Alias it under every image tag (sha, branch, date, and for releases
+          # X.Y.Z, X.Y, X and latest). Tags are the last ":" part of each image
+          # reference.
+          CHART_REF="${CHART_REPOSITORY#oci://}/atu-ekartoteka"
           for ref in $TAGS; do
             tag="${ref##*:}"
             if [ "$tag" != "$VERSION" ]; then
               skopeo copy --src-creds "$ACTOR:$TOKEN" --dest-creds "$ACTOR:$TOKEN" \
-                "docker://${CHART_REPOSITORY#oci://}:$VERSION" \
-                "docker://${CHART_REPOSITORY#oci://}:$tag"
+                "docker://$CHART_REF:$VERSION" "docker://$CHART_REF:$tag"
             fi
           done
