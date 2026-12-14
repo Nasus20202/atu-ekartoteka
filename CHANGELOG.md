@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.8] - 2026-12-14
+
+- fix(e2e): wait for the replica after direct database seeds
+- feat: renew the read-your-writes cookie with the response headers
+
 ## [0.12.7] - 2026-12-14
 
 - fix(chart): create the ServiceAccount before the migrations hook (#1156)
