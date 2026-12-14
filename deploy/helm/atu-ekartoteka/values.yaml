@@ -3,9 +3,14 @@
 # policy, migrations and environment-specific settings are opt-in and are set by
 # the values file of the environment that deploys the chart.
 
-# -- Overrides the name of the Deployment, Service and other resources. Defaults to
-# the release name.
+# -- Overrides the chart name used in resource names.
+nameOverride: ""
+
+# -- Overrides the full resource name. Defaults to the release name.
 fullnameOverride: ""
+
+# -- Labels added to every resource.
+commonLabels: {}
 
 image:
   # -- Image repository.
@@ -17,8 +22,14 @@ image:
   # -- Image pull policy.
   pullPolicy: IfNotPresent
 
+# -- Secrets used to pull the image from a private registry.
+imagePullSecrets: []
+
 # -- Number of replicas.
 replicaCount: 1
+
+# -- Deployment update strategy. Empty leaves the Kubernetes default.
+strategy: {}
 
 # -- Name of the app container.
 containerName: app
@@ -26,24 +37,68 @@ containerName: app
 # -- Port the app listens on inside the container.
 containerPort: 3000
 
-# -- Deployment update strategy. Empty leaves the Kubernetes default.
-strategy: {}
-
 # -- Resource requests and limits for the app container. Empty means none are set.
 resources: {}
 
 # -- Extra plain environment variables for the app container, as `name`/`value` entries.
 env: []
 
-configMap:
-  # -- Name of the ConfigMap loaded into the app container with `envFrom`. Empty means
-  # `<fullname>-config`.
+# -- Extra `envFrom` sources for the app container, in the Kubernetes format.
+extraEnvFrom: []
+
+# -- Extra volumes for the pod.
+extraVolumes: []
+
+# -- Extra volume mounts for the app container.
+extraVolumeMounts: []
+
+# -- Annotations added to the pod template.
+podAnnotations: {}
+
+# -- Labels added to the pod template.
+podLabels: {}
+
+# -- Node selector for the pods.
+nodeSelector: {}
+
+# -- Tolerations for the pods.
+tolerations: []
+
+# -- Affinity rules for the pods.
+affinity: {}
+
+# -- Topology spread constraints for the pods.
+topologySpreadConstraints: []
+
+# -- Seconds the pod is given to stop after SIGTERM.
+terminationGracePeriodSeconds: 30
+
+serviceAccount:
+  # -- Create a ServiceAccount for the pods.
+  create: true
+  # -- Name of the ServiceAccount. Empty means the fullname.
   name: ""
-  # -- Non-secret configuration, one key per setting. A change rolls the pods.
+  # -- Annotations added to the ServiceAccount.
+  annotations: {}
+
+podDisruptionBudget:
+  # -- Create a PodDisruptionBudget for the app pods.
+  enabled: false
+  # -- Minimum number of pods that must stay available. Used when `maxUnavailable` is empty.
+  minAvailable: 1
+  # -- Maximum number of pods that may be unavailable. Takes precedence over `minAvailable`
+  # when set.
+  maxUnavailable: ""
+
+# -- Non-secret configuration, loaded with `envFrom`. A change rolls the pods.
+configMap:
+  # -- Name of the ConfigMap. Empty means `<fullname>-config`.
+  name: ""
+  # -- Key/value pairs in the ConfigMap.
   data: {}
 
-# -- Names of Secrets loaded into the app container with `envFrom`. They are created
-# outside this chart, for example as SealedSecrets.
+# -- Names of existing Secrets loaded with `envFrom`. The secrets are created outside
+# this chart, for example as SealedSecrets.
 secretRefs: []
 
 database:
@@ -98,12 +153,6 @@ service:
 # -- Gateway API HTTPRoutes. Each entry is rendered as one HTTPRoute:
 # `name` (required), `parentRefs` (required), `hostnames` (optional), and `rules`.
 # Without `rules`, traffic goes to the app Service on `service.port`. Empty creates no routes.
-# Example:
-#   - name: app-route
-#     parentRefs:
-#       - name: public-gateway
-#         namespace: envoy-gateway-system
-#         sectionName: https
 httpRoutes: []
 
 networkPolicy:

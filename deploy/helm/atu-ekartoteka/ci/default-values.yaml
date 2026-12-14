@@ -1,0 +1,35 @@
+# Exercises the optional features in CI: routes, network policy, migrations,
+# database wiring, PodDisruptionBudget and resources.
+replicaCount: 2
+resources:
+  requests:
+    cpu: 20m
+    memory: 96Mi
+  limits:
+    memory: 384Mi
+database:
+  secretName: pg-test
+  name: test
+  writeHost: test-rw
+  readHost: test-ro
+migrations:
+  enabled: true
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+httpRoutes:
+  - name: test-route
+    parentRefs:
+      - name: test-gateway
+        namespace: gateway-system
+        sectionName: https
+networkPolicy:
+  enabled: true
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway-system
+      ports:
+        - protocol: TCP
+          port: 3000
