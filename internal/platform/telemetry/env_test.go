@@ -111,3 +111,20 @@ func TestRuntimeOptInsDefault(t *testing.T) {
 	got := os.Getenv(runtimeOptInVariable)
 	assert.Equal(t, runtimeOptInMetrics, got, "default: %q", got)
 }
+
+func TestUsesGRPC(t *testing.T) {
+	cases := map[string]struct{ useGRPC, valid bool }{
+		"":              {false, true},
+		"http/protobuf": {false, true},
+		"grpc":          {true, true},
+		"http/json":     {false, false},
+		"GRPC":          {false, false},
+	}
+	for protocol, want := range cases {
+		useGRPC, valid := usesGRPC(protocol)
+		assert.Equal(t, want.useGRPC, useGRPC, "usesGRPC(%q)", protocol)
+		assert.Equal(t, want.valid, valid, "usesGRPC(%q) valid", protocol)
+	}
+	assert.Equal(t, "grpc", protocolName(true))
+	assert.Equal(t, "http/protobuf", protocolName(false))
+}

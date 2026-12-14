@@ -181,9 +181,10 @@ With `docker compose logs -f ekartoteka` you can follow them live.
 ## Telemetry
 
 If `OTEL_EXPORTER_ENDPOINT` is set, the app exports traces, metrics and logs
-over OTLP/HTTP. `docker compose --profile otel up -d` starts a Grafana stack
-(Grafana on port 3001) with the dashboards from `grafana/`. If the endpoint is
-unreachable the app keeps working and the data is dropped.
+over OTLP, as HTTP/protobuf by default or over gRPC with
+`OTEL_EXPORTER_OTLP_PROTOCOL=grpc`. `docker compose --profile otel up -d` starts
+a Grafana stack (Grafana on port 3001) with the dashboards from `grafana/`. If
+the endpoint is unreachable the app keeps working and the data is dropped.
 
 The compose files default `OTEL_EXPORTER_ENDPOINT` to `http://otel-lgtm:4318`,
 the service from the `otel` profile. Without that service the export fails
@@ -193,7 +194,8 @@ send the data elsewhere. Metrics are pushed every 60 seconds; set
 
 With telemetry on, the browser sends its traces and web vitals too, through
 the app: `POST /api/telemetry/traces` and `/api/telemetry/logs` (same origin,
-no CSP change). Each page view is a `page <route>` span with its API calls
+no CSP change). The app forwards them to the collector on the same protocol as
+its own exports. Each page view is a `page <route>` span with its API calls
 under it, joined to the server spans; web vitals arrive as `browser.web_vital`
 log records. They appear as service `<OTEL_SERVICE_NAME>-web`. The server
 validates every record, keeps only the method, path and status of calls and

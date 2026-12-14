@@ -49,8 +49,15 @@ func (f *fakeCollector) body(path string) []byte {
 
 func browserEngine(t *testing.T, endpoint string) *gin.Engine {
 	t.Helper()
+	return browserEngineOver(t, Settings{ExporterEndpoint: endpoint})
+}
+
+func browserEngineOver(t *testing.T, settings Settings) *gin.Engine {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
-	browser := NewBrowser(context.Background(), Config{Settings: Settings{ExporterEndpoint: endpoint}})
+	browser, err := NewBrowser(context.Background(), Config{Settings: settings})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = browser.Close() })
 	engine := gin.New()
 	engine.POST(BrowserTracesPath, browser.Traces)
 	engine.POST(BrowserLogsPath, browser.Logs)

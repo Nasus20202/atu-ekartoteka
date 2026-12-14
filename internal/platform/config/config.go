@@ -104,6 +104,7 @@ type Email struct {
 // OTel holds the OpenTelemetry variables.
 type OTel struct {
 	ExporterEndpoint     string `env:"OTEL_EXPORTER_ENDPOINT"`
+	Protocol             string `env:"OTEL_EXPORTER_OTLP_PROTOCOL"`
 	ServiceName          string `env:"OTEL_SERVICE_NAME" envDefault:"atu-ekartoteka"`
 	MetricExportInterval string `env:"OTEL_METRIC_EXPORT_INTERVAL"`
 	ResourceAttributes   string `env:"OTEL_RESOURCE_ATTRIBUTES"`

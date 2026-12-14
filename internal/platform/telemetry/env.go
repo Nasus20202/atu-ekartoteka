@@ -1,5 +1,5 @@
-// Package telemetry exports traces, metrics and logs over OTLP/HTTP with the
-// environment-based resource configuration.
+// Package telemetry exports traces, metrics and logs over OTLP, over gRPC or
+// HTTP/protobuf, with the environment-based resource configuration.
 package telemetry
 
 import (
@@ -28,6 +28,8 @@ const (
 type Settings struct {
 	// ExporterEndpoint is OTEL_EXPORTER_ENDPOINT; empty disables telemetry.
 	ExporterEndpoint string
+	// Protocol is OTEL_EXPORTER_OTLP_PROTOCOL: grpc, or http/protobuf (default).
+	Protocol string
 	// ServiceName is OTEL_SERVICE_NAME (default atu-ekartoteka).
 	ServiceName string
 	// MetricExportInterval is OTEL_METRIC_EXPORT_INTERVAL in milliseconds.
@@ -52,8 +54,35 @@ func (s Settings) serviceName() string {
 	return defaultServiceName
 }
 
+const (
+	protocolHTTPProtobuf = "http/protobuf"
+	protocolGRPC         = "grpc"
+)
+
+// usesGRPC reports whether OTEL_EXPORTER_OTLP_PROTOCOL selects OTLP/gRPC. An
+// empty value is the default, OTLP/HTTP with protobuf. The second result is
+// false for any other value, which the caller reports before it falls back to
+// the default.
+func usesGRPC(protocol string) (useGRPC, valid bool) {
+	switch protocol {
+	case "", protocolHTTPProtobuf:
+		return false, true
+	case protocolGRPC:
+		return true, true
+	}
+	return false, false
+}
+
+func protocolName(useGRPC bool) string {
+	if useGRPC {
+		return protocolGRPC
+	}
+	return protocolHTTPProtobuf
+}
+
 // signalURL joins the endpoint and the signal path as plain strings, the way
-// `${endpoint}/v1/traces` did.
+// `${endpoint}/v1/traces` did. Only the HTTP exporters use it; gRPC takes the
+// endpoint as it is.
 func signalURL(endpoint, signal string) string {
 	return endpoint + "/v1/" + signal
 }

@@ -1,7 +1,6 @@
 package telemetry
 
 import (
-	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -44,27 +43,34 @@ type cleaner func(body []byte, resource *resourcepb.Resource, now time.Time) (pr
 // Browser forwards the SPA's spans and web vitals to the collector after
 // cutting them down to an allowlist, under the server's own resource.
 type Browser struct {
-	endpoint string
 	resource *resourcepb.Resource
-	client   *http.Client
+	sender   sender
 	logger   *zap.Logger
 }
 
-// NewBrowser builds the forwarder for an enabled telemetry configuration.
-func NewBrowser(ctx context.Context, cfg Config) *Browser {
+// NewBrowser builds the forwarder for an enabled telemetry configuration. It
+// sends on the protocol of the server's exporters.
+func NewBrowser(ctx context.Context, cfg Config) (*Browser, error) {
 	settings := cfg.Settings
 	settings.ServiceName = settings.serviceName() + browserServiceSuffix
 	logger := cfg.Logger
 	if logger == nil {
 		logger = zap.NewNop()
 	}
-	return &Browser{
-		endpoint: settings.ExporterEndpoint,
-		resource: resourceProto(buildResource(ctx, cfg.Version, settings, logger)),
-		client:   &http.Client{Timeout: browserForwardTimeout},
-		logger:   logger,
+	useGRPC, _ := usesGRPC(settings.Protocol)
+	forwarder, err := newSender(settings.ExporterEndpoint, useGRPC)
+	if err != nil {
+		return nil, err
 	}
+	return &Browser{
+		resource: resourceProto(buildResource(ctx, cfg.Version, settings, logger)),
+		sender:   forwarder,
+		logger:   logger,
+	}, nil
 }
+
+// Close releases the collector connection.
+func (b *Browser) Close() error { return b.sender.close() }
 
 // Traces receives the SPA's spans.
 func (b *Browser) Traces(c *gin.Context) { b.forward(c, signalTraces, cleanBrowserTraces) }
@@ -90,27 +96,10 @@ func (b *Browser) forward(c *gin.Context, signal string, clean cleaner) {
 	if kept == 0 {
 		return
 	}
-	payload, err := proto.Marshal(message)
-	if err != nil {
-		b.logger.Warn("Browser telemetry not encoded", zap.String("signal", signal), zap.Error(err))
-		return
-	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), browserForwardTimeout)
 	defer cancel()
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, signalURL(b.endpoint, signal), bytes.NewReader(payload))
-	if err != nil {
+	if err := b.sender.send(ctx, signal, message); err != nil {
 		b.logger.Warn("Browser telemetry not forwarded", zap.String("signal", signal), zap.Error(err))
-		return
-	}
-	request.Header.Set("Content-Type", protobufContentType)
-	response, err := b.client.Do(request)
-	if err != nil {
-		b.logger.Warn("Browser telemetry not forwarded", zap.String("signal", signal), zap.Error(err))
-		return
-	}
-	_ = response.Body.Close()
-	if response.StatusCode >= http.StatusMultipleChoices {
-		b.logger.Warn("Collector refused browser telemetry", zap.String("signal", signal), zap.Int("status", response.StatusCode))
 	}
 }
 
