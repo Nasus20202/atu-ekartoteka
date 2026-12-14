@@ -53,11 +53,11 @@ func (s *Shell) Pattern(r *http.Request) string {
 	return r.Method + " " + route.Pattern
 }
 
-// pageRedirect runs the guard of the page on the page request, so a caller
-// who may not see it gets one redirect instead of a shell that navigates away
-// after loading. It covers the root redirect, the admin pages, the
-// approved-tenant pages and the settlements entry. A store failure panics and
-// becomes a 500.
+// pageRedirect decides the redirect of a page request, so a caller who may not
+// see the page gets one redirect instead of a shell that navigates away after
+// loading. It runs the page's guard, then its fixed redirect (routes.json
+// "redirect", e.g. /admin), then the default apartment of the settlements page
+// (routes.json "defaultApartment"). A store failure panics and becomes a 500.
 func (s *Shell) pageRedirect(r *http.Request, route *Route) (string, bool) {
 	identity, signedIn := httpx.Session(r.Context())
 

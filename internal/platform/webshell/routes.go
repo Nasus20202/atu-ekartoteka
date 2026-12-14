@@ -1,6 +1,6 @@
 // Package webshell serves the single-page application: the page shell with
-// the head of the requested route, static files, and the page-request
-// page-request decisions (guards, redirects, 404).
+// the head of the requested route, static files, and the decisions on page
+// requests (guards, redirects, 404).
 package webshell
 
 import (
