@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.4] - 2026-12-14
+
+- feat(telemetry): browser traces and web vitals; trace third-party calls
+- chore(deps): lock file maintenance (#1144)
+- ci: report failed steps, test counts and failed tests on the PR
+- chore(renovate): label distroless digest updates
+- chore(docker): pin distroless static:nonroot by digest only
+- ci(perf): limits from the worst CI runs instead of a retry
+- test(e2e): expect API spans from otelgin, none for pages
+- refactor(telemetry): instrument requests with otelgin
+- fix(telemetry): trace only the API
+- test(telemetry): read the status attribute without the deprecated Emit
+- fix(telemetry): record the status clients get; skip static files
+- ci(perf): repeat a failed load test once before failing
+- chore(renovate): follow Debian in the images and move every runner label
+- chore(deps): update dependency @playwright/test to v1.66.0 (#1134)
+- chore: drop the migration guards and references to the old app
+- fix(web): load the next page when the sentinel moves into view unnoticed
+- ci: report every job in one pull request comment
+- perf: give millisecond endpoints room for runner stalls; retry dropped header clicks
+- perf: set the latency limits from CI runs at the new load
+- perf: triple the load now that the Go server handles it
+- chore(grafana): pick the app's data sources on the dashboard
+- fix(auth): keep only the account ID in the session token
+- fix(web): keep long notice text inside dialogs on phones
+
 ## [0.12.3] - 2026-12-13
 
 - test(auth): run the wall-clock expiration test serially
