@@ -1,0 +1,7 @@
+apiVersion: v2
+name: atu-ekartoteka
+description: ATU Ekartoteka application - Deployment, Service, Gateway API routes, migrations hook and optional NetworkPolicy
+type: application
+# Chart version and appVersion are overwritten by the release workflow from the vX.Y.Z tag.
+version: 0.0.0
+appVersion: "0.0.0"

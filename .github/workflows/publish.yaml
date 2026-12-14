@@ -49,3 +49,32 @@ jobs:
             skopeo copy --all --dest-creds "$REGISTRY_CREDS" \
               "oci-archive:${{ runner.temp }}/ekartoteka-image.tar" "docker://$tag"
           done
+
+  publish-chart:
+    name: Publish Helm Chart
+    runs-on: ubuntu-26.04
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Lint chart
+        run: helm lint deploy/helm/atu-ekartoteka
+
+      - name: Package and push chart to GHCR
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Chart and app share one version: the tag vX.Y.Z gives chart X.Y.Z.
+          VERSION="${REF_NAME#v}"
+          helm package deploy/helm/atu-ekartoteka \
+            --version "$VERSION" --app-version "$VERSION" \
+            --destination "$RUNNER_TEMP"
+          printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/atu-ekartoteka-$VERSION.tgz" oci://ghcr.io/nasus20202/atu-ekartoteka/helm

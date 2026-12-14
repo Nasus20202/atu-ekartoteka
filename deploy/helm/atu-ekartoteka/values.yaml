@@ -1,0 +1,130 @@
+# Default values for atu-ekartoteka.
+#
+# Environment-specific values (hostnames, replicas, resources, config) belong in
+# the infrastructure repository. Resource names are fixed ("ekartoteka", ...) so
+# that an existing release can be adopted without renaming anything.
+
+# Name used for the Deployment, Service, HTTPRoutes and migrations Job.
+fullnameOverride: ekartoteka
+
+image:
+  repository: ghcr.io/nasus20202/atu-ekartoteka
+  # Defaults to the chart's appVersion when empty.
+  tag: ""
+  # Optional sha256 digest ("sha256:...") appended to the image reference.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+containerPort: 3000
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 1
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 96Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+
+# Extra plain environment variables for the app container, as a list of
+# {name, value} entries.
+env:
+  - name: GOMEMLIMIT
+    value: 320MiB
+
+# Non-secret configuration, rendered into the ConfigMap that is loaded with envFrom.
+configMap:
+  name: ekartoteka-config
+  data: {}
+
+# Secrets loaded with envFrom. Created outside this chart (SealedSecrets).
+secretRefs:
+  - ekartoteka-secrets
+  - ekartoteka-email-secrets
+  - ekartoteka-cf-turnstile-secret
+  - ekartoteka-google-oauth-secret
+
+postgres:
+  # Secret with "username" and "password" keys.
+  secretName: pg-ekartoteka
+  database: ekartoteka
+  writeHost: ekartoteka-postgres-rw
+  readHost: ekartoteka-postgres-ro
+  port: 5432
+
+probes:
+  readiness:
+    httpGet:
+      path: /api/health/readiness
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 3
+  liveness:
+    httpGet:
+      path: /api/health/liveness
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 30
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+service:
+  type: ClusterIP
+  port: 3000
+
+gateway:
+  # Create HTTPRoutes attached to an existing Gateway (Gateway API).
+  enabled: false
+  parentRef:
+    name: public-gateway
+    namespace: envoy-gateway-system
+  # Listener sectionNames for the HTTPS route and the HTTP-to-HTTPS redirect.
+  https:
+    sectionName: ""
+  http:
+    sectionName: ""
+  hsts:
+    maxAge: 86400
+  # Request timeout for admin import routes. Envoy cuts requests after 15s by
+  # default; a settlements import can hold its transaction for up to 300s.
+  importTimeout: 360s
+
+migrations:
+  enabled: true
+  # Runs /app/bin/ekartoteka migrate as an Argo CD PreSync hook.
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+networkPolicy:
+  # Off by default. Enable only after verifying Envoy, Postgres and OTLP traffic
+  # in the target environment.
+  enabled: false
+  # Namespace the Envoy Gateway proxies run in.
+  gatewayNamespace: envoy-gateway-system
+  # Namespace of the OTLP receiver (Grafana Alloy).
+  telemetryNamespace: grafana
+  telemetryPort: 4317

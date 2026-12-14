@@ -55,6 +55,25 @@ jobs:
       security-events: write
     uses: ./.github/workflows/container-scan.yaml
 
+  chart:
+    name: Helm Chart
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Lint and render chart
+        run: |
+          helm lint deploy/helm/atu-ekartoteka
+          helm template ekartoteka deploy/helm/atu-ekartoteka \
+            --set gateway.enabled=true \
+            --set gateway.https.sectionName=https \
+            --set gateway.http.sectionName=http \
+            --set networkPolicy.enabled=true >/dev/null
+
   publish:
     name: Publish Docker Image
     needs: [security-scan, lint-and-test, e2e, performance, container-scan]
