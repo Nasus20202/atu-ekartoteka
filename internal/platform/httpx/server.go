@@ -12,8 +12,12 @@ import (
 
 const (
 	readHeaderTimeout = 10 * time.Second
-	idleTimeout       = 120 * time.Second
-	shutdownTimeout   = 30 * time.Second
+	// idleTimeout keeps keep-alive connections open longer than the gateway
+	// (Envoy Gateway's upstream connection idle timeout defaults to 1 hour).
+	// If the server closed an idle connection first, the gateway could reuse
+	// it and get a reset, which surfaces as a 503 to the client.
+	idleTimeout     = 2 * time.Hour
+	shutdownTimeout = 30 * time.Second
 )
 
 // Serve listens on the address until the context is canceled, then stops
