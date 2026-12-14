@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.5] - 2026-12-14
+
+- fix(httpx): keep idle connections longer than the gateway upstream idle timeout (#1153)
+- chore(perf): set the admin HOA apartments p95 limit to 200ms
+- test(e2e): wait for the search URL instead of one API response (#1151)
+- chore(perf): raise the admin HOA apartments p95 limit to 350ms
+- test(e2e): wait for the HOA page before searching its apartments
+- fix(logging): apply LOG_LEVEL to the OpenTelemetry log export (#1149)
+- chore(deps): update dependency jsdom to v31.2.0 (#1145)
+- fix(deps): update dependency lucide-react to v1.90.0 (#1150)
+- fix(grafana): read web vitals from OTLP attribute fields (#1148)
+- feat(telemetry): export OTLP over gRPC when configured (#1147)
+
 ## [0.12.4] - 2026-12-14
 
 - feat(telemetry): browser traces and web vitals; trace third-party calls
