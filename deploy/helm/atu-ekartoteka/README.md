@@ -7,14 +7,16 @@ Service. Routes, network policy, migrations, database wiring and every
 environment-specific setting are opt-in and come from the values file of the
 environment that deploys the chart.
 
-Published to `oci://ghcr.io/nasus20202/atu-ekartoteka/helm` on every `vX.Y.Z`
-release. The chart version and `appVersion` match the app version.
+Published to `oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartoteka` on
+every build, under the same tags as the image. A release `vX.Y.Z` publishes
+chart `X.Y.Z` with `appVersion` `X.Y.Z`.
 
 ## Install
 
 ```sh
+# Without --version Helm installs the latest release. Add --version to pin one.
 helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartoteka \
-  --version 0.12.6 -f values-staging.yaml
+  -f values-staging.yaml
 ```
 
 ## Values
