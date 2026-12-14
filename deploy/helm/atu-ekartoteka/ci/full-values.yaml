@@ -1,5 +1,5 @@
-# Exercises the optional features in CI: routes, network policy, migrations,
-# database wiring, PodDisruptionBudget and resources.
+# Baseline: every optional feature on (routes, network policy, migrations, database,
+# PodDisruptionBudget, resources). Rendering must pass schema validation.
 replicaCount: 2
 resources:
   requests:

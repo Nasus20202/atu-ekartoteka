@@ -1,0 +1,2 @@
+# Baseline: chart defaults only. Must render just the workload (ConfigMap,
+# ServiceAccount, Service and Deployment).

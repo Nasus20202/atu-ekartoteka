@@ -65,11 +65,18 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Lint and render chart
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install kubeconform
+        run: go install github.com/yannh/kubeconform/cmd/kubeconform@v0.6.7
+
+      - name: Validate chart against baseline values
         run: |
-          helm lint deploy/helm/atu-ekartoteka -f deploy/helm/atu-ekartoteka/ci/default-values.yaml
-          helm template ekartoteka deploy/helm/atu-ekartoteka \
-            -f deploy/helm/atu-ekartoteka/ci/default-values.yaml >/dev/null
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          ./scripts/check-chart.sh deploy/helm/atu-ekartoteka
 
   publish:
     name: Publish Docker Image
