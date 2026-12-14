@@ -155,15 +155,45 @@ service:
 # Without `rules`, traffic goes to the app Service on `service.port`. Empty creates no routes.
 httpRoutes: []
 
+# -- Kubernetes Ingress for the app. Use it when routing goes through an Ingress
+# controller instead of Gateway API.
+ingress:
+  # -- Create an Ingress.
+  enabled: false
+  # -- IngressClass name.
+  className: ""
+  # -- Annotations added to the Ingress.
+  annotations: {}
+  # -- Hosts and paths. Required when enabled.
+  # Example:
+  #   - host: app.example.com
+  #     paths:
+  #       - path: /
+  #         pathType: Prefix
+  hosts: []
+  # -- TLS configuration, in the Kubernetes format.
+  # Example:
+  #   - secretName: app-tls
+  #     hosts: [app.example.com]
+  tls: []
+
 networkPolicy:
-  # -- Create a NetworkPolicy for the app pods. Empty `ingress` or `egress` means
-  # no traffic is allowed in that direction.
+  # -- Create a NetworkPolicy for the app pods. Ingress is denied unless rules are
+  # added to `ingress`.
   enabled: false
   # -- Policy types to enforce.
   policyTypes: ["Ingress", "Egress"]
-  # -- Ingress rules, as in `NetworkPolicy.spec.ingress`.
+  # -- Allow outbound DNS (UDP and TCP 53) to the cluster DNS.
+  allowDNS: true
+  # -- Allow outbound HTTPS (TCP 443) to any destination, for external services such
+  # as OAuth providers and APIs.
+  allowHTTPS: true
+  # -- Allow outbound traffic to the database port of pods in the same namespace.
+  # Applies when `database.writeHost` is set.
+  allowDatabase: true
+  # -- Extra ingress rules, in the `NetworkPolicy.spec.ingress` format.
   ingress: []
-  # -- Egress rules, as in `NetworkPolicy.spec.egress`.
+  # -- Extra egress rules, in the `NetworkPolicy.spec.egress` format.
   egress: []
 
 migrations:

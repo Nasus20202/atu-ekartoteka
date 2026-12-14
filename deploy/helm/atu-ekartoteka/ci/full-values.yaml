@@ -17,6 +17,17 @@ migrations:
 podDisruptionBudget:
   enabled: true
   minAvailable: 1
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: test.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: test-tls
+      hosts: [test.example.com]
 httpRoutes:
   - name: test-route
     parentRefs:

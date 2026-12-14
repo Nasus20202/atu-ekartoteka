@@ -2,15 +2,16 @@
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
   "required": [
+    "database",
     "image",
+    "ingress",
+    "migrations",
+    "networkPolicy",
+    "podDisruptionBudget",
+    "probes",
     "replicaCount",
     "service",
-    "probes",
-    "networkPolicy",
-    "migrations",
-    "database",
-    "serviceAccount",
-    "podDisruptionBudget"
+    "serviceAccount"
   ],
   "properties": {
     "fullnameOverride": {
@@ -256,6 +257,15 @@
           "items": {
             "type": "object"
           }
+        },
+        "allowDNS": {
+          "type": "boolean"
+        },
+        "allowHTTPS": {
+          "type": "boolean"
+        },
+        "allowDatabase": {
+          "type": "boolean"
         }
       }
     },
@@ -401,6 +411,89 @@
             "integer",
             "string"
           ]
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "className": {
+          "type": "string"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "host",
+              "paths"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1
+              },
+              "paths": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "pathType": {
+                      "type": "string",
+                      "enum": [
+                        "Prefix",
+                        "Exact",
+                        "ImplementationSpecific"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tls": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "then": {
+        "properties": {
+          "hosts": {
+            "minItems": 1
+          }
         }
       }
     }

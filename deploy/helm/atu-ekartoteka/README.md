@@ -44,15 +44,24 @@ helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartot
 | image.repository | string | `"ghcr.io/nasus20202/atu-ekartoteka"` | Image repository. |
 | image.tag | string | `""` | Image tag. Defaults to the chart's `appVersion`. |
 | imagePullSecrets | list | `[]` | Secrets used to pull the image from a private registry. |
+| ingress | object | `{"annotations":{},"className":"","enabled":false,"hosts":[],"tls":[]}` | Kubernetes Ingress for the app. Use it when routing goes through an Ingress controller instead of Gateway API. |
+| ingress.annotations | object | `{}` | Annotations added to the Ingress. |
+| ingress.className | string | `""` | IngressClass name. |
+| ingress.enabled | bool | `false` | Create an Ingress. |
+| ingress.hosts | list | `[]` | Hosts and paths. Required when enabled. Example:   - host: app.example.com     paths:       - path: /         pathType: Prefix |
+| ingress.tls | list | `[]` | TLS configuration, in the Kubernetes format. Example:   - secretName: app-tls     hosts: [app.example.com] |
 | migrations.backoffLimit | int | `3` | Retries before the migrations Job is marked failed. |
 | migrations.command | list | `["/app/bin/ekartoteka","migrate"]` | Command run in the app image. |
 | migrations.enabled | bool | `false` | Run the migrations as an Argo CD PreSync hook Job. |
 | migrations.resources | object | `{}` | Resource requests and limits for the migrations container. Empty means none are set. |
 | migrations.ttlSecondsAfterFinished | int | `3600` | Seconds to keep the finished migrations Job before it is garbage-collected. |
 | nameOverride | string | `""` | Overrides the chart name used in resource names. |
-| networkPolicy.egress | list | `[]` | Egress rules, as in `NetworkPolicy.spec.egress`. |
-| networkPolicy.enabled | bool | `false` | Create a NetworkPolicy for the app pods. Empty `ingress` or `egress` means no traffic is allowed in that direction. |
-| networkPolicy.ingress | list | `[]` | Ingress rules, as in `NetworkPolicy.spec.ingress`. |
+| networkPolicy.allowDNS | bool | `true` | Allow outbound DNS (UDP and TCP 53) to the cluster DNS. |
+| networkPolicy.allowDatabase | bool | `true` | Allow outbound traffic to the database port of pods in the same namespace. Applies when `database.writeHost` is set. |
+| networkPolicy.allowHTTPS | bool | `true` | Allow outbound HTTPS (TCP 443) to any destination, for external services such as OAuth providers and APIs. |
+| networkPolicy.egress | list | `[]` | Extra egress rules, in the `NetworkPolicy.spec.egress` format. |
+| networkPolicy.enabled | bool | `false` | Create a NetworkPolicy for the app pods. Ingress is denied unless rules are added to `ingress`. |
+| networkPolicy.ingress | list | `[]` | Extra ingress rules, in the `NetworkPolicy.spec.ingress` format. |
 | networkPolicy.policyTypes | list | `["Ingress","Egress"]` | Policy types to enforce. |
 | nodeSelector | object | `{}` | Node selector for the pods. |
 | podAnnotations | object | `{}` | Annotations added to the pod template. |

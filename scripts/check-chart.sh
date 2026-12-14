@@ -30,7 +30,9 @@ for values in "$chart"/ci/*-values.yaml; do
   fi
 done
 
-# 2. Minimal baseline renders exactly the workload resources.
+# 2. Minimal baseline renders exactly the workload resources; the full baseline
+# also renders the Ingress.
+if grep -q '^kind: Ingress$' "$out_dir/full.yaml"; then :; else fail "full baseline has no Ingress"; fi
 kinds="$(grep '^kind:' "$out_dir/minimal.yaml" | awk '{print $2}' | sort | tr '\n' ' ')"
 if [ "$kinds" != "ConfigMap Deployment Service ServiceAccount " ]; then
   fail "minimal baseline rendered unexpected kinds: $kinds"
@@ -50,6 +52,7 @@ expect_rejected "database without secretName" --set database.writeHost=db
 expect_rejected "malformed image digest" --set image.digest=sha256:abc
 expect_rejected "unknown service type" --set service.type=Bogus
 expect_rejected "replicaCount below zero" --set replicaCount=-1
+expect_rejected "ingress enabled without hosts" --set ingress.enabled=true
 expect_rejected "PodDisruptionBudget type" --set podDisruptionBudget.enabled=true --set-string podDisruptionBudget.minAvailable=many
 
 if [ "$failures" -gt 0 ]; then
