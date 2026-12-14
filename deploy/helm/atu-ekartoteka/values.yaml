@@ -1,7 +1,8 @@
 # Default values for atu-ekartoteka.
-# Defaults create only the workload (Deployment and Service). Routes, network
-# policy, migrations and environment-specific settings are opt-in and are set by
-# the values file of the environment that deploys the chart.
+# Defaults create the workload (Deployment, Service, ServiceAccount, ConfigMap).
+# Migrations are on by default but only render once `database.writeHost` is set.
+# Routes, network policy, ingress and environment-specific settings are opt-in
+# and are set by the values file of the environment that deploys the chart.
 
 # -- Overrides the chart name used in resource names.
 nameOverride: ""
@@ -197,8 +198,9 @@ networkPolicy:
   egress: []
 
 migrations:
-  # -- Run the migrations as an Argo CD PreSync hook Job.
-  enabled: false
+  # -- Run the migrations as an Argo CD PreSync hook Job. Rendered only when
+  # `database.writeHost` is set, since the Job needs a database to migrate.
+  enabled: true
   # -- Command run in the app image.
   command: ["/app/bin/ekartoteka", "migrate"]
   # -- Retries before the migrations Job is marked failed.

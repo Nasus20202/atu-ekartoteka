@@ -1,4 +1,4 @@
-{{- if .Values.migrations.enabled }}
+{{- if and .Values.migrations.enabled .Values.database.writeHost }}
 apiVersion: batch/v1
 kind: Job
 metadata:

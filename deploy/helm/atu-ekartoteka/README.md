@@ -52,7 +52,7 @@ helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartot
 | ingress.tls | list | `[]` | TLS configuration, in the Kubernetes format. Example:   - secretName: app-tls     hosts: [app.example.com] |
 | migrations.backoffLimit | int | `3` | Retries before the migrations Job is marked failed. |
 | migrations.command | list | `["/app/bin/ekartoteka","migrate"]` | Command run in the app image. |
-| migrations.enabled | bool | `false` | Run the migrations as an Argo CD PreSync hook Job. |
+| migrations.enabled | bool | `true` | Run the migrations as an Argo CD PreSync hook Job. Rendered only when `database.writeHost` is set, since the Job needs a database to migrate. |
 | migrations.resources | object | `{}` | Resource requests and limits for the migrations container. Empty means none are set. |
 | migrations.ttlSecondsAfterFinished | int | `3600` | Seconds to keep the finished migrations Job before it is garbage-collected. |
 | nameOverride | string | `""` | Overrides the chart name used in resource names. |
