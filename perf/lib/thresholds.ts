@@ -6,7 +6,8 @@ import type { Options } from 'k6/options';
 // (p95). They catch regressions, not jitter: a missing index or an N+1 query
 // costs hundreds of ms under this load, while a slow shared runner stays
 // within them. Recalibrate from the performance-results artifacts when the
-// seed, the load or the scenarios change.
+// seed, the load or the scenarios change. A few endpoints are set by judgement
+// instead (see 'admin hoa apartments').
 const SCENARIO_LIMITS: Record<string, { avg: number; p95: number }> = {
   public: { avg: 20, p95: 100 },
   login: { avg: 170, p95: 220 },
@@ -34,7 +35,7 @@ const ENDPOINT_P95_LIMITS: Record<string, number> = {
   '/api/admin/stats': 1000,
   '/api/admin/hoa': 100,
   '/api/admin/apartments': 175,
-  'admin hoa apartments': 350,
+  'admin hoa apartments': 200,
   'admin apartment page': 100,
   'admin apartment search': 350,
   '/api/admin/users': 100,

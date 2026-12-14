@@ -285,4 +285,6 @@ not line up as in a bank statement.
 with `perf/seed/seed-perf-data.ts` (a production-sized dataset). Peak load and
 timing are in `perf/lib/config.ts`, latency limits in `perf/lib/thresholds.ts`.
 CI runs it against the Docker image before publishing. The limits are twice the worst value
-measured in CI, so a slow runner passes and a real regression fails.
+measured in CI, so a slow runner passes and a real regression fails. A limit may be set by
+judgement instead when one stalled run fails it while the other runs clear it by a wide margin
+(the admin HOA apartments endpoint, 200 ms).
