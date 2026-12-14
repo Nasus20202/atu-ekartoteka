@@ -2,18 +2,13 @@
 
 {{ template "chart.description" . }}
 
-Deploys the ATU Ekartoteka app: Deployment, Service, ConfigMap, Gateway API
-HTTPRoutes, a migrations PreSync hook, and an optional NetworkPolicy.
+A generic chart for the ATU Ekartoteka app. The defaults create a Deployment and a
+Service. Routes, network policy, migrations, database wiring and every
+environment-specific setting are opt-in and come from the values file of the
+environment that deploys the chart.
 
 Published to `oci://ghcr.io/nasus20202/atu-ekartoteka/helm` on every `vX.Y.Z`
 release. The chart version and `appVersion` match the app version.
-
-Infrastructure that is not app-owned (Postgres cluster, backups, SealedSecrets,
-Envoy `BackendTrafficPolicy`) is not rendered by this chart.
-
-The defaults are the ones the app needs. Environment-specific settings such as
-resources, hostnames and config go in the values file of the deploying
-environment.
 
 ## Install
 

@@ -23,9 +23,12 @@ spec:
         - name: migrations
           image: {{ include "atu-ekartoteka.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["/app/bin/ekartoteka", "migrate"]
+          command:
+            {{- toYaml .Values.migrations.command | nindent 12 }}
+          {{- if .Values.database.writeHost }}
           env:
             {{- include "atu-ekartoteka.databaseEnv" . | nindent 12 }}
+          {{- end }}
           {{- with .Values.migrations.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

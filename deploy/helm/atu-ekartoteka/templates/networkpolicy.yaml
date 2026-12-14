@@ -1,8 +1,4 @@
 {{- if .Values.networkPolicy.enabled }}
-# Restricts the app pods to the traffic they need:
-#   ingress: Envoy Gateway proxies on the app port
-#   egress:  DNS, Postgres (same namespace), OTLP receiver, and public HTTPS/SMTP
-#            (Google OAuth, Turnstile, SES)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -14,47 +10,13 @@ spec:
     matchLabels:
       app: {{ include "atu-ekartoteka.fullname" . }}
   policyTypes:
-    - Ingress
-    - Egress
+    {{- toYaml .Values.networkPolicy.policyTypes | nindent 4 }}
+  {{- with .Values.networkPolicy.ingress }}
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.networkPolicy.gatewayNamespace }}
-      ports:
-        - protocol: TCP
-          port: {{ .Values.containerPort }}
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.networkPolicy.egress }}
   egress:
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - to:
-        - podSelector: {}
-      ports:
-        - protocol: TCP
-          port: {{ .Values.postgres.port }}
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.networkPolicy.telemetryNamespace }}
-      ports:
-        - protocol: TCP
-          port: {{ .Values.networkPolicy.telemetryPort }}
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-        - ipBlock:
-            cidr: ::/0
-      ports:
-        - protocol: TCP
-          port: 443
-        - protocol: TCP
-          port: 465
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 {{- end }}

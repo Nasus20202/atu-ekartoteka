@@ -1,11 +1,11 @@
 # Default values for atu-ekartoteka.
-# Environment-specific settings (hostnames, resources, config, replicas) belong in
+# Defaults create only the workload (Deployment and Service). Routes, network
+# policy, migrations and environment-specific settings are opt-in and are set by
 # the values file of the environment that deploys the chart.
 
-# -- Overrides the name of the Deployment, Service, HTTPRoutes and migrations Job.
-# The default keeps the names the application has always used, so an existing
-# release can be adopted without renaming resources.
-fullnameOverride: ekartoteka
+# -- Overrides the name of the Deployment, Service and other resources. Defaults to
+# the release name.
+fullnameOverride: ""
 
 image:
   # -- Image repository.
@@ -17,8 +17,11 @@ image:
   # -- Image pull policy.
   pullPolicy: IfNotPresent
 
-# -- Number of app replicas.
-replicaCount: 2
+# -- Number of replicas.
+replicaCount: 1
+
+# -- Name of the app container.
+containerName: app
 
 # -- Port the app listens on inside the container.
 containerPort: 3000
@@ -33,25 +36,26 @@ resources: {}
 env: []
 
 configMap:
-  # -- Name of the ConfigMap that is loaded into the app container with `envFrom`.
-  name: ekartoteka-config
+  # -- Name of the ConfigMap loaded into the app container with `envFrom`. Empty means
+  # `<fullname>-config`.
+  name: ""
   # -- Non-secret configuration, one key per setting. A change rolls the pods.
   data: {}
 
-# -- Names of Secrets loaded into the app container with `envFrom`. They are
-# created outside this chart, for example as SealedSecrets.
+# -- Names of Secrets loaded into the app container with `envFrom`. They are created
+# outside this chart, for example as SealedSecrets.
 secretRefs: []
 
-postgres:
-  # -- Secret with the `username` and `password` keys used to connect to Postgres.
-  secretName: pg-ekartoteka
+database:
+  # -- Secret with the `username` and `password` keys. Used only when `writeHost` is set.
+  secretName: ""
   # -- Database name.
-  database: ekartoteka
-  # -- Service that the app writes to.
-  writeHost: ekartoteka-postgres-rw
-  # -- Service that the app reads from when a replica is available.
-  readHost: ekartoteka-postgres-ro
-  # -- Postgres port.
+  name: ""
+  # -- Host the app writes to. When empty, the database variables are not set.
+  writeHost: ""
+  # -- Host the app reads from when a replica is available. Defaults to `writeHost`.
+  readHost: ""
+  # -- Database port.
   port: 5432
 
 probes:
@@ -91,45 +95,36 @@ service:
   # -- Service port.
   port: 3000
 
-gateway:
-  # -- Create Gateway API HTTPRoutes attached to an existing Gateway.
+# -- Gateway API HTTPRoutes. Each entry is rendered as one HTTPRoute:
+# `name` (required), `parentRefs` (required), `hostnames` (optional), and `rules`.
+# Without `rules`, traffic goes to the app Service on `service.port`. Empty creates no routes.
+# Example:
+#   - name: app-route
+#     parentRefs:
+#       - name: public-gateway
+#         namespace: envoy-gateway-system
+#         sectionName: https
+httpRoutes: []
+
+networkPolicy:
+  # -- Create a NetworkPolicy for the app pods. Empty `ingress` or `egress` means
+  # no traffic is allowed in that direction.
   enabled: false
-  # -- Gateway the routes attach to.
-  parentRef:
-    # -- Gateway name.
-    name: public-gateway
-    # -- Gateway namespace.
-    namespace: envoy-gateway-system
-  https:
-    # -- Listener `sectionName` for the HTTPS route. Required when `gateway.enabled` is true.
-    sectionName: ""
-  http:
-    # -- Listener `sectionName` for the HTTP-to-HTTPS redirect. Required when `gateway.enabled` is true.
-    sectionName: ""
-  hsts:
-    # -- `max-age` of the Strict-Transport-Security header, in seconds.
-    maxAge: 86400
-  # -- Request timeout for `/api/admin/import`. Envoy cuts requests after 15s by default,
-  # and an import can hold its transaction for several minutes.
-  importTimeout: 360s
+  # -- Policy types to enforce.
+  policyTypes: ["Ingress", "Egress"]
+  # -- Ingress rules, as in `NetworkPolicy.spec.ingress`.
+  ingress: []
+  # -- Egress rules, as in `NetworkPolicy.spec.egress`.
+  egress: []
 
 migrations:
-  # -- Run the database migrations as an Argo CD PreSync hook.
-  enabled: true
+  # -- Run the migrations as an Argo CD PreSync hook Job.
+  enabled: false
+  # -- Command run in the app image.
+  command: ["/app/bin/ekartoteka", "migrate"]
   # -- Retries before the migrations Job is marked failed.
   backoffLimit: 3
   # -- Seconds to keep the finished migrations Job before it is garbage-collected.
   ttlSecondsAfterFinished: 3600
   # -- Resource requests and limits for the migrations container. Empty means none are set.
   resources: {}
-
-networkPolicy:
-  # -- Create a NetworkPolicy that limits ingress to the gateway and egress to the
-  # dependencies. Enable it only after checking the traffic in the target environment.
-  enabled: false
-  # -- Namespace of the Envoy Gateway proxies, allowed to reach the app.
-  gatewayNamespace: envoy-gateway-system
-  # -- Namespace of the OTLP receiver.
-  telemetryNamespace: grafana
-  # -- Port of the OTLP gRPC receiver.
-  telemetryPort: 4317

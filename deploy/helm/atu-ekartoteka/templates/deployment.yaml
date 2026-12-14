@@ -24,20 +24,24 @@ spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: ekartoteka
+        - name: {{ .Values.containerName }}
           image: {{ include "atu-ekartoteka.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
               containerPort: {{ .Values.containerPort }}
+          {{- if or .Values.database.writeHost .Values.env }}
           env:
+            {{- if .Values.database.writeHost }}
             {{- include "atu-ekartoteka.databaseEnv" . | nindent 12 }}
+            {{- end }}
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+          {{- end }}
           envFrom:
             - configMapRef:
-                name: {{ .Values.configMap.name }}
+                name: {{ include "atu-ekartoteka.configMapName" . }}
             {{- range .Values.secretRefs }}
             - secretRef:
                 name: {{ . }}

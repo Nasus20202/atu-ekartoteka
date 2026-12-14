@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
-  "required": ["image", "replicaCount", "service", "gateway", "migrations", "networkPolicy"],
+  "required": ["image", "replicaCount", "service", "probes", "networkPolicy", "migrations", "database"],
   "properties": {
-    "fullnameOverride": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+    "fullnameOverride": { "type": "string", "maxLength": 63, "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$" },
     "image": {
       "type": "object",
-      "required": ["repository"],
+      "required": ["repository", "pullPolicy"],
       "properties": {
         "repository": { "type": "string", "minLength": 1 },
         "tag": { "type": "string" },
@@ -15,6 +15,7 @@
       }
     },
     "replicaCount": { "type": "integer", "minimum": 0 },
+    "containerName": { "type": "string", "minLength": 1, "maxLength": 63 },
     "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
     "strategy": { "type": "object" },
     "resources": { "type": "object" },
@@ -29,20 +30,22 @@
     "configMap": {
       "type": "object",
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
         "data": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } }
       }
     },
     "secretRefs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-    "postgres": {
+    "database": {
       "type": "object",
       "properties": {
-        "secretName": { "type": "string", "minLength": 1 },
-        "database": { "type": "string", "minLength": 1 },
-        "writeHost": { "type": "string", "minLength": 1 },
-        "readHost": { "type": "string", "minLength": 1 },
+        "secretName": { "type": "string" },
+        "name": { "type": "string" },
+        "writeHost": { "type": "string" },
+        "readHost": { "type": "string" },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
-      }
+      },
+      "if": { "properties": { "writeHost": { "minLength": 1 } }, "required": ["writeHost"] },
+      "then": { "required": ["secretName", "name"], "properties": { "secretName": { "minLength": 1 }, "name": { "minLength": 1 } } }
     },
     "probes": { "type": "object" },
     "podSecurityContext": { "type": "object" },
@@ -55,36 +58,17 @@
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
       }
     },
-    "gateway": {
-      "type": "object",
-      "required": ["enabled"],
-      "properties": {
-        "enabled": { "type": "boolean" },
-        "parentRef": {
-          "type": "object",
-          "properties": { "name": { "type": "string", "minLength": 1 }, "namespace": { "type": "string", "minLength": 1 } }
-        },
-        "https": { "type": "object", "properties": { "sectionName": { "type": "string" } } },
-        "http": { "type": "object", "properties": { "sectionName": { "type": "string" } } },
-        "hsts": { "type": "object", "properties": { "maxAge": { "type": "integer", "minimum": 0 } } },
-        "importTimeout": { "type": "string", "pattern": "^[0-9]+(ms|s|m|h)$" }
-      },
-      "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
-      "then": {
+    "httpRoutes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "parentRefs"],
         "properties": {
-          "https": { "required": ["sectionName"], "properties": { "sectionName": { "minLength": 1 } } },
-          "http": { "required": ["sectionName"], "properties": { "sectionName": { "minLength": 1 } } }
+          "name": { "type": "string", "minLength": 1, "maxLength": 253 },
+          "parentRefs": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["name"] } },
+          "hostnames": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "rules": { "type": "array", "items": { "type": "object" } }
         }
-      }
-    },
-    "migrations": {
-      "type": "object",
-      "required": ["enabled"],
-      "properties": {
-        "enabled": { "type": "boolean" },
-        "backoffLimit": { "type": "integer", "minimum": 0 },
-        "ttlSecondsAfterFinished": { "type": "integer", "minimum": 0 },
-        "resources": { "type": "object" }
       }
     },
     "networkPolicy": {
@@ -92,9 +76,20 @@
       "required": ["enabled"],
       "properties": {
         "enabled": { "type": "boolean" },
-        "gatewayNamespace": { "type": "string", "minLength": 1 },
-        "telemetryNamespace": { "type": "string", "minLength": 1 },
-        "telemetryPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        "policyTypes": { "type": "array", "items": { "type": "string", "enum": ["Ingress", "Egress"] } },
+        "ingress": { "type": "array", "items": { "type": "object" } },
+        "egress": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "required": ["enabled", "command"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "command": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "backoffLimit": { "type": "integer", "minimum": 0 },
+        "ttlSecondsAfterFinished": { "type": "integer", "minimum": 0 },
+        "resources": { "type": "object" }
       }
     }
   }
