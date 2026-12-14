@@ -95,7 +95,7 @@ func TestServeShutsDownGracefully(t *testing.T) {
 	})
 
 	served := make(chan error, 1)
-	go func() { served <- httpx.ServeListener(ctx, listener, handler, logging.New("server")) }()
+	go func() { served <- httpx.ServeListener(ctx, listener, handler, logging.New("server"), time.Minute) }()
 
 	body := make(chan string, 1)
 	go func() {

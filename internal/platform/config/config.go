@@ -23,6 +23,10 @@ const (
 	defaultAppURL       = "http://localhost:3000"
 	defaultServiceName  = "atu-ekartoteka"
 	defaultStickyWindow = 5 * time.Second
+	// defaultHTTPIdleTimeout suits a server exposed directly. Behind a gateway
+	// whose upstream idle timeout is longer (Envoy Gateway defaults to 1h), set
+	// HTTP_IDLE_TIMEOUT above that value.
+	defaultHTTPIdleTimeout = 120 * time.Second
 
 	// EnvDevelopment is the APP_ENV value of a local development server.
 	EnvDevelopment = "development"
@@ -63,6 +67,9 @@ type Config struct {
 	// DatabaseMaxReplicaLag skips replicas lagging further than this;
 	// zero disables the check. Read manually like ReaderStickyWindow.
 	DatabaseMaxReplicaLag time.Duration
+	// HTTPIdleTimeout is how long an idle keep-alive connection stays open.
+	// It must exceed the gateway's upstream idle timeout. Read manually.
+	HTTPIdleTimeout time.Duration
 
 	// The flags are on only for the exact value "true"; read manually.
 	AllowFixedNow          bool
@@ -130,6 +137,11 @@ func FromEnv(get func(string) string) Config {
 	cfg.Pool = ReadPoolConfig(get)
 	cfg.ReaderStickyWindow = durationOr(get("READER_STICKY_WINDOW"), defaultStickyWindow)
 	cfg.DatabaseMaxReplicaLag = durationOr(get("DATABASE_MAX_REPLICA_LAG"), 0)
+	// Zero would disable the idle timeout entirely, so only positive values apply.
+	cfg.HTTPIdleTimeout = durationOr(get("HTTP_IDLE_TIMEOUT"), defaultHTTPIdleTimeout)
+	if cfg.HTTPIdleTimeout <= 0 {
+		cfg.HTTPIdleTimeout = defaultHTTPIdleTimeout
+	}
 	cfg.AllowFixedNow = get("E2E_ALLOW_FIXED_NOW") == flagTrue
 	cfg.RunMigrationsOnStartup = get("RUN_MIGRATIONS_ON_STARTUP") == flagTrue
 	return cfg
