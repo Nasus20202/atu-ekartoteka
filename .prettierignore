@@ -20,3 +20,5 @@ web/index.html
 internal/**
 !internal/**/
 !internal/**/*.css
+# Helm templates are Go templates, not YAML
+deploy/helm/*/templates/
