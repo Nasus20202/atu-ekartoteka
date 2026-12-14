@@ -14,8 +14,8 @@ chart `X.Y.Z` with `appVersion` `X.Y.Z`.
 ## Install
 
 ```sh
-# Without --version Helm installs the latest release. Add --version to pin one.
-helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartoteka
+helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartoteka \
+  --version 0.0.0
 ```
 
 ## Values
