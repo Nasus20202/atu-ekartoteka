@@ -6,6 +6,7 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  # helm push stores the chart at <repository>/<chart name>:<version>
   CHART_REPOSITORY: oci://ghcr.io/nasus20202/atu-ekartoteka/helm
 
 jobs:
@@ -14,6 +15,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       tags: ${{ steps.meta.outputs.tags }}
+      chart_version: ${{ steps.version.outputs.chart_version }}
 
     steps:
       # The same tag set is used for the image and the chart, so both are
@@ -31,6 +33,22 @@ jobs:
             type=sha
             type=raw,value={{date 'YYYYMMDD-HHmmss'}}
             type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+
+      # A release tag vX.Y.Z gives chart X.Y.Z. Other builds get a prerelease
+      # version from the commit, which is valid semver and a valid OCI tag.
+      - name: Compute chart version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            VERSION="${REF_NAME#v}"
+          else
+            VERSION="0.0.0-${SHA:0:7}"
+          fi
+          echo "chart_version=$VERSION" >> "$GITHUB_OUTPUT"
 
   publish:
     name: Run
@@ -61,13 +79,12 @@ jobs:
               "oci-archive:${{ runner.temp }}/ekartoteka-image.tar" "docker://$tag"
           done
 
-  publish-chart:
-    name: Publish Helm Chart
+  chart-build:
+    name: Build Helm Chart
     needs: metadata
     runs-on: ubuntu-26.04
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Check out the repository
@@ -81,24 +98,10 @@ jobs:
       - name: Lint chart
         run: helm lint deploy/helm/atu-ekartoteka
 
-      - name: Package and push chart
+      - name: Package chart
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
-          TAGS: ${{ needs.metadata.outputs.tags }}
-          ACTOR: ${{ github.actor }}
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.metadata.outputs.chart_version }}
         run: |
-          # A release tag vX.Y.Z gives chart X.Y.Z. Other builds get a
-          # prerelease version from the commit, which is valid semver and a
-          # valid OCI tag.
-          if [ "$REF_TYPE" = "tag" ]; then
-            VERSION="${REF_NAME#v}"
-          else
-            VERSION="0.0.0-${SHA:0:7}"
-          fi
-
           # Render the README with the real version in a copy, so the
           # published README shows the install version (the committed chart
           # keeps the 0.0.0 placeholder).
@@ -110,14 +113,44 @@ jobs:
 
           helm package "$RUNNER_TEMP/chart-src" \
             --version "$VERSION" --app-version "$VERSION" \
-            --destination "$RUNNER_TEMP"
-          printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
-          helm push "$RUNNER_TEMP/atu-ekartoteka-$VERSION.tgz" "$CHART_REPOSITORY"
+            --destination "$RUNNER_TEMP/chart"
 
-          # helm push stores the chart at <repository>/<chart name>:<version>.
-          # Alias it under every image tag (sha, branch, date, and for releases
-          # X.Y.Z, X.Y, X and latest). Tags are the last ":" part of each image
-          # reference.
+      - name: Upload chart
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ekartoteka-chart
+          path: ${{ runner.temp }}/chart/atu-ekartoteka-*.tgz
+          retention-days: 1
+          compression-level: 0
+
+  publish-chart:
+    name: Publish Helm Chart
+    needs: [metadata, chart-build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download chart
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ekartoteka-chart
+          path: ${{ runner.temp }}/chart
+
+      - name: Push chart and copy it to every image tag
+        env:
+          VERSION: ${{ needs.metadata.outputs.chart_version }}
+          TAGS: ${{ needs.metadata.outputs.tags }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/chart/atu-ekartoteka-$VERSION.tgz" "$CHART_REPOSITORY"
+
+          # The chart is at <repository>/atu-ekartoteka:<version>. Alias it
+          # under every image tag (sha, branch, date, and for releases X.Y.Z,
+          # X.Y, X and latest). Tags are the last ":" part of each image ref.
           CHART_REF="${CHART_REPOSITORY#oci://}/atu-ekartoteka"
           for ref in $TAGS; do
             tag="${ref##*:}"
