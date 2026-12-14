@@ -62,14 +62,12 @@ export async function searchApartments(page: Page, term: string) {
     .getByPlaceholder('Wyszukaj...')
     .filter({ visible: true })
     .fill(term);
-  const searchParam = encodeURIComponent(term.split('/')[0]);
+  // Wait for the page to record the search in its URL, not for one specific
+  // API response: a response wait can miss the request when it is answered
+  // before the listener is attached, and then hangs until the test times out.
+  // Callers assert the results, which retry until the list has updated.
   await Promise.all([
-    page.waitForResponse(
-      (resp) =>
-        resp.url().includes('/api/admin/apartments') &&
-        resp.url().includes(`search=${searchParam}`) &&
-        resp.status() === 200
-    ),
+    page.waitForURL((url) => url.searchParams.get('search') === term),
     page.getByRole('button', { name: /Szukaj/i }).click(),
   ]);
 }
