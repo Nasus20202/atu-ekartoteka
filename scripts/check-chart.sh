@@ -56,6 +56,14 @@ kinds="$(grep '^kind:' "$out_dir/minimal.yaml" | awk '{print $2}' | sort | tr '\
 if [ "$kinds" != "ConfigMap Deployment Service ServiceAccount " ]; then
   fail "minimal baseline rendered unexpected kinds: $kinds"
 fi
+# The ServiceAccount is a PreSync hook only when migrations render, since the
+# migrations Job needs it before the sync applies normal resources.
+if ! grep -q 'argocd.argoproj.io/hook-weight: "-1"' "$out_dir/full.yaml"; then
+  fail "full baseline ServiceAccount is not a PreSync hook"
+fi
+if grep -q 'argocd.argoproj.io/hook' "$out_dir/minimal.yaml"; then
+  fail "minimal baseline renders a hook it should not"
+fi
 
 # 3. Invalid input must be rejected.
 expect_rejected() {

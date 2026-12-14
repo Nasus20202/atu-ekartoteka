@@ -80,7 +80,7 @@ helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartot
 | service.port | int | `3000` | Service port. |
 | service.type | string | `"ClusterIP"` | Service type. |
 | serviceAccount.annotations | object | `{}` | Annotations added to the ServiceAccount. |
-| serviceAccount.create | bool | `true` | Create a ServiceAccount for the pods. |
+| serviceAccount.create | bool | `true` | Create a ServiceAccount for the pods. When migrations render, it is also created as a PreSync hook so the migrations Job can use it. |
 | serviceAccount.name | string | `""` | Name of the ServiceAccount. Empty means the fullname. |
 | strategy | object | `{}` | Deployment update strategy. Empty leaves the Kubernetes default. |
 | terminationGracePeriodSeconds | int | `30` | Seconds the pod is given to stop after SIGTERM. |
