@@ -78,9 +78,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Install helm-docs
-        run: go install github.com/norwoodj/helm-docs/cmd/helm-docs@v1.14.2
-
       - name: Lint chart
         run: helm lint deploy/helm/atu-ekartoteka
 
@@ -93,7 +90,6 @@ jobs:
           ACTOR: ${{ github.actor }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          export PATH="$(go env GOPATH)/bin:$PATH"
           # A release tag vX.Y.Z gives chart X.Y.Z. Other builds get a
           # prerelease version from the commit, which is valid semver and a
           # valid OCI tag.
@@ -110,7 +106,7 @@ jobs:
           cp -r deploy/helm/atu-ekartoteka "$RUNNER_TEMP/chart-src"
           sed -i -E "s/^version: .*/version: $VERSION/; s/^appVersion: .*/appVersion: '$VERSION'/" \
             "$RUNNER_TEMP/chart-src/Chart.yaml"
-          helm-docs --chart-search-root "$RUNNER_TEMP/chart-src"
+          go tool -modfile=tools/go.mod helm-docs --chart-search-root "$RUNNER_TEMP/chart-src"
 
           helm package "$RUNNER_TEMP/chart-src" \
             --version "$VERSION" --app-version "$VERSION" \

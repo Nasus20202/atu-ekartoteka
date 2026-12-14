@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Validates the Helm chart against the baseline values in ci/ and checks that
-# invalid input is rejected. Needs helm and kubeconform on PATH.
+# invalid input is rejected. Needs helm on PATH; kubeconform and helm-docs run
+# with `go tool` from tools/go.mod (versions tracked by Renovate).
 set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tools_mod="$root/tools/go.mod"
+kubeconform() { go tool -modfile="$tools_mod" kubeconform "$@"; }
+helm_docs() { go tool -modfile="$tools_mod" helm-docs "$@"; }
 
 chart="${1:-deploy/helm/atu-ekartoteka}"
 k8s_version="${KUBE_VERSION:-1.30.0}"
@@ -18,18 +24,14 @@ fail() { echo "FAIL: $*" >&2; failures=$((failures + 1)); }
 # 0. README: regenerate it from values.yaml comments in a copy of the chart and
 # require the committed file to match.
 echo "== README"
-if ! command -v helm-docs >/dev/null; then
-  fail "helm-docs not on PATH (go install github.com/norwoodj/helm-docs/cmd/helm-docs@v1.14.2)"
-else
-  docs_dir="$out_dir/docs"
-  mkdir -p "$docs_dir"
-  cp -r "$chart" "$docs_dir/chart"
-  if ! helm-docs --chart-search-root "$docs_dir/chart" >/dev/null; then
-    fail "helm-docs could not render the chart"
-  elif ! cmp -s "$chart/README.md" "$docs_dir/chart/README.md"; then
-    fail "README.md is out of date; run helm-docs in $chart and commit the result"
-    diff -u "$chart/README.md" "$docs_dir/chart/README.md" >&2 || true
-  fi
+docs_dir="$out_dir/docs"
+mkdir -p "$docs_dir"
+cp -r "$chart" "$docs_dir/chart"
+if ! helm_docs --chart-search-root "$docs_dir/chart" >/dev/null; then
+  fail "helm-docs could not render the chart"
+elif ! cmp -s "$chart/README.md" "$docs_dir/chart/README.md"; then
+  fail "README.md is out of date; run helm-docs in $chart and commit the result"
+  diff -u "$chart/README.md" "$docs_dir/chart/README.md" >&2 || true
 fi
 
 # 1. Baseline values: strict lint, render, and schema validation of the output.
