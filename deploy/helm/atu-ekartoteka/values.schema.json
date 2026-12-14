@@ -21,10 +21,7 @@
     },
     "image": {
       "type": "object",
-      "required": [
-        "repository",
-        "pullPolicy"
-      ],
+      "required": ["repository", "pullPolicy"],
       "properties": {
         "repository": {
           "type": "string",
@@ -39,11 +36,7 @@
         },
         "pullPolicy": {
           "type": "string",
-          "enum": [
-            "Always",
-            "IfNotPresent",
-            "Never"
-          ]
+          "enum": ["Always", "IfNotPresent", "Never"]
         }
       }
     },
@@ -71,9 +64,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "properties": {
           "name": {
             "type": "string",
@@ -94,11 +85,7 @@
         "data": {
           "type": "object",
           "additionalProperties": {
-            "type": [
-              "string",
-              "number",
-              "boolean"
-            ]
+            "type": ["string", "number", "boolean"]
           }
         }
       }
@@ -137,15 +124,10 @@
             "minLength": 1
           }
         },
-        "required": [
-          "writeHost"
-        ]
+        "required": ["writeHost"]
       },
       "then": {
-        "required": [
-          "secretName",
-          "name"
-        ],
+        "required": ["secretName", "name"],
         "properties": {
           "secretName": {
             "minLength": 1
@@ -167,18 +149,11 @@
     },
     "service": {
       "type": "object",
-      "required": [
-        "type",
-        "port"
-      ],
+      "required": ["type", "port"],
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "ClusterIP",
-            "NodePort",
-            "LoadBalancer"
-          ]
+          "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
         },
         "port": {
           "type": "integer",
@@ -191,10 +166,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "name",
-          "parentRefs"
-        ],
+        "required": ["name", "parentRefs"],
         "properties": {
           "name": {
             "type": "string",
@@ -206,9 +178,7 @@
             "minItems": 1,
             "items": {
               "type": "object",
-              "required": [
-                "name"
-              ]
+              "required": ["name"]
             }
           },
           "hostnames": {
@@ -229,9 +199,7 @@
     },
     "networkPolicy": {
       "type": "object",
-      "required": [
-        "enabled"
-      ],
+      "required": ["enabled"],
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -240,10 +208,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": [
-              "Ingress",
-              "Egress"
-            ]
+            "enum": ["Ingress", "Egress"]
           }
         },
         "ingress": {
@@ -271,10 +236,7 @@
     },
     "migrations": {
       "type": "object",
-      "required": [
-        "enabled",
-        "command"
-      ],
+      "required": ["enabled", "command"],
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -313,9 +275,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "properties": {
           "name": {
             "type": "string",
@@ -407,18 +367,13 @@
           "minimum": 0
         },
         "maxUnavailable": {
-          "type": [
-            "integer",
-            "string"
-          ]
+          "type": ["integer", "string"]
         }
       }
     },
     "ingress": {
       "type": "object",
-      "required": [
-        "enabled"
-      ],
+      "required": ["enabled"],
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -436,10 +391,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "host",
-              "paths"
-            ],
+            "required": ["host", "paths"],
             "properties": {
               "host": {
                 "type": "string",
@@ -450,9 +402,7 @@
                 "minItems": 1,
                 "items": {
                   "type": "object",
-                  "required": [
-                    "path"
-                  ],
+                  "required": ["path"],
                   "properties": {
                     "path": {
                       "type": "string",
@@ -460,11 +410,7 @@
                     },
                     "pathType": {
                       "type": "string",
-                      "enum": [
-                        "Prefix",
-                        "Exact",
-                        "ImplementationSpecific"
-                      ]
+                      "enum": ["Prefix", "Exact", "ImplementationSpecific"]
                     }
                   }
                 }
@@ -485,9 +431,7 @@
             "const": true
           }
         },
-        "required": [
-          "enabled"
-        ]
+        "required": ["enabled"]
       },
       "then": {
         "properties": {

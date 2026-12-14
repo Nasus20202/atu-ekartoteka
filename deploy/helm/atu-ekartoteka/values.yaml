@@ -5,10 +5,10 @@
 # and are set by the values file of the environment that deploys the chart.
 
 # -- Overrides the chart name used in resource names.
-nameOverride: ""
+nameOverride: ''
 
 # -- Overrides the full resource name. Defaults to the release name.
-fullnameOverride: ""
+fullnameOverride: ''
 
 # -- Labels added to every resource.
 commonLabels: {}
@@ -17,9 +17,9 @@ image:
   # -- Image repository.
   repository: ghcr.io/nasus20202/atu-ekartoteka
   # -- Image tag. Defaults to the chart's `appVersion`.
-  tag: ""
+  tag: ''
   # -- Image digest in the form `sha256:...`. When set, the reference is pinned to it.
-  digest: ""
+  digest: ''
   # -- Image pull policy.
   pullPolicy: IfNotPresent
 
@@ -78,7 +78,7 @@ serviceAccount:
   # -- Create a ServiceAccount for the pods.
   create: true
   # -- Name of the ServiceAccount. Empty means the fullname.
-  name: ""
+  name: ''
   # -- Annotations added to the ServiceAccount.
   annotations: {}
 
@@ -89,12 +89,12 @@ podDisruptionBudget:
   minAvailable: 1
   # -- Maximum number of pods that may be unavailable. Takes precedence over `minAvailable`
   # when set.
-  maxUnavailable: ""
+  maxUnavailable: ''
 
 # -- Non-secret configuration, loaded with `envFrom`. A change rolls the pods.
 configMap:
   # -- Name of the ConfigMap. Empty means `<fullname>-config`.
-  name: ""
+  name: ''
   # -- Key/value pairs in the ConfigMap.
   data: {}
 
@@ -104,13 +104,13 @@ secretRefs: []
 
 database:
   # -- Secret with the `username` and `password` keys. Used only when `writeHost` is set.
-  secretName: ""
+  secretName: ''
   # -- Database name.
-  name: ""
+  name: ''
   # -- Host the app writes to. When empty, the database variables are not set.
-  writeHost: ""
+  writeHost: ''
   # -- Host the app reads from when a replica is available. Defaults to `writeHost`.
-  readHost: ""
+  readHost: ''
   # -- Database port.
   port: 5432
 
@@ -143,7 +143,7 @@ securityContext:
   allowPrivilegeEscalation: false
   readOnlyRootFilesystem: true
   capabilities:
-    drop: ["ALL"]
+    drop: ['ALL']
 
 service:
   # -- Service type.
@@ -162,7 +162,7 @@ ingress:
   # -- Create an Ingress.
   enabled: false
   # -- IngressClass name.
-  className: ""
+  className: ''
   # -- Annotations added to the Ingress.
   annotations: {}
   # -- Hosts and paths. Required when enabled.
@@ -183,7 +183,7 @@ networkPolicy:
   # added to `ingress`.
   enabled: false
   # -- Policy types to enforce.
-  policyTypes: ["Ingress", "Egress"]
+  policyTypes: ['Ingress', 'Egress']
   # -- Allow outbound DNS (UDP and TCP 53) to the cluster DNS.
   allowDNS: true
   # -- Allow outbound HTTPS (TCP 443) to any destination, for external services such
@@ -202,7 +202,7 @@ migrations:
   # `database.writeHost` is set, since the Job needs a database to migrate.
   enabled: true
   # -- Command run in the app image.
-  command: ["/app/bin/ekartoteka", "migrate"]
+  command: ['/app/bin/ekartoteka', 'migrate']
   # -- Retries before the migrations Job is marked failed.
   backoffLimit: 3
   # -- Seconds to keep the finished migrations Job before it is garbage-collected.
