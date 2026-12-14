@@ -50,7 +50,7 @@ func startGRPCCollector(t *testing.T) *grpcCollector {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	collector := &grpcCollector{endpoint: "http://" + listener.Addr().String()}
-	server := grpc.NewServer()
+	server := grpc.NewServer() // nosemgrep: go.grpc.security.grpc-server-insecure-connection.grpc-server-insecure-connection -- test collector on the loopback interface only
 	coltracepb.RegisterTraceServiceServer(server, traceService{collector: collector})
 	collogspb.RegisterLogsServiceServer(server, logsService{collector: collector})
 	colmetricspb.RegisterMetricsServiceServer(server, metricsService{collector: collector})
