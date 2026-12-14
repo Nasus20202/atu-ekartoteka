@@ -1,0 +1,18 @@
+apiVersion: v2
+name: atu-ekartoteka
+description: ATU Ekartoteka app - Deployment, Service, ConfigMap, Gateway API routes, migrations hook and optional NetworkPolicy
+type: application
+keywords:
+  - ekartoteka
+  - gateway-api
+  - postgresql
+home: https://github.com/Nasus20202/atu-ekartoteka
+sources:
+  - https://github.com/Nasus20202/atu-ekartoteka
+maintainers:
+  - name: Krzysztof Nasuta
+    url: https://github.com/Nasus20202
+kubeVersion: '>=1.30.0-0'
+# Chart version and appVersion are overwritten by the release workflow from the vX.Y.Z tag.
+version: 0.0.0
+appVersion: '0.0.0'

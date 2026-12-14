@@ -6,10 +6,53 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  # helm push stores the chart at <repository>/<chart name>:<version>
+  CHART_REPOSITORY: oci://ghcr.io/nasus20202/atu-ekartoteka/helm
 
 jobs:
+  metadata:
+    name: Compute tags
+    runs-on: ubuntu-26.04
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+      chart_version: ${{ steps.version.outputs.chart_version }}
+
+    steps:
+      # The same tag set is used for the image and the chart, so both are
+      # always published under matching tags.
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+            type=raw,value={{date 'YYYYMMDD-HHmmss'}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+
+      # A release tag vX.Y.Z gives chart X.Y.Z. Other builds get a prerelease
+      # version from the commit, which is valid semver and a valid OCI tag.
+      - name: Compute chart version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            VERSION="${REF_NAME#v}"
+          else
+            VERSION="0.0.0-${SHA:0:7}"
+          fi
+          echo "chart_version=$VERSION" >> "$GITHUB_OUTPUT"
+
   publish:
     name: Run
+    needs: metadata
     runs-on: ubuntu-26.04
 
     steps:
@@ -26,26 +69,93 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=sha
-            type=raw,value={{date 'YYYYMMDD-HHmmss'}}
-            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
-
       - name: Push the tested image
         env:
-          TAGS: ${{ steps.meta.outputs.tags }}
+          TAGS: ${{ needs.metadata.outputs.tags }}
           REGISTRY_CREDS: ${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}
         run: |
           for tag in $TAGS; do
             skopeo copy --all --dest-creds "$REGISTRY_CREDS" \
               "oci-archive:${{ runner.temp }}/ekartoteka-image.tar" "docker://$tag"
+          done
+
+  chart-build:
+    name: Build Helm Chart
+    needs: metadata
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Lint chart
+        run: helm lint deploy/helm/atu-ekartoteka
+
+      - name: Package chart
+        env:
+          VERSION: ${{ needs.metadata.outputs.chart_version }}
+        run: |
+          # Render the README with the real version in a copy, so the
+          # published README shows the install version (the committed chart
+          # keeps the 0.0.0 placeholder).
+          rm -rf "$RUNNER_TEMP/chart-src"
+          cp -r deploy/helm/atu-ekartoteka "$RUNNER_TEMP/chart-src"
+          sed -i -E "s/^version: .*/version: $VERSION/; s/^appVersion: .*/appVersion: '$VERSION'/" \
+            "$RUNNER_TEMP/chart-src/Chart.yaml"
+          go tool -modfile=tools/go.mod helm-docs --chart-search-root "$RUNNER_TEMP/chart-src"
+
+          helm package "$RUNNER_TEMP/chart-src" \
+            --version "$VERSION" --app-version "$VERSION" \
+            --destination "$RUNNER_TEMP/chart"
+
+      - name: Upload chart
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ekartoteka-chart
+          path: ${{ runner.temp }}/chart/atu-ekartoteka-*.tgz
+          retention-days: 1
+          compression-level: 0
+
+  publish-chart:
+    name: Publish Helm Chart
+    needs: [metadata, chart-build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download chart
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ekartoteka-chart
+          path: ${{ runner.temp }}/chart
+
+      - name: Push chart and copy it to every image tag
+        env:
+          VERSION: ${{ needs.metadata.outputs.chart_version }}
+          TAGS: ${{ needs.metadata.outputs.tags }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/chart/atu-ekartoteka-$VERSION.tgz" "$CHART_REPOSITORY"
+
+          # The chart is at <repository>/atu-ekartoteka:<version>. Alias it
+          # under every image tag (sha, branch, date, and for releases X.Y.Z,
+          # X.Y, X and latest). Tags are the last ":" part of each image ref.
+          CHART_REF="${CHART_REPOSITORY#oci://}/atu-ekartoteka"
+          for ref in $TAGS; do
+            tag="${ref##*:}"
+            if [ "$tag" != "$VERSION" ]; then
+              skopeo copy --src-creds "$ACTOR:$TOKEN" --dest-creds "$ACTOR:$TOKEN" \
+                "docker://$CHART_REF:$VERSION" "docker://$CHART_REF:$tag"
+            fi
           done

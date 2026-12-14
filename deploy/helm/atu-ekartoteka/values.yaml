@@ -1,0 +1,211 @@
+# Default values for atu-ekartoteka.
+# Defaults create the workload (Deployment, Service, ServiceAccount, ConfigMap).
+# Migrations are on by default but only render once `database.writeHost` is set.
+# Routes, network policy, ingress and environment-specific settings are opt-in
+# and are set by the values file of the environment that deploys the chart.
+
+# -- Overrides the chart name used in resource names.
+nameOverride: ''
+
+# -- Overrides the full resource name. Defaults to the release name.
+fullnameOverride: ''
+
+# -- Labels added to every resource.
+commonLabels: {}
+
+image:
+  # -- Image repository.
+  repository: ghcr.io/nasus20202/atu-ekartoteka
+  # -- Image tag. Defaults to the chart's `appVersion`.
+  tag: ''
+  # -- Image digest in the form `sha256:...`. When set, the reference is pinned to it.
+  digest: ''
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Secrets used to pull the image from a private registry.
+imagePullSecrets: []
+
+# -- Number of replicas.
+replicaCount: 1
+
+# -- Deployment update strategy. Empty leaves the Kubernetes default.
+strategy: {}
+
+# -- Name of the app container.
+containerName: app
+
+# -- Port the app listens on inside the container.
+containerPort: 3000
+
+# -- Resource requests and limits for the app container. Empty means none are set.
+resources: {}
+
+# -- Extra plain environment variables for the app container, as `name`/`value` entries.
+env: []
+
+# -- Extra `envFrom` sources for the app container, in the Kubernetes format.
+extraEnvFrom: []
+
+# -- Extra volumes for the pod.
+extraVolumes: []
+
+# -- Extra volume mounts for the app container.
+extraVolumeMounts: []
+
+# -- Annotations added to the pod template.
+podAnnotations: {}
+
+# -- Labels added to the pod template.
+podLabels: {}
+
+# -- Node selector for the pods.
+nodeSelector: {}
+
+# -- Tolerations for the pods.
+tolerations: []
+
+# -- Affinity rules for the pods.
+affinity: {}
+
+# -- Topology spread constraints for the pods.
+topologySpreadConstraints: []
+
+# -- Seconds the pod is given to stop after SIGTERM.
+terminationGracePeriodSeconds: 30
+
+serviceAccount:
+  # -- Create a ServiceAccount for the pods.
+  create: true
+  # -- Name of the ServiceAccount. Empty means the fullname.
+  name: ''
+  # -- Annotations added to the ServiceAccount.
+  annotations: {}
+
+podDisruptionBudget:
+  # -- Create a PodDisruptionBudget for the app pods.
+  enabled: false
+  # -- Minimum number of pods that must stay available. Used when `maxUnavailable` is empty.
+  minAvailable: 1
+  # -- Maximum number of pods that may be unavailable. Takes precedence over `minAvailable`
+  # when set.
+  maxUnavailable: ''
+
+# -- Non-secret configuration, loaded with `envFrom`. A change rolls the pods.
+configMap:
+  # -- Name of the ConfigMap. Empty means `<fullname>-config`.
+  name: ''
+  # -- Key/value pairs in the ConfigMap.
+  data: {}
+
+# -- Names of existing Secrets loaded with `envFrom`. The secrets are created outside
+# this chart, for example as SealedSecrets.
+secretRefs: []
+
+database:
+  # -- Secret with the `username` and `password` keys. Used only when `writeHost` is set.
+  secretName: ''
+  # -- Database name.
+  name: ''
+  # -- Host the app writes to. When empty, the database variables are not set.
+  writeHost: ''
+  # -- Host the app reads from when a replica is available. Defaults to `writeHost`.
+  readHost: ''
+  # -- Database port.
+  port: 5432
+
+probes:
+  # -- Readiness probe. Failing it removes the pod from the Service.
+  readiness:
+    httpGet:
+      path: /api/health/readiness
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 3
+  # -- Liveness probe. Failing it restarts the container.
+  liveness:
+    httpGet:
+      path: /api/health/liveness
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 30
+
+# -- Pod-level security context.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+
+# -- Container-level security context.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ['ALL']
+
+service:
+  # -- Service type.
+  type: ClusterIP
+  # -- Service port.
+  port: 3000
+
+# -- Gateway API HTTPRoutes. Each entry is rendered as one HTTPRoute:
+# `name` (required), `parentRefs` (required), `hostnames` (optional), and `rules`.
+# Without `rules`, traffic goes to the app Service on `service.port`. Empty creates no routes.
+httpRoutes: []
+
+# -- Kubernetes Ingress for the app. Use it when routing goes through an Ingress
+# controller instead of Gateway API.
+ingress:
+  # -- Create an Ingress.
+  enabled: false
+  # -- IngressClass name.
+  className: ''
+  # -- Annotations added to the Ingress.
+  annotations: {}
+  # -- Hosts and paths. Required when enabled.
+  # Example:
+  #   - host: app.example.com
+  #     paths:
+  #       - path: /
+  #         pathType: Prefix
+  hosts: []
+  # -- TLS configuration, in the Kubernetes format.
+  # Example:
+  #   - secretName: app-tls
+  #     hosts: [app.example.com]
+  tls: []
+
+networkPolicy:
+  # -- Create a NetworkPolicy for the app pods. Ingress is denied unless rules are
+  # added to `ingress`.
+  enabled: false
+  # -- Policy types to enforce.
+  policyTypes: ['Ingress', 'Egress']
+  # -- Allow outbound DNS (UDP and TCP 53) to the cluster DNS.
+  allowDNS: true
+  # -- Allow outbound HTTPS (TCP 443) to any destination, for external services such
+  # as OAuth providers and APIs.
+  allowHTTPS: true
+  # -- Allow outbound traffic to the database port of pods in the same namespace.
+  # Applies when `database.writeHost` is set.
+  allowDatabase: true
+  # -- Extra ingress rules, in the `NetworkPolicy.spec.ingress` format.
+  ingress: []
+  # -- Extra egress rules, in the `NetworkPolicy.spec.egress` format.
+  egress: []
+
+migrations:
+  # -- Run the migrations as an Argo CD PreSync hook Job. Rendered only when
+  # `database.writeHost` is set, since the Job needs a database to migrate.
+  enabled: true
+  # -- Command run in the app image.
+  command: ['/app/bin/ekartoteka', 'migrate']
+  # -- Retries before the migrations Job is marked failed.
+  backoffLimit: 3
+  # -- Seconds to keep the finished migrations Job before it is garbage-collected.
+  ttlSecondsAfterFinished: 3600
+  # -- Resource requests and limits for the migrations container. Empty means none are set.
+  resources: {}
