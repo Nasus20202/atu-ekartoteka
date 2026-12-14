@@ -15,6 +15,23 @@ schema_location='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{
 failures=0
 fail() { echo "FAIL: $*" >&2; failures=$((failures + 1)); }
 
+# 0. README: regenerate it from values.yaml comments in a copy of the chart and
+# require the committed file to match.
+echo "== README"
+if ! command -v helm-docs >/dev/null; then
+  fail "helm-docs not on PATH (go install github.com/norwoodj/helm-docs/cmd/helm-docs@v1.14.2)"
+else
+  docs_dir="$out_dir/docs"
+  mkdir -p "$docs_dir"
+  cp -r "$chart" "$docs_dir/chart"
+  if ! helm-docs --chart-search-root "$docs_dir/chart" >/dev/null; then
+    fail "helm-docs could not render the chart"
+  elif ! cmp -s "$chart/README.md" "$docs_dir/chart/README.md"; then
+    fail "README.md is out of date; run helm-docs in $chart and commit the result"
+    diff -u "$chart/README.md" "$docs_dir/chart/README.md" >&2 || true
+  fi
+fi
+
 # 1. Baseline values: strict lint, render, and schema validation of the output.
 for values in "$chart"/ci/*-values.yaml; do
   name="$(basename "$values" -values.yaml)"
