@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createMockChargeNotification,
   createMockPayment,
+  monthsOf,
 } from '@/__tests__/fixtures';
 import { getSeriesColor } from '@/components/charts/chart-colors';
 import type {
@@ -142,7 +143,7 @@ describe('buildApartmentBalances', () => {
           payments: [
             createMockPayment({
               year: 2025,
-              calculatedClosingBalance: '-4',
+              closingBalance: '-4',
             }),
             createMockPayment({ year: 2024 }),
           ],
@@ -151,7 +152,7 @@ describe('buildApartmentBalances', () => {
           id: 'apt-2',
           number: '11',
           homeownersAssociation: null,
-          payments: [createMockPayment({ calculatedClosingBalance: '3' })],
+          payments: [createMockPayment({ closingBalance: '3' })],
         }),
       ],
       '202512'
@@ -185,7 +186,7 @@ describe('buildApartmentBalances', () => {
             createMockPayment({
               year: 2025,
               openingBalance: '10',
-              calculatedJanuaryCharges: '30',
+              monthCharges: monthsOf({ 0: '30' }),
             }),
           ],
         }),

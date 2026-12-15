@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { createMockPayment } from '@/__tests__/fixtures';
+import { createMockPayment, monthsOf } from '@/__tests__/fixtures';
 import { PaymentTable } from '@/components/payments/payment-table';
 import { formatCurrency } from '@/lib/shared/utils';
 
@@ -22,8 +22,8 @@ describe('PaymentTable', () => {
     it('starts running balance from openingBalance and updates each month', () => {
       const payment = createMockPayment({
         openingBalance: '100',
-        januaryPayments: '50',
-        calculatedJanuaryCharges: '200',
+        monthPayments: monthsOf({ 0: '50' }),
+        monthCharges: monthsOf({ 0: '200' }),
         // running balance after Jan: 100 + 50 - 200 = -50
       });
 
@@ -42,12 +42,8 @@ describe('PaymentTable', () => {
     it('accumulates balance across multiple months', () => {
       const payment = createMockPayment({
         openingBalance: '0',
-        januaryPayments: '100',
-        calculatedJanuaryCharges: '0', // +100 -> balance = 100
-        februaryPayments: '0',
-        calculatedFebruaryCharges: '200', // -200 -> balance = -100
-        marchPayments: '300',
-        calculatedMarchCharges: '0', // +300 -> balance = 200
+        monthPayments: monthsOf({ 0: '100', 1: '0', 2: '300' }),
+        monthCharges: monthsOf({ 0: '0', 1: '200', 2: '0' }),
       });
 
       render(
@@ -65,8 +61,8 @@ describe('PaymentTable', () => {
     it('applies text-red-600 class for negative running balance', () => {
       const payment = createMockPayment({
         openingBalance: '0',
-        januaryPayments: '0',
-        calculatedJanuaryCharges: '100', // balance -100
+        monthPayments: monthsOf({ 0: '0' }),
+        monthCharges: monthsOf({ 0: '100' }),
       });
 
       const { container } = render(
@@ -83,8 +79,8 @@ describe('PaymentTable', () => {
     it('applies text-green-600 class for positive running balance', () => {
       const payment = createMockPayment({
         openingBalance: '0',
-        januaryPayments: '100',
-        calculatedJanuaryCharges: '0', // balance +100
+        monthPayments: monthsOf({ 0: '100' }),
+        monthCharges: monthsOf({ 0: '0' }),
       });
 
       const { container } = render(
@@ -103,7 +99,7 @@ describe('PaymentTable', () => {
     it('renders links with correct href pattern when disableLinks is false', () => {
       const payment = createMockPayment({
         year: 2024,
-        januaryPayments: '1',
+        monthPayments: monthsOf({ 0: '1' }),
       });
 
       render(<PaymentTable payment={payment} apartmentId="apt-42" />);
@@ -123,7 +119,7 @@ describe('PaymentTable', () => {
     it('renders December link with month=2024-12', () => {
       const payment = createMockPayment({
         year: 2024,
-        decemberPayments: '1',
+        monthPayments: monthsOf({ 11: '1' }),
       });
 
       render(<PaymentTable payment={payment} apartmentId="apt-42" />);
@@ -137,7 +133,7 @@ describe('PaymentTable', () => {
     it('does not render links when disableLinks is true', () => {
       const payment = createMockPayment({
         year: 2024,
-        januaryPayments: '1',
+        monthPayments: monthsOf({ 0: '1' }),
       });
 
       render(
@@ -151,9 +147,7 @@ describe('PaymentTable', () => {
   describe('totals row', () => {
     it('renders correct total payments in the footer', () => {
       const payment = createMockPayment({
-        januaryPayments: '100',
-        marchPayments: '200',
-        decemberPayments: '50',
+        monthPayments: monthsOf({ 0: '100', 2: '200', 11: '50' }),
         // Total: 350
       });
 
@@ -168,8 +162,7 @@ describe('PaymentTable', () => {
 
     it('renders correct total charges in the footer', () => {
       const payment = createMockPayment({
-        calculatedFebruaryCharges: '300',
-        calculatedNovemberCharges: '100',
+        monthCharges: monthsOf({ 1: '300', 10: '100' }),
         // Total charges: 400
       });
 
@@ -187,9 +180,9 @@ describe('PaymentTable', () => {
         openingSurplus: '80.65',
         openingDebt: '20',
         openingBalance: '60.65',
-        januaryPayments: '800',
-        calculatedJanuaryCharges: '889.2',
-        calculatedClosingBalance: '-28.55',
+        monthPayments: monthsOf({ 0: '800' }),
+        monthCharges: monthsOf({ 0: '889.2' }),
+        closingBalance: '-28.55',
       });
 
       render(
@@ -207,7 +200,7 @@ describe('PaymentTable', () => {
         openingSurplus: '15',
         openingDebt: '40',
         openingBalance: '-25',
-        calculatedClosingBalance: '-25',
+        closingBalance: '-25',
       });
 
       render(
@@ -221,7 +214,7 @@ describe('PaymentTable', () => {
 
     it('hides months where both payments and charges are zero', () => {
       const payment = createMockPayment({
-        februaryPayments: '100',
+        monthPayments: monthsOf({ 1: '100' }),
       });
 
       render(
@@ -238,7 +231,7 @@ describe('PaymentTable', () => {
       <PaymentTable
         payment={createMockPayment({
           openingBalance: '-5',
-          calculatedClosingBalance: '7',
+          closingBalance: '7',
         })}
         apartmentId="apt-1"
         disableLinks
@@ -256,9 +249,9 @@ describe('PaymentTable', () => {
       <PaymentTable
         payment={createMockPayment({
           openingBalance: '3',
-          calculatedClosingBalance: '-2',
-          januaryPayments: '3',
-          calculatedJanuaryCharges: '3',
+          closingBalance: '-2',
+          monthPayments: monthsOf({ 0: '3' }),
+          monthCharges: monthsOf({ 0: '3' }),
         })}
         apartmentId="apt-1"
         disableLinks
@@ -277,9 +270,8 @@ describe('PaymentTable', () => {
     render(
       <PaymentTable
         payment={createMockPayment({
-          januaryPayments: '10',
-          calculatedJanuaryCharges: '10',
-          calculatedFebruaryCharges: '20',
+          monthPayments: monthsOf({ 0: '10' }),
+          monthCharges: monthsOf({ 0: '10', 1: '20' }),
         })}
         apartmentId="apt-1"
         disableLinks

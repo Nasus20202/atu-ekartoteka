@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createMockPayment } from '@/__tests__/fixtures';
+import { createMockPayment, monthsOf } from '@/__tests__/fixtures';
 import { renderRouted } from '@/__tests__/render-routed';
 import { PaymentApartmentSection } from '@/components/payments/payment-apartment-section';
 import { PaymentDetailsHeader } from '@/components/payments/payment-details-header';
@@ -30,10 +30,10 @@ const DETAILS = {
   },
   payment: createMockPayment({
     year: 2025,
-    januaryPayments: '100',
-    calculatedJanuaryCharges: '40',
+    monthPayments: monthsOf({ 0: '100' }),
+    monthCharges: monthsOf({ 0: '40' }),
     openingBalance: '10',
-    calculatedClosingBalance: '70',
+    closingBalance: '70',
   }),
   paymentYears: [2025, 2024],
   cutoffPeriod: '202506',

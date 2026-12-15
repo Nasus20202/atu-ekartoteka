@@ -6,7 +6,7 @@ import {
   toDecimal,
 } from '@/lib/shared/utils/decimal';
 
-export function sumDecimals(values: DecimalLike[]): Decimal {
+export function sumDecimals(values: readonly DecimalLike[]): Decimal {
   return values.reduce<Decimal>(
     (sum, value) => sum.plus(toDecimal(value)),
     new DecimalJs(0)

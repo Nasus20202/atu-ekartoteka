@@ -20,35 +20,13 @@ import {
   getSignedBalanceClass,
 } from '@/lib/shared/utils/balance-class';
 import { toDecimal } from '@/lib/shared/utils/decimal';
-import {
-  CALCULATED_CHARGE_FIELD_KEYS,
-  PAYMENT_MONTH_FIELD_KEYS,
-} from '@/lib/shared/utils/payment-months';
 import { sumDecimals } from '@/lib/shared/utils/sum';
-
-type PaymentMonthKey = (typeof PAYMENT_MONTH_FIELD_KEYS)[number];
-type ChargeMonthKey = (typeof CALCULATED_CHARGE_FIELD_KEYS)[number];
 
 interface AdminPaymentsListProps {
   payments: PaymentDtoSource[];
   apartmentId: string;
   apartmentLabel: string;
   hoaName: string;
-}
-
-function sumMonths(
-  payment: PaymentDtoSource,
-  keys: readonly PaymentMonthKey[]
-): ReturnType<typeof toDecimal>;
-function sumMonths(
-  payment: PaymentDtoSource,
-  keys: readonly ChargeMonthKey[]
-): ReturnType<typeof toDecimal>;
-function sumMonths(
-  payment: PaymentDtoSource,
-  keys: readonly (PaymentMonthKey | ChargeMonthKey)[]
-) {
-  return sumDecimals(keys.map((key) => payment[key]));
 }
 
 function PaymentYearSection({
@@ -66,9 +44,9 @@ function PaymentYearSection({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const openingBalance = toDecimal(payment.openingBalance);
-  const closingBalance = toDecimal(payment.calculatedClosingBalance);
-  const totalPayments = sumMonths(payment, PAYMENT_MONTH_FIELD_KEYS);
-  const totalCharges = sumMonths(payment, CALCULATED_CHARGE_FIELD_KEYS);
+  const closingBalance = toDecimal(payment.closingBalance);
+  const totalPayments = sumDecimals(payment.monthPayments);
+  const totalCharges = sumDecimals(payment.monthCharges);
   const monthlyChartData = getPaymentMonthlyChartData(payment);
   const paymentPdfDto = toPaymentPdfDto(payment);
 

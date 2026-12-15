@@ -1,7 +1,7 @@
 import { Decimal } from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 
-import { createMockPayment } from '@/__tests__/fixtures';
+import { createMockPayment, monthsOf } from '@/__tests__/fixtures';
 import { getSeriesColor } from '@/components/charts/chart-colors';
 import {
   getChargeTrendByApartment,
@@ -20,9 +20,11 @@ describe('finance chart helpers', () => {
   it('returns non-empty payment months in calendar order with running balance', () => {
     const data = getPaymentMonthlyChartData(
       makePayment({
-        januaryPayments: new Decimal('50.0000'),
-        calculatedJanuaryCharges: new Decimal('10.0000'),
-        calculatedMarchCharges: new Decimal('90.0000'),
+        monthPayments: monthsOf({ 0: new Decimal('50.0000') }),
+        monthCharges: monthsOf({
+          0: new Decimal('10.0000'),
+          2: new Decimal('90.0000'),
+        }),
       })
     );
 
@@ -47,8 +49,8 @@ describe('finance chart helpers', () => {
   it('keeps sub-grosz values in payment chart data', () => {
     const data = getPaymentMonthlyChartData(
       makePayment({
-        aprilPayments: new Decimal('24.9375'),
-        calculatedAprilCharges: new Decimal('149.8750'),
+        monthPayments: monthsOf({ 3: new Decimal('24.9375') }),
+        monthCharges: monthsOf({ 3: new Decimal('149.8750') }),
       })
     );
 
