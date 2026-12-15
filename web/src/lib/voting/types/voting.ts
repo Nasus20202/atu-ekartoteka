@@ -11,16 +11,16 @@ export const VotingStatus = {
   ARCHIVED: 'ARCHIVED',
 } as const satisfies Record<VotingStatus, VotingStatus>;
 
+// The answers come from the schema too: the enum of the map values is the
+// `Answers` component. `satisfies` makes a missing or extra constant an error.
+export type VoteAnswers = components['schemas']['Answers'];
+export type VoteChoice = NonNullable<VoteAnswers[string]>;
+
 export const VoteChoice = {
   FOR: 'FOR',
   AGAINST: 'AGAINST',
   ABSTAIN: 'ABSTAIN',
-} as const;
-
-export type VoteChoice = (typeof VoteChoice)[keyof typeof VoteChoice];
-
-/** One answer per question id. */
-export type VoteAnswers = Record<string, VoteChoice>;
+} as const satisfies Record<VoteChoice, VoteChoice>;
 
 /** The answers of each apartment, by apartment id; apartments vote separately. */
-export type BallotAnswers = Record<string, VoteAnswers>;
+export type BallotAnswers = components['schemas']['BallotAnswers'];
