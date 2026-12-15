@@ -34,6 +34,7 @@ import {
   VISUAL_UNASSIGNED_OWNER,
   VISUAL_YEAR,
 } from './test-credentials';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 const MONTHS_IN_YEAR = 12;
 const BCRYPT_ROUNDS = 10;
@@ -282,4 +283,6 @@ export async function seedVisualTestData(connectionString: string) {
   } finally {
     await client.end();
   }
+  // Pages read lists from the lagging replica
+  await waitForReplicaCatchUp(connectionString);
 }

@@ -6,6 +6,7 @@ import * as pg from 'pg';
 import { loadSql } from './load-sql';
 import type { ImportApartment, ImportHoa } from './settlement-import-hoa';
 import { E2E_PASSWORD } from './test-credentials';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -41,6 +42,8 @@ export function createImportTenant(
       id,
       email,
     ]);
+    // The tenant's apartment list is read from the replica
+    await waitForReplicaCatchUp();
     return { userId: user.rows[0].id as string, email };
   });
 }

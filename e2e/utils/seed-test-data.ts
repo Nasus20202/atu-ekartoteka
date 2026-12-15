@@ -22,6 +22,7 @@ import {
   USER_NAME,
   USER_PASSWORD,
 } from './test-credentials';
+import { waitForReplicaCatchUp } from './wait-for-replica';
 
 export async function seedTestData(connectionString?: string) {
   const dbUrl = connectionString || process.env.DATABASE_URL;
@@ -114,6 +115,9 @@ export async function seedTestData(connectionString?: string) {
   } finally {
     await client.end();
   }
+  // The app reads lists from the lagging replica, so the seed is only done
+  // once the replica shows it
+  await waitForReplicaCatchUp(connectionString);
 }
 
 // Allow running directly: pnpm exec tsx e2e/utils/seed-test-data.ts
