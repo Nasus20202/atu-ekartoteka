@@ -1856,7 +1856,7 @@
                         "name": "${loki}"
                       },
                       "spec": {
-                        "expr": "{service_name=\"atu-ekartoteka\"} | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\" |= ``",
+                        "expr": "{service_name=\"atu-ekartoteka\"} != `\"instrumentation_scope\":{\"name\":\"http\"}` | k8s_namespace_name=~\"$namespace\" or namespace=~\"$namespace\"",
                         "legendFormat": ""
                       },
                       "labels": {
