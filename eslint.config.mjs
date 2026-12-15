@@ -69,6 +69,7 @@ const eslintConfig = defineConfig([
           // Helpers that assert on the page and are called from a test
           assertFunctionNames: [
             'expect',
+            'expectColumnBottomLock',
             'expectNoHorizontalOverflow',
             'openFirstApartment',
           ],
