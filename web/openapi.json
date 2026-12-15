@@ -7600,7 +7600,18 @@
               "inconsistent",
               "unstorable",
               "aborted",
-              "rounding"
+              "rounding",
+              "meter-billed",
+              "ungrouped",
+              "charges",
+              "not-verified",
+              "community",
+              "overlap",
+              "continuity",
+              "serial",
+              "owner-period",
+              "confirmation",
+              "database"
             ],
             "examples": ["unreadable"],
             "type": "string"
@@ -7655,6 +7666,7 @@
           },
           "kind": {
             "description": "Kind of the settlement line, for example an advance or a consumption line.",
+            "enum": ["ADVANCE", "CONSUMPTION"],
             "examples": ["ADVANCE"],
             "type": "string"
           },
@@ -8816,6 +8828,7 @@
           },
           "status": {
             "description": "What the import does with the record: new, changed, unchanged or blocked.",
+            "enum": ["new", "changed", "unchanged", "blocked"],
             "examples": ["new"],
             "type": "string"
           },
@@ -10456,6 +10469,7 @@
           },
           "status": {
             "description": "How the year's record compares with the stored data: match, mismatch, ended or last.",
+            "enum": ["match", "mismatch", "ended", "last"],
             "examples": ["match"],
             "type": "string"
           }

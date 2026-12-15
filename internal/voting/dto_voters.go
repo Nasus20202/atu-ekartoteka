@@ -92,7 +92,7 @@ type TenantDto struct {
 	_                   struct{}      `description:"One voting of the tenant list with the caller's ballot state."`
 	ID                  string        `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
 	Title               string        `json:"title" description:"Title of the voting or of the settlement line item; never empty in a complete record." example:"Budżet wspólnoty na 2026 rok" required:"true"`
-	Status              Status        `json:"status" example:"ACTIVE" required:"true" description:"Status of the voting: DRAFT, ACTIVE, CLOSED or ARCHIVED."`
+	Status              Status        `json:"status" enum:"DRAFT,ACTIVE,CLOSED,ARCHIVED" example:"ACTIVE" required:"true" description:"Status of the voting: DRAFT, ACTIVE, CLOSED or ARCHIVED."`
 	EndsAt              *isotime.Time `json:"endsAt" example:"2025-01-15T10:30:00.000Z" required:"true" description:"Deadline of the voting as an ISO date-time; null when it never closes on its own."`
 	HoaName             string        `json:"hoaName" description:"Display name of the homeowners' association (for example 'Wspólnota Lipowa'); never empty." example:"Wspólnota Mieszkaniowa Lipowa" required:"true"`
 	QuestionCount       int           `json:"questionCount" description:"Number of questions in the voting; a count, never negative." example:"3" required:"true"`

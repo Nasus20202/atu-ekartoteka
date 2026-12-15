@@ -1,10 +1,8 @@
-export type ImportWarningKind =
-  | 'line-total'
-  | 'charges-mismatch'
-  | 'opening-balance-file'
-  | 'opening-balance-calculated'
-  | 'charges-removed'
-  | 'skipped-records';
+import type { components } from '@/platform/api/schema';
+
+export type ImportWarningKind = NonNullable<
+  components['schemas']['ImportWarning']['kind']
+>;
 
 export interface ImportWarning {
   kind: ImportWarningKind;

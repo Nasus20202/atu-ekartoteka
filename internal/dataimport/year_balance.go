@@ -30,7 +30,7 @@ type YearRecord struct {
 	Closing        string       `json:"closing" description:"Closing balance of the year in PLN as a decimal string; positive means the tenant still owes that amount, negative means an overpayment in the tenant's favour." example:"120.60" required:"true"`
 	NextOpening    *string      `json:"nextOpening" description:"Opening balance carried from the previous year, in PLN as a decimal string; positive means owed by the tenant." example:"45.20" required:"true"`
 	Difference     *string      `json:"difference" description:"Difference between two compared amounts in PLN as a decimal string; positive means the first amount is larger." example:"12.30" required:"true"`
-	Status         RecordStatus `json:"status" required:"true" description:"How the year's record compares with the stored data: match, mismatch, ended or last." example:"match"`
+	Status         RecordStatus `json:"status" enum:"match,mismatch,ended,last" required:"true" description:"How the year's record compares with the stored data: match, mismatch, ended or last." example:"match"`
 	IsNew          bool         `json:"isNew" example:"true" required:"true" description:"Whether the year is new in the import, with no earlier record for it."`
 }
 
@@ -52,7 +52,7 @@ type YearBalanceRow struct {
 	CalculatedClosing string       `json:"calculatedClosing" description:"Recalculated closing balance for the year in PLN as a decimal string; positive means the tenant still owes that amount." example:"120.60" required:"true"`
 	ClosingMismatch   bool         `json:"closingMismatch" description:"True when the stored closing balance differs from the balance calculated from the year's rows." example:"true" required:"true"`
 	IssueCount        int          `json:"issueCount" example:"3" required:"true" description:"How many issues were found for the year; a count, never negative."`
-	Status            YearStatus   `json:"status" example:"ok" required:"true" description:"Result of the year's balance check: ok, warning or error."`
+	Status            YearStatus   `json:"status" enum:"ok,warning,error" example:"ok" required:"true" description:"Result of the year's balance check: ok, warning or error."`
 	Records           []YearRecord `json:"records" description:"Settlement records parsed from the document, in printout order; empty for an unreadable document." required:"true"`
 	NewRecordsOpening string       `json:"newRecordsOpening" description:"Opening balance of the first new record of the year, in PLN as a decimal string; positive means owed by the tenant." example:"45.20" required:"true"`
 }

@@ -2848,7 +2848,18 @@ export interface components {
         | 'inconsistent'
         | 'unstorable'
         | 'aborted'
-        | 'rounding';
+        | 'rounding'
+        | 'meter-billed'
+        | 'ungrouped'
+        | 'charges'
+        | 'not-verified'
+        | 'community'
+        | 'overlap'
+        | 'continuity'
+        | 'serial'
+        | 'owner-period'
+        | 'confirmation'
+        | 'database';
       /**
        * @description Human-readable explanation of the issue, in English.
        * @example Invalid amount on line 12
@@ -2896,8 +2907,9 @@ export interface components {
       /**
        * @description Kind of the settlement line, for example an advance or a consumption line.
        * @example ADVANCE
+       * @enum {string}
        */
-      kind: string;
+      kind: 'ADVANCE' | 'CONSUMPTION';
       /**
        * @description Quantity of the charge in its unit (for example m², m³ or a flat month); a decimal string.
        * @example 52.40
@@ -3715,8 +3727,9 @@ export interface components {
       /**
        * @description What the import does with the record: new, changed, unchanged or blocked.
        * @example new
+       * @enum {string}
        */
-      status: string;
+      status: 'new' | 'changed' | 'unchanged' | 'blocked';
       /**
        * @description Total amount in PLN as a decimal string; positive is charged, except on payment summaries where positive means paid by the tenant.
        * @example 1250.00
@@ -4844,8 +4857,9 @@ export interface components {
       /**
        * @description How the year's record compares with the stored data: match, mismatch, ended or last.
        * @example match
+       * @enum {string}
        */
-      status: string;
+      status: 'match' | 'mismatch' | 'ended' | 'last';
     };
   };
   responses: never;

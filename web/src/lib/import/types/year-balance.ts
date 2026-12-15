@@ -1,4 +1,8 @@
-type YearStatus = 'ok' | 'warning' | 'error';
+import type { components } from '@/platform/api/schema';
+
+type YearStatus = NonNullable<
+  components['schemas']['YearBalanceRow']['status']
+>;
 
 export interface YearRecord {
   apartmentLabel: string;
@@ -7,7 +11,7 @@ export interface YearRecord {
   closing: string;
   nextOpening: string | null;
   difference: string | null;
-  status: 'match' | 'mismatch' | 'ended' | 'last';
+  status: NonNullable<components['schemas']['YearRecord']['status']>;
   isNew: boolean;
 }
 

@@ -16,7 +16,7 @@ const (
 
 // UtilityLine is one priced line of a service.
 type UtilityLine struct {
-	Kind        LineKind        `json:"kind"`
+	Kind        LineKind        `json:"kind" enum:"ADVANCE,CONSUMPTION"`
 	Description string          `json:"description"`
 	DateFrom    string          `json:"dateFrom"`
 	DateTo      string          `json:"dateTo"`

@@ -1,26 +1,12 @@
-export type SettlementIssueKind =
-  | 'unreadable'
-  | 'unknown-document'
-  | 'unrecognised'
-  | 'duplicate'
-  | 'match'
-  | 'inconsistent'
-  | 'unstorable'
-  | 'aborted'
-  | 'rounding'
-  | 'meter-billed'
-  | 'ungrouped'
-  | 'charges'
-  | 'not-verified'
-  | 'community'
-  | 'overlap'
-  | 'continuity'
-  | 'serial'
-  | 'owner-period'
-  | 'confirmation'
-  | 'database';
+import type { components } from '@/platform/api/schema';
 
-type SettlementIssueSeverity = 'error' | 'warning';
+export type SettlementIssueKind = NonNullable<
+  components['schemas']['Issue']['kind']
+>;
+
+type SettlementIssueSeverity = NonNullable<
+  components['schemas']['Issue']['severity']
+>;
 
 export interface SettlementIssue {
   kind: SettlementIssueKind;
