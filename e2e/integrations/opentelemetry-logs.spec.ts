@@ -108,9 +108,13 @@ test.describe('OpenTelemetry logs', () => {
       for (const candidate of logs) {
         if (candidate.body !== 'Email sent') continue;
         if (candidate.attributes.type !== 'verification') continue;
+        // A client span with the same name can share the trace; the request's
+        // own server span is the one this test means.
         const span = spans.find(
           (item) =>
-            item.name === REGISTER_SPAN && item.traceId === candidate.traceId
+            item.name === REGISTER_SPAN &&
+            item.traceId === candidate.traceId &&
+            item.kind === SERVER_SPAN_KIND
         );
         if (span) return { log: candidate, registration: span };
       }
