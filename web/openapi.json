@@ -1675,6 +1675,7 @@
             "description": "Only accounts with this role: ADMIN or TENANT.",
             "schema": {
               "description": "Only accounts with this role: ADMIN or TENANT.",
+              "enum": ["ADMIN", "TENANT"],
               "examples": ["TENANT"],
               "type": ["null", "string"]
             }
@@ -1685,6 +1686,7 @@
             "description": "Only accounts in this status: PENDING, APPROVED or REJECTED.",
             "schema": {
               "description": "Only accounts in this status: PENDING, APPROVED or REJECTED.",
+              "enum": ["PENDING", "APPROVED", "REJECTED"],
               "examples": ["PENDING"],
               "type": ["null", "string"]
             }
@@ -6591,11 +6593,13 @@
           },
           "role": {
             "description": "ADMIN or TENANT; defaults to TENANT.",
+            "enum": ["ADMIN", "TENANT"],
             "examples": ["TENANT"],
             "type": ["null", "string"]
           },
           "status": {
             "description": "PENDING, APPROVED or REJECTED; defaults to PENDING.",
+            "enum": ["PENDING", "APPROVED", "REJECTED"],
             "examples": ["APPROVED"],
             "type": ["null", "string"]
           }
@@ -9373,6 +9377,7 @@
           },
           "status": {
             "description": "The new status: PENDING, APPROVED or REJECTED.",
+            "enum": ["PENDING", "APPROVED", "REJECTED"],
             "examples": ["APPROVED"],
             "type": "string"
           },

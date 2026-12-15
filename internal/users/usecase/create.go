@@ -64,8 +64,8 @@ type CreatedUser struct {
 	ID        string       `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
 	Email     string       `json:"email" description:"E-mail address of the account, normalised to lower case; the identity of the account." example:"jan.kowalski@example.pl" required:"true"`
 	Name      *string      `json:"name" description:"Display name of the record (association, account or meter); never empty in a complete record." example:"Jan Kowalski" required:"true"`
-	Role      users.Role   `json:"role" example:"TENANT" required:"true" description:"Role of the created account: ADMIN or TENANT."`
-	Status    users.Status `json:"status" example:"APPROVED" required:"true" description:"Approval status of the created account: PENDING, APPROVED or REJECTED."`
+	Role      users.Role   `json:"role" example:"TENANT" enum:"ADMIN,TENANT" required:"true" description:"Role of the created account: ADMIN or TENANT."`
+	Status    users.Status `json:"status" example:"APPROVED" enum:"PENDING,APPROVED,REJECTED" required:"true" description:"Approval status of the created account: PENDING, APPROVED or REJECTED."`
 	CreatedAt isotime.Time `json:"createdAt" description:"Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null." example:"2025-01-15T10:30:00.000Z" required:"true"`
 }
 

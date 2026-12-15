@@ -2091,13 +2091,15 @@ export interface components {
       /**
        * @description ADMIN or TENANT; defaults to TENANT.
        * @example TENANT
+       * @enum {null|string}
        */
-      role?: null | string;
+      role?: 'ADMIN' | 'TENANT' | null;
       /**
        * @description PENDING, APPROVED or REJECTED; defaults to PENDING.
        * @example APPROVED
+       * @enum {null|string}
        */
-      status?: null | string;
+      status?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
     };
     /** @description Account created by an admin action, with its id and initial status. */
     CreatedUser: {
@@ -4091,8 +4093,9 @@ export interface components {
       /**
        * @description The new status: PENDING, APPROVED or REJECTED.
        * @example APPROVED
+       * @enum {string}
        */
-      status: string;
+      status: 'PENDING' | 'APPROVED' | 'REJECTED';
       /**
        * @description The account to update.
        * @example cmiqi2top0006x0ko1234abcd
@@ -6055,9 +6058,9 @@ export interface operations {
     parameters: {
       query?: {
         /** @description Only accounts with this role: ADMIN or TENANT. */
-        role?: null | string;
+        role?: 'ADMIN' | 'TENANT' | null;
         /** @description Only accounts in this status: PENDING, APPROVED or REJECTED. */
-        status?: null | string;
+        status?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
         /** @description The page, starting at 1. */
         page?: null | number;
         /** @description Rows per page. */
