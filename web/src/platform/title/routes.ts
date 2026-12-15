@@ -1,7 +1,11 @@
 import routes from '@routes';
 
-export type RouteGuardName =
-  'public' | 'root' | 'user' | 'admin' | 'approvedTenant';
+import type { RouteGuardName } from '@/platform/title/route-types.gen';
+
+export type {
+  RouteGuardName,
+  RoutePattern,
+} from '@/platform/title/route-types.gen';
 
 export interface RouteEntry {
   pattern: string;

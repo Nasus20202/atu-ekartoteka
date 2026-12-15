@@ -91,7 +91,9 @@ screens and queries use figures derived from the charge lines instead.
    is served with the head for the route; an unknown path gets the shell with
    status 404. The route table is `internal/platform/webshell/routes.json`, the
    one hand-written source: the server embeds it and the SPA imports it
-   (`@routes`). A web test fails when the file-based route tree under
+   (`@routes`). `pnpm generate:routes` writes the page patterns and guard names
+   as TypeScript types, so a guard or page address the table does not declare
+   fails the type check. A web test fails when the file-based route tree under
    `web/src/routes/` and the table list different pages.
 3. **API routes** are registered with `Public`, `User` or `Admin`; the router
    refuses a route without a policy, and a test lists every route with its

@@ -11,7 +11,8 @@
     "tsc": "tsc --noEmit",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "generate:api": "openapi-typescript openapi.json -o src/platform/api/schema.d.ts && prettier --write src/platform/api/schema.d.ts",
+    "generate:routes": "node scripts/generate-route-types.mjs",
+    "generate:api": "pnpm generate:routes && openapi-typescript openapi.json -o src/platform/api/schema.d.ts && prettier --write src/platform/api/schema.d.ts",
     "knip": "knip --production"
   },
   "dependencies": {

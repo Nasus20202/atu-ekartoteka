@@ -23,6 +23,7 @@ import {
 } from '@/platform/router/route-boundary';
 import { RouterBusy } from '@/platform/router/router-busy';
 import { useRouter } from '@/platform/router/use-router';
+import type { RoutePattern } from '@/platform/title/routes';
 
 /** The error page props the tests pass to a boundary. */
 export interface ErrorPageProps {
@@ -93,7 +94,9 @@ export function toRoute(
   const children = segment.children ?? [];
   const boundary = boundaryOf(segment);
   const page = segment.page && lazyRouteComponent(segment.page);
-  const guard = page ? guardFor(pattern) : undefined;
+  // The pattern is built from the segments, so it is checked at runtime by the
+  // tests that compare the tree with routes.json, not by the type system.
+  const guard = page ? guardFor(pattern as RoutePattern) : undefined;
   const search = segment.validateSearch
     ? { validateSearch: segment.validateSearch }
     : {};
