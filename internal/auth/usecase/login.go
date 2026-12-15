@@ -76,7 +76,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Identity, bool, err
 // RefreshSession reads the forced password change of a session's account. It
 // returns false when the account no longer exists, and the session must end.
 func (s *Service) RefreshSession(ctx context.Context, userID string) (Identity, bool, error) {
-	fields, err := s.Users.FindSessionFields(ctx, userID)
+	fields, err := SessionFieldsOf(ctx, s.Users, userID)
 	if err != nil {
 		return Identity{}, false, err
 	}
@@ -90,7 +90,7 @@ func (s *Service) RefreshSession(ctx context.Context, userID string) (Identity, 
 // HasAdminAccess reads the approved-admin rule from the database: a demoted
 // admin loses access at once.
 func (s *Service) HasAdminAccess(ctx context.Context, userID string) (bool, error) {
-	fields, err := s.Users.FindSessionFields(ctx, userID)
+	fields, err := SessionFieldsOf(ctx, s.Users, userID)
 	if err != nil {
 		return false, err
 	}
