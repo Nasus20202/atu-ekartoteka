@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  COLUMN_BOTTOM_GAP_PX,
-  COLUMN_TOP_OFFSET_PX,
-} from '@/components/dashboard/column-lockdown';
+import { getColumnStickyTop } from '@/components/dashboard/column-lockdown';
 import { useColumnLockdown } from '@/components/dashboard/use-column-lockdown';
 
 const VIEWPORT_HEIGHT = 1000;
@@ -75,10 +72,12 @@ describe('useColumnLockdown', () => {
     const aside = screen.getByTestId('aside');
     expect(main.style.position).toBe('sticky');
     expect(main.style.top).toBe(
-      `${VIEWPORT_HEIGHT - heights.main - COLUMN_BOTTOM_GAP_PX}px`
+      `${getColumnStickyTop(heights.main, VIEWPORT_HEIGHT)}px`
     );
     expect(aside.style.position).toBe('sticky');
-    expect(aside.style.top).toBe(`${COLUMN_TOP_OFFSET_PX}px`);
+    expect(aside.style.top).toBe(
+      `${getColumnStickyTop(heights.aside, VIEWPORT_HEIGHT)}px`
+    );
   });
 
   it('recomputes the top when the viewport resizes', () => {
@@ -92,7 +91,7 @@ describe('useColumnLockdown', () => {
     fireEvent(window, new Event('resize'));
 
     expect(screen.getByTestId('main').style.top).toBe(
-      `${COLUMN_TOP_OFFSET_PX}px`
+      `${getColumnStickyTop(heights.main, 2000)}px`
     );
   });
 
@@ -117,7 +116,7 @@ describe('useColumnLockdown', () => {
     notifyResize();
 
     expect(screen.getByTestId('aside').style.top).toBe(
-      `${VIEWPORT_HEIGHT - heights.aside - COLUMN_BOTTOM_GAP_PX}px`
+      `${getColumnStickyTop(heights.aside, VIEWPORT_HEIGHT)}px`
     );
   });
 

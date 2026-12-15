@@ -1,8 +1,8 @@
 // A column that fits the viewport pins this far below its top edge:
 // under the 64px navbar plus a 16px gap, matching the earlier lg:top-20.
-export const COLUMN_TOP_OFFSET_PX = 80;
+const COLUMN_TOP_OFFSET_PX = 80;
 // A column taller than the viewport rests this far above its bottom edge.
-export const COLUMN_BOTTOM_GAP_PX = 16;
+const COLUMN_BOTTOM_GAP_PX = 16;
 
 /**
  * The sticky `top` of a dashboard column. A column that fits between the
