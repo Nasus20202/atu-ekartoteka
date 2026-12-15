@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 
 import { isApiNotFound } from '@/platform/api/api-error';
 
-export interface ErrorPageProps {
+interface ErrorPageProps {
   error: Error & { digest?: string };
   reset: () => void;
 }

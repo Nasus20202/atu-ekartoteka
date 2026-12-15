@@ -1,11 +1,8 @@
-export type ImportErrorKind =
-  | 'duplicate-records'
-  | 'balance-mismatch'
-  | 'database'
-  | 'transaction'
-  | 'charge-removal-unconfirmed'
-  | 'missing-files'
-  | 'file-error';
+import type { components } from '@/platform/api/schema';
+
+export type ImportErrorKind = NonNullable<
+  components['schemas']['ImportError']['kind']
+>;
 
 export interface ImportErrorItem {
   kind: ImportErrorKind;

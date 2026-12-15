@@ -1675,6 +1675,7 @@
             "description": "Only accounts with this role: ADMIN or TENANT.",
             "schema": {
               "description": "Only accounts with this role: ADMIN or TENANT.",
+              "enum": ["ADMIN", "TENANT"],
               "examples": ["TENANT"],
               "type": ["null", "string"]
             }
@@ -1685,6 +1686,7 @@
             "description": "Only accounts in this status: PENDING, APPROVED or REJECTED.",
             "schema": {
               "description": "Only accounts in this status: PENDING, APPROVED or REJECTED.",
+              "enum": ["PENDING", "APPROVED", "REJECTED"],
               "examples": ["PENDING"],
               "type": ["null", "string"]
             }
@@ -6591,11 +6593,13 @@
           },
           "role": {
             "description": "ADMIN or TENANT; defaults to TENANT.",
+            "enum": ["ADMIN", "TENANT"],
             "examples": ["TENANT"],
             "type": ["null", "string"]
           },
           "status": {
             "description": "PENDING, APPROVED or REJECTED; defaults to PENDING.",
+            "enum": ["PENDING", "APPROVED", "REJECTED"],
             "examples": ["APPROVED"],
             "type": ["null", "string"]
           }
@@ -7596,7 +7600,18 @@
               "inconsistent",
               "unstorable",
               "aborted",
-              "rounding"
+              "rounding",
+              "meter-billed",
+              "ungrouped",
+              "charges",
+              "not-verified",
+              "community",
+              "overlap",
+              "continuity",
+              "serial",
+              "owner-period",
+              "confirmation",
+              "database"
             ],
             "examples": ["unreadable"],
             "type": "string"
@@ -7651,6 +7666,7 @@
           },
           "kind": {
             "description": "Kind of the settlement line, for example an advance or a consumption line.",
+            "enum": ["ADVANCE", "CONSUMPTION"],
             "examples": ["ADVANCE"],
             "type": "string"
           },
@@ -8812,6 +8828,7 @@
           },
           "status": {
             "description": "What the import does with the record: new, changed, unchanged or blocked.",
+            "enum": ["new", "changed", "unchanged", "blocked"],
             "examples": ["new"],
             "type": "string"
           },
@@ -9373,6 +9390,7 @@
           },
           "status": {
             "description": "The new status: PENDING, APPROVED or REJECTED.",
+            "enum": ["PENDING", "APPROVED", "REJECTED"],
             "examples": ["APPROVED"],
             "type": "string"
           },
@@ -10451,6 +10469,7 @@
           },
           "status": {
             "description": "How the year's record compares with the stored data: match, mismatch, ended or last.",
+            "enum": ["match", "mismatch", "ended", "last"],
             "examples": ["match"],
             "type": "string"
           }

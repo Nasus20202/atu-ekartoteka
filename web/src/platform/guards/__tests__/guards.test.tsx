@@ -12,7 +12,7 @@ import {
   setSession,
   TENANT,
 } from '@/platform/guards/__tests__/guard-fixtures';
-import { createSegmentRouter } from '@/platform/router/create-router';
+import { createSegmentRouter } from '@/platform/router/__tests__/segment-tree';
 vi.mock('@/platform/session/session-provider', () => ({
   useSession: vi.fn(),
 }));

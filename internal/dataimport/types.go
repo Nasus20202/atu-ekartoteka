@@ -23,7 +23,7 @@ const (
 // whole HOA.
 type ImportErrorItem struct {
 	_       struct{}        `description:"One error entry of a failed import file, with kind, external id and message."`
-	Kind    ImportErrorKind `json:"kind" example:"duplicate-records" required:"true" description:"Machine-readable kind of the import failure."`
+	Kind    ImportErrorKind `json:"kind" enum:"duplicate-records,balance-mismatch,database,transaction,charge-removal-unconfirmed,missing-files,file-error" example:"duplicate-records" required:"true" description:"Machine-readable kind of the import failure."`
 	Message string          `json:"message" example:"Invalid amount on line 12" required:"true" description:"Human-readable explanation of the import failure, in English."`
 	Year    *int            `json:"year,omitempty" description:"Calendar year this record belongs to (for example 2025), in Europe/Warsaw time." example:"2025"`
 }
@@ -32,7 +32,7 @@ type ImportErrorItem struct {
 // an HOA that could not be imported.
 type ImportError struct {
 	_       struct{}        `description:"A blocking import error with the file and external id it refers to."`
-	Kind    ImportErrorKind `json:"kind" example:"duplicate-records" required:"true" description:"Machine-readable kind of the import failure."`
+	Kind    ImportErrorKind `json:"kind" enum:"duplicate-records,balance-mismatch,database,transaction,charge-removal-unconfirmed,missing-files,file-error" example:"duplicate-records" required:"true" description:"Machine-readable kind of the import failure."`
 	Message string          `json:"message" example:"Invalid amount on line 12" required:"true" description:"Human-readable explanation of the import failure, in English."`
 	Year    *int            `json:"year,omitempty" description:"Calendar year this record belongs to (for example 2025), in Europe/Warsaw time." example:"2025"`
 	HoaID   *string         `json:"hoaId,omitempty" description:"cuid2 identifier of the homeowners' association; on admin apartment endpoints it is part of the address and need not equal the apartment's association." example:"cmiqi2top0006x0ko1234abcd"`
@@ -63,7 +63,7 @@ type MonthCounts struct {
 // ImportWarning is a finding that does not stop the import.
 type ImportWarning struct {
 	_                   struct{}          `description:"A non-blocking import warning (for example a differing month) with its context."`
-	Kind                ImportWarningKind `json:"kind" example:"line-total" required:"true" description:"Machine-readable kind of the import warning."`
+	Kind                ImportWarningKind `json:"kind" enum:"line-total,charges-mismatch,opening-balance-file,opening-balance-calculated,charges-removed,skipped-records" example:"line-total" required:"true" description:"Machine-readable kind of the import warning."`
 	ApartmentExternalID string            `json:"apartmentExternalId" description:"External identifier of the apartment in the legacy export (the lok key); empty when the record is not matched to an apartment." example:"A-1042" required:"true"`
 	Period              *string           `json:"period,omitempty" description:"Accounting period in YYYYMM format (Europe/Warsaw), for example '202501' for January 2025." example:"202501"`
 	Year                *int              `json:"year,omitempty" description:"Calendar year this record belongs to (for example 2025), in Europe/Warsaw time." example:"2025"`

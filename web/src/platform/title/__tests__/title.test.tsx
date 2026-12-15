@@ -6,8 +6,11 @@ import {
 import { act, render, type RenderResult } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { lazyPage, treeWith } from '@/platform/router/__tests__/segment-tree';
-import { createSegmentRouter } from '@/platform/router/create-router';
+import {
+  createSegmentRouter,
+  lazyPage,
+  treeWith,
+} from '@/platform/router/__tests__/segment-tree';
 import { useDocumentTitle } from '@/platform/title';
 import { findRoute, findRouteByPattern, ROUTES } from '@/platform/title/routes';
 import { useRouteTitle } from '@/platform/title/use-document-title';

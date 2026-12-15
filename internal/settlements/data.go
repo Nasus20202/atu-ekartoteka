@@ -28,7 +28,7 @@ type SummaryData struct {
 
 // LineData is a stored utility line.
 type LineData struct {
-	Kind        LineKind        `json:"kind"`
+	Kind        LineKind        `json:"kind" enum:"ADVANCE,CONSUMPTION"`
 	Description string          `json:"description"`
 	DateFrom    isotime.Time    `json:"dateFrom"`
 	DateTo      isotime.Time    `json:"dateTo"`

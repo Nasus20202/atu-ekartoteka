@@ -11,7 +11,7 @@ type EncodedFile struct {
 type Confirmation struct {
 	_      struct{}           `description:"Admin confirmation of one preview finding, by key and reason."`
 	Key    string             `json:"key" description:"Machine key of this entry: the field, period or sort key it refers to; never empty." example:"billing-period-202501" required:"true"`
-	Reason ConfirmationReason `json:"reason" example:"owner-annotation" required:"true" description:"Why the document needs a confirmation before it is stored: owner-annotation or replace."`
+	Reason ConfirmationReason `json:"reason" enum:"owner-annotation,replace" example:"owner-annotation" required:"true" description:"Why the document needs a confirmation before it is stored: owner-annotation or replace."`
 }
 
 // PreviewRecordDTO is one record of the preview.
@@ -25,7 +25,7 @@ type PreviewRecordDTO struct {
 	PeriodFrom          string               `json:"periodFrom" example:"2025-01-01" required:"true" description:"First day of the record's period, as YYYY-MM-DD."`
 	PeriodTo            string               `json:"periodTo" example:"2025-01-01" required:"true" description:"Last day of the record's period, as YYYY-MM-DD."`
 	TotalAmount         string               `json:"totalAmount" description:"Total amount in PLN as a decimal string; positive is charged, except on payment summaries where positive means paid by the tenant." example:"1250.00" required:"true"`
-	Status              RecordStatus         `json:"status" required:"true" description:"What the import does with the record: new, changed, unchanged or blocked." example:"new"`
+	Status              RecordStatus         `json:"status" enum:"new,changed,unchanged,blocked" required:"true" description:"What the import does with the record: new, changed, unchanged or blocked." example:"new"`
 	Confirmations       []ConfirmationReason `json:"confirmations" required:"true" description:"Confirmations the record needs before it can be stored; empty when none are needed."`
 }
 

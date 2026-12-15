@@ -28,7 +28,7 @@ const (
 // ParseProblem says why a part of a document could not be read; the file
 // cannot be imported. Page is nil when it concerns the whole file.
 type ParseProblem struct {
-	Kind    ProblemKind `json:"kind"`
+	Kind    ProblemKind `json:"kind" enum:"unreadable,unknown-document,unrecognised"`
 	Page    *int        `json:"page,omitempty"`
 	Message string      `json:"message"`
 }
@@ -96,7 +96,7 @@ type StoredReading struct {
 // ReplacedPeriods are the stored settlements that a clean import removes
 // before it writes.
 type ReplacedPeriods struct {
-	Type                    DocumentType   `json:"type"`
+	Type                    DocumentType   `json:"type" enum:"utility,annual"`
 	HomeownersAssociationID string         `json:"homeownersAssociationId"`
 	Periods                 []StoredPeriod `json:"periods"`
 }

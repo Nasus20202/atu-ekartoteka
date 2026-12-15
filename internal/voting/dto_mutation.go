@@ -8,7 +8,7 @@ type IDResult struct {
 
 // StatusResult is the new status of a voting.
 type StatusResult struct {
-	Status Status `json:"status" example:"ACTIVE" required:"true" description:"The voting's status after the change: DRAFT, ACTIVE, CLOSED or ARCHIVED."`
+	Status Status `json:"status" enum:"DRAFT,ACTIVE,CLOSED,ARCHIVED" example:"ACTIVE" required:"true" description:"The voting's status after the change: DRAFT, ACTIVE, CLOSED or ARCHIVED."`
 }
 
 // NotifyResult counts the sent and failed notifications.

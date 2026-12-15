@@ -5,8 +5,13 @@ export interface SettlementImportOptions {
   skipValidation: boolean;
 }
 
-/** A file that has been read and matched, before the checks against data. */
-export type SettlementRecordStatus =
-  'new' | 'changed' | 'unchanged' | 'blocked';
+import type { components } from '@/platform/api/schema';
 
-export type ConfirmationReason = 'owner-annotation' | 'replace';
+/** A file that has been read and matched, before the checks against data. */
+export type SettlementRecordStatus = NonNullable<
+  components['schemas']['PreviewRecord']['status']
+>;
+
+export type ConfirmationReason = NonNullable<
+  components['schemas']['Confirmation']['reason']
+>;

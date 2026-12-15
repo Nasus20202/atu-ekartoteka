@@ -62,8 +62,8 @@ type createRequest struct {
 	Email    string  `json:"email" description:"The account e-mail; normalised to lower case." example:"anna@example.com" required:"true"`
 	Password string  `json:"password" description:"The temporary password; its rules are checked by the server." example:"SekretneHaslo1!" required:"true"`
 	Name     *string `json:"name,omitempty" description:"The display name of the new account." example:"Anna Kowalska"`
-	Role     string  `json:"role,omitempty" description:"ADMIN or TENANT; defaults to TENANT." example:"TENANT"`
-	Status   string  `json:"status,omitempty" description:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED"`
+	Role     string  `json:"role,omitempty" description:"ADMIN or TENANT; defaults to TENANT." example:"TENANT" enum:"ADMIN,TENANT"`
+	Status   string  `json:"status,omitempty" description:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED" enum:"PENDING,APPROVED,REJECTED"`
 }
 
 func (h *handlers) create(c *gin.Context) {
@@ -79,7 +79,7 @@ func (h *handlers) create(c *gin.Context) {
 
 type statusRequest struct {
 	UserID       string    `json:"userId" binding:"required" description:"The account to update." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
-	Status       string    `json:"status" binding:"required" description:"PENDING, APPROVED or REJECTED." example:"APPROVED" required:"true"`
+	Status       string    `json:"status" binding:"required" description:"PENDING, APPROVED or REJECTED." example:"APPROVED" enum:"PENDING,APPROVED,REJECTED" required:"true"`
 	ApartmentIDs *[]string `json:"apartmentIds,omitempty" description:"When sent, the account's apartment assignments are replaced with this list." example:"[\"cmiqi2top0006x0ko1234abcd\"]"`
 }
 

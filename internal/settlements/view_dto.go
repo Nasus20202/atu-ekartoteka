@@ -32,7 +32,7 @@ type DocumentDTO struct {
 type LineDTO struct {
 	_           struct{} `description:"One charge line of a utility settlement: kind, description, period dates, quantity, unit price and amount in PLN."`
 	ID          string   `json:"id" description:"cuid2 identifier of the record this object describes; stable across requests and never null." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
-	Kind        LineKind `json:"kind" required:"true" description:"Kind of the settlement line, for example an advance or a consumption line." example:"ADVANCE"`
+	Kind        LineKind `json:"kind" enum:"ADVANCE,CONSUMPTION" required:"true" description:"Kind of the settlement line, for example an advance or a consumption line." example:"ADVANCE"`
 	Description string   `json:"description" example:"Woda zimna i ciepła" required:"true" description:"Description of the settlement line as printed, for example the utility name."`
 	DateFrom    string   `json:"dateFrom" example:"2025-01-01" required:"true" description:"First day of the line's period, as YYYY-MM-DD."`
 	DateTo      string   `json:"dateTo" example:"2025-01-01" required:"true" description:"Last day of the line's period, as YYYY-MM-DD."`

@@ -22,7 +22,6 @@ import {
 
 const FILE_NAME = 'rozliczenie.pdf';
 const PREVIEW_PATH = '/api/admin/import/settlements/preview';
-const IMPORT_PATH = '/api/admin/import/settlements';
 
 test.describe('Admin settlement import', () => {
   let hoa: SettlementTestHoa;
@@ -38,6 +37,7 @@ test.describe('Admin settlement import', () => {
     await deleteSettlementTestHoa(hoa);
   });
 
+  // Waits for the preview response, so the next step sees its result.
   async function request(page: Page, button: string, path: string) {
     await Promise.all([
       page.waitForResponse(
@@ -46,6 +46,13 @@ test.describe('Admin settlement import', () => {
       ),
       page.getByRole('button', { name: button }).click(),
     ]);
+  }
+
+  // Submits an import and leaves the wait to the assertion on the outcome:
+  // a response predicate missed the import reply in CI, while the page shows
+  // the result, and web-first assertions retry until it appears.
+  async function submit(page: Page, button: string) {
+    await page.getByRole('button', { name: button }).click();
   }
 
   async function preview(page: Page, pdf: Buffer) {
@@ -86,19 +93,19 @@ test.describe('Admin settlement import', () => {
       .getByRole('button', { name: `Pokaż rozliczenia z pliku ${FILE_NAME}` })
       .click();
     await expect(file.getByRole('cell', { name: 'Nowe' })).toBeVisible();
-    await request(adminPage, 'Importuj rozliczenia', IMPORT_PATH);
+    await submit(adminPage, 'Importuj rozliczenia');
     await expect(stats(1, 0, 0)).toBeVisible();
 
     // A reprint of the same settlement changes nothing
     await preview(adminPage, await settlement({ issued: '01/01/2023' }));
     await expect(file.getByText('Rozliczeń: 1 (Bez zmian: 1)')).toBeVisible();
-    await request(adminPage, 'Importuj rozliczenia', IMPORT_PATH);
+    await submit(adminPage, 'Importuj rozliczenia');
     await expect(stats(0, 0, 1)).toBeVisible();
 
     // An annotated name differs from the stored record and needs both ticks
     const changed = await settlement({ owner: `${SETTLEMENT_OWNER} D` });
     await preview(adminPage, changed);
-    await request(adminPage, 'Importuj rozliczenia', IMPORT_PATH);
+    await submit(adminPage, 'Importuj rozliczenia');
     await expect(
       file.getByText(/Nic z niego nie zostało zapisane/)
     ).toBeVisible();
@@ -108,7 +115,7 @@ test.describe('Admin settlement import', () => {
     await file
       .getByRole('checkbox', { name: /Zastąp zapisane rozliczenie/ })
       .check();
-    await request(adminPage, 'Importuj rozliczenia', IMPORT_PATH);
+    await submit(adminPage, 'Importuj rozliczenia');
     await expect(stats(0, 1, 0)).toBeVisible();
   });
 

@@ -1,11 +1,15 @@
+import type { components } from '@/platform/api/schema';
+
+// The statuses come from the OpenAPI schema; `satisfies` makes a missing or
+// extra constant a type error.
+export type VotingStatus = components['schemas']['Voting']['status'];
+
 export const VotingStatus = {
   DRAFT: 'DRAFT',
   ACTIVE: 'ACTIVE',
   CLOSED: 'CLOSED',
   ARCHIVED: 'ARCHIVED',
-} as const;
-
-export type VotingStatus = (typeof VotingStatus)[keyof typeof VotingStatus];
+} as const satisfies Record<VotingStatus, VotingStatus>;
 
 export const VoteChoice = {
   FOR: 'FOR',

@@ -89,8 +89,12 @@ screens and queries use figures derived from the charge lines instead.
    `/admin` -> `/admin/apartments`; `/admin/**` for a caller who is not an
    approved admin (read from the database) -> `/dashboard`. Otherwise the shell
    is served with the head for the route; an unknown path gets the shell with
-   status 404. The route table is `internal/platform/webshell/routes.json`,
-   generated from the SPA's route manifest, and a test fails when they differ.
+   status 404. The route table is `internal/platform/webshell/routes.json`, the
+   one hand-written source: the server embeds it and the SPA imports it
+   (`@routes`). `pnpm generate:routes` writes the page patterns and guard names
+   as TypeScript types, so a guard or page address the table does not declare
+   fails the type check. A web test fails when the file-based route tree under
+   `web/src/routes/` and the table list different pages.
 3. **API routes** are registered with `Public`, `User` or `Admin`; the router
    refuses a route without a policy, and a test lists every route with its
    policy (`bin/ekartoteka routes`). `User` answers 401 to anonymous callers;

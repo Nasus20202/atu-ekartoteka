@@ -22,6 +22,9 @@ export default defineConfig({
         '**/*.d.ts',
         // Generated API types
         'src/api/gen/**',
+        // Generated route tree
+        'src/routeTree.gen.ts',
+        'src/platform/title/route-types.gen.ts',
         // Type-only modules without runtime code
         'src/lib/shared/types/*.ts',
         '**/types.ts',

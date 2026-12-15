@@ -12,13 +12,13 @@ type createUserRequest struct {
 	Email    string  `json:"email" validate:"required" description:"The e-mail address of the new account." example:"anna@example.com" required:"true"`
 	Password string  `json:"password" validate:"required" description:"The initial password; the account must change it at first sign-in when mustChangePassword applies." example:"SekretneHaslo1!" required:"true"`
 	Name     *string `json:"name,omitempty" description:"The display name of the new account, the full name shown to users in the app." example:"Anna Kowalska"`
-	Role     *string `json:"role,omitempty" description:"ADMIN or TENANT; defaults to TENANT." example:"TENANT"`
-	Status   *string `json:"status,omitempty" description:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED"`
+	Role     *string `json:"role,omitempty" description:"ADMIN or TENANT; defaults to TENANT." example:"TENANT" enum:"ADMIN,TENANT"`
+	Status   *string `json:"status,omitempty" description:"PENDING, APPROVED or REJECTED; defaults to PENDING." example:"APPROVED" enum:"PENDING,APPROVED,REJECTED"`
 }
 
 type statusUpdateRequest struct {
 	UserID       string   `json:"userId" validate:"required" description:"The account to update." example:"cmiqi2top0006x0ko1234abcd" required:"true"`
-	Status       string   `json:"status" validate:"required" description:"The new status: PENDING, APPROVED or REJECTED." example:"APPROVED" required:"true"`
+	Status       string   `json:"status" validate:"required" description:"The new status: PENDING, APPROVED or REJECTED." example:"APPROVED" enum:"PENDING,APPROVED,REJECTED" required:"true"`
 	ApartmentIDs []string `json:"apartmentIds,omitempty" description:"Apartments assigned to the account when approving."`
 }
 
@@ -27,8 +27,8 @@ type bulkIDsRequest struct {
 }
 
 type usersListQuery struct {
-	Role   *string `query:"role" json:"role,omitempty" description:"Only accounts with this role: ADMIN or TENANT." example:"TENANT"`
-	Status *string `query:"status" json:"status,omitempty" description:"Only accounts in this status: PENDING, APPROVED or REJECTED." example:"PENDING"`
+	Role   *string `query:"role" json:"role,omitempty" description:"Only accounts with this role: ADMIN or TENANT." example:"TENANT" enum:"ADMIN,TENANT"`
+	Status *string `query:"status" json:"status,omitempty" description:"Only accounts in this status: PENDING, APPROVED or REJECTED." example:"PENDING" enum:"PENDING,APPROVED,REJECTED"`
 	Page   *int64  `query:"page" json:"page,omitempty" description:"The page, starting at 1." example:"1"`
 	Limit  *int64  `query:"limit" json:"limit,omitempty" description:"Rows per page." example:"50"`
 	Search *string `query:"search" json:"search,omitempty" description:"Free-text search over e-mail and name." example:"anna"`

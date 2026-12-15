@@ -1,18 +1,9 @@
 import type { RouterHistory } from '@tanstack/react-router';
 
-import GlobalError from '@/pages/global-error';
-import RootLayout from '@/pages/layout';
-import NotFound from '@/pages/not-found';
-import { APP_TREE } from '@/pages/routes';
-import { createSegmentRouter } from '@/platform/router/create-router';
+import { createRouterOf } from '@/platform/router/create-router';
+import { routeTree } from '@/routeTree.gen';
 
-/** The application router: the root layout and its last-resort error page, then the pages. */
+/** The application router, built from the file-based route tree of `src/routes`. */
 export function createAppRouter(history?: RouterHistory) {
-  return createSegmentRouter({
-    tree: APP_TREE,
-    Root: RootLayout,
-    RootError: GlobalError,
-    NotFound,
-    history,
-  });
+  return createRouterOf(routeTree, history);
 }

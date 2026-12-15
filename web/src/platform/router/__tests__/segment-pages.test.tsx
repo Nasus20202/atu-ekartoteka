@@ -7,10 +7,10 @@ import {
   lazyPage,
   RefreshRoot,
   renderSegmentsAt,
+  type Segment,
   treeWith,
 } from '@/platform/router/__tests__/segment-tree';
 import { redirectTo } from '@/platform/router/redirect';
-import type { Segment } from '@/platform/router/segment';
 
 type RouteLoader = NonNullable<Segment['loader']>;
 

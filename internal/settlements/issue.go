@@ -40,8 +40,8 @@ const (
 // ApartmentExternalID are omitted from JSON when unknown.
 type Issue struct {
 	_                   struct{}  `description:"One finding (error or warning) of a settlement preview or import, with the apartment it refers to."`
-	Kind                IssueKind `json:"kind" example:"unreadable" required:"true" description:"Machine-readable kind of the issue found in the settlement printout."`
-	Severity            Severity  `json:"severity" description:"Severity of the finding: error blocks the settlement import, warning is only reported." example:"error" required:"true"`
+	Kind                IssueKind `json:"kind" enum:"unreadable,unknown-document,unrecognised,duplicate,match,inconsistent,unstorable,aborted,rounding,meter-billed,ungrouped,charges,not-verified,community,overlap,continuity,serial,owner-period,confirmation,database" example:"unreadable" required:"true" description:"Machine-readable kind of the issue found in the settlement printout."`
+	Severity            Severity  `json:"severity" enum:"error,warning" description:"Severity of the finding: error blocks the settlement import, warning is only reported." example:"error" required:"true"`
 	FileName            string    `json:"fileName" description:"Name of the uploaded printout file, for example 'rozliczenie-2025.pdf'." example:"rozliczenie-2025.pdf" required:"true"`
 	Page                *int      `json:"page,omitempty" example:"1" description:"The printout page the issue was found on; null when unknown."`
 	ApartmentExternalID *string   `json:"apartmentExternalId,omitempty" description:"External identifier of the apartment in the legacy export (the lok key); empty when the record is not matched to an apartment." example:"A-1042"`
