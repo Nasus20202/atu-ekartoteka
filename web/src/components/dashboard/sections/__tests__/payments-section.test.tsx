@@ -29,7 +29,7 @@ describe('PaymentsSection', () => {
               payments: [
                 createMockPayment({
                   year: 2025,
-                  calculatedClosingBalance: '-40',
+                  closingBalance: '-40',
                 }),
               ],
             },

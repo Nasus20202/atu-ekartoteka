@@ -12,51 +12,19 @@ type NonEmptyMonth = {
   payments: Decimal;
 };
 
-export type PaymentMonthFieldsLike = Record<
-  | (typeof PAYMENT_MONTH_FIELD_KEYS)[number]
-  | (typeof CALCULATED_CHARGE_FIELD_KEYS)[number],
-  DecimalLike
->;
-
-export const PAYMENT_MONTH_FIELD_KEYS = [
-  'januaryPayments',
-  'februaryPayments',
-  'marchPayments',
-  'aprilPayments',
-  'mayPayments',
-  'junePayments',
-  'julyPayments',
-  'augustPayments',
-  'septemberPayments',
-  'octoberPayments',
-  'novemberPayments',
-  'decemberPayments',
-] as const;
-
-export const CALCULATED_CHARGE_FIELD_KEYS = [
-  'calculatedJanuaryCharges',
-  'calculatedFebruaryCharges',
-  'calculatedMarchCharges',
-  'calculatedAprilCharges',
-  'calculatedMayCharges',
-  'calculatedJuneCharges',
-  'calculatedJulyCharges',
-  'calculatedAugustCharges',
-  'calculatedSeptemberCharges',
-  'calculatedOctoberCharges',
-  'calculatedNovemberCharges',
-  'calculatedDecemberCharges',
-] as const;
+/** The twelve monthly figures of a payment, January first. */
+export type PaymentMonthFieldsLike = {
+  monthPayments: readonly DecimalLike[];
+  monthCharges: readonly DecimalLike[];
+};
 
 export function getNonEmptyMonths<T extends PaymentMonthFieldsLike>(
   payment: T,
   maxPeriod?: string | null
 ): NonEmptyMonth[] {
-  return PAYMENT_MONTH_FIELD_KEYS.flatMap((paymentKey, monthIndex) => {
-    const payments = toDecimal(payment[paymentKey]);
-    const charges = toDecimal(
-      payment[CALCULATED_CHARGE_FIELD_KEYS[monthIndex]]
-    );
+  return payment.monthPayments.flatMap((paymentValue, monthIndex) => {
+    const payments = toDecimal(paymentValue);
+    const charges = toDecimal(payment.monthCharges[monthIndex]);
 
     if (payments.isZero() && charges.isZero()) {
       return [];
@@ -84,12 +52,8 @@ export function getPaymentTotals(
   payment: PaymentMonthFieldsLike &
     Record<'openingSurplus' | 'openingDebt', DecimalLike>
 ): PaymentTotals {
-  const yearPayments = sumDecimals(
-    PAYMENT_MONTH_FIELD_KEYS.map((key) => payment[key])
-  );
-  const yearCharges = sumDecimals(
-    CALCULATED_CHARGE_FIELD_KEYS.map((key) => payment[key])
-  );
+  const yearPayments = sumDecimals(payment.monthPayments);
+  const yearCharges = sumDecimals(payment.monthCharges);
 
   return {
     yearPayments,

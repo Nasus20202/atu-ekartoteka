@@ -15,7 +15,7 @@ vi.mock('@/components/pdf/download-payment-pdf-button', () => ({
   DownloadPaymentPdfButton: () => <button>PDF</button>,
 }));
 
-function makePayment(calculatedClosingBalance: string): PaymentListItemDto {
+function makePayment(closingBalance: string): PaymentListItemDto {
   return {
     id: 'pay-1',
     apartmentId: 'apt-1',
@@ -25,17 +25,17 @@ function makePayment(calculatedClosingBalance: string): PaymentListItemDto {
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
     ...Object.fromEntries(PAYMENT_AMOUNT_FIELD_KEYS.map((key) => [key, '0'])),
-    calculatedClosingBalance,
+    closingBalance,
   } as PaymentListItemDto;
 }
 
-function renderRow(calculatedClosingBalance: string) {
+function renderRow(closingBalance: string) {
   return render(
     <PaymentYearRow
       apartmentId="apt-1"
       apartmentLabel="A-1"
       hoaName="Wspólnota"
-      payment={makePayment(calculatedClosingBalance)}
+      payment={makePayment(closingBalance)}
       dateFromLabel="01.01.2024"
       dateToLabel="31.12.2024"
     />

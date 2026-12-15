@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMockPayment } from '@/__tests__/fixtures';
+import { createMockPayment, monthsOf } from '@/__tests__/fixtures';
 import {
   getPaymentSummary,
   parsePaymentYear,
@@ -22,11 +22,10 @@ describe('getPaymentSummary', () => {
   it('sums monthly payments and charges and keeps the balances', () => {
     const summary = getPaymentSummary(
       createMockPayment({
-        januaryPayments: '100.5',
-        decemberPayments: '20',
-        calculatedMarchCharges: '42.0725',
+        monthPayments: monthsOf({ 0: '100.5', 11: '20' }),
+        monthCharges: monthsOf({ 2: '42.0725' }),
         openingBalance: '-5',
-        calculatedClosingBalance: '73',
+        closingBalance: '73',
       })
     );
 

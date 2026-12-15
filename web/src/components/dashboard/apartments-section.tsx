@@ -16,7 +16,7 @@ type ApartmentCardData = Pick<
   | 'building'
   | 'shareRatio'
 > & {
-  payments?: Pick<Payment, 'calculatedClosingBalance' | 'year'>[];
+  payments?: Pick<Payment, 'closingBalance' | 'year'>[];
   charges?: Array<{ period: string }>;
   homeownersAssociation?: { id: string; header?: string | null } | null;
 };
@@ -46,7 +46,7 @@ export function ApartmentsSection({ apartments }: ApartmentsSectionProps) {
                 key={apartment.id}
                 apartment={apartment}
                 latestPaymentBalance={
-                  apartment.payments?.[0]?.calculatedClosingBalance ?? null
+                  apartment.payments?.[0]?.closingBalance ?? null
                 }
                 hasCharges={(apartment.charges?.length ?? 0) > 0}
                 hasPayments={(apartment.payments?.length ?? 0) > 0}

@@ -9,19 +9,6 @@ import (
 	sharedpayments "github.com/nasus20202/atu-ekartoteka/internal/shared/payments"
 )
 
-// MonthKeys are the JSON names of the monthly payment fields, January first.
-var MonthKeys = [sharedpayments.MonthsInYear]string{
-	"januaryPayments", "februaryPayments", "marchPayments", "aprilPayments", "mayPayments", "junePayments",
-	"julyPayments", "augustPayments", "septemberPayments", "octoberPayments", "novemberPayments", "decemberPayments",
-}
-
-// CalculatedChargeKeys are the JSON names of the monthly charges derived from charge records.
-var CalculatedChargeKeys = [sharedpayments.MonthsInYear]string{
-	"calculatedJanuaryCharges", "calculatedFebruaryCharges", "calculatedMarchCharges", "calculatedAprilCharges",
-	"calculatedMayCharges", "calculatedJuneCharges", "calculatedJulyCharges", "calculatedAugustCharges",
-	"calculatedSeptemberCharges", "calculatedOctoberCharges", "calculatedNovemberCharges", "calculatedDecemberCharges",
-}
-
 // Payment is a yearly payment record as presented: the monthly charges and the closing
 // balance are derived from charge records, the incorrect values loaded from the files
 // (the legacy fields) are not part of it.

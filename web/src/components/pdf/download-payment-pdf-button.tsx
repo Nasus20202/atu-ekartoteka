@@ -1,5 +1,6 @@
 import { PdfDownloadButton } from '@/components/pdf/pdf-download-button';
 import {
+  PAYMENT_AMOUNT_ARRAY_KEYS,
   PAYMENT_AMOUNT_FIELD_KEYS,
   type PaymentPdfDto,
 } from '@/lib/payments/dto/payment-dto';
@@ -14,8 +15,6 @@ interface DownloadPaymentPdfButtonProps {
   compact?: boolean;
 }
 
-type PaymentAmountFieldKey = (typeof PAYMENT_AMOUNT_FIELD_KEYS)[number];
-
 export function DownloadPaymentPdfButton({
   apartmentLabel,
   hoaName,
@@ -29,11 +28,18 @@ export function DownloadPaymentPdfButton({
 
     const hydratedAmounts = Object.fromEntries(
       PAYMENT_AMOUNT_FIELD_KEYS.map((key) => [key, toDecimal(payment[key])])
-    ) as unknown as Pick<Payment, PaymentAmountFieldKey>;
+    );
+    const hydratedMonths = Object.fromEntries(
+      PAYMENT_AMOUNT_ARRAY_KEYS.map((key) => [
+        key,
+        payment[key].map((value) => toDecimal(value)),
+      ])
+    );
 
     const hydratedPayment = {
       ...payment,
       ...hydratedAmounts,
+      ...hydratedMonths,
       dateFrom: new Date(payment.dateFrom),
       dateTo: new Date(payment.dateTo),
       createdAt: new Date(payment.createdAt),

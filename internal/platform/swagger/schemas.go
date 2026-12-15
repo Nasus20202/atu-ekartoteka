@@ -99,6 +99,19 @@ func enumSchemas(params jsonschema.InterceptSchemaParams) (bool, error) {
 	return false, nil
 }
 
+// fixedArrays gives a Go array its exact length: the API answers a fixed
+// set of values, such as the twelve months of a year, as that many items.
+func fixedArrays(params jsonschema.InterceptSchemaParams) (bool, error) {
+	if params.Processed {
+		return false, nil
+	}
+	t := params.Value.Type()
+	if t.Kind() == reflect.Array {
+		params.Schema.WithMinItems(int64(t.Len())).WithMaxItems(int64(t.Len()))
+	}
+	return false, nil
+}
+
 // amountPatterns marks the decimal-string fields (money, quantities) with
 // the decimal pattern, once their property schema is reflected.
 func amountPatterns(params jsonschema.InterceptPropParams) error {
@@ -115,13 +128,13 @@ func amountPatterns(params jsonschema.InterceptPropParams) error {
 	return nil
 }
 
-// collectionsAreNotNullable keeps slices and maps non-nullable, as the API
-// answers them: an empty collection is [] or {}, never null.
+// collectionsAreNotNullable keeps slices, arrays and maps non-nullable, as
+// the API answers them: an empty collection is [] or {}, never null.
 func collectionsAreNotNullable(params jsonschema.InterceptNullabilityParams) {
 	if !params.NullAdded || params.Type == nil {
 		return
 	}
-	if kind := params.Type.Kind(); kind == reflect.Slice || kind == reflect.Map {
+	if kind := params.Type.Kind(); kind == reflect.Slice || kind == reflect.Array || kind == reflect.Map {
 		params.Schema.RemoveType(jsonschema.Null)
 	}
 }

@@ -100,3 +100,21 @@ func TestEnumTypesAreInlinedWithTheirValues(t *testing.T) {
 	assert.Equal(t, "alpha", enum[0], "kind enum = %v, want the registered values inline", kind["enum"])
 	assert.Equal(t, "beta", enum[1], "kind enum = %v, want the registered values inline", kind["enum"])
 }
+
+func TestBuildSpecFixesArrayLengthAndMakesItNonNullable(t *testing.T) {
+	t.Parallel()
+	type monthlyBody struct {
+		_      struct{}            `description:"Twelve monthly amounts."`
+		Months [12]decimal.Decimal `json:"months" description:"One amount per month, January first." required:"true"`
+	}
+	routes := []httpx.Route{{Method: http.MethodPost, Path: "/api/monthly", Policy: "User"}}
+	schemas := map[string]httpx.RouteSchema{
+		"POST /api/monthly": {Request: monthlyBody{}, Response: monthlyBody{}, ErrorCodes: []string{httpx.CodeInvalid}},
+	}
+	doc := buildTestSpec(t, routes, schemas)
+	properties, _ := doc.Components.Schemas["MonthlyBody"]["properties"].(map[string]any)
+	months, _ := properties["months"].(map[string]any)
+	assert.Equal(t, "array", months["type"], "months type = %v, want a non-nullable array", months["type"])
+	assert.EqualValues(t, 12, months["minItems"], "months minItems = %v, want 12", months["minItems"])
+	assert.EqualValues(t, 12, months["maxItems"], "months maxItems = %v, want 12", months["maxItems"])
+}

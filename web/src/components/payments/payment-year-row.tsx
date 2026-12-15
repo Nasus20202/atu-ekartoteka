@@ -37,10 +37,10 @@ export function PaymentYearRow({
         <div
           className={cn(
             'text-xl font-bold tabular-nums',
-            getBalanceStatusClass(payment.calculatedClosingBalance)
+            getBalanceStatusClass(payment.closingBalance)
           )}
         >
-          {formatCurrency(payment.calculatedClosingBalance)}
+          {formatCurrency(payment.closingBalance)}
         </div>
         <div className="text-sm text-muted-foreground">Saldo końcowe</div>
       </div>

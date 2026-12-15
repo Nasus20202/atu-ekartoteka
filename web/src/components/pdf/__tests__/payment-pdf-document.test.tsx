@@ -5,10 +5,6 @@ import { createMockPayment } from '@/__tests__/fixtures';
 import type { PaymentPdfDocumentProps } from '@/components/pdf/payment-pdf-document';
 import type { Payment } from '@/lib/payments/types/payment';
 import { formatCurrency } from '@/lib/shared/utils';
-import {
-  CALCULATED_CHARGE_FIELD_KEYS,
-  PAYMENT_MONTH_FIELD_KEYS,
-} from '@/lib/shared/utils/payment-months';
 
 vi.mock('@react-pdf/renderer', () => ({
   Document: ({ children }: { children: React.ReactNode }) => children,
@@ -26,18 +22,21 @@ vi.mock('@/lib/platform/pdf/register-fonts', () => ({
 
 const MONTHLY_PAYMENT = 500;
 const MONTHLY_CHARGE = 600;
+const MONTHS_IN_YEAR = 12;
 
 function monthlyAmounts(payment: number, charge: number): Partial<Payment> {
-  return Object.fromEntries([
-    ...PAYMENT_MONTH_FIELD_KEYS.map((key) => [key, String(payment)]),
-    ...CALCULATED_CHARGE_FIELD_KEYS.map((key) => [key, String(charge)]),
-  ]);
+  return {
+    monthPayments: Array.from({ length: MONTHS_IN_YEAR }, () =>
+      String(payment)
+    ),
+    monthCharges: Array.from({ length: MONTHS_IN_YEAR }, () => String(charge)),
+  };
 }
 
 function makePayment(overrides: Partial<Payment> = {}): Payment {
   return createMockPayment({
     ...monthlyAmounts(MONTHLY_PAYMENT, MONTHLY_CHARGE),
-    calculatedClosingBalance: '-100',
+    closingBalance: '-100',
     ...overrides,
   });
 }
@@ -74,7 +73,7 @@ describe('PaymentPdfDocument', () => {
       ...SAMPLE_PROPS,
       payment: makePayment({
         openingBalance: '100',
-        calculatedClosingBalance: '500',
+        closingBalance: '500',
       }),
     });
 

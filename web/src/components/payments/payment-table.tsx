@@ -53,7 +53,7 @@ export function PaymentTable({
     return rows;
   }, []);
   const { totalPayments, totalCharges } = getPaymentTotals(payment);
-  const closingBalance = toDecimal(payment.calculatedClosingBalance);
+  const closingBalance = toDecimal(payment.closingBalance);
 
   return (
     <div className="overflow-x-auto">

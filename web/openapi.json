@@ -8060,6 +8060,14 @@
         "required": ["apartmentId", "charges"],
         "type": "object"
       },
+      "Months": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 12,
+        "minItems": 12,
+        "type": "array"
+      },
       "Notice": {
         "properties": {
           "externalId": {
@@ -8428,14 +8436,14 @@
         "type": "object"
       },
       "Payments": {
-        "description": "Payment summary of one apartment for one year: balances and dates in PLN, plus twelve monthly payment and charge amounts (januaryPayments to decemberPayments, calculatedJanuaryCharges to calculatedDecemberCharges).",
+        "description": "Payment summary of one apartment for one year: balances and dates in PLN, plus twelve monthly payment amounts (monthPayments) and twelve monthly charge amounts (monthCharges), January first.",
         "properties": {
           "apartmentId": {
             "description": "cuid2 identifier of the apartment the payment summary belongs to.",
             "examples": ["cmiqi2top0006x0ko1234abcd"],
             "type": "string"
           },
-          "calculatedClosingBalance": {
+          "closingBalance": {
             "description": "Closing balance recalculated from the stored rows, in PLN as a decimal string; positive means the tenant still owes that amount.",
             "examples": ["120.60"],
             "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -8463,6 +8471,14 @@
             "description": "cuid2 identifier of the apartment of this payment summary.",
             "examples": ["cmiqi2top0006x0ko1234abcd"],
             "type": "string"
+          },
+          "monthCharges": {
+            "$ref": "#/components/schemas/Months",
+            "description": "Charges in PLN for each month derived from the charge records, January first, as twelve decimal strings."
+          },
+          "monthPayments": {
+            "$ref": "#/components/schemas/Months",
+            "description": "Payments in PLN for each month, January first, as twelve decimal strings."
           },
           "openingBalance": {
             "description": "Balance at the start of the year in PLN as a decimal string; positive means owed by the tenant.",
@@ -8501,9 +8517,11 @@
           "dateFrom",
           "dateTo",
           "openingBalance",
-          "calculatedClosingBalance",
+          "closingBalance",
           "openingDebt",
           "openingSurplus",
+          "monthPayments",
+          "monthCharges",
           "createdAt",
           "updatedAt"
         ],

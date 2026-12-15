@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { createMockPayment, monthsOf } from '@/__tests__/fixtures';
 import {
   getBalanceHistory,
   mergeBalanceHistories,
 } from '@/components/charts/balance-history-data';
-import {
-  CALCULATED_CHARGE_FIELD_KEYS,
-  PAYMENT_MONTH_FIELD_KEYS,
-} from '@/lib/shared/utils/payment-months';
 
 type MonthAmounts = Partial<Record<number, [number, number]>>;
 type PaymentSource = Parameters<typeof getBalanceHistory>[0][number];
@@ -17,15 +14,20 @@ function payment(
   openingBalance: number,
   months: MonthAmounts
 ): PaymentSource {
-  const fields: Record<string, number> = {};
-
-  PAYMENT_MONTH_FIELD_KEYS.forEach((key, monthIndex) => {
-    fields[key] = months[monthIndex]?.[0] ?? 0;
-    fields[CALCULATED_CHARGE_FIELD_KEYS[monthIndex]] =
-      months[monthIndex]?.[1] ?? 0;
-  });
-
-  return { ...fields, year, openingBalance } as PaymentSource;
+  return createMockPayment({
+    year,
+    openingBalance: String(openingBalance),
+    monthPayments: monthsOf(
+      Object.fromEntries(
+        Object.entries(months).map(([index, amounts]) => [index, amounts?.[0]])
+      )
+    ),
+    monthCharges: monthsOf(
+      Object.fromEntries(
+        Object.entries(months).map(([index, amounts]) => [index, amounts?.[1]])
+      )
+    ),
+  }) as unknown as PaymentSource;
 }
 
 describe('getBalanceHistory', () => {

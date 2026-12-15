@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createMockPayment } from '@/__tests__/fixtures';
+import { createMockPayment, monthsOf } from '@/__tests__/fixtures';
 import { renderRouted } from '@/__tests__/render-routed';
 import {
   mockApiFetch,
@@ -32,7 +32,10 @@ describe('PaymentDetailsPage', () => {
             shareRatio: 0.5,
             homeownersAssociation: { id: 'hoa-1', name: 'Wspólnota 1' },
           },
-          payment: createMockPayment({ year: 2025, januaryPayments: '100' }),
+          payment: createMockPayment({
+            year: 2025,
+            monthPayments: monthsOf({ 0: '100' }),
+          }),
           paymentYears: [2025],
           cutoffPeriod: '202506',
         },
@@ -119,7 +122,10 @@ describe('PaymentDetailsPage', () => {
             shareRatio: null,
             homeownersAssociation: { id: 'hoa-1', name: 'Wspólnota 1' },
           },
-          payment: createMockPayment({ year: 2025, januaryPayments: '100' }),
+          payment: createMockPayment({
+            year: 2025,
+            monthPayments: monthsOf({ 0: '100' }),
+          }),
           paymentYears: [2025],
           cutoffPeriod: '202506',
         },

@@ -121,6 +121,7 @@ func newReflector(version string) *openapi31.Reflector {
 	reflector.DefaultOptions = append(reflector.DefaultOptions,
 		jsonschema.InterceptDefName(componentName()),
 		jsonschema.InterceptSchema(enumSchemas),
+		jsonschema.InterceptSchema(fixedArrays),
 		jsonschema.InterceptProp(amountPatterns),
 		jsonschema.InterceptNullability(collectionsAreNotNullable),
 	)

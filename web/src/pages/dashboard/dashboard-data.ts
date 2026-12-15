@@ -75,7 +75,7 @@ export function buildApartmentBalances(
         apartmentId: apt.id,
         apartmentLabel: formatApartmentLabel(apt),
         hoaName: apt.homeownersAssociation?.name ?? null,
-        closingBalance: toDecimal(latestPayment.calculatedClosingBalance),
+        closingBalance: toDecimal(latestPayment.closingBalance),
         href: getPaymentYearHref(apt.id, latestPayment.year),
         color: getSeriesColor(index),
         history: getBalanceHistory(apt.payments, endPeriod),

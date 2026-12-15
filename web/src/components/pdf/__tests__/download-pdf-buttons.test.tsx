@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { monthsOf } from '@/__tests__/fixtures';
 import { DownloadChargesPdfButton } from '@/components/pdf/download-charges-pdf-button';
 import { DownloadNoticePdfButton } from '@/components/pdf/download-notice-pdf-button';
 import { DownloadPaymentPdfButton } from '@/components/pdf/download-payment-pdf-button';
@@ -54,7 +55,9 @@ function makePayment(): PaymentPdfDto {
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
     ...Object.fromEntries(PAYMENT_AMOUNT_FIELD_KEYS.map((key) => [key, '0'])),
-    calculatedClosingBalance: '-12.5',
+    monthPayments: monthsOf(),
+    monthCharges: monthsOf(),
+    closingBalance: '-12.5',
   } as PaymentPdfDto;
 }
 
@@ -130,10 +133,10 @@ describe('PDF download buttons', () => {
 
     expect(file).toEqual({ blob: PDF_BLOB, fileName: 'wplaty-A-1-2024.pdf' });
     const payment = renderedDocumentProps().payment as {
-      calculatedClosingBalance: { toNumber(): number };
+      closingBalance: { toNumber(): number };
       dateFrom: Date;
     };
-    expect(payment.calculatedClosingBalance.toNumber()).toBe(-12.5);
+    expect(payment.closingBalance.toNumber()).toBe(-12.5);
     expect(payment.dateFrom).toEqual(new Date('2024-01-01T00:00:00.000Z'));
   });
 
