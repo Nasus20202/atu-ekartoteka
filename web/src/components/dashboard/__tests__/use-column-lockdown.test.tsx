@@ -63,6 +63,7 @@ afterEach(() => {
     value: originalInnerHeight,
   });
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('useColumnLockdown', () => {
@@ -92,6 +93,31 @@ describe('useColumnLockdown', () => {
 
     expect(screen.getByTestId('main').style.top).toBe(
       `${COLUMN_TOP_OFFSET_PX}px`
+    );
+  });
+
+  it('recomputes the top when a column resizes', () => {
+    let notifyResize: () => void = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notifyResize = callback;
+        }
+
+        observe() {}
+
+        disconnect() {}
+      }
+    );
+    mockDesktop(true);
+    render(<Harness />);
+    heights.aside = 1200;
+
+    notifyResize();
+
+    expect(screen.getByTestId('aside').style.top).toBe(
+      `${VIEWPORT_HEIGHT - heights.aside - COLUMN_BOTTOM_GAP_PX}px`
     );
   });
 

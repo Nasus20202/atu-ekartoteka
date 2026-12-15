@@ -19,7 +19,6 @@ export function useColumnLockdown() {
     const columns = [mainRef.current, asideRef.current].filter(
       (el): el is HTMLElement => el !== null
     );
-    if (columns.length === 0) return;
 
     const clear = () => {
       for (const el of columns) {
@@ -42,15 +41,12 @@ export function useColumnLockdown() {
     update();
     window.addEventListener('resize', update);
     // The sections stream in behind Suspense boundaries, so heights change after mount.
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(update);
-    for (const el of columns) observer?.observe(el);
+    const observer = new ResizeObserver(update);
+    for (const el of columns) observer.observe(el);
 
     return () => {
       window.removeEventListener('resize', update);
-      observer?.disconnect();
+      observer.disconnect();
       clear();
     };
   }, []);
