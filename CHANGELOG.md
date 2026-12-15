@@ -224,18 +224,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - chore(deps): update dependency @marsidev/react-turnstile to v1.6.4 (#1051)
 - chore(deps): update dependency nodemailer to v10.6.2 (#1052)
 
-## [Unreleased]
-
-- The app was rewritten from Next.js/Prisma to a Go (Gin) server serving the
-  React SPA from the same binary; migrations are managed by goose. Behaviour and
-  the Polish UI are unchanged, defects of the old app that the rewrite found
-  are listed in `openspec/changes/rewrite-in-go-with-react-spa/defects-fixed.md`.
-- Sessions are now our own cookies: **everyone signs in again** after the
-  upgrade. `NEXTAUTH_SECRET`, `NEXTAUTH_URL` and `AUTH_TRUST_HOST` are no
-  longer read; `AUTH_SECRET` (at least 32 bytes in production) and `AUTH_URL`
-  keep their names. API error messages are English; the UI shows the same
-  Polish texts as before.
-
 ## [0.11.3] - 2026-12-03
 
 - feat(import): prune stale charges and confirm large removals
