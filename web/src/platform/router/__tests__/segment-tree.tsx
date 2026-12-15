@@ -18,12 +18,17 @@ import type { RouterContext } from '@/platform/router/context';
 import { createRouterOf } from '@/platform/router/create-router';
 import {
   boundaryOf,
-  type ErrorPageProps,
   type RouteErrorProps,
   toError,
 } from '@/platform/router/route-boundary';
 import { RouterBusy } from '@/platform/router/router-busy';
 import { useRouter } from '@/platform/router/use-router';
+
+/** The error page props the tests pass to a boundary. */
+export interface ErrorPageProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
 
 type Lazy<T> = () => Promise<{ default: T }>;
 
