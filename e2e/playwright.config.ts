@@ -22,6 +22,7 @@ import {
 import {
   ADMIN_TEST_MATCH,
   CRON_TEST_MATCH,
+  DESKTOP_ONLY_MATCH,
   INTEGRATIONS_TEST_MATCH,
   VISUAL_MOBILE_ONLY_MATCH,
   VISUAL_TEST_MATCH,
@@ -168,11 +169,11 @@ const adminProject = (name: string, use: Project['use']): Project => ({
   fullyParallel: false,
 });
 
-// Phone layouts: the functional tests, minus the cron tests
+// Phone layouts: the functional tests, minus the cron and desktop-layout tests
 const phoneProject = (name: string, use: Project['use']): Project => ({
   name,
   use,
-  testIgnore: [...functionalIgnore, CRON_TEST_MATCH],
+  testIgnore: [...functionalIgnore, CRON_TEST_MATCH, DESKTOP_ONLY_MATCH],
 });
 
 /**

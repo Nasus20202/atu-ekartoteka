@@ -819,3 +819,28 @@ The tenant and admin navbars SHALL visually mark the link of the current page, i
 - **GIVEN** a tenant on the dashboard home page
 - **WHEN** the navbar renders
 - **THEN** no link is marked
+
+---
+
+### Requirement: Dashboard Column Lock
+
+On desktop viewports (>= 1024 px) the dashboard two-column row SHALL lock its shorter column, whichever it is, while the taller column keeps scrolling, with every part of both columns reachable by page scroll. The lock SHALL use native sticky positioning with no script on scroll, so the locked column does not tremble. Below the desktop breakpoint neither column SHALL lock.
+
+#### Scenario: Shorter column taller than the viewport
+
+- **GIVEN** a tenant on the dashboard home page at >= 1024 px whose main column or notifications column is shorter but still taller than the viewport
+- **WHEN** the tenant scrolls the page down to the bottom of the shorter column
+- **THEN** the shorter column locks with its bottom at the bottom of the viewport and the taller column keeps scrolling down past it
+- **AND** scrolling to the very end aligns both columns' bottoms, with every part of both columns reachable by scrolling
+
+#### Scenario: Shorter column fits the viewport
+
+- **GIVEN** a tenant on the dashboard home page at >= 1024 px whose shorter column fits between the navbar offset and the bottom gap
+- **WHEN** the tenant scrolls the page down
+- **THEN** the shorter column stays pinned below the navbar while the taller column scrolls
+
+#### Scenario: No lock on a narrow viewport
+
+- **GIVEN** a tenant on the dashboard home page below 1024 px
+- **WHEN** the tenant scrolls the page
+- **THEN** the page scrolls naturally and no column locks

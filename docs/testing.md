@@ -55,7 +55,9 @@ pages, wrong redirects, access rules, layout changes.
 
 Specs are grouped by who uses the page and then by topic: `e2e/auth/`,
 `e2e/dashboard/`, and `e2e/admin/<topic>/`. `e2e/integrations/` holds only the
-flows that need a mocked service, such as email.
+flows that need a mocked service, such as email. A spec named
+`*.desktop.spec.ts` checks a desktop-only layout and is skipped by the phone
+projects.
 
 ### Running
 
