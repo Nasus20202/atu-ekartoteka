@@ -18,6 +18,9 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/httpx"
 )
 
+// invalidTelemetryMessage answers a telemetry body that the cleaner refuses.
+const invalidTelemetryMessage = "Invalid telemetry"
+
 // Paths the SPA posts its OTLP/HTTP protobuf telemetry to.
 const (
 	BrowserTracesPath = "/api/telemetry/traces"
@@ -84,12 +87,12 @@ func DiscardBrowser(c *gin.Context) { c.Status(http.StatusNoContent) }
 func (b *Browser) forward(c *gin.Context, signal string, clean cleaner) {
 	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, browserBodyLimit))
 	if err != nil {
-		httpx.WriteErrorCode(c, http.StatusRequestEntityTooLarge, "Request body too large", httpx.CodeInvalid)
+		httpx.WriteErrorCode(c, http.StatusRequestEntityTooLarge, httpx.RequestTooLargeMessage, httpx.CodeInvalid)
 		return
 	}
 	message, kept, err := clean(body, b.resource, time.Now())
 	if err != nil {
-		httpx.WriteErrorCode(c, http.StatusBadRequest, "Invalid telemetry", httpx.CodeInvalid)
+		httpx.WriteErrorCode(c, http.StatusBadRequest, invalidTelemetryMessage, httpx.CodeInvalid)
 		return
 	}
 	c.Status(http.StatusNoContent)

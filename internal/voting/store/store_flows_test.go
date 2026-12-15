@@ -198,7 +198,7 @@ func TestAdminListResultsAndShares(t *testing.T) {
 	assert.InDelta(t, 0.75, participating, 1e-9, "participating = %v, want 0.75", participating)
 	questions, err := sd.s.ListQuestions(ctx, "active")
 	require.NoError(t, err)
-	results := voting.ToQuestionResults(questions, voteCounts, shareRows, hoaShares.Total)
+	results := voting.ToQuestionResults(questions, voteCounts, shareRows, hoaShares.Total, false)
 	assert.Len(t, results, 1, "results = %+v, want one passed FOR", results)
 	assert.True(t, results[0].Passed, "results = %+v, want one passed FOR", results)
 	assert.Equal(t, 1, results[0].Counts.For, "results = %+v, want one passed FOR", results)

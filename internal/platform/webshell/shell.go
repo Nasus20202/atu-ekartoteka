@@ -64,6 +64,7 @@ type Shell struct {
 	// extraHead is added to every page's head (the telemetry announcement).
 	extraHead string
 	routes    Routes
+	robots    string
 	access    PageAccess
 	admins    httpx.AdminChecker
 	logger    *zap.Logger
@@ -76,11 +77,13 @@ type Shell struct {
 
 // New creates the shell.
 func New(cfg Config, access PageAccess, admins httpx.AdminChecker, logger *zap.Logger) *Shell {
+	routes := LoadRoutes()
 	return &Shell{
 		webDir:    cfg.WebDir,
 		csp:       ContentSecurityPolicy(cfg.Security),
 		extraHead: browserTelemetryHead(cfg.BrowserTelemetry),
-		routes:    LoadRoutes(),
+		routes:    routes,
+		robots:    robotsBody(routes),
 		access:    access,
 		admins:    admins,
 		logger:    logger,

@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/requestmemo"
 )
 
 type sessionKey struct{}
@@ -34,7 +35,7 @@ func WithSessionResolver(r *http.Request, auth Authenticator) *http.Request {
 		identity, ok := auth.Authenticate(r)
 		return identity, ok && identity.UserID != ""
 	}
-	ctx := context.WithValue(r.Context(), sessionKey{}, state)
+	ctx := requestmemo.With(context.WithValue(r.Context(), sessionKey{}, state))
 	// With a session cookie present, resolve now so log lines from
 	// handlers can carry user_id; cookieless requests stay lazy.
 	if r.Header.Get("Cookie") != "" {

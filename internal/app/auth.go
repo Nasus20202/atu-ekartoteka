@@ -53,7 +53,7 @@ type pageAccess struct {
 
 // FindAccount implements webshell.PageAccess.
 func (p pageAccess) FindAccount(ctx context.Context, userID string) (webshell.Account, bool, error) {
-	fields, err := p.users.FindSessionFields(ctx, userID)
+	fields, err := usecase.SessionFieldsOf(ctx, p.users, userID)
 	if err != nil || fields == nil {
 		return webshell.Account{}, false, err
 	}

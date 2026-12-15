@@ -44,8 +44,8 @@ const (
 // Findings that are not produced by the checks ported to the validate
 // package; they stay Polish, as the findings inside a payload do.
 const (
-	saveFailedMessage   = "Nie udało się zapisać pliku. Ponów podgląd i spróbuj jeszcze raz."
-	cleanAbortedMessage = "Czysty import przerwano z powodu błędów w innym pliku. Nic nie zostało usunięte ani zapisane."
+	saveFailedMessage   = "Could not save the file. Retry the preview and try again."
+	cleanAbortedMessage = "The clean import was stopped because of errors in another file. Nothing was deleted or saved."
 	cleanSaveFailed     = "Czysty import się nie powiódł. Nic nie zostało usunięte ani zapisane."
 )
 

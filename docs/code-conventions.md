@@ -108,7 +108,10 @@ These are the rules that protect residents' data. Do not work around them.
   server-side and refuse when the check cannot be completed.
 - **Messages to users** are returned by the API in English (the SPA maps them
   to the Polish UI texts in `web/src/platform/api/error-messages.ts`) and must
-  not reveal whether an account exists or which credential was wrong.
+  not reveal whether an account exists or which credential was wrong. A
+  message kept in a `...Message` constant needs an entry in
+  `web/src/platform/api/exact-messages.ts`; `internal/archtest` fails the build
+  when one is missing.
 - **Logs and traces** leave the process, so they carry no personal data. Log
   failures through the logger and identify people by account ID, never by
   e-mail address, name, password, token or IP address. Log nothing about an

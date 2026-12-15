@@ -108,7 +108,7 @@ func TestQuestionResultsAndVoterDtos(t *testing.T) {
 			{QuestionID: "q1", Choice: ChoiceFor, Share: 0.6},
 			{QuestionID: "q1", Choice: ChoiceAgainst, Share: 0.2},
 			{QuestionID: "q1", Choice: ChoiceAbstain, Share: 0.2},
-		}, 1.0)
+		}, 1.0, false)
 	require.Len(t, results, 2, "results = %+v", results)
 	require.Equal(t, 2, results[0].Counts.For, "results = %+v", results)
 	require.Equal(t, 1, results[0].Counts.Against, "results = %+v", results)
@@ -120,7 +120,7 @@ func TestQuestionResultsAndVoterDtos(t *testing.T) {
 	assert.True(t, results[0].CanStillPass, "q1 = %+v", results[0])
 	assert.False(t, results[1].Passed, "q2 = %+v", results[1])
 	assert.True(t, results[1].CanStillPass, "q2 = %+v", results[1])
-	got := ToQuestionResults(nil, nil, nil, 0)
+	got := ToQuestionResults(nil, nil, nil, 0, false)
 	assert.Empty(t, got, "empty results = %+v", got)
 
 	owner := "Jan Kowalski"

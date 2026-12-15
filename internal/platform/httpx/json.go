@@ -17,6 +17,11 @@ const (
 	// DefaultMaxBodyBytes limits a JSON request body unless the route asks
 	// for more.
 	DefaultMaxBodyBytes int64 = 1 << 20
+
+	// RequestTooLargeMessage answers a body over its size limit.
+	RequestTooLargeMessage = "Request body too large"
+	// InvalidBodyMessage answers a body that cannot be decoded.
+	InvalidBodyMessage = "Invalid request body"
 )
 
 // Stable error codes of every error response; the SPA maps them to Polish.
@@ -128,7 +133,7 @@ func bindJSONValue(c *gin.Context, dst any, limit int64) error {
 func writeBindingError(c *gin.Context, dst any, err error) {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		WriteError(c, http.StatusRequestEntityTooLarge, "Request body too large")
+		WriteError(c, http.StatusRequestEntityTooLarge, RequestTooLargeMessage)
 		return
 	}
 	var validationErrs validator.ValidationErrors
@@ -152,7 +157,7 @@ func writeBindingError(c *gin.Context, dst any, err error) {
 		})
 		return
 	}
-	WriteErrorCode(c, http.StatusBadRequest, "Invalid request body", CodeValidation)
+	WriteErrorCode(c, http.StatusBadRequest, InvalidBodyMessage, CodeValidation)
 }
 
 // jsonFieldPath maps a validator struct path ("Name", "Address.Street")

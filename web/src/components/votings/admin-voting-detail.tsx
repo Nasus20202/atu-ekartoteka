@@ -46,6 +46,7 @@ export function AdminVotingDetail({ votingId }: Props) {
     results,
     totalShare,
     withoutShareCount,
+    sharesAddUp,
     ballotCount,
     apartmentTotal,
     turnoutByApartmentsPercent,
@@ -120,6 +121,7 @@ export function AdminVotingDetail({ votingId }: Props) {
               choices={voteChoices(voting.allowAbstain)}
               decided={voting.status !== VotingStatus.ACTIVE}
               withoutShare={withoutShareCount}
+              sharesAddUp={sharesAddUp}
               totalShare={totalShare}
             />
           </TabsContent>

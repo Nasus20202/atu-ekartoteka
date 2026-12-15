@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
+	authusecase "github.com/nasus20202/atu-ekartoteka/internal/auth/usecase"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/email"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
@@ -31,7 +32,7 @@ type accountAccess struct {
 
 // FindAccess implements usecase.Accounts.
 func (a accountAccess) FindAccess(ctx context.Context, userID string) (*auth.Access, error) {
-	fields, err := a.users.FindSessionFields(ctx, userID)
+	fields, err := authusecase.SessionFieldsOf(ctx, a.users, userID)
 	if err != nil || fields == nil {
 		return nil, err
 	}

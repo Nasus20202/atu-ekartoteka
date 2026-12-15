@@ -36,7 +36,7 @@ func (s *Shell) Middleware(c *gin.Context) {
 		return
 	}
 	if r.URL.Path == robotsPath {
-		serveRobots(w)
+		s.serveRobots(w)
 		c.Abort()
 		return
 	}
