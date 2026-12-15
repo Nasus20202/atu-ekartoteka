@@ -560,7 +560,19 @@ Server logs SHALL identify people by account ID only. The zap logger SHALL repla
 
 ### Requirement: SPA Routing, Forms and Tables
 
-The SPA SHALL route with TanStack Router: route loaders SHALL read through TanStack Query so navigation can preload on intent, `beforeLoad` guards SHALL run the authentication, admin and forced-password-change decisions before a page renders, and a busy marker SHALL show while a navigation resolves. Forms SHALL use TanStack Form with zod schemas and inline field errors. Data tables SHALL use TanStack Table.
+The SPA SHALL route with TanStack Router's file-based routes: each page is a route file under `web/src/routes/` (signed-in pages under `_app/`, shared shells as pathless or layout routes), and `web/src/routeTree.gen.ts` SHALL be generated from those files by the Vite plugin and committed. Route loaders SHALL read through TanStack Query so navigation can preload on intent, `beforeLoad` guards SHALL run the authentication, admin and forced-password-change decisions before a page renders, and a busy marker SHALL show while a navigation resolves. Each route's guard SHALL be read from `internal/platform/webshell/routes.json`, the one route table the server also reads. Forms SHALL use TanStack Form with zod schemas and inline field errors. Data tables SHALL use TanStack Table.
+
+#### Scenario: Route files match the route table
+
+- **GIVEN** the page patterns in `routes.json`
+- **WHEN** the generated route tree is compared with them
+- **THEN** every page pattern has a route file, and no route file lacks a pattern (`web/src/pages/__tests__/routes.test.tsx`)
+
+#### Scenario: Page errors stay inside their layout
+
+- **GIVEN** a page that throws while rendering under a signed-in layout
+- **WHEN** the error is caught by the page's error boundary
+- **THEN** the error page renders inside the layout, and the layout stays on screen (`web/src/pages/__tests__/route-boundaries.test.tsx`)
 
 #### Scenario: Loader preloads through the query cache
 
