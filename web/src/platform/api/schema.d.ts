@@ -3186,6 +3186,7 @@ export interface components {
       /** @description Charges of the apartment grouped by period (YYYYMM), oldest first; empty when the apartment has no charges. */
       charges: components['schemas']['MonthlyCharge'][];
     };
+    Months: string[];
     Notice: {
       /**
        * @description External identifier of the association in the legacy export; empty for associations created in this system.
@@ -3441,7 +3442,7 @@ export interface components {
       /** @description Years (for example 2025) for which payments exist for the apartment, newest first; empty when there are none. */
       paymentYears: number[];
     };
-    /** @description Payment summary of one apartment for one year: balances and dates in PLN, plus twelve monthly payment and charge amounts (januaryPayments to decemberPayments, calculatedJanuaryCharges to calculatedDecemberCharges). */
+    /** @description Payment summary of one apartment for one year: balances and dates in PLN, plus twelve monthly payment amounts (monthPayments) and twelve monthly charge amounts (monthCharges), January first. */
     Payments: {
       /**
        * @description cuid2 identifier of the apartment the payment summary belongs to.
@@ -3452,7 +3453,7 @@ export interface components {
        * @description Closing balance recalculated from the stored rows, in PLN as a decimal string; positive means the tenant still owes that amount.
        * @example 120.60
        */
-      calculatedClosingBalance: string;
+      closingBalance: string;
       /**
        * Format: date-time
        * @description Creation date-time of the record in UTC (ISO 8601 with milliseconds); never null.
@@ -3476,6 +3477,10 @@ export interface components {
        * @example cmiqi2top0006x0ko1234abcd
        */
       id: string;
+      /** @description Charges in PLN for each month derived from the charge records, January first, as twelve decimal strings. */
+      monthCharges: components['schemas']['Months'];
+      /** @description Payments in PLN for each month, January first, as twelve decimal strings. */
+      monthPayments: components['schemas']['Months'];
       /**
        * @description Balance at the start of the year in PLN as a decimal string; positive means owed by the tenant.
        * @example 45.20

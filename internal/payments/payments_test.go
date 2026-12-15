@@ -6,12 +6,11 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/shared/dec"
 	sharedpayments "github.com/nasus20202/atu-ekartoteka/internal/shared/payments"
 )
-
-// paymentJSON is a payment as the generator wrote it: one field per month.
 
 func TestDtoAmounts(t *testing.T) {
 	t.Parallel()
@@ -20,18 +19,39 @@ func TestDtoAmounts(t *testing.T) {
 		DateFrom: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
 	payment.Payments[0] = dec.MustParse("10.0000")
-	payment.CalculatedCharges[0] = dec.MustParse("2.5000")
-	encoded, _ := json.Marshal(ToPdfDto(payment))
+	payment.CalculatedCharges[sharedpayments.MonthsInYear-1] = dec.MustParse("2.5000")
+	encoded, err := json.Marshal(ToPdfDto(payment))
+	require.NoError(t, err)
 	var fields map[string]any
-	_ = json.Unmarshal(encoded, &fields)
-	want := map[string]any{
-		"openingBalance": "1.23", "calculatedClosingBalance": "-4.56", "openingSurplus": "7.89", "januaryPayments": "10",
-		"calculatedJanuaryCharges": "2.5", "dateFrom": "2024-01-01T00:00:00.000Z", "decemberPayments": "0", "openingDebt": "0",
+	require.NoError(t, json.Unmarshal(encoded, &fields))
+
+	assert.Equal(t, "1.23", fields["openingBalance"])
+	assert.Equal(t, "-4.56", fields["closingBalance"])
+	assert.Equal(t, "7.89", fields["openingSurplus"])
+	assert.Equal(t, "2024-01-01T00:00:00.000Z", fields["dateFrom"])
+
+	monthPayments, ok := fields["monthPayments"].([]any)
+	require.True(t, ok, "monthPayments is %T, want an array", fields["monthPayments"])
+	require.Len(t, monthPayments, sharedpayments.MonthsInYear)
+	assert.Equal(t, "10", monthPayments[0])
+	assert.Equal(t, "0", monthPayments[sharedpayments.MonthsInYear-1])
+
+	monthCharges, ok := fields["monthCharges"].([]any)
+	require.True(t, ok, "monthCharges is %T, want an array", fields["monthCharges"])
+	require.Len(t, monthCharges, sharedpayments.MonthsInYear)
+	assert.Equal(t, "2.5", monthCharges[sharedpayments.MonthsInYear-1])
+}
+
+func TestDtoOmitsLegacyFileFields(t *testing.T) {
+	t.Parallel()
+	encoded, err := json.Marshal(ToPdfDto(Payment{}))
+	require.NoError(t, err)
+	var fields map[string]any
+	require.NoError(t, json.Unmarshal(encoded, &fields))
+	for _, key := range []string{"calculatedClosingBalance", "januaryPayments", "decemberPayments", "calculatedJanuaryCharges"} {
+		assert.NotContains(t, fields, key)
 	}
-	for key, value := range want {
-		assert.Equal(t, value, fields[key], "%s = %v, want %v", key, fields[key], value)
-	}
-	assert.Len(t, fields, 11+2*sharedpayments.MonthsInYear, "%d fields", len(fields))
+	assert.Len(t, fields, 13, "%v", fields)
 }
 
 func TestParsePaymentYear(t *testing.T) {
