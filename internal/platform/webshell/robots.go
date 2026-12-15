@@ -36,5 +36,5 @@ func (s *Shell) serveRobots(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusOK)
 	w.Header().Set("Content-Type", "text/plain")
 	w.Header().Set("Cache-Control", cacheMustRevalidate)
-	_, _ = w.Write([]byte(s.robots))
+	_, _ = w.Write([]byte(s.robots)) // nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- plain-text robots directives, not HTML
 }
