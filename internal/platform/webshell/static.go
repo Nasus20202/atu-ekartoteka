@@ -15,18 +15,7 @@ const (
 	cacheImmutable      = "public, max-age=31536000, immutable"
 	cachePublicFile     = "public, max-age=0"
 	cacheMustRevalidate = "public, max-age=0, must-revalidate"
-
-	// robotsTxt keeps crawlers out of the sections only signed-in users
-	// reach, plus the API.
-	robotsTxt = "User-Agent: *\nAllow: /\nDisallow: /api/\nDisallow: /dashboard\nDisallow: /admin\n\n"
 )
-
-func serveRobots(w http.ResponseWriter) {
-	w.WriteHeader(http.StatusOK)
-	w.Header().Set("Content-Type", "text/plain")
-	w.Header().Set("Cache-Control", cacheMustRevalidate)
-	_, _ = w.Write([]byte(robotsTxt))
-}
 
 func serveFavicon(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusOK)
