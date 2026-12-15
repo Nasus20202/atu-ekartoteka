@@ -237,7 +237,7 @@ func TestImportSaveFailure(t *testing.T) {
 	require.False(t, result.Data.Success, "result = %+v", result)
 	issue := findIssue(result.Data.Files[0].Errors, settlements.IssueDatabase)
 	assert.NotNil(t, issue, "errors = %v, want the reference database finding", result.Data.Files[0].Errors)
-	assert.Equal(t, "Nie udało się zapisać pliku. Ponów podgląd i spróbuj jeszcze raz.", issue.Message, "errors = %v, want the reference database finding", result.Data.Files[0].Errors)
+	assert.Equal(t, "Could not save the file. Retry the preview and try again.", issue.Message, "errors = %v, want the reference database finding", result.Data.Files[0].Errors)
 	assert.False(t, result.Data.Files[0].Imported, "file must not count as imported")
 }
 

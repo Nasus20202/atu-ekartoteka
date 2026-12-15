@@ -10,6 +10,9 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/voting"
 )
 
+// notFoundMessage answers a voting the caller cannot see.
+const notFoundMessage = "Not found"
+
 func (h *handlers) tenantList(c *gin.Context) {
 	writeResult(c, h.Service.TenantVotings(c.Request.Context(), userID(c.Request),
 		voting.TenantVisibleStatuses, clock.Now(c.Request.Context())))
@@ -39,7 +42,7 @@ func (h *handlers) voteAction(c *gin.Context) {
 		writeResult(c, h.Service.RequestConfirmation(c.Request.Context(), userID(c.Request),
 			c.Param(votingIDParam), body.Answers, clock.Now(c.Request.Context())))
 	default:
-		httpx.WriteError(c, http.StatusNotFound, "Not found")
+		httpx.WriteError(c, http.StatusNotFound, notFoundMessage)
 	}
 }
 

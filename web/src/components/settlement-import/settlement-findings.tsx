@@ -1,14 +1,18 @@
 import { GroupedIssues } from '@/components/import/grouped-issues';
 import { groupFindings } from '@/components/settlement-import/finding-groups';
 import type { SettlementIssue } from '@/lib/settlements/types/settlement-issue';
+import { translateApiError } from '@/platform/api/error-messages';
 
 interface Props {
   errors: SettlementIssue[];
   warnings: SettlementIssue[];
 }
 
-const formatFinding = ({ page, message }: SettlementIssue) =>
-  page === undefined ? message : `Strona ${page}, ${message}`;
+const formatFinding = ({ page, message }: SettlementIssue) => {
+  const text = translateApiError(message);
+
+  return page === undefined ? text : `Strona ${page}, ${text}`;
+};
 
 const SECTIONS = [
   {
