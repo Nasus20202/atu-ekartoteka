@@ -30,6 +30,8 @@ export interface AdminVotingDetailDto {
   totalShare: number;
   /** Active apartments without a recorded udział; they weigh nothing */
   withoutShareCount: number;
+  /** The udziały of the association add up to the whole, up to rounding */
+  sharesAddUp: boolean;
   results: QuestionResultDto[];
   ballots: VoterDto[];
   eligibleVoters: EligibleVoterDto[];

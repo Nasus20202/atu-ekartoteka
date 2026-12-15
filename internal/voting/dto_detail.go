@@ -45,6 +45,7 @@ type AdminDetailDto struct {
 	ParticipatingShare         float64             `json:"participatingShare" description:"Fraction (0-1) of the total community share that participated in the voting." example:"0.6125" required:"true"`
 	TotalShare                 float64             `json:"totalShare" description:"Total share (fraction) behind the cast ballots of the question, between 0 and 1." example:"0.6125" required:"true"`
 	WithoutShareCount          int64               `json:"withoutShareCount" description:"Number of ballots cast by apartments without a share (denominator zero), counted separately from share turnout." example:"3" required:"true"`
+	SharesAddUp                bool                `json:"sharesAddUp" description:"True when the udziały of the association add up to the whole, up to rounding; false shows the warning about one vote per owner." example:"true" required:"true"`
 	Results                    []QuestionResultDto `json:"results" required:"true" description:"Per-question results of the voting: the count and share of each answer."`
 	Ballots                    []VoterDto          `json:"ballots" required:"true" description:"Ballots cast in the voting, one entry per apartment; empty while none were cast."`
 	EligibleVoters             []EligibleVoterDto  `json:"eligibleVoters" description:"Voters entitled to ballot because they own an apartment assigned to an account; see Voter." required:"true"`

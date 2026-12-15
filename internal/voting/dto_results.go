@@ -31,6 +31,8 @@ type QuestionResultDto struct {
 	Passed bool `json:"passed" description:"True when the question passed under the voting rules (majority of cast ballots, or of all shares when the rules require it)." example:"true" required:"true"`
 	// CanStillPass: FOR could still reach a majority if the missing apartments voted for it.
 	CanStillPass bool `json:"canStillPass" description:"True when the ballots cast so far do not yet make the outcome mathematically certain." example:"true" required:"true"`
+	// Verdict is decided here, so every screen shows the same outcome.
+	Verdict Verdict `json:"verdict" description:"Outcome of the question: PASSED (carried), REJECTED (not carried) or OPEN (still being voted on)." example:"PASSED" required:"true"`
 }
 
 // VoteCountRow is a grouped count of ballots.
@@ -48,7 +50,8 @@ type ShareRow struct {
 }
 
 // ToQuestionResults folds the grouped counts and udziały into one result per question, in question order.
-func ToQuestionResults(questions []QuestionDto, rows []VoteCountRow, shareRows []ShareRow, totalShare float64) []QuestionResultDto {
+// decided is true once the voting is no longer ACTIVE, when an open question is no longer open.
+func ToQuestionResults(questions []QuestionDto, rows []VoteCountRow, shareRows []ShareRow, totalShare float64, decided bool) []QuestionResultDto {
 	results := make([]QuestionResultDto, 0, len(questions))
 	for _, question := range questions {
 		var counts ChoiceCounts
@@ -79,6 +82,8 @@ func ToQuestionResults(questions []QuestionDto, rows []VoteCountRow, shareRows [
 				shares.Abstain += row.Share
 			}
 		}
+		passed := IsMajority(shares.For, totalShare)
+		canStillPass := CanStillPass(shares.Against, shares.Abstain, totalShare)
 		results = append(results, QuestionResultDto{
 			QuestionID:   question.ID,
 			Text:         question.Text,
@@ -86,8 +91,9 @@ func ToQuestionResults(questions []QuestionDto, rows []VoteCountRow, shareRows [
 			Total:        counts.For + counts.Against + counts.Abstain,
 			Shares:       shares,
 			TotalShare:   totalShare,
-			Passed:       IsMajority(shares.For, totalShare),
-			CanStillPass: CanStillPass(shares.Against, shares.Abstain, totalShare),
+			Passed:       passed,
+			CanStillPass: canStillPass,
+			Verdict:      QuestionVerdict(passed, canStillPass, decided),
 		})
 	}
 	return results

@@ -5512,6 +5512,11 @@
             },
             "type": "array"
           },
+          "sharesAddUp": {
+            "description": "True when the udziały of the association add up to the whole, up to rounding; false shows the warning about one vote per owner.",
+            "examples": [true],
+            "type": "boolean"
+          },
           "totalShare": {
             "description": "Total share (fraction) behind the cast ballots of the question, between 0 and 1.",
             "examples": [0.6125],
@@ -5549,6 +5554,7 @@
           "participatingShare",
           "totalShare",
           "withoutShareCount",
+          "sharesAddUp",
           "results",
           "ballots",
           "eligibleVoters",
@@ -8965,6 +8971,12 @@
             "examples": [0.6125],
             "format": "double",
             "type": "number"
+          },
+          "verdict": {
+            "description": "Outcome of the question: PASSED (carried), REJECTED (not carried) or OPEN (still being voted on).",
+            "enum": ["PASSED", "REJECTED", "OPEN"],
+            "examples": ["PASSED"],
+            "type": "string"
           }
         },
         "required": [
@@ -8975,7 +8987,8 @@
           "shares",
           "totalShare",
           "passed",
-          "canStillPass"
+          "canStillPass",
+          "verdict"
         ],
         "type": "object"
       },

@@ -61,7 +61,9 @@ func (s *Service) fillDetail(ctx context.Context, dto *voting.AdminDetailDto, fo
 	dto.ParticipatingShare = participating
 	dto.TotalShare = hoaShares.Total
 	dto.WithoutShareCount = hoaShares.WithoutShare
-	dto.Results = voting.ToQuestionResults(found.Source.Questions, counts, shareRows, hoaShares.Total)
+	dto.SharesAddUp = voting.SharesAddUp(hoaShares.Total)
+	decided := found.Source.Status != voting.StatusActive
+	dto.Results = voting.ToQuestionResults(found.Source.Questions, counts, shareRows, hoaShares.Total, decided)
 	dto.Ballots = make([]voting.VoterDto, len(ballots))
 	for i, ballot := range ballots {
 		dto.Ballots[i] = voting.ToVoterDto(ballot)

@@ -79,6 +79,7 @@ func registerSchemas(r *httpx.Router) {
 	httpx.EnumTypes[reflect.TypeOf(voting.Status(""))] = []string{"DRAFT", "ACTIVE", "CLOSED", "ARCHIVED"}
 	httpx.EnumTypes[reflect.TypeOf(voting.SortKey(""))] = []string{"title", "hoa", "status", "questions", "ballots", "endsAt", "createdAt"}
 	httpx.EnumTypes[reflect.TypeOf(voting.Choice(""))] = []string{"FOR", "AGAINST", "ABSTAIN"}
+	httpx.EnumTypes[reflect.TypeOf(voting.Verdict(""))] = []string{string(voting.VerdictPassed), string(voting.VerdictRejected), string(voting.VerdictOpen)}
 
 	r.RegisterSchema(http.MethodGet, "/api/votings/awaiting", httpx.RouteSchema{
 		OperationID: "countAwaitingVotings", Summary: "Count votings awaiting the caller's ballot",

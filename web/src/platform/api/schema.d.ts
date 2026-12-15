@@ -1333,6 +1333,11 @@ export interface components {
       /** @description Per-question results of the voting: the count and share of each answer. */
       results: components['schemas']['QuestionResult'][];
       /**
+       * @description True when the udziały of the association add up to the whole, up to rounding; false shows the warning about one vote per owner.
+       * @example true
+       */
+      sharesAddUp: boolean;
+      /**
        * Format: double
        * @description Total share (fraction) behind the cast ballots of the question, between 0 and 1.
        * @example 0.6125
@@ -3825,6 +3830,12 @@ export interface components {
        * @example 0.6125
        */
       totalShare: number;
+      /**
+       * @description Outcome of the question: PASSED (carried), REJECTED (not carried) or OPEN (still being voted on).
+       * @example PASSED
+       * @enum {string}
+       */
+      verdict: 'PASSED' | 'REJECTED' | 'OPEN';
     };
     /** @description Sort key and direction of meter readings. */
     ReadingSort: {

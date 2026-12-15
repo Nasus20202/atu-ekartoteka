@@ -7,9 +7,7 @@ import type { QuestionResultDto } from '@/lib/voting/dto/question-result-dto';
 import {
   formatPercent,
   QuestionVerdict,
-  questionVerdict,
   sharePercent,
-  sharesAddUp,
 } from '@/lib/voting/rules/results';
 import { VOTE_CHOICE_LABELS } from '@/lib/voting/rules/voting-status';
 import type { VoteChoice } from '@/lib/voting/types/voting';
@@ -21,6 +19,8 @@ interface Props {
   decided: boolean;
   /** Active apartments without a recorded udział; they weigh nothing */
   withoutShare: number;
+  /** The udziały of the association add up to the whole, from the server */
+  sharesAddUp: boolean;
   /** Udział of all active apartments, as a ratio of the whole */
   totalShare: number;
 }
@@ -30,10 +30,12 @@ export function VotingResults({
   choices,
   decided,
   withoutShare,
+  sharesAddUp,
   totalShare,
 }: Props) {
-  const verdicts = results.map((result) => questionVerdict(result, decided));
-  const passed = verdicts.filter((v) => v === QuestionVerdict.PASSED).length;
+  const passed = results.filter(
+    (result) => result.verdict === QuestionVerdict.PASSED
+  ).length;
 
   return (
     <div className={cn('space-y-4', REVEAL_CLASS)}>
@@ -45,7 +47,7 @@ export function VotingResults({
         Głosy liczone są według udziałów w nieruchomości wspólnej. Uchwała
         zapada, gdy za głosowało ponad 50% udziałów wszystkich lokali.
       </p>
-      {!sharesAddUp(totalShare) && (
+      {!sharesAddUp && (
         <p className="text-sm text-destructive">
           Suma udziałów wspólnoty wynosi {formatPercent(totalShare * 100)}, a
           nie 100%. Według art. 23 ust. 2a ustawy o własności lokali właściciele
@@ -66,7 +68,7 @@ export function VotingResults({
                 <span className="mr-2 text-muted-foreground">{index + 1}.</span>
                 {result.text}
               </span>
-              <QuestionVerdictBadge verdict={verdicts[index]} />
+              <QuestionVerdictBadge verdict={result.verdict} />
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">

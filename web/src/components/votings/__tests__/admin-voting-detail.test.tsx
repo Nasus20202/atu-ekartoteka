@@ -84,12 +84,14 @@ function detail(overrides: Record<string, unknown> = {}) {
         totalShare: 0.6,
         passed: false,
         canStillPass: true,
+        verdict: 'REJECTED',
       },
     ],
     ballotCount: 1,
     turnoutByApartmentsPercent: 50,
     turnoutBySharePercent: 50,
     totalShare: 0.6,
+    sharesAddUp: false,
     withoutShareCount: 0,
     participatingShare: 0.3,
     apartmentTotal: 2,
@@ -147,11 +149,13 @@ describe('AdminVotingDetail', () => {
     expect(screen.getByText('notify-dialog')).toBeInTheDocument();
   });
 
-  it('shows a verdict from the shares the API counted', async () => {
+  it('shows the verdict and the shares warning the API sent', async () => {
     await show(detail({ voting: voting('CLOSED') }));
 
-    // 0.3 of 0.6 is exactly half, which does not carry a resolution
     expect(await screen.findByText('Nieprzyjęta')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Suma udziałów wspólnoty wynosi 60%/)
+    ).toBeVisible();
   });
 
   it('flags a passed deadline and stops offering notifications', async () => {
