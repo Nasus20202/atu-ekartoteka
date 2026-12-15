@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.10] - 2026-12-15
+
+- feat(dashboard): lock the shorter column while the taller one scrolls
+- chore(deps): update github/codeql-action digest to 536ab0c (#1165)
+- fix(e2e): scroll to the page bottom to reach the test HOA card
+- fix(e2e): wait for the replica before checking the widened window
+- feat(grafana): hide http access logs in application logs panel
+- chore(deps): update dependency unpdf to v3.1.0 (#1163)
+
 ## [0.12.9] - 2026-12-15
 
 - feat(payments)!: return monthly figures as twelve-item arrays (#1162)
