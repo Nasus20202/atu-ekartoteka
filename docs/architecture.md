@@ -91,7 +91,11 @@ screens and queries use figures derived from the charge lines instead.
    is served with the head for the route; an unknown path gets the shell with
    status 404. The route table is `internal/platform/webshell/routes.json`, the
    one hand-written source: the server embeds it and the SPA imports it
-   (`@routes`). `pnpm generate:routes` writes the page patterns and guard names
+   (`@routes`). The server also builds `robots.txt` from it: each guarded
+   route's first segment is disallowed, so a new guarded section needs no
+   separate edit. Within one request the role, status and forced password
+   change are read from the database once and shared by its checks.
+   `pnpm generate:routes` writes the page patterns and guard names
    as TypeScript types, so a guard or page address the table does not declare
    fails the type check. A web test fails when the file-based route tree under
    `web/src/routes/` and the table list different pages.
