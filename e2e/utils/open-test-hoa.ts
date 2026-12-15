@@ -28,10 +28,6 @@ async function findTestHoaId(): Promise<string> {
   }
 }
 
-// Short lists fit on the first API page and render no sentinel at all, so the
-// scroll below must never wait on it longer than a single load.
-const SENTINEL_SCROLL_TIMEOUT_MS = 2000;
-
 /** The HOA list loads more HOAs as the sentinel scrolls into view, so keep scrolling until the card is rendered. */
 async function revealCard(page: Page, card: Locator): Promise<void> {
   const sentinel = page.getByTestId('infinite-scroll-sentinel');
@@ -43,9 +39,11 @@ async function revealCard(page: Page, card: Locator): Promise<void> {
     if ((await sentinel.count()) === 0)
       throw new Error('HOA card not loaded yet');
 
-    await sentinel.scrollIntoViewIfNeeded({
-      timeout: SENTINEL_SCROLL_TIMEOUT_MS,
-    });
+    // Jump to the page bottom instead of scrolling the sentinel into view: the
+    // element scroll can be smooth and stop short, so the next page is not requested.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
     throw new Error('HOA card not loaded yet');
   }).toPass();
 }
