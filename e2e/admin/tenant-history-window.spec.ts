@@ -120,10 +120,14 @@ test.describe('Tenant history window', () => {
       await expect(adminPage.getByText('Zapisano ustawienia')).toBeVisible();
 
       await tenantPage(page);
-      await page.goto('/dashboard/payments');
-      await expect(
-        page.getByText(`Rok ${hiddenYear}`).filter({ visible: true })
-      ).toBeVisible();
+      // Display reads come from the replica, which can trail the save by a few
+      // seconds, so reload until the widened window shows up.
+      await expect(async () => {
+        await page.goto('/dashboard/payments');
+        await expect(
+          page.getByText(`Rok ${hiddenYear}`).filter({ visible: true })
+        ).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 20_000, intervals: [1_000] });
     } finally {
       await setYearsBack(adminPage, DEFAULT_TENANT_HISTORY_YEARS_BACK);
     }
