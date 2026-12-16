@@ -3,6 +3,7 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -150,10 +151,14 @@ func TestVotingCountKeepsTheLastGoodCount(t *testing.T) {
 	logger, buf := bufferLogger()
 	stop, _ := registerVotingCountMetrics(context.Background(), provider, counter.count, logger, testInterval)
 
-	counter.set(nil, errors.New("db down"))
-	waitForCalls(t, counter.callCount, 2)
 	defer stop()
+
+	counter.set(nil, errors.New("db down"))
+	// The failure is logged after the counter is called, and earlier calls may
+	// predate the error, so wait for the log itself
+	require.Eventually(t, func() bool {
+		return strings.Contains(buf.String(), "Failed to update voting counts")
+	}, 2*time.Second, time.Millisecond, "failure logged")
 	v, _ := valueOf(points(t, reader, "ekartoteka.voting.count"), attrs{"status": "active"})
 	assert.InDelta(t, float64(2), v, 1e-9, "active = %v", v)
-	assert.Contains(t, buf.String(), "Failed to update voting counts", "failure logged")
 }

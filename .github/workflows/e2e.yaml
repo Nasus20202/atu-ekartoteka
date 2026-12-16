@@ -64,7 +64,14 @@ jobs:
         run: docker load --input "${{ runner.temp }}/ekartoteka-mocks-image.tar"
 
       - name: Start application and database
-        run: docker compose -f docker-compose.e2e.yaml up --no-build --wait --wait-timeout 180 ${{ matrix.services }}
+        # Registries and apt mirrors fail transiently; retry before failing the job
+        run: |
+          for attempt in 1 2 3; do
+            docker compose -f docker-compose.e2e.yaml up --no-build --wait --wait-timeout 180 ${{ matrix.services }} && exit 0
+            echo "Attempt $attempt failed" >&2
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
@@ -91,11 +98,25 @@ jobs:
 
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter @atu-ekartoteka/e2e exec playwright install ${{ matrix.browser }} --with-deps
+        # Registries and apt mirrors fail transiently; retry before failing the job
+        run: |
+          for attempt in 1 2 3; do
+            pnpm --filter @atu-ekartoteka/e2e exec playwright install ${{ matrix.browser }} --with-deps && exit 0
+            echo "Attempt $attempt failed" >&2
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm --filter @atu-ekartoteka/e2e exec playwright install-deps ${{ matrix.browser }}
+        # Registries and apt mirrors fail transiently; retry before failing the job
+        run: |
+          for attempt in 1 2 3; do
+            pnpm --filter @atu-ekartoteka/e2e exec playwright install-deps ${{ matrix.browser }} && exit 0
+            echo "Attempt $attempt failed" >&2
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Run E2E tests against the Docker image
         id: e2e
