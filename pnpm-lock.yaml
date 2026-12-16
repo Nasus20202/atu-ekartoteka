@@ -270,8 +270,8 @@ importers:
         specifier: 18.0.10
         version: 18.0.10
       nodemailer:
-        specifier: 10.6.6
-        version: 10.6.6
+        specifier: 10.6.7
+        version: 10.6.7
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -4002,10 +4002,6 @@ packages:
   node-sql-parser@5.4.0:
     resolution: {integrity: sha512-jVe6Z61gPcPjCElPZ6j8llB3wnqGcuQzefim1ERsqIakxnEy5JlzV7XKdO1KmacRG5TKwPc4vJTgSRQ0LfkbFw==}
     engines: {node: '>=8'}
-
-  nodemailer@10.6.6:
-    resolution: {integrity: sha512-ExGtgSByaI7csV6iLLlyFGMRo8c9xvVR+p8zvnguI4/ndjIHpAiSlA3mK7G6GGzl6IkCUvdt2ibUnf4SBDOHoA==}
-    engines: {node: '>=20.0.0'}
 
   nodemailer@10.6.7:
     resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
@@ -8649,8 +8645,6 @@ snapshots:
     dependencies:
       '@types/pegjs': 0.10.6
       big-integer: 1.6.52
-
-  nodemailer@10.6.6: {}
 
   nodemailer@10.6.7: {}
 
