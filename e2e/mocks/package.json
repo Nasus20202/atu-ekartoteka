@@ -7,7 +7,7 @@
     "pino": "10.4.0",
     "protobufjs": "8.8.1",
     "smtp-server": "3.21.11",
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   },
   "devDependencies": {
     "@types/smtp-server": "3.5.13"
