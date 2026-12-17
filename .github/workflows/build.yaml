@@ -85,7 +85,7 @@ jobs:
           for tar in "$DIR"/ekartoteka-image-*.tar; do
             arch=${tar##*-}; arch=${arch%.tar}
             regctl image import "ocidir://$layout:$arch" "$tar"
-            refs+=(--ref "ocidir://$layout:$arch")
+            refs+=(--ref "ocidir://$layout:$arch" --platform "linux/$arch")
           done
           regctl index create "ocidir://$layout:merged" "${refs[@]}"
           skopeo copy --all "oci:$layout:merged" "oci-archive:$DIR/ekartoteka-image.tar"
