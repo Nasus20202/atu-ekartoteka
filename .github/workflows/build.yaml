@@ -57,12 +57,6 @@ jobs:
     name: App
     needs: [platform]
     runs-on: ubuntu-26.04
-    services:
-      # A local registry joins the per-architecture images into one index.
-      registry:
-        image: registry:3.1.4@sha256:41d26afe8fcc6a4207477775043700b6a3af939268b9d5b44b8af9bd6aeef2c0
-        ports:
-          - 5000:5000
 
     steps:
       - name: Download Docker images
@@ -72,21 +66,29 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}
 
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+
+      - name: Install regctl
+        run: |
+          go install github.com/regclient/regclient/cmd/regctl@v0.10.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       - name: Merge the architectures into one image
         env:
           DIR: ${{ runner.temp }}
         run: |
+          layout="$DIR/merged-layout"
           refs=()
           for tar in "$DIR"/ekartoteka-image-*.tar; do
             arch=${tar##*-}; arch=${arch%.tar}
-            skopeo copy --all --dest-tls-verify=false \
-              "oci-archive:$tar" "docker://localhost:5000/ekartoteka:$arch"
-            refs+=("localhost:5000/ekartoteka:$arch")
+            regctl image import "ocidir://$layout:$arch" "$tar"
+            refs+=(--ref "ocidir://$layout:$arch")
           done
-          docker buildx imagetools create -t localhost:5000/ekartoteka:merged "${refs[@]}"
-          skopeo copy --all --src-tls-verify=false \
-            docker://localhost:5000/ekartoteka:merged \
-            "oci-archive:$DIR/ekartoteka-image.tar"
+          regctl index create "ocidir://$layout:merged" "${refs[@]}"
+          skopeo copy --all "oci:$layout:merged" "oci-archive:$DIR/ekartoteka-image.tar"
 
       - name: Assert the image reports the expected version
         env:
