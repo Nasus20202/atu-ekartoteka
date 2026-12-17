@@ -115,6 +115,11 @@ test.describe('Admin settlement import', () => {
     await file
       .getByRole('checkbox', { name: /Zastąp zapisane rozliczenie/ })
       .check();
+    // The notice about missing ticks animates out and then unmounts, moving
+    // the import button up; a click before that lands on empty space
+    await expect(
+      adminPage.getByText(/Niezaznaczone potwierdzenia/)
+    ).toBeHidden();
     await submit(adminPage, 'Importuj rozliczenia');
     await expect(stats(0, 1, 0)).toBeVisible();
   });
