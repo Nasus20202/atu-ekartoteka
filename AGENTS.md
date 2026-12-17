@@ -54,6 +54,7 @@
 - **Testing**: Remember about unit/integration/E2E testing. Go tests use testify (`require` for preconditions, `assert` for checks) - no hand-written `t.Error`/`t.Fatal` calls; `testifylint` and `forbidigo` enforce this in `make lint`
 - **Clean test output**: Read the `stderr` and `stdout` blocks of every test run, not just the pass/fail summary, and fix each warning as soon as it appears - React `act` and suspension warnings, jsdom "not implemented", Go test noise, unhandled rejections. Output that seems unrelated to the failing test is still a real defect or a test that models the browser incorrectly. Run the SPA suite non-interactively (`CI=1 pnpm test`) so the whole log is visible and nothing scrolls away.
 - **Dependencies**: Don't add useless dependencies to the codebase
+- **CLI tools**: Go CLI tools used by CI, the Makefile or scripts are declared in `tools/go.mod` and run with `go tool -modfile=tools/go.mod <name>`. Don't `go install` them in workflows or scripts, so their versions stay pinned and Renovate-tracked
 - **Delete old code**: If something is unused, just delete it
 - **Don't use magic numbers/strings**: Use types or constants instead
 - **Database queries**: Do all filtering, sorting, pagination and aggregation in the SQL query (`store/queries.sql`), never by loading rows and filtering them in Go. The one exception: when SQL cannot express a grouping (such as by a field of a related record), combining database-grouped results in Go is allowed with the user's approval, so ask first
