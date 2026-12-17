@@ -66,15 +66,13 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}
 
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-
-      - name: Install regctl
-        run: |
-          go install github.com/regclient/regclient/cmd/regctl@v0.10.0
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Merge the architectures into one image
         env:
@@ -84,10 +82,10 @@ jobs:
           refs=()
           for tar in "$DIR"/ekartoteka-image-*.tar; do
             arch=${tar##*-}; arch=${arch%.tar}
-            regctl image import "ocidir://$layout:$arch" "$tar"
+            go tool -modfile=tools/go.mod regctl image import "ocidir://$layout:$arch" "$tar"
             refs+=(--ref "ocidir://$layout:$arch" --platform "linux/$arch")
           done
-          regctl index create "ocidir://$layout:merged" "${refs[@]}"
+          go tool -modfile=tools/go.mod regctl index create "ocidir://$layout:merged" "${refs[@]}"
           skopeo copy --all "oci:$layout:merged" "oci-archive:$DIR/ekartoteka-image.tar"
 
       - name: Assert the image reports the expected version
