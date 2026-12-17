@@ -70,21 +70,30 @@ test.describe('Admin settlement import for a tenant', () => {
       ).toBeVisible();
     }
 
-    await adminPage.getByRole('button', { name: 'Według wspólnot' }).click();
+    // Display reads come from the replica, which replays the import a second
+    // late in E2E, so reload until the counts show up.
     const counts = adminPage
       .getByRole('row')
       .filter({ hasText: hoa.externalId })
       .getByRole('cell');
-    // The columns of utility and annual settlements
-    await expect(counts.nth(5)).toHaveText('1');
-    await expect(counts.nth(6)).toHaveText('1');
+    await expect(async () => {
+      await adminPage.reload();
+      await adminPage.getByRole('button', { name: 'Według wspólnot' }).click();
+      // The columns of utility and annual settlements
+      await expect(counts.nth(5)).toHaveText('1', { timeout: 2_000 });
+      await expect(counts.nth(6)).toHaveText('1', { timeout: 2_000 });
+    }).toPass({ timeout: 20_000, intervals: [1_000] });
 
     await login(page, tenant.email, E2E_PASSWORD);
-    await page.goto('/dashboard/settlements');
     const utilities = page.getByRole('region', {
       name: 'Wynik rozliczenia mediów',
     });
-    await expect(utilities).toContainText('Nadpłata za media');
+    await expect(async () => {
+      await page.goto('/dashboard/settlements');
+      await expect(utilities).toContainText('Nadpłata za media', {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 20_000, intervals: [1_000] });
     await expect(utilities).toContainText('150,40 zł');
     await expect(
       page.getByRole('region', { name: 'Ciepła woda (CW)' })
