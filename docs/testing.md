@@ -194,7 +194,7 @@ browsers.
 
 ### In CI
 
-The `Test & Build` workflow runs in four stages, each waiting on the one before:
+The `CI` workflow runs in four stages, each waiting on the one before:
 
 1. **Checks**: Go and web lint and tests, security scan, Helm chart validation.
 2. **Build**: the app image (amd64 and arm64 on `main` and tags, amd64 only on

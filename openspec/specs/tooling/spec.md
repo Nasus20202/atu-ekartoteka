@@ -642,7 +642,7 @@ CI SHALL report on a pull request in one comment, `CI results`, in which every j
 
 ### Requirement: CI Pipeline Stages
 
-The `Test & Build` workflow SHALL run in four stages, each waiting on the one before it: Checks (Go and web lint and tests, security scan, Helm chart validation), Build (the multi-architecture app image and the mocks image), Test image (E2E, performance, container scan) and Publish (image and Helm chart, on `main` and version tags only). A single `CI passed` job SHALL pass only when every job that runs on a pull request passed, and it is the required status check of the main branch.
+The `CI` workflow SHALL run in four stages, each waiting on the one before it: Checks (Go and web lint and tests, security scan, Helm chart validation), Build (the multi-architecture app image and the mocks image), Test image (E2E, performance, container scan) and Publish (image and Helm chart, on `main` and version tags only). A single `CI passed` job SHALL pass only when every job that runs on a pull request passed, and it is the required status check of the main branch.
 
 #### Scenario: A check fails
 

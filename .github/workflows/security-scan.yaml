@@ -1,7 +1,7 @@
 name: Security Scan
 
 on:
-  # Called from test-and-build.yaml for pull requests and pushes
+  # Called from ci.yaml for pull requests and pushes
   workflow_call:
   schedule:
     # Run daily at 2 AM UTC
