@@ -265,7 +265,8 @@ The system SHALL run the functional E2E tests on Chromium, Firefox and WebKit, e
 - **WHEN** it starts
 - **THEN** each browser runs in its own job with its own database stack, so the browsers run in parallel
 - **AND** the Chromium job starts the functional, visual and integrations apps with the mocks, while the Firefox and WebKit jobs start only the database and the functional app
-- **AND** the build workflow builds the mocks image in parallel with the app image and uploads it, so the Chromium job loads it instead of building it
+- **AND** the Build stage builds the mocks image in parallel with the app image and uploads it, so the Chromium job loads it instead of building it
+- **AND** the E2E jobs start only after the checks and the Build stage passed
 
 #### Scenario: WebKit renders at scale factor 1
 

@@ -54,7 +54,7 @@ jobs:
           compression-level: 1
 
   build:
-    name: App
+    name: App (multi-arch)
     needs: [platform]
     runs-on: ubuntu-26.04
 

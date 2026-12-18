@@ -5,7 +5,7 @@ on:
 
 jobs:
   container-scan:
-    name: Run
+    name: Container scan
     runs-on: ubuntu-26.04
 
     steps:
