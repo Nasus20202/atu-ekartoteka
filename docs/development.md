@@ -104,5 +104,6 @@ the other.
 The `Release version` workflow (run manually on `main`, choosing major, minor
 or patch) bumps the version in `package.json` and prepends the commit subjects
 since the last tag to `CHANGELOG.md`, so commit messages end up there as
-written. Pushes to `main` and version tags build the Docker image, run all the
-checks against it and, if they pass, publish it to `ghcr.io`.
+written. Pushes to `main` and version tags run the checks, build the Docker image,
+test it and, if everything passes, publish it to `ghcr.io` (stages in
+[testing](testing.md#in-ci)).

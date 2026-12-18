@@ -12,9 +12,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Four stages, each waiting on the one before it:
+# Checks -> Build -> Test image -> Publish.
 jobs:
   security-scan:
-    name: Security Scan
+    name: Checks
     permissions:
       contents: read
       security-events: write
@@ -22,41 +24,13 @@ jobs:
     uses: ./.github/workflows/security-scan.yaml
 
   lint-and-test:
-    name: Lint & Test
+    name: Checks
     permissions:
       pull-requests: write
     uses: ./.github/workflows/lint-and-test.yaml
 
-  build:
-    name: Build Docker Image
-    uses: ./.github/workflows/build.yaml
-
-  e2e:
-    name: E2E Tests
-    needs: [build]
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/e2e.yaml
-
-  performance:
-    name: Performance Tests
-    needs: [build]
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/performance.yaml
-
-  container-scan:
-    name: Container Scan
-    needs: [build]
-    permissions:
-      contents: read
-      security-events: write
-    uses: ./.github/workflows/container-scan.yaml
-
   chart:
-    name: Helm Chart
+    name: Checks / Helm chart
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -73,11 +47,67 @@ jobs:
       - name: Validate chart, baseline values and README
         run: ./scripts/check-chart.sh deploy/helm/atu-ekartoteka
 
+  build:
+    name: Build
+    needs: [security-scan, lint-and-test, chart]
+    uses: ./.github/workflows/build.yaml
+
+  e2e:
+    name: Test image
+    needs: [build]
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/e2e.yaml
+
+  performance:
+    name: Test image
+    needs: [build]
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/performance.yaml
+
+  container-scan:
+    name: Test image
+    needs: [build]
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/container-scan.yaml
+
   publish:
-    name: Publish Docker Image
-    needs: [security-scan, lint-and-test, e2e, performance, container-scan]
+    name: Publish
+    needs: [e2e, performance, container-scan]
     if: github.event_name != 'pull_request'
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/publish.yaml
+
+  # The required status check of the main branch: passes only when every
+  # stage that runs on a pull request passed.
+  result:
+    name: CI passed
+    needs:
+      [
+        security-scan,
+        lint-and-test,
+        chart,
+        build,
+        e2e,
+        performance,
+        container-scan,
+      ]
+    if: always()
+    runs-on: ubuntu-26.04
+    permissions: {}
+
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            test "$result" = success || { echo "a job finished as $result"; exit 1; }
+          done

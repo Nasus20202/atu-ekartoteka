@@ -194,13 +194,26 @@ browsers.
 
 ### In CI
 
+The `Test & Build` workflow runs in four stages, each waiting on the one before:
+
+1. **Checks**: Go and web lint and tests, security scan, Helm chart validation.
+2. **Build**: the app image (amd64 and arm64 on `main` and tags, amd64 only on
+   pull requests) and the mocks image.
+3. **Test image**: E2E, performance and the container scan, all against the
+   built image.
+4. **Publish**: the image and the Helm chart, on `main` and version tags only.
+
+A failing stage skips the ones after it, so a lint error never starts a build.
+`CI passed` is the one job that is red unless everything that ran passed; make it
+the required status check of `main`.
+
 The `E2E` workflow runs one job per browser in parallel. Each job uploads its
 report, and on failure its screenshots. `docker-compose.e2e.yaml` is the
 production image run three times, plus the mocks and a database. The Chromium
 job starts all of it; the Firefox and WebKit jobs run only functional projects,
 so they start just the database and the main app (`services` in the matrix).
-The `Build Docker Image` workflow builds the app and the mocks image in parallel
-and uploads both, so the test jobs only load them.
+The Build stage builds the app and the mocks image in parallel and uploads both,
+so the test jobs only load them.
 The WebKit projects render at a device scale factor of 1: the Safari profiles
 default to 2x and 3x, which software rendering on the runner cannot keep up
 with (`e2e/config/webkit.ts`).

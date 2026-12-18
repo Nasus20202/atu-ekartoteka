@@ -51,7 +51,7 @@ jobs:
           echo "chart_version=$VERSION" >> "$GITHUB_OUTPUT"
 
   publish:
-    name: Run
+    name: Push image
     needs: metadata
     runs-on: ubuntu-26.04
 
@@ -80,7 +80,7 @@ jobs:
           done
 
   chart-build:
-    name: Build Helm Chart
+    name: Build chart
     needs: metadata
     runs-on: ubuntu-26.04
     permissions:
@@ -124,7 +124,7 @@ jobs:
           compression-level: 0
 
   publish-chart:
-    name: Publish Helm Chart
+    name: Push chart
     needs: [metadata, chart-build]
     runs-on: ubuntu-26.04
     permissions:

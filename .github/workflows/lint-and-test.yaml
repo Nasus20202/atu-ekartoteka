@@ -169,16 +169,3 @@ jobs:
             fi
           } > web-report.md
           .github/scripts/ci-report.py web-coverage "Web: lint and tests" "$OUTCOME" web-report.md
-
-  # The required status check of the main branch: passes only when both the Go
-  # and the web jobs pass.
-  result:
-    name: Run
-    needs: [lint-and-test, web-lint-and-test]
-    if: always()
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Require the Go and web jobs to pass
-        run: |
-          test "${{ needs.lint-and-test.result }}" = success
-          test "${{ needs.web-lint-and-test.result }}" = success

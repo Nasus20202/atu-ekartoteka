@@ -640,6 +640,28 @@ CI SHALL report on a pull request in one comment, `CI results`, in which every j
 - **WHEN** it writes its section
 - **THEN** the section lists the job's failed steps (any check, not only the tests), the number of tests passed, failed and skipped (and flaky for E2E), and the names of the failed and flaky tests (at most 20), as `.github/scripts/test-summary.py` reads them from `go test -json`, the vitest JSON reporter and Playwright's output
 
+### Requirement: CI Pipeline Stages
+
+The `Test & Build` workflow SHALL run in four stages, each waiting on the one before it: Checks (Go and web lint and tests, security scan, Helm chart validation), Build (the multi-architecture app image and the mocks image), Test image (E2E, performance, container scan) and Publish (image and Helm chart, on `main` and version tags only). A single `CI passed` job SHALL pass only when every job that runs on a pull request passed, and it is the required status check of the main branch.
+
+#### Scenario: A check fails
+
+- **GIVEN** a pull request where the Go tests, the web tests, the security scan or the chart validation fail
+- **WHEN** the workflow runs
+- **THEN** the Build, Test image and Publish stages are skipped and `CI passed` fails
+
+#### Scenario: Pull request
+
+- **GIVEN** a pull request whose checks pass
+- **WHEN** the workflow runs
+- **THEN** the image is built for amd64 only, the Test image jobs run against it, nothing is published, and `CI passed` passes
+
+#### Scenario: Push to main or a version tag
+
+- **GIVEN** a push to `main` or a `v*.*.*` tag whose jobs all passed
+- **WHEN** the Test image stage finishes
+- **THEN** the tested image and the Helm chart are published under the same tags
+
 ### Requirement: Dependency Updates With Renovate
 
 Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, the Go tools (golangci-lint, govulncheck, deadcode) SHALL be `tool` directives in the separate module `tools/go.mod`, run with `go tool -modfile`, so the gomod manager updates them, and every other tool version pinned outside `package.json`/`go.mod` (k6) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
