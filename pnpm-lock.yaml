@@ -294,8 +294,8 @@ importers:
         specifier: 8.8.1
         version: 8.8.1
       smtp-server:
-        specifier: 3.21.12
-        version: 3.21.12
+        specifier: 3.22.0
+        version: 3.22.0
       tsx:
         specifier: 4.23.16
         version: 4.23.16
@@ -4542,8 +4542,8 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  smtp-server@3.21.12:
-    resolution: {integrity: sha512-jgPDCxmdjJoXVpzCbbbWTgd4cwIY1MR72xvPJAdzD8caItQG5JJPJTOIgUrdORoRJy4QDn9KALflEkxKmd81Dw==}
+  smtp-server@3.22.0:
+    resolution: {integrity: sha512-XqZKjqJKXLngPaf18lU4rfYVo7zMAQWkvkNaTmCMptA22nJP80qKdK4Jicfba/CbBkfU4C14l2qFdHiEKJhUCA==}
     engines: {node: '>=20.0.0'}
 
   solid-js@1.9.21:
@@ -9293,7 +9293,7 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  smtp-server@3.21.12:
+  smtp-server@3.22.0:
     dependencies:
       nodemailer: 10.6.7
       punycode.js: 2.3.1
