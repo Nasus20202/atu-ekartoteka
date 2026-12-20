@@ -11,7 +11,7 @@ import { MailView } from './mail-view';
 const NO_SUBJECT = '(no subject)';
 
 export function InboxPage() {
-  const { data, online, refresh } = useLive<CapturedMail[]>('mail', '/mail');
+  const { data, online } = useLive<CapturedMail[]>('mail', '/mail');
   const [filter, setFilter] = useState('');
   const { id: selectedId } = useParams({ strict: false });
   const visible = data?.filter(({ subject, to }) =>
@@ -33,7 +33,6 @@ export function InboxPage() {
         clear={{
           url: '/mail',
           question: 'Delete all captured messages?',
-          onCleared: refresh,
         }}
       />
       <main className="min-h-0 flex-1 overflow-y-auto">

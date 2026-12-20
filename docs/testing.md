@@ -263,9 +263,10 @@ Compose publishes the mock ports on all network interfaces (`4010:4010` and
 > them.
 
 Open http://localhost:4010 for an overview of the pages below. They are one
-React app in `e2e/mocks/ui`, built with Tailwind and TanStack Router. The mock
-server bundles it in memory when a page is opened, so there is no build step:
-edit a component and reload. The colours in `ui/styles.css` are copied from the
+React app in `e2e/mocks/ui`, built with Tailwind, TanStack Router and TanStack
+Query. Each page polls `/summary` every two seconds and reloads its list only
+when that store changed. The mock server bundles the app in memory when a page
+is opened, so there is no build step: edit a component and reload. The colours in `ui/styles.css` are copied from the
 main app's `web/src/pages/globals.css`; change both together.
 
 - **Email** - SMTP on `localhost:1025`. http://localhost:4010/inbox shows the
