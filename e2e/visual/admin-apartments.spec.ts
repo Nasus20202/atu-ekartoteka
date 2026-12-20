@@ -4,11 +4,11 @@
  */
 
 import { expect, test } from '../fixtures';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
 import {
   VISUAL_HOA_NAME,
   VISUAL_SECOND_HOA_NAME,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 test.describe('Visual: admin apartments', () => {
   test('HOA list', async ({ visualAdminPage }) => {

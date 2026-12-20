@@ -20,10 +20,10 @@ import {
   VISUAL_FIXED_NOW,
   VISUAL_MULTI_EMAIL,
   VISUAL_PASSWORD,
-} from './utils/test-credentials';
-import { stubTurnstileWidget } from './utils/turnstile-stub';
-import { REACT_PROPS_PREFIX } from './utils/wait-for-hydration';
-import { waitForSettledPage } from './utils/wait-for-settled-page';
+} from './utils/accounts/test-credentials';
+import { stubTurnstileWidget } from './utils/mocks/turnstile-stub';
+import { REACT_PROPS_PREFIX } from './utils/page/wait-for-hydration';
+import { waitForSettledPage } from './utils/page/wait-for-settled-page';
 
 const LOGIN_PAGE = '/login';
 const SUBMIT_LABEL = 'Zaloguj się';

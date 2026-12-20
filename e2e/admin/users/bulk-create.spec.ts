@@ -3,12 +3,12 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { createAccountForApartment } from '../../utils/bulk-account-fixtures';
-import { clickToCheck } from '../../utils/click-to-check';
-import { clickUntil } from '../../utils/click-until';
-import { createUnassignedApartment } from '../../utils/create-unassigned-apartment';
-import { openTestHoaCard } from '../../utils/open-test-hoa';
-import { isServerActionResponse } from '../../utils/server-actions';
+import { createAccountForApartment } from '../../utils/accounts/bulk-account-fixtures';
+import { createUnassignedApartment } from '../../utils/hoa/create-unassigned-apartment';
+import { openTestHoaCard } from '../../utils/hoa/open-test-hoa';
+import { clickToCheck } from '../../utils/page/click-to-check';
+import { clickUntil } from '../../utils/page/click-until';
+import { isServerActionResponse } from '../../utils/page/server-actions';
 
 const UNASSIGNED_APARTMENT_EMAIL = 'unassigned@e2e-test.com';
 

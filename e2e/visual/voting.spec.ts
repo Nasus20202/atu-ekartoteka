@@ -3,14 +3,14 @@
  */
 
 import { expect, test } from '../fixtures';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { waitForScrollSettled } from '../utils/scroll';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
+import { waitForScrollSettled } from '../utils/page/scroll';
 import {
   VISUAL_CONFIRM_TOKEN,
   VISUAL_VOTING_ACTIVE,
   VISUAL_VOTING_DRAFT,
   VISUAL_VOTING_RESULTS,
-} from '../utils/seed-visual-votings';
+} from '../utils/voting/seed-visual-votings';
 
 const TENANT_VOTINGS = '/dashboard/votings';
 const ADMIN_VOTINGS = '/admin/votings';

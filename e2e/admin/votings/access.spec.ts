@@ -1,13 +1,13 @@
 /** Who may open a published voting: approved owners of its association only. */
 
 import { expect, login, test } from '../../fixtures';
-import { createVotingTenant } from '../../utils/create-voting-tenant';
-import { createDraftVoting, publishVoting } from '../../utils/voting';
+import { createVotingTenant } from '../../utils/voting/create-voting-tenant';
+import { createDraftVoting, publishVoting } from '../../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../../utils/voting-hoa';
+} from '../../utils/voting/voting-hoa';
 
 test.describe('Voting access', () => {
   let hoa: VotingHoa;

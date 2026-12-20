@@ -3,7 +3,7 @@
  */
 
 import { expect, test } from '../fixtures';
-import { PROFILE_PASSWORD } from '../utils/test-credentials';
+import { PROFILE_PASSWORD } from '../utils/accounts/test-credentials';
 
 test.describe.serial('Profile', () => {
   test('user can view profile page', async ({ profilePage }) => {

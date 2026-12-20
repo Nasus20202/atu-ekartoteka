@@ -7,8 +7,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import type { DatabaseStatsDto } from '../support/dto/database-stats-dto';
 import type { ImportResponse } from '../support/dto/import-dto';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { selectImportFolder } from '../utils/select-import-folder';
+import { selectImportFolder } from '../utils/hoa/select-import-folder';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 const ENTITY_STATS = { created: 0, updated: 0, skipped: 0, deleted: 0 };
 const IMPORT_RESPONSE = {

@@ -3,12 +3,12 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { openUsersPage, searchUsers } from '../../utils/admin-users';
+import { openUsersPage, searchUsers } from '../../utils/accounts/admin-users';
 import {
   createScrollTestUsers,
   deleteScrollTestUsers,
-} from '../../utils/scroll-test-users';
-import { scrollUntilCount } from '../../utils/scroll-until-count';
+} from '../../utils/accounts/scroll-test-users';
+import { scrollUntilCount } from '../../utils/page/scroll-until-count';
 
 // More than the API's default page of 50 users
 const USER_COUNT = 55;

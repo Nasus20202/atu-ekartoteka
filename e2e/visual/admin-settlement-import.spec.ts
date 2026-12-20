@@ -5,9 +5,9 @@
 
 import { expect, test } from '../fixtures';
 import type { SettlementPreviewResponse } from '../support/dto/settlement-import-dto';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { SETTLEMENT_INPUT_SELECTOR } from '../utils/file-input';
-import { waitForHydration } from '../utils/wait-for-hydration';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
+import { SETTLEMENT_INPUT_SELECTOR } from '../utils/page/file-input';
+import { waitForHydration } from '../utils/page/wait-for-hydration';
 
 const FILE_NAME = 'rozliczenie.pdf';
 const TALL_VIEWPORT = 1600;

@@ -7,7 +7,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 const POLICY_LINK = 'Polityka prywatności';
 const VERSION_PATTERN = /^v\d+\.\d+\.\d+/;

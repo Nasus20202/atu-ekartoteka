@@ -3,8 +3,11 @@
  */
 
 import { expect, test } from '../fixtures';
-import { CURRENT_MONTH_PARAM, CURRENT_MONTH_YEAR } from '../utils/date-utils';
-import { openChargesMonth } from '../utils/navigation';
+import {
+  CURRENT_MONTH_PARAM,
+  CURRENT_MONTH_YEAR,
+} from '../utils/page/date-utils';
+import { openChargesMonth } from '../utils/page/navigation';
 
 test.describe('Charges', () => {
   test('lists the current month and shows its lines once opened', async ({

@@ -11,7 +11,7 @@ import {
   cronTool,
   deleteCronRuns,
   insertCronRun,
-} from '../utils/cron-tool';
+} from '../utils/db/cron-tool';
 
 const REPLICAS = 20;
 const SCHEDULER_REPLICAS = 3;

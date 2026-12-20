@@ -4,8 +4,8 @@
  */
 
 import { expect, test } from '../fixtures';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { waitForHydration } from '../utils/wait-for-hydration';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
+import { waitForHydration } from '../utils/page/wait-for-hydration';
 
 const ADMIN_VOTINGS = '/admin/votings';
 

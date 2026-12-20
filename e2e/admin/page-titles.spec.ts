@@ -10,7 +10,7 @@ import {
   openHoaApartments,
   openHoaList,
   openSeededApartmentDetails,
-} from '../utils/admin-apartments';
+} from '../utils/hoa/admin-apartments';
 
 const HOA_PATH = /\/admin\/apartments\/([^/?#]+)$/;
 const UNKNOWN_APARTMENT_ID = '00000000-0000-4000-8000-000000000000';

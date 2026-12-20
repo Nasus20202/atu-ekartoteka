@@ -4,13 +4,13 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { createDraftVoting } from '../../utils/voting';
+import { waitForHydration } from '../../utils/page/wait-for-hydration';
+import { createDraftVoting } from '../../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../../utils/voting-hoa';
-import { waitForHydration } from '../../utils/wait-for-hydration';
+} from '../../utils/voting/voting-hoa';
 
 const FIRST_QUESTION = 'Czy zgadzasz się na remont dachu?';
 

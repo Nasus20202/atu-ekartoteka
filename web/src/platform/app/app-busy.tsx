@@ -10,7 +10,7 @@ interface AppBusyProps {
  * session is still being read, a guard is waiting for the account, or the
  * visitor is about to be sent elsewhere. It shows nothing, so nobody sees a
  * part of a page they may not open; the attribute tells a caller that waits
- * for the page (the E2E harness, `e2e/utils/wait-for-settled-page.ts`) that
+ * for the page (the E2E harness, `e2e/utils/page/wait-for-settled-page.ts`) that
  * the page is not there yet.
  */
 export function AppBusy({ reason }: AppBusyProps) {

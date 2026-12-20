@@ -3,11 +3,11 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { clickToCheck } from '../../utils/click-to-check';
-import { createUniqueUnassignedApartment } from '../../utils/create-unique-unassigned-apartment';
-import { deleteApartment } from '../../utils/delete-apartment';
-import { isServerActionResponse } from '../../utils/server-actions';
-import { ADMIN_EMAIL } from '../../utils/test-credentials';
+import { ADMIN_EMAIL } from '../../utils/accounts/test-credentials';
+import { createUniqueUnassignedApartment } from '../../utils/hoa/create-unique-unassigned-apartment';
+import { deleteApartment } from '../../utils/hoa/delete-apartment';
+import { clickToCheck } from '../../utils/page/click-to-check';
+import { isServerActionResponse } from '../../utils/page/server-actions';
 
 test.describe.serial('Admin Users Filter', () => {
   let apartmentId: string;

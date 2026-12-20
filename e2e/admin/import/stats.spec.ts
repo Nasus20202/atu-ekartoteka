@@ -7,8 +7,8 @@
 import type { Locator, Page, Request } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
-import { TEST_HOA_NAME } from '../../utils/admin-apartments';
-import { expectNoHorizontalOverflow } from '../../utils/expect-no-horizontal-overflow';
+import { TEST_HOA_NAME } from '../../utils/hoa/admin-apartments';
+import { expectNoHorizontalOverflow } from '../../utils/page/expect-no-horizontal-overflow';
 
 const STATS_PATH = '/api/admin/stats';
 const ASSOCIATIONS_QUERY = '?associations=true';

@@ -4,6 +4,7 @@
  */
 
 import { expect, login, test } from '../../fixtures';
+import { E2E_PASSWORD } from '../../utils/accounts/test-credentials';
 import {
   addCharges,
   addImportApartment,
@@ -11,26 +12,25 @@ import {
   deleteImportHoa,
   type ImportApartment,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 import {
   createImportTenant,
   deleteImportTenant,
   type ImportTenant,
-} from '../../utils/settlement-import-tenant';
+} from '../../utils/settlements/settlement-import-tenant';
 import {
   fileSection,
   importPreviewed,
   importStats,
   pdfFile,
   previewSettlementFiles,
-} from '../../utils/settlement-preview';
+} from '../../utils/settlements/settlement-preview';
 import {
   annualPrintout,
   PRINTOUT_YEAR,
   utilityCharges,
   utilityPrintout,
-} from '../../utils/settlement-printouts';
-import { E2E_PASSWORD } from '../../utils/test-credentials';
+} from '../../utils/settlements/settlement-printouts';
 
 const IMPORT_PATHS = [
   '/api/admin/import/settlements/preview',

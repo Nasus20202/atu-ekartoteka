@@ -3,8 +3,8 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { openSeededApartmentDetails } from '../../utils/admin-apartments';
-import { CURRENT_MONTH_YEAR } from '../../utils/date-utils';
+import { openSeededApartmentDetails } from '../../utils/hoa/admin-apartments';
+import { CURRENT_MONTH_YEAR } from '../../utils/page/date-utils';
 
 const CURRENT_YEAR = new Date().getFullYear();
 

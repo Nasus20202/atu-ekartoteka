@@ -1,13 +1,13 @@
 /** A tenant with two apartments moving between their settlements. */
 
 import { expect, login, test } from '../fixtures';
+import { E2E_PASSWORD } from '../utils/accounts/test-credentials';
 import {
   assignSecondApartment,
   createSettlementTenant,
   deleteSettlementTenant,
   type SettlementTenant,
-} from '../utils/settlement-tenant';
-import { E2E_PASSWORD } from '../utils/test-credentials';
+} from '../utils/settlements/settlement-tenant';
 
 const PAGE = '/dashboard/settlements';
 

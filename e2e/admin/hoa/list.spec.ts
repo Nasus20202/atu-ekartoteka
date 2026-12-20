@@ -8,13 +8,13 @@ import {
   openHoaApartments,
   openHoaList,
   TEST_HOA,
-} from '../../utils/admin-apartments';
-import { setHoaImportDates } from '../../utils/set-hoa-import-dates';
+} from '../../utils/hoa/admin-apartments';
+import { setHoaImportDates } from '../../utils/hoa/set-hoa-import-dates';
 import {
   addImportApartment,
   createImportHoa,
   deleteImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 
 test.describe('Admin HOA list', () => {
   test('admin sees seeded HOA', async ({ adminPage }) => {

@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import nodemailer from 'nodemailer';
 
 import { LOCAL_HOST, MOCK_SMTP_PORT } from '../config/endpoints';
-import { MOCK_URL, waitForMail } from '../utils/mock-server';
+import { MOCK_URL, waitForMail } from '../utils/mocks/mock-server';
 
 const INBOX_URL = `${MOCK_URL}/inbox`;
 const CONFIRM_LINK = 'https://example.com/confirm?token=mock-inbox';

@@ -8,17 +8,20 @@ import {
   expectLoginRejected,
   submitLoginForm,
   submitRegistrationForm,
-} from '../utils/auth-forms';
-import { createCredentialsUser } from '../utils/create-credentials-user';
+} from '../utils/accounts/auth-forms';
+import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
+import {
+  E2E_PASSWORD,
+  WRONG_PASSWORD,
+} from '../utils/accounts/test-credentials';
 import {
   EXPORT_TIMEOUT_MS,
   pollUntil,
   SERVER_SPAN_KIND,
   SERVICE_NAME,
   TRACE_ID_PATTERN,
-} from '../utils/otlp';
-import { listLogs, listSpans } from '../utils/otlp-capture';
-import { E2E_PASSWORD, WRONG_PASSWORD } from '../utils/test-credentials';
+} from '../utils/mocks/otlp';
+import { listLogs, listSpans } from '../utils/mocks/otlp-capture';
 
 const REGISTER_SPAN = 'POST /api/auth/register';
 

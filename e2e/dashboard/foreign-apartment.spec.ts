@@ -1,12 +1,12 @@
 /** Charges and payments of an apartment are readable by its owner only. */
 
 import { expect, login, test } from '../fixtures';
+import { E2E_PASSWORD } from '../utils/accounts/test-credentials';
 import {
   createNeighbourApartment,
   deleteNeighbourApartment,
   type NeighbourApartment,
-} from '../utils/neighbour-apartment';
-import { E2E_PASSWORD } from '../utils/test-credentials';
+} from '../utils/hoa/neighbour-apartment';
 
 const CHARGES_NOT_FOUND = 'Naliczenia nie znalezione';
 const PAYMENTS_NOT_FOUND = 'Wpłaty nie znalezione';

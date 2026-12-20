@@ -4,8 +4,8 @@
  */
 
 import { expect, test } from '../fixtures';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { VISUAL_HOA_NAME } from '../utils/test-credentials';
+import { VISUAL_HOA_NAME } from '../utils/accounts/test-credentials';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 test.describe('Visual: admin users management', () => {
   test('create accounts for unassigned apartments', async ({

@@ -5,8 +5,8 @@
  */
 
 import { expect, test } from '../fixtures';
-import { getVisualDatabaseUrl } from '../utils/database-urls';
-import { setPrivacyPolicy as setPolicyIn } from '../utils/privacy-policy';
+import { getVisualDatabaseUrl } from '../utils/db/database-urls';
+import { setPrivacyPolicy as setPolicyIn } from '../utils/db/privacy-policy';
 
 // The visual app runs on its own database
 const setPrivacyPolicy = (text: string | null) =>

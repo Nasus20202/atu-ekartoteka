@@ -1,14 +1,14 @@
 /** Who voted what, and the counts: for the admin only. */
 
 import { expect, test } from '../../fixtures';
-import { createVotingTenant } from '../../utils/create-voting-tenant';
-import { seedOnlineBallot, seedVoting } from '../../utils/seed-voting';
-import { closeVoting } from '../../utils/voting';
+import { createVotingTenant } from '../../utils/voting/create-voting-tenant';
+import { seedOnlineBallot, seedVoting } from '../../utils/voting/seed-voting';
+import { closeVoting } from '../../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../../utils/voting-hoa';
+} from '../../utils/voting/voting-hoa';
 
 test.describe('Voting results', () => {
   let hoa: VotingHoa;

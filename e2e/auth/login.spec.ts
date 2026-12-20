@@ -8,8 +8,8 @@ import {
   USER_EMAIL,
   USER_NAME,
   USER_PASSWORD,
-} from '../utils/test-credentials';
-import { waitForAnimations } from '../utils/wait-for-animations';
+} from '../utils/accounts/test-credentials';
+import { waitForAnimations } from '../utils/page/wait-for-animations';
 
 test.describe('Login', () => {
   test.describe('Admin', () => {

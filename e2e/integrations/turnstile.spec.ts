@@ -4,15 +4,15 @@
 
 import { expect, test } from '../fixtures';
 import {
-  stubTurnstileWidget,
-  TURNSTILE_INVALID_TOKEN,
-  TURNSTILE_VALID_TOKEN,
-} from '../utils/mock-server';
-import {
   E2E_PASSWORD,
   USER_EMAIL,
   USER_PASSWORD,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
+import {
+  stubTurnstileWidget,
+  TURNSTILE_INVALID_TOKEN,
+  TURNSTILE_VALID_TOKEN,
+} from '../utils/mocks/mock-server';
 
 async function submitLogin(page: import('@playwright/test').Page) {
   await page.goto('/login');

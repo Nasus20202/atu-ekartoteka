@@ -8,8 +8,8 @@
 import {
   getFunctionalDatabaseUrl,
   getVisualDatabaseUrl,
-} from './utils/database-urls';
-import { ensureDatabase } from './utils/ensure-database';
+} from './utils/db/database-urls';
+import { ensureDatabase } from './utils/db/ensure-database';
 
 async function prepareDatabases() {
   if (!process.env.DATABASE_URL) {

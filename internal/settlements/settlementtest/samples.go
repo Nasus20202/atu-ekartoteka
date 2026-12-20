@@ -21,7 +21,7 @@ func meter(device, serial, label string, year int, values [3]string) string {
 }
 
 // UtilitySample is the utility settlement of one year that
-// e2e/utils/settlement-samples.ts seeds: fictional, and it adds up.
+// e2e/utils/settlements/settlement-samples.ts seeds: fictional, and it adds up.
 func UtilitySample(year int) (settlements.UtilityData, error) {
 	y := strconv.Itoa(year)
 	whole := "01/05/" + y + " 30/09/" + y
@@ -59,7 +59,7 @@ func UtilitySample(year int) (settlements.UtilityData, error) {
 }
 
 // AnnualSample is the annual settlement of one year that
-// e2e/utils/settlement-samples.ts seeds.
+// e2e/utils/settlements/settlement-samples.ts seeds.
 func AnnualSample(year int) (settlements.AnnualData, error) {
 	y := strconv.Itoa(year)
 	period := [2]string{"01/01/" + y, "31/12/" + y}

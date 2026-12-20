@@ -3,9 +3,9 @@
  */
 
 import { expect, test } from '../fixtures';
-import { getVisualDatabaseUrl } from '../utils/database-urls';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
-import { setPrivacyPolicy as setPolicyIn } from '../utils/privacy-policy';
+import { getVisualDatabaseUrl } from '../utils/db/database-urls';
+import { setPrivacyPolicy as setPolicyIn } from '../utils/db/privacy-policy';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 // The settings page shows whether a policy is published, and the privacy
 // policy spec publishes and clears it on the same database: start from the

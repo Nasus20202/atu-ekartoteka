@@ -5,8 +5,8 @@
 import type { Page } from '@playwright/test';
 
 import { expect, login, test } from '../fixtures';
-import { createCredentialsUser } from '../utils/create-credentials-user';
-import { deleteUserAndApartmentsByEmail } from '../utils/delete-user-and-apartments-by-email';
+import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
+import { deleteUserAndApartmentsByEmail } from '../utils/accounts/delete-user-and-apartments-by-email';
 
 const ORPHANED_PASSWORD = 'OrphanedPassword123!';
 const ORPHANED_NAME = 'E2E Orphaned User';

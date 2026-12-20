@@ -6,11 +6,11 @@
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 
-import { cleanTestData } from './utils/clean-test-data';
+import { cleanTestData } from './utils/db/clean-test-data';
 import {
   getFunctionalDatabaseUrl,
   getVisualDatabaseUrl,
-} from './utils/database-urls';
+} from './utils/db/database-urls';
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });

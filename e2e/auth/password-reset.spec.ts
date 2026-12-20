@@ -3,12 +3,12 @@
  */
 
 import { expect, test } from '../fixtures';
-import { createResetToken } from '../utils/create-reset-token';
+import { createResetToken } from '../utils/accounts/create-reset-token';
 import {
   RESET_TOKEN,
   USER_EMAIL,
   USER_PASSWORD,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
 
 const NEW_PASSWORD = 'NewPassword123!';
 

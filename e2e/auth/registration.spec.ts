@@ -3,7 +3,7 @@
  */
 
 import { expect, test } from '../fixtures';
-import { E2E_PASSWORD, USER_EMAIL } from '../utils/test-credentials';
+import { E2E_PASSWORD, USER_EMAIL } from '../utils/accounts/test-credentials';
 
 test.describe('Registration', () => {
   test('new user can create an account', async ({ page }) => {

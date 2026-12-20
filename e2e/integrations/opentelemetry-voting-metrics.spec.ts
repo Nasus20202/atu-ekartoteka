@@ -6,16 +6,19 @@
  */
 
 import { expect, test } from '../fixtures';
-import { loginWithTurnstile } from '../utils/mock-server';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+} from '../utils/accounts/test-credentials';
+import { loginWithTurnstile } from '../utils/mocks/mock-server';
 import {
   hasMetricPoint,
   latestPointValue,
   METRIC_EXPORT_TIMEOUT_MS,
   pollUntil,
-} from '../utils/otlp';
-import { listMetrics } from '../utils/otlp-capture';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
-import { CONFIRM_PATH, requestLink } from '../utils/vote-link-request';
+} from '../utils/mocks/otlp';
+import { listMetrics } from '../utils/mocks/otlp-capture';
+import { CONFIRM_PATH, requestLink } from '../utils/voting/vote-link-request';
 import {
   closeVoting,
   confirmAdminAction,
@@ -24,13 +27,13 @@ import {
   expireVoteConfirmations,
   expireVotingDeadline,
   publishVoting,
-} from '../utils/voting';
+} from '../utils/voting/voting';
 import {
   BALLOT,
   EXPECTED_POINTS,
   VOTING_COUNT,
   VOTING_STATUSES,
-} from '../utils/voting-metric-points';
+} from '../utils/voting/voting-metric-points';
 
 const SECOND_MS = 1000;
 // Room for the flows before the export wait: the cap costs nothing when they are fast

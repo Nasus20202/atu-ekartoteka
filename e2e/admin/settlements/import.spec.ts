@@ -12,13 +12,13 @@ import {
   type FixtureUtilityPage,
   utilityPage,
 } from '../../support/settlement-pdf/utility-page';
-import { SETTLEMENT_INPUT_SELECTOR } from '../../utils/file-input';
+import { SETTLEMENT_INPUT_SELECTOR } from '../../utils/page/file-input';
 import {
   createSettlementTestHoa,
   deleteSettlementTestHoa,
   SETTLEMENT_OWNER,
   type SettlementTestHoa,
-} from '../../utils/settlement-test-hoa';
+} from '../../utils/settlements/settlement-test-hoa';
 
 const FILE_NAME = 'rozliczenie.pdf';
 const PREVIEW_PATH = '/api/admin/import/settlements/preview';

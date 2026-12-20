@@ -5,8 +5,8 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { stubVisibleTurnstileWidget } from '../utils/mock-server';
-import { waitForAnimations } from '../utils/wait-for-animations';
+import { stubVisibleTurnstileWidget } from '../utils/mocks/mock-server';
+import { waitForAnimations } from '../utils/page/wait-for-animations';
 
 const googleButton = (page: Page) =>
   page.getByRole('button', { name: /Zaloguj się przez Google/i });

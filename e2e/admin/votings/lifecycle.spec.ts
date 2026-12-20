@@ -4,7 +4,8 @@
  */
 
 import { expect, login, test } from '../../fixtures';
-import { createVotingTenant } from '../../utils/create-voting-tenant';
+import { waitForReplicaCatchUp } from '../../utils/db/wait-for-replica';
+import { createVotingTenant } from '../../utils/voting/create-voting-tenant';
 import {
   closeVoting,
   confirmAdminAction,
@@ -14,8 +15,7 @@ import {
   publishVoting,
   reopen,
   tomorrowForDeadlineField,
-} from '../../utils/voting';
-import { waitForReplicaCatchUp } from '../../utils/wait-for-replica';
+} from '../../utils/voting/voting';
 
 const NOT_FOUND = 'Strona nie znaleziona';
 const ABSTAIN = 'Wstrzymał(a) się';

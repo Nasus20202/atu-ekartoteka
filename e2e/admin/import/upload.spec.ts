@@ -7,7 +7,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 
 import { expect, test } from '../../fixtures';
-import { FILE_INPUT_SELECTOR } from '../../utils/file-input';
+import { FILE_INPUT_SELECTOR } from '../../utils/page/file-input';
 
 test.describe('Admin Data Import', () => {
   test('admin can import HOA data and see apartments', async ({

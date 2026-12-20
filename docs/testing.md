@@ -106,7 +106,7 @@ E2E_SLOT=7 pnpm exec playwright test --project=chromium e2e/auth
 ```
 
 The database name in `DATABASE_URL` is ignored; only its server is used.
-`e2e/config/endpoints.ts` derives the ports and `e2e/utils/database-urls.ts`
+`e2e/config/endpoints.ts` derives the ports and `e2e/utils/db/database-urls.ts`
 the database names. `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_VISUAL_BASE_URL`,
 `PLAYWRIGHT_INTEGRATIONS_BASE_URL`, `MOCK_URL` and `MOCK_HOST` still override
 the derived addresses.
@@ -155,23 +155,28 @@ instead of writing queries inline (ESLint enforces this). Sample import files ar
 in `e2e/test-data/import/`.
 
 Projects run in parallel against one database, and some specs create their own
-HOA and delete it when they finish (`e2e/utils/scroll-test-hoa.ts`). A test that
+HOA and delete it when they finish (`e2e/utils/hoa/scroll-test-hoa.ts`). A test that
 needs a HOA therefore opens the seeded one (`TEST_HOA` in
-`e2e/utils/admin-apartments.ts`) instead of the first card in the list: a card
+`e2e/utils/hoa/admin-apartments.ts`) instead of the first card in the list: a card
 another spec owns can disappear between the render and the click, and the page
 then shows "not found".
 
 The Docker stack reads lists from a replica that replays one second behind
 the primary, and signing in does not make the browser read from the primary.
+Shared helpers are in `e2e/utils`, grouped by what they work on: `db` (connection,
+SQL files, seeding, replica waits), `accounts`, `hoa` (associations, apartments,
+charges, import files), `settlements`, `voting`, `page` (clicking, scrolling,
+waiting) and `mocks` (mail, captcha, telemetry).
+
 A helper that writes straight to the database (seeding, changing or deleting
 rows a page then shows) therefore waits before it returns: for one row with
 `waitForReplicaVisible`, or for the replica to replay everything written so far
-with `waitForReplicaCatchUp` (both in `e2e/utils/wait-for-replica.ts`).
+with `waitForReplicaCatchUp` (both in `e2e/utils/db/wait-for-replica.ts`).
 
 `e2e/fixtures.ts` wraps `page.goto`, so a navigation the browser aborts does not
 fail the test: the wrapper waits for the navigation that won, then for React to
 mount on `#root` and for every loading skeleton on the page to be replaced by
-its data (`e2e/utils/wait-for-settled-page.ts`). A server redirect and a soft
+its data (`e2e/utils/page/wait-for-settled-page.ts`). A server redirect and a soft
 navigation the app is still running both abort the request; Chromium resolves
 the redirected page, Firefox rejects it with `NS_ERROR_FAILURE`,
 `NS_BINDING_ABORTED` or, when it has no message for the code, `<unknown error>`.

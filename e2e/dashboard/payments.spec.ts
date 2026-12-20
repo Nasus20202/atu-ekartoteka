@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { POLISH_MONTHS } from '../utils/date-utils';
+import { POLISH_MONTHS } from '../utils/page/date-utils';
 
 const CURRENT_YEAR = new Date().getFullYear();
 

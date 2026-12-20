@@ -31,8 +31,8 @@ import { webkitUse } from './config/webkit';
 import {
   getFunctionalDatabaseUrl,
   getVisualDatabaseUrl,
-} from './utils/database-urls';
-import { TIMEZONE_ID } from './utils/timezone';
+} from './utils/db/database-urls';
+import { TIMEZONE_ID } from './utils/page/timezone';
 
 // Load environment variables from .env file
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });

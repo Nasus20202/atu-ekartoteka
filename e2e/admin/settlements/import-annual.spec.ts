@@ -18,7 +18,7 @@ import {
   deleteImportHoa,
   type ImportApartment,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 import {
   fileSection,
   importButton,
@@ -26,7 +26,7 @@ import {
   importStats,
   pdfFile,
   previewSettlementFiles,
-} from '../../utils/settlement-preview';
+} from '../../utils/settlements/settlement-preview';
 import {
   annualCharges,
   annualPeriod,
@@ -34,7 +34,7 @@ import {
   hotWaterItem,
   printedAddress,
   PRINTOUT_YEAR,
-} from '../../utils/settlement-printouts';
+} from '../../utils/settlements/settlement-printouts';
 
 const FILE = 'koszty.pdf';
 const NOT_VERIFIED = /brak naliczeń rozliczeniowych wspólnoty/;

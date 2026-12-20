@@ -6,8 +6,8 @@ import { expect, test } from '../../fixtures';
 import {
   createScrollTestHoa,
   deleteScrollTestHoa,
-} from '../../utils/scroll-test-hoa';
-import { scrollUntilCount } from '../../utils/scroll-until-count';
+} from '../../utils/hoa/scroll-test-hoa';
+import { scrollUntilCount } from '../../utils/page/scroll-until-count';
 
 const APARTMENT_COUNT = 45;
 const LOAD_TIMEOUT_MS = 10000;

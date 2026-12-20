@@ -12,14 +12,14 @@ import {
   createImportHoa,
   deleteImportHoa,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 import {
   fileSection,
   importButton,
   pdfFile,
   previewSettlementFiles,
-} from '../../utils/settlement-preview';
-import { utilityPrintout } from '../../utils/settlement-printouts';
+} from '../../utils/settlements/settlement-preview';
+import { utilityPrintout } from '../../utils/settlements/settlement-printouts';
 
 const FILE = 'tresc.pdf';
 // The row below the apartment, inside the record

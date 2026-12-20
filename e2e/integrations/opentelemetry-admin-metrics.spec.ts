@@ -12,20 +12,23 @@ import {
   openUsersPage,
   showAllUsers,
   userCard,
-} from '../utils/admin-users';
-import { assignExistingOwner } from '../utils/assign-existing-owner';
-import { createUniqueUnassignedApartment } from '../utils/create-unique-unassigned-apartment';
-import { createUserWithUnassignedApartment } from '../utils/create-user-with-unassigned-apartment';
-import { createVotingTenant } from '../utils/create-voting-tenant';
-import { loginWithTurnstile } from '../utils/mock-server';
+} from '../utils/accounts/admin-users';
+import { assignExistingOwner } from '../utils/accounts/assign-existing-owner';
+import { createUserWithUnassignedApartment } from '../utils/accounts/create-user-with-unassigned-apartment';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+} from '../utils/accounts/test-credentials';
+import { createUniqueUnassignedApartment } from '../utils/hoa/create-unique-unassigned-apartment';
+import { loginWithTurnstile } from '../utils/mocks/mock-server';
 import {
   hasMetricPoint,
   METRIC_EXPORT_TIMEOUT_MS,
   pollUntil,
-} from '../utils/otlp';
-import { listMetrics } from '../utils/otlp-capture';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
-import { createDraftVoting, enterMeetingBallot } from '../utils/voting';
+} from '../utils/mocks/otlp';
+import { listMetrics } from '../utils/mocks/otlp-capture';
+import { createVotingTenant } from '../utils/voting/create-voting-tenant';
+import { createDraftVoting, enterMeetingBallot } from '../utils/voting/voting';
 
 const SECOND_MS = 1000;
 const METRIC_TEST_MARGIN_MS = 100 * SECOND_MS;

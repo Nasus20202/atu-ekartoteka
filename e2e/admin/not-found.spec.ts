@@ -3,7 +3,11 @@
  */
 
 import { expect, test } from '../fixtures';
-import { cardWithText, openHoaList, TEST_HOA } from '../utils/admin-apartments';
+import {
+  cardWithText,
+  openHoaList,
+  TEST_HOA,
+} from '../utils/hoa/admin-apartments';
 
 const MISSING_ID = '00000000-0000-0000-0000-000000000000';
 

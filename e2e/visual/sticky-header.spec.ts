@@ -5,8 +5,8 @@
 import { type Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { waitForScrollSettled } from '../utils/scroll';
-import { VISUAL_YEAR } from '../utils/test-credentials';
+import { VISUAL_YEAR } from '../utils/accounts/test-credentials';
+import { waitForScrollSettled } from '../utils/page/scroll';
 
 const CHARGES_MONTH_QUERY = `?month=${VISUAL_YEAR}-12`;
 // Snapshots turn the navbar static so tall screenshots do not draw it over the

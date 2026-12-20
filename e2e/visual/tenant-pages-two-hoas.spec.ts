@@ -4,7 +4,7 @@
  */
 
 import { expect, test } from '../fixtures';
-import { VISUAL_YEAR } from '../utils/test-credentials';
+import { VISUAL_YEAR } from '../utils/accounts/test-credentials';
 
 const PAGES = [
   { name: 'dashboard', path: '/dashboard' },

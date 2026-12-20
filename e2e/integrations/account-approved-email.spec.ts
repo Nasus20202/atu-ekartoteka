@@ -7,20 +7,20 @@ import {
   approveWithApartment,
   openUsersPage,
   userCard,
-} from '../utils/admin-users';
-import { createUniqueUnassignedApartment } from '../utils/create-unique-unassigned-apartment';
-import { expectDeliveredEmail } from '../utils/email-assertions';
+} from '../utils/accounts/admin-users';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  E2E_PASSWORD,
+} from '../utils/accounts/test-credentials';
+import { createUniqueUnassignedApartment } from '../utils/hoa/create-unique-unassigned-apartment';
+import { expectDeliveredEmail } from '../utils/mocks/email-assertions';
 import {
   loginWithTurnstile,
   stubTurnstileWidget,
   TURNSTILE_VALID_TOKEN,
   waitForMail,
-} from '../utils/mock-server';
-import {
-  ADMIN_EMAIL,
-  ADMIN_PASSWORD,
-  E2E_PASSWORD,
-} from '../utils/test-credentials';
+} from '../utils/mocks/mock-server';
 
 const APPROVED_SUBJECT = 'Twoje konto zostało zatwierdzone';
 

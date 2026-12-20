@@ -13,7 +13,7 @@ import {
   createImportHoa,
   deleteImportHoa,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 import {
   fileSection,
   importButton,
@@ -22,11 +22,11 @@ import {
   pdfFile,
   previewSettlementFiles,
   switchOnImportOption,
-} from '../../utils/settlement-preview';
+} from '../../utils/settlements/settlement-preview';
 import {
   utilityCharges,
   utilityPrintout,
-} from '../../utils/settlement-printouts';
+} from '../../utils/settlements/settlement-printouts';
 
 const FILE = 'kontrola.pdf';
 const OWNER = 'Importowa Alina';
