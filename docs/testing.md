@@ -179,10 +179,13 @@ the redirected page, Firefox rejects it with `NS_ERROR_FAILURE`,
 `e2e/mocks` is a small server Playwright starts for the integrations project: it
 captures email (SMTP on port 1025), serves a sign-in form for Google's OpenID
 endpoints and verifies Turnstile tokens, and receives OpenTelemetry exports as
-OTLP/HTTP JSON at `/otlp/v1/{traces,metrics,logs}` (HTTP on port 4010; both
+OTLP/HTTP protobuf or JSON at `/otlp/v1/{traces,metrics,logs}` (HTTP on port 4010; both
 move with `E2E_SLOT`, which Playwright passes as `MOCK_HTTP_PORT` and
 `MOCK_SMTP_PORT`). The specs
-read them back from `/otlp/captured/{signal}`. It logs JSON lines to stdout; set
+read them back from `/otlp/captured/{signal}`; the newest 2000 exports of each
+signal are kept, as are the newest 2000 mails, sign-ins and captcha checks. `e2e/mocks/otlp/otlp.proto` lists the OTLP fields the mock decodes;
+any other field is dropped, so add it there before a spec reads it.
+The server logs JSON lines to stdout; set
 `LOG_LEVEL` (default `info`) to change how much. `pnpm mocks` runs it on its own.
 Its dependencies are listed in
 `e2e/mocks/package.json`; `docker/Dockerfile.mocks` exports only that package
@@ -254,16 +257,31 @@ Compose publishes the mock ports on all network interfaces (`4010:4010` and
 > trust, and stop them with `docker compose stop mocks` when you do not need
 > them.
 
-- **Email** - SMTP on `localhost:1025`. Open http://localhost:4010/inbox to read
-  the captured mail, filter it by recipient or subject, and clear it.
+Open http://localhost:4010 for an overview of the pages below. They are one
+React app in `e2e/mocks/ui`, built with Tailwind and TanStack Router. The mock
+server bundles it in memory when a page is opened, so there is no build step:
+edit a component and reload. The colours in `ui/styles.css` are copied from the
+main app's `web/src/pages/globals.css`; change both together.
+
+- **Email** - SMTP on `localhost:1025`. http://localhost:4010/inbox shows the
+  captured mail, filters it by recipient or subject, and clears it.
 - **Google sign-in** - the Google button opens a form at
   http://localhost:4010/google/authorize that asks for an email address and an
-  optional name. One address is always the same Google account. An identity
-  queued through `/google/identity` (the specs do this) takes priority over the
-  form.
+  optional name. One address is always the same Google account.
+  http://localhost:4010/google lists who signed in and can queue an account,
+  which then signs in once without the form. The specs queue theirs through
+  `/google/identity`.
+- **Telemetry** - set `OTEL_EXPORTER_ENDPOINT=http://localhost:4010/otlp` in
+  `.env` to send the app's telemetry to the mock, then open
+  http://localhost:4010/telemetry. It shows each trace as a timeline of spans,
+  the logs by level or by trace, and a graph of every metric series. The mock
+  takes OTLP over HTTP only, so leave `OTEL_EXPORTER_OTLP_PROTOCOL` unset. For
+  dashboards and longer history use Grafana, see
+  [Telemetry](deployment.md#telemetry).
 - **Captcha** - Cloudflare's test keys. The widget produces Cloudflare's dummy
   token, which the mock accepts. The site key `2x00000000000000000000AB` makes
-  the widget fail every time, to try the refusal path. The widget script still
+  the widget fail every time, to try the refusal path.
+  http://localhost:4010/turnstile lists the tokens the app asked to verify. The widget script still
   loads from Cloudflare, so the machine needs internet access for it.
 
 ## Visual snapshots

@@ -7,9 +7,10 @@ import {
   MOCK_HTTP_PORT,
   MOCK_SMTP_PORT,
   OTLP_PATH,
+  SUMMARY_PATH,
   TURNSTILE_PATH,
 } from './constants';
-import { handleGoogle } from './google-routes';
+import { handleGoogle } from './google/routes';
 import {
   HTTP_BAD_REQUEST,
   HTTP_OK,
@@ -18,12 +19,13 @@ import {
   type RouteContext,
   sendJson,
 } from './http';
-import { handleInboxRoute } from './inbox-routes';
 import { createMockLogger } from './logger';
-import { handleMail } from './mail-routes';
-import { handleOtlp } from './otlp-routes';
-import { startSmtpServer } from './smtp';
-import { handleTurnstile } from './turnstile-routes';
+import { handleMail } from './mail/routes';
+import { startSmtpServer } from './mail/smtp';
+import { handleOtlp } from './otlp/routes';
+import { summarize } from './summary';
+import { handleTurnstile } from './turnstile/routes';
+import { closeBundler, handleUi } from './ui-routes';
 
 const log = createMockLogger('mock:http');
 
@@ -33,13 +35,17 @@ const PREFIXED_ROUTES: [string, (ctx: RouteContext) => unknown][] = [
   [OTLP_PATH, handleOtlp],
 ];
 
+// Polled by probes and by the open pages
+const POLLED_PATHS = [HEALTH_PATH, SUMMARY_PATH, MAIL_PATH];
+
 type RequestLevel = 'debug' | 'info' | 'warn' | 'error';
 
-/** Health probes and telemetry exports repeat every few seconds, so they stay at debug level. */
+/** Polling and telemetry exports repeat every few seconds, so they stay at debug level. */
 function requestLevel(path: string, status: number): RequestLevel {
   if (status >= HTTP_SERVER_ERROR) return 'error';
   if (status >= HTTP_BAD_REQUEST) return 'warn';
-  const repeated = path === HEALTH_PATH || path.startsWith(`${OTLP_PATH}/v1/`);
+  const repeated =
+    POLLED_PATHS.includes(path) || path.startsWith(`${OTLP_PATH}/`);
   return repeated ? 'debug' : 'info';
 }
 
@@ -72,7 +78,8 @@ async function handle(
 
   if (pathname === HEALTH_PATH) return sendJson(res, HTTP_OK, { ok: true });
   if (pathname === MAIL_PATH) return handleMail(context(MAIL_PATH));
-  if (await handleInboxRoute(req, res, pathname)) return;
+  if (pathname === SUMMARY_PATH) return sendJson(res, HTTP_OK, summarize());
+  if (req.method === 'GET' && (await handleUi(res, pathname))) return;
 
   for (const [prefix, handler] of PREFIXED_ROUTES) {
     if (pathname.startsWith(`${prefix}/`)) {
@@ -100,10 +107,10 @@ export async function startMockServer() {
     'E2E mocks ready'
   );
   return {
-    close: () =>
-      new Promise<void>((resolve) => {
-        smtp.close();
-        http.close(() => resolve());
-      }),
+    close: async () => {
+      smtp.close();
+      await closeBundler();
+      await new Promise<void>((resolve) => http.close(() => resolve()));
+    },
   };
 }

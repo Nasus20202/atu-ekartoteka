@@ -1,0 +1,52 @@
+@import 'tailwindcss' source('./');
+
+/* The colours, font and radius of the main app (web/src/pages/globals.css) */
+@theme {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --radius-lg: 0.5rem;
+  --radius-md: calc(0.5rem - 2px);
+
+  --color-background: light-dark(hsl(0 0% 100%), hsl(222.2 84% 4.9%));
+  --color-foreground: light-dark(hsl(222.2 84% 4.9%), hsl(210 40% 98%));
+  --color-primary: light-dark(hsl(221.2 83.2% 53.3%), hsl(217.2 91.2% 59.8%));
+  --color-primary-foreground: light-dark(
+    hsl(210 40% 98%),
+    hsl(222.2 47.4% 11.2%)
+  );
+  --color-muted: light-dark(hsl(210 40% 96.1%), hsl(217.2 32.6% 17.5%));
+  --color-muted-foreground: light-dark(
+    hsl(215.4 16.3% 46.9%),
+    hsl(215 20.2% 65.1%)
+  );
+  --color-border: light-dark(hsl(214.3 31.8% 91.4%), hsl(217.2 32.6% 17.5%));
+
+  /* Only these pages: states as text, and the colours of the charts */
+  --color-failed: light-dark(#b3261e, #ff8a80);
+  --color-warning: light-dark(#8a5a00, #f2c063);
+  --color-passed: light-dark(#006c10, #53c556);
+  --color-series-1: light-dark(#257de0, #338ced);
+  --color-series-2: light-dark(#f47230, #e76624);
+  --color-series-3: light-dark(#00b894, #00a888);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-background text-foreground text-sm;
+  }
+
+  :focus-visible {
+    @apply outline-primary outline-2 outline-offset-2;
+  }
+}
+
+@utility inline-link {
+  @apply text-primary wrap-anywhere underline underline-offset-4;
+}

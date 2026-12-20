@@ -496,19 +496,64 @@ The repository SHALL contain a local mock server for E2E that Playwright, Docker
 - **WHEN** the page requests the Cloudflare widget script
 - **THEN** Playwright serves a mock script that issues a valid or an invalid token, so the production CSP is unchanged
 
-#### Scenario: Mail inbox UI
+#### Scenario: Mock pages
 
 - **GIVEN** the mock server is running
-- **WHEN** a developer opens `http://localhost:4010/inbox` (`/` redirects there)
-- **THEN** the page lists captured mail newest first and filters it by recipient or subject
+- **WHEN** a developer opens `http://localhost:4010/`, `/inbox`, `/google`, `/turnstile`, `/telemetry` or the Google sign-in form
+- **THEN** the server answers with the React app in `e2e/mocks/ui`, which it bundles in memory with esbuild and Tailwind on request, so there is no build step and a reload shows an edited component
+- **AND** the overview at `/` links to the other pages with the number of items each holds, and all of them share a navigation bar labelled "Mock services" and the main app's colours and font
+- **AND** links change the page without loading it again, and the address holds the selected mail, trace or metric (`/inbox/{id}`, `/telemetry/traces/{id}`, `/telemetry/metrics/{name}`) or the trace whose logs are shown (`/telemetry/logs/{id}`)
+- **AND** an open page refreshes itself when its data changes
+- **AND** where a page shows a list next to the selected item, the two scroll independently; on a narrow screen they are stacked
+
+#### Scenario: Mail inbox UI
+
+- **GIVEN** the mock server has captured mail
+- **WHEN** a developer opens `/inbox`
+- **THEN** the page lists the mail newest first and filters it by recipient or subject
 - **AND** it shows the HTML body in a sandboxed frame and the text body with clickable links
-- **AND** it refreshes itself and has a "Clear all" button that empties the inbox
+- **AND** a "Clear all" button empties the inbox
+
+#### Scenario: Google page
+
+- **GIVEN** the mock server is running
+- **WHEN** a developer opens `/google`
+- **THEN** the page lists the recent sign-ins and can queue an account for the next sign-in or cancel it
+- **AND** `POST /google/identity` without `name` or `sub` derives them from the email
+
+#### Scenario: Turnstile page
+
+- **GIVEN** the app has verified Turnstile tokens
+- **WHEN** a developer opens `/turnstile`
+- **THEN** the page lists each check with its result and the kind of token, never the token itself
+
+#### Scenario: Telemetry UI
+
+- **GIVEN** the mock server has received OTLP exports
+- **WHEN** a developer opens `/telemetry`
+- **THEN** the page shows the newest 200 traces, the newest 500 log records or every metric, and filters each of them by text
+- **AND** a selected trace shows its spans on a time axis, children below their parent and colored by service, with the attributes, events and links of each span, and links to its logs
+- **AND** a log record is one line, an access log written as method, route, status and duration, that opens to show every attribute and the link to its trace; logs can be limited to a minimum level
+- **AND** a selected metric shows one row per series with a line graph of its history and its latest value, and a row opens to a chart with axes whose points can be read with the pointer or the arrow keys
+- **AND** a "Clear all" button deletes the captured telemetry through `DELETE /otlp/captured`
+
+#### Scenario: Captured data is bounded
+
+- **GIVEN** the mock server holds 2000 mails, sign-ins, Turnstile checks or exports of one signal
+- **WHEN** another one arrives
+- **THEN** the oldest of that kind is dropped
+
+#### Scenario: OTLP schema
+
+- **GIVEN** an export sent as protobuf
+- **WHEN** the mock decodes it
+- **THEN** it uses `e2e/mocks/otlp/otlp.proto`, the part of the OTLP schema the specs and the telemetry page read, and skips other fields
 
 #### Scenario: Google sign-in form
 
 - **GIVEN** the mock server is running and no identity is queued through `POST /google/identity`
 - **WHEN** `GET /google/authorize` is called with a `redirect_uri`
-- **THEN** it answers 200 with the static sign-in page `e2e/mocks/google-login/index.html`, a form asking for an email (required) and a name (optional)
+- **THEN** it answers 200 with the sign-in page of the mock app, a form asking for an email (required) and a name (optional)
 - **AND** submitting the form redirects back to `redirect_uri` with a code, as the queued flow does
 - **AND** the email is trimmed and lowercased, the name defaults to the part before `@`, and `sub` is derived from the email, so one address is always one Google account
 - **AND** a queued identity takes priority over the form, and a request without `redirect_uri` answers 400

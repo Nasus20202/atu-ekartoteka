@@ -35,6 +35,7 @@
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-playwright": "2.12.3",
     "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-unused-imports": "4.4.1",
     "globals": "17.15.0",
