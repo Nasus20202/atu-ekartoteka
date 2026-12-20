@@ -79,10 +79,11 @@ func randomHex(n int) string {
 	return hex.EncodeToString(buf)
 }
 
+// messageID leaves out the angle brackets, which go-mail adds.
 func messageID(envelopeFrom string) string {
 	domain := envelopeFrom[strings.LastIndex(envelopeFrom, "@")+1:]
 	id := strings.Join([]string{randomHex(4), randomHex(2), randomHex(2), randomHex(2), randomHex(6)}, "-")
-	return "<" + id + "@" + domain + ">"
+	return id + "@" + domain
 }
 
 // deliver sends one message through go-mail and returns its Message-ID.
