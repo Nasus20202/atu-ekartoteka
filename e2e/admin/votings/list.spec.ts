@@ -3,14 +3,14 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { chooseSearchedOption } from '../../utils/choose-searched-option';
-import { createDraftVoting } from '../../utils/voting';
+import { chooseSearchedOption } from '../../utils/page/choose-searched-option';
+import { waitForHydration } from '../../utils/page/wait-for-hydration';
+import { createDraftVoting } from '../../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../../utils/voting-hoa';
-import { waitForHydration } from '../../utils/wait-for-hydration';
+} from '../../utils/voting/voting-hoa';
 
 test('filters, sorts and tabulates the votings', async ({ adminPage }) => {
   test.slow();

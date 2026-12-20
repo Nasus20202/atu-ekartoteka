@@ -8,7 +8,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 
 import { expect, test } from '../../fixtures';
-import { FILE_INPUT_SELECTOR } from '../../utils/file-input';
+import { FILE_INPUT_SELECTOR } from '../../utils/page/file-input';
 
 const FUND_LINE =
   'W10001#TEST02-TEST02-00000-00001M#01/01/2025#31/01/2025#202501#3#Fundusz remontowy#50,4#m2#2,50#126,00';

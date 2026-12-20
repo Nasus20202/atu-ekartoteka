@@ -9,8 +9,8 @@ import {
   openUsersPage,
   showAllUsers,
   userCard,
-} from '../../utils/admin-users';
-import { createUniqueUnassignedApartment } from '../../utils/create-unique-unassigned-apartment';
+} from '../../utils/accounts/admin-users';
+import { createUniqueUnassignedApartment } from '../../utils/hoa/create-unique-unassigned-apartment';
 
 test('admin can create and accept a new user', async ({ adminPage }) => {
   // An unassigned apartment for the approval dialog to assign

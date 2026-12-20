@@ -5,9 +5,9 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
-import { createUniqueUnassignedApartment } from '../../utils/create-unique-unassigned-apartment';
-import { deleteApartment } from '../../utils/delete-apartment';
-import { openTestHoaCard } from '../../utils/open-test-hoa';
+import { createUniqueUnassignedApartment } from '../../utils/hoa/create-unique-unassigned-apartment';
+import { deleteApartment } from '../../utils/hoa/delete-apartment';
+import { openTestHoaCard } from '../../utils/hoa/open-test-hoa';
 
 // Sorts after the shared test apartments so other specs never pick it first
 const INACTIVE_APARTMENT_NUMBER = '999';

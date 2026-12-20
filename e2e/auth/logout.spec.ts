@@ -3,7 +3,7 @@
  */
 
 import { expect, test } from '../fixtures';
-import { openNavigationMenu } from '../utils/navigation';
+import { openNavigationMenu } from '../utils/page/navigation';
 
 const NO_RELOAD_MARKER = '__noReloadMarker';
 

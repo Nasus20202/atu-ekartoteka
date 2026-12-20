@@ -3,13 +3,13 @@
  */
 
 import { expect, test } from '../fixtures';
-import { openUsersPage, userCard } from '../utils/admin-users';
+import { openUsersPage, userCard } from '../utils/accounts/admin-users';
+import { USER_EMAIL } from '../utils/accounts/test-credentials';
 import {
   createScrollTestHoa,
   deleteScrollTestHoa,
-} from '../utils/scroll-test-hoa';
-import { scrollUntilCount } from '../utils/scroll-until-count';
-import { USER_EMAIL } from '../utils/test-credentials';
+} from '../utils/hoa/scroll-test-hoa';
+import { scrollUntilCount } from '../utils/page/scroll-until-count';
 
 const APARTMENT_COUNT = 45;
 const LOAD_TIMEOUT_MS = 10000;

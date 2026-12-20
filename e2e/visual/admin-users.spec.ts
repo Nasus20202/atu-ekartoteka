@@ -7,13 +7,13 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { userCard } from '../utils/admin-users';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
+import { userCard } from '../utils/accounts/admin-users';
 import {
   VISUAL_MULTI_EMAIL,
   VISUAL_MULTI_NAME,
   VISUAL_PENDING_NAME,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 async function showAllUsers(page: Page) {
   await page.getByRole('button', { name: 'Wszyscy', exact: true }).click();

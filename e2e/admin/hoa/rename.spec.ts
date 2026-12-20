@@ -3,12 +3,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
-import { cardWithText } from '../../utils/admin-apartments';
+import { cardWithText } from '../../utils/hoa/admin-apartments';
 import {
   createImportHoa,
   deleteImportHoa,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 
 const LIST = '/admin/apartments';
 

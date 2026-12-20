@@ -4,9 +4,9 @@
 
 import { expect, login, test } from '../fixtures';
 import { FIXED_NOW_HEADER } from '../support/fixed-now';
-import { createMixedPaymentsUser } from '../utils/create-mixed-payments-user';
-import { deleteUserAndApartmentsByEmail } from '../utils/delete-user-and-apartments-by-email';
-import { USER_PASSWORD } from '../utils/test-credentials';
+import { createMixedPaymentsUser } from '../utils/accounts/create-mixed-payments-user';
+import { deleteUserAndApartmentsByEmail } from '../utils/accounts/delete-user-and-apartments-by-email';
+import { USER_PASSWORD } from '../utils/accounts/test-credentials';
 
 test.describe.serial('Payments Empty Months', () => {
   let email: string;

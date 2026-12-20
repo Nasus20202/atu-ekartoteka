@@ -3,16 +3,16 @@
  */
 
 import { expect, test } from '../fixtures';
-import { createCredentialsUser } from '../utils/create-credentials-user';
-import { expectDeliveredEmail } from '../utils/email-assertions';
+import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
+import { RESET_NEW_PASSWORD } from '../utils/accounts/test-credentials';
+import { expectDeliveredEmail } from '../utils/mocks/email-assertions';
 import {
   extractLink,
   loginWithTurnstile,
   stubTurnstileWidget,
   TURNSTILE_VALID_TOKEN,
   waitForMail,
-} from '../utils/mock-server';
-import { RESET_NEW_PASSWORD } from '../utils/test-credentials';
+} from '../utils/mocks/mock-server';
 
 const RESET_SUBJECT = 'Resetowanie hasła';
 const OLD_PASSWORD = 'OldPassword123!';

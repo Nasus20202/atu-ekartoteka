@@ -3,7 +3,7 @@
  */
 
 import { expect, test } from '../fixtures';
-import { VISUAL_YEAR } from '../utils/test-credentials';
+import { VISUAL_YEAR } from '../utils/accounts/test-credentials';
 
 // Charges months start collapsed, so open the last seeded one to show its details
 const CHARGES_MONTH_QUERY = `?month=${VISUAL_YEAR}-12`;

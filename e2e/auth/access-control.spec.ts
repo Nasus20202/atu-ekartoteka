@@ -5,12 +5,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
+import { createMustChangePasswordUser } from '../utils/accounts/create-must-change-password-user';
 import {
   mustChangePasswordEmail,
   USER_EMAIL,
   USER_PASSWORD,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
 
 const DASHBOARD_PATH = '/dashboard';
 const REDIRECT_STATUS = 307;

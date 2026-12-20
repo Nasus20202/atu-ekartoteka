@@ -4,8 +4,9 @@
  */
 
 import { expect, test } from '../fixtures';
-import { submitLoginForm } from '../utils/auth-forms';
-import { createCredentialsUser } from '../utils/create-credentials-user';
+import { submitLoginForm } from '../utils/accounts/auth-forms';
+import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
+import { E2E_PASSWORD } from '../utils/accounts/test-credentials';
 import {
   EXPORT_TIMEOUT_MS,
   HTTP_INSTRUMENTATION_SCOPE,
@@ -13,9 +14,8 @@ import {
   SERVER_SPAN_KIND,
   SERVICE_NAME,
   TRACE_ID_PATTERN,
-} from '../utils/otlp';
-import { listSpans } from '../utils/otlp-capture';
-import { E2E_PASSWORD } from '../utils/test-credentials';
+} from '../utils/mocks/otlp';
+import { listSpans } from '../utils/mocks/otlp-capture';
 
 const READINESS_PATH = '/api/health/readiness';
 const LOGIN_PATH = '/login';

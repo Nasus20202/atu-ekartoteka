@@ -5,7 +5,7 @@ import {
   TURNSTILE_INVALID_TOKEN,
   TURNSTILE_VALID_TOKEN,
 } from '../mocks/constants';
-import { MOCK_URL } from '../utils/mock-server';
+import { MOCK_URL } from '../utils/mocks/mock-server';
 
 const REDIRECT_URI = `${MOCK_URL}/health`;
 

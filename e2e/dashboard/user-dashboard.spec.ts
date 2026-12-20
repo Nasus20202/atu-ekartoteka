@@ -3,10 +3,10 @@
  */
 
 import { expect, test } from '../fixtures';
-import { CURRENT_MONTH_YEAR } from '../utils/date-utils';
-import { expandNotifications } from '../utils/expand-notifications';
-import { openNavigationMenu } from '../utils/navigation';
-import { USER_NAME } from '../utils/test-credentials';
+import { USER_NAME } from '../utils/accounts/test-credentials';
+import { CURRENT_MONTH_YEAR } from '../utils/page/date-utils';
+import { expandNotifications } from '../utils/page/expand-notifications';
+import { openNavigationMenu } from '../utils/page/navigation';
 
 const APARTMENT = 'ul. Testowa 1/1A';
 // The seeded balance and the charges of the current month

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// A Go port of e2e/utils/otlp-capture.ts: it reads the OTLP/JSON the mock
+// A Go port of e2e/utils/mocks/otlp-capture.ts: it reads the OTLP/JSON the mock
 // stores and flattens it the same way, so these checks match the specs.
 
 type anyValueJSON struct {
@@ -222,7 +222,7 @@ func capturedMetrics(t *testing.T, endpoint, runID string) map[string][]point {
 	return out
 }
 
-// hasPoint is hasMetricPoint from e2e/utils/otlp.ts.
+// hasPoint is hasMetricPoint from e2e/utils/mocks/otlp.ts.
 func hasPoint(metrics map[string][]point, name string, attributes map[string]string) bool {
 	for _, p := range metrics[name] {
 		if p.value < 1 {

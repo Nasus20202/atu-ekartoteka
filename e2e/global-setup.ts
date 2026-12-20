@@ -7,14 +7,14 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 
 import { assertAppBinaryBuilt } from './config/app-binary';
-import { cleanTestData } from './utils/clean-test-data';
+import { cleanTestData } from './utils/db/clean-test-data';
 import {
   getFunctionalDatabaseUrl,
   getVisualDatabaseUrl,
-} from './utils/database-urls';
-import { ensureDatabase } from './utils/ensure-database';
-import { seedTestData } from './utils/seed-test-data';
-import { seedVisualTestData } from './utils/seed-visual-test-data';
+} from './utils/db/database-urls';
+import { ensureDatabase } from './utils/db/ensure-database';
+import { seedTestData } from './utils/db/seed-test-data';
+import { seedVisualTestData } from './utils/db/seed-visual-test-data';
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });

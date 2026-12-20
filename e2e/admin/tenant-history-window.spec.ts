@@ -8,9 +8,9 @@ import type { Page } from '@playwright/test';
 
 import { expect, login, test } from '../fixtures';
 import { DEFAULT_TENANT_HISTORY_YEARS_BACK } from '../support/settings';
-import { createMixedPaymentsUser } from '../utils/create-mixed-payments-user';
-import { deleteUserAndApartmentsByEmail } from '../utils/delete-user-and-apartments-by-email';
-import { USER_PASSWORD } from '../utils/test-credentials';
+import { createMixedPaymentsUser } from '../utils/accounts/create-mixed-payments-user';
+import { deleteUserAndApartmentsByEmail } from '../utils/accounts/delete-user-and-apartments-by-email';
+import { USER_PASSWORD } from '../utils/accounts/test-credentials';
 
 const YEARS_INPUT_LABEL = 'Liczba poprzednich lat widocznych dla mieszkańców';
 const VISIBLE_OFFSET = DEFAULT_TENANT_HISTORY_YEARS_BACK;

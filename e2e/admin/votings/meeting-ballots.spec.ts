@@ -7,18 +7,18 @@ import { expect, login, test } from '../../fixtures';
 import {
   createVotingTenant,
   type VotingTenant,
-} from '../../utils/create-voting-tenant';
+} from '../../utils/voting/create-voting-tenant';
 import {
   createDraftVoting,
   enterMeetingBallot,
   publishVoting,
   reopen,
-} from '../../utils/voting';
+} from '../../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../../utils/voting-hoa';
+} from '../../utils/voting/voting-hoa';
 
 const QUESTION = 'Czy wymieniamy domofon?';
 

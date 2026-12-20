@@ -7,16 +7,19 @@ import type { APIRequestContext, Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
 import {
-  createVotingTenant,
-  type VotingTenant,
-} from '../utils/create-voting-tenant';
-import { expectDeliveredEmail } from '../utils/email-assertions';
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+} from '../utils/accounts/test-credentials';
+import { expectDeliveredEmail } from '../utils/mocks/email-assertions';
 import {
   extractLink,
   loginWithTurnstile,
   waitForMail,
-} from '../utils/mock-server';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
+} from '../utils/mocks/mock-server';
+import {
+  createVotingTenant,
+  type VotingTenant,
+} from '../utils/voting/create-voting-tenant';
 import {
   answerApartmentsSeparately,
   answerQuestion,
@@ -25,12 +28,12 @@ import {
   countBallots,
   createDraftVoting,
   publishVoting,
-} from '../utils/voting';
+} from '../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../utils/voting-hoa';
+} from '../utils/voting/voting-hoa';
 
 const CONFIRMATION_SUBJECT = 'Potwierdź swój głos';
 const NOTIFICATION_SUBJECT = 'Nowe głosowanie w Twojej wspólnocie';

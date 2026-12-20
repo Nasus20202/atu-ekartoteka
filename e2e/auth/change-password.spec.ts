@@ -5,13 +5,13 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { clickUntil } from '../utils/click-until';
-import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
+import { createMustChangePasswordUser } from '../utils/accounts/create-must-change-password-user';
 import {
   MUST_CHANGE_PASSWORD_NEW_PASSWORD,
   MUST_CHANGE_PASSWORD_PASSWORD,
   mustChangePasswordEmail,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
+import { clickUntil } from '../utils/page/click-until';
 
 const projectEmail = () => mustChangePasswordEmail(test.info());
 

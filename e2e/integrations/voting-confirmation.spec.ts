@@ -6,15 +6,18 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { createVotingTenant } from '../utils/create-voting-tenant';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+} from '../utils/accounts/test-credentials';
 import {
   extractLink,
   loginWithTurnstile,
   MOCK_URL,
   type MockMail,
   waitForMail,
-} from '../utils/mock-server';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
+} from '../utils/mocks/mock-server';
+import { createVotingTenant } from '../utils/voting/create-voting-tenant';
 import {
   answerQuestion,
   confirmWithDeclaration,
@@ -23,7 +26,7 @@ import {
   expireVoteConfirmations,
   expireVotingDeadline,
   publishVoting,
-} from '../utils/voting';
+} from '../utils/voting/voting';
 
 const CONFIRMATION_SUBJECT = 'Potwierdź swój głos';
 const CONFIRM_PATH = '/dashboard/votings/confirm/';

@@ -4,8 +4,9 @@
  */
 
 import { expect, test } from '../fixtures';
-import { createUnverifiedUser } from '../utils/create-unverified-user';
-import { expectDeliveredEmail } from '../utils/email-assertions';
+import { createUnverifiedUser } from '../utils/accounts/create-unverified-user';
+import { ADMIN_EMAIL, E2E_PASSWORD } from '../utils/accounts/test-credentials';
+import { expectDeliveredEmail } from '../utils/mocks/email-assertions';
 import {
   extractLink,
   listMail,
@@ -13,8 +14,7 @@ import {
   stubTurnstileWidget,
   TURNSTILE_VALID_TOKEN,
   waitForMail,
-} from '../utils/mock-server';
-import { ADMIN_EMAIL, E2E_PASSWORD } from '../utils/test-credentials';
+} from '../utils/mocks/mock-server';
 
 const VERIFICATION_SUBJECT = 'Potwierdź swój adres email';
 const ADMIN_NOTICE_SUBJECT =

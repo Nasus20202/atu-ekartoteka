@@ -4,8 +4,8 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 
 import { expect, test } from '../../fixtures';
-import { createCrossYearImportFixture } from '../../utils/create-cross-year-import-fixture';
-import { FILE_INPUT_SELECTOR } from '../../utils/file-input';
+import { createCrossYearImportFixture } from '../../utils/hoa/create-cross-year-import-fixture';
+import { FILE_INPUT_SELECTOR } from '../../utils/page/file-input';
 
 const PARTIAL_YEAR_2026_END = '2026-09-30';
 

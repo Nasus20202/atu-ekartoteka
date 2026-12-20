@@ -9,7 +9,7 @@ import {
   deleteImportHoa,
   type ImportApartment,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 
 const DEACTIVATE = 'Dezaktywuj';
 const ACTIVATE = 'Aktywuj';

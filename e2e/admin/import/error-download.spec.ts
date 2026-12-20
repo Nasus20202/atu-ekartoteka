@@ -3,7 +3,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 
 import { expect, test } from '../../fixtures';
-import { FILE_INPUT_SELECTOR } from '../../utils/file-input';
+import { FILE_INPUT_SELECTOR } from '../../utils/page/file-input';
 
 test.describe('Admin Import Error Download', () => {
   test('admin can download error reports after import with validation errors', async ({

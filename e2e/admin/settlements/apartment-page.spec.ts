@@ -1,12 +1,12 @@
 /** Settlements on the admin apartment page: full history, admins only. */
 
 import { expect, login, test } from '../../fixtures';
+import { E2E_PASSWORD } from '../../utils/accounts/test-credentials';
 import {
   createSettlementTenant,
   deleteSettlementTenant,
   type SettlementTenant,
-} from '../../utils/settlement-tenant';
-import { E2E_PASSWORD } from '../../utils/test-credentials';
+} from '../../utils/settlements/settlement-tenant';
 
 test.describe('Admin settlements', () => {
   let tenant: SettlementTenant;

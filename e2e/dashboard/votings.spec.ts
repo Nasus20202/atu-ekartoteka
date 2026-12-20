@@ -3,22 +3,22 @@
 import type { Page } from '@playwright/test';
 
 import { expect, login, test } from '../fixtures';
+import { openNavigationMenu } from '../utils/page/navigation';
 import {
   createVotingTenant,
   type VotingTenant,
-} from '../utils/create-voting-tenant';
-import { openNavigationMenu } from '../utils/navigation';
-import { seedOnlineBallot, seedVoting } from '../utils/seed-voting';
+} from '../utils/voting/create-voting-tenant';
+import { seedOnlineBallot, seedVoting } from '../utils/voting/seed-voting';
 import {
   answerApartmentsSeparately,
   answerQuestion,
   apartmentBallot,
-} from '../utils/voting';
+} from '../utils/voting/voting';
 import {
   createVotingHoa,
   deleteVotingHoa,
   type VotingHoa,
-} from '../utils/voting-hoa';
+} from '../utils/voting/voting-hoa';
 
 const CAST = /Twój głos został oddany i potwierdzony/;
 const QUESTIONS = ['Czy malujemy klatkę?', 'Czy sadzimy drzewa?'];

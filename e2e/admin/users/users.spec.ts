@@ -3,8 +3,12 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { openAllUsers, searchUsers, userCard } from '../../utils/admin-users';
-import { USER_EMAIL } from '../../utils/test-credentials';
+import {
+  openAllUsers,
+  searchUsers,
+  userCard,
+} from '../../utils/accounts/admin-users';
+import { USER_EMAIL } from '../../utils/accounts/test-credentials';
 
 const ASSIGNABLE_APARTMENTS_DELAY_MS = 1500;
 const ASSIGNABLE_APARTMENTS_URL = /\/api\/admin\/apartments\?.*assignableTo=/;

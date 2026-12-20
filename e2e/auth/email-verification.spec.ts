@@ -3,12 +3,12 @@
  */
 
 import { expect, test } from '../fixtures';
-import { createVerificationToken } from '../utils/create-verification-token';
+import { createVerificationToken } from '../utils/accounts/create-verification-token';
 import {
   UNVERIFIED_EMAIL,
   UNVERIFIED_PASSWORD,
   VERIFICATION_CODE,
-} from '../utils/test-credentials';
+} from '../utils/accounts/test-credentials';
 
 test.describe('Email Verification', () => {
   // Tests share one user and verification token, so they must not overlap

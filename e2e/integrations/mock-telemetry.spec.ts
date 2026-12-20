@@ -4,7 +4,7 @@ import { randomBytes } from 'crypto';
 import { BoundedStore, STORE_LIMIT } from '../mocks/bounded-store';
 import type { MetricExport, TraceExport } from '../mocks/otlp/types';
 import { viewMetrics, viewTraces } from '../mocks/otlp/view';
-import { MOCK_URL } from '../utils/mock-server';
+import { MOCK_URL } from '../utils/mocks/mock-server';
 
 const NANOS_PER_MS = 1_000_000n;
 const START_NANOS = BigInt(Date.now()) * NANOS_PER_MS;

@@ -4,11 +4,11 @@
  */
 
 import { expect, test } from '../../fixtures';
-import { assignApartmentToUser } from '../../utils/bulk-account-fixtures';
-import { createUserWithUnassignedApartment } from '../../utils/create-user-with-unassigned-apartment';
-import { deleteUserAndApartmentsByEmail } from '../../utils/delete-user-and-apartments-by-email';
-import { openTestHoaCard } from '../../utils/open-test-hoa';
-import { isServerActionResponse } from '../../utils/server-actions';
+import { assignApartmentToUser } from '../../utils/accounts/bulk-account-fixtures';
+import { createUserWithUnassignedApartment } from '../../utils/accounts/create-user-with-unassigned-apartment';
+import { deleteUserAndApartmentsByEmail } from '../../utils/accounts/delete-user-and-apartments-by-email';
+import { openTestHoaCard } from '../../utils/hoa/open-test-hoa';
+import { isServerActionResponse } from '../../utils/page/server-actions';
 
 test.describe.serial('Admin Bulk Assign Existing Users', () => {
   let email: string;

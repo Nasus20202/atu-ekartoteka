@@ -6,8 +6,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { cardWithText, openHoaList, TEST_HOA } from '../utils/admin-apartments';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
+import {
+  cardWithText,
+  openHoaList,
+  TEST_HOA,
+} from '../utils/hoa/admin-apartments';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 const TABLET_VIEWPORT = { width: 800, height: 900 };
 const PHONE_VIEWPORT = { width: 360, height: 700 };

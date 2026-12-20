@@ -6,13 +6,13 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { createMustChangePasswordUser } from '../utils/create-must-change-password-user';
-import { expectNoHorizontalOverflow } from '../utils/expect-no-horizontal-overflow';
+import { createMustChangePasswordUser } from '../utils/accounts/create-must-change-password-user';
+import { mustChangePasswordEmail } from '../utils/accounts/test-credentials';
 import {
   setPrivacyPolicy,
   waitForSavedPrivacyPolicy,
-} from '../utils/privacy-policy';
-import { mustChangePasswordEmail } from '../utils/test-credentials';
+} from '../utils/db/privacy-policy';
+import { expectNoHorizontalOverflow } from '../utils/page/expect-no-horizontal-overflow';
 
 const NOT_PUBLISHED = 'Polityka prywatności nie została jeszcze opublikowana.';
 const POLICY =

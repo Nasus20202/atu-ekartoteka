@@ -5,14 +5,14 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
-import { TEST_HOA } from '../../utils/admin-apartments';
+import { TEST_HOA } from '../../utils/hoa/admin-apartments';
 import {
   createReorderHoas,
   deleteReorderHoas,
   REORDER_HOA_FIRST,
   REORDER_HOA_SECOND,
-} from '../../utils/reorder-hoas';
-import { waitForHydration } from '../../utils/wait-for-hydration';
+} from '../../utils/hoa/reorder-hoas';
+import { waitForHydration } from '../../utils/page/wait-for-hydration';
 
 const REORDER_BUTTON = 'Zmień kolejność';
 const ORDER_STORAGE_KEY = 'atu:hoa-order';

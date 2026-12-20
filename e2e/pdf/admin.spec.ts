@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { CURRENT_MONTH_YEAR } from '../utils/date-utils';
+import { CURRENT_MONTH_YEAR } from '../utils/page/date-utils';
 
 const CHARGES_PDF_BUTTON = { name: /Pobierz PDF naliczeń/i };
 const PAYMENT_PDF_BUTTON = { name: /Pobierz PDF wpłat/i };

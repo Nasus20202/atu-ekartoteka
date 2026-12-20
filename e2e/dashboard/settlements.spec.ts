@@ -3,15 +3,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, login, test } from '../fixtures';
-import { clickUntil } from '../utils/click-until';
-import { openNavigationMenu } from '../utils/navigation';
+import { E2E_PASSWORD } from '../utils/accounts/test-credentials';
+import { clickUntil } from '../utils/page/click-until';
+import { openNavigationMenu } from '../utils/page/navigation';
+import { TIMEZONE_ID } from '../utils/page/timezone';
 import {
   createSettlementTenant,
   deleteSettlementTenant,
   type SettlementTenant,
-} from '../utils/settlement-tenant';
-import { E2E_PASSWORD } from '../utils/test-credentials';
-import { TIMEZONE_ID } from '../utils/timezone';
+} from '../utils/settlements/settlement-tenant';
 
 const PAGE = '/dashboard/settlements';
 const NOT_FOUND = 'Rozliczenie nie znalezione';

@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
-import { countHoaCharges } from '../../utils/count-hoa-charges';
+import { countHoaCharges } from '../../utils/hoa/count-hoa-charges';
 import {
   type ImportFileEdit,
   selectImportFolder,
-} from '../../utils/select-import-folder';
+} from '../../utils/hoa/select-import-folder';
 
 const HOA = 'TEST07';
 const WRONG_CHARGE = 'Naliczenie omylkowe';

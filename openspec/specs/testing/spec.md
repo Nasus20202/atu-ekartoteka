@@ -180,6 +180,12 @@ The system SHALL provide global setup and teardown that prepares known database 
 - **WHEN** it is started
 - **THEN** SMTP, Turnstile, Google and OpenTelemetry export are enabled and point at the local mock server, never at the real services
 
+#### Scenario: E2E helper location
+
+- **GIVEN** a helper shared by E2E specs
+- **WHEN** it is added to `e2e/utils`
+- **THEN** it goes in the folder of what it works on: `db`, `accounts`, `hoa`, `settlements`, `voting`, `page` or `mocks`
+
 #### Scenario: Test data SQL kept in files
 
 - **GIVEN** an E2E helper or spec that reads or writes the database directly

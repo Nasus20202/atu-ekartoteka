@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { createUnassignedApartment } from '../utils/create-unassigned-apartment';
+import { createUnassignedApartment } from '../utils/hoa/create-unassigned-apartment';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CHARGES_LINK = /^\/dashboard\/charges\/([^/?#]+)/;

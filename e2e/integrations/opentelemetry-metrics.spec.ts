@@ -11,10 +11,17 @@ import {
   expectLoginRejected,
   submitLoginForm,
   submitRegistrationForm,
-} from '../utils/auth-forms';
-import { createCredentialsUser } from '../utils/create-credentials-user';
-import { createUniqueUnassignedApartment } from '../utils/create-unique-unassigned-apartment';
-import { inviteOwner } from '../utils/invite-owner';
+} from '../utils/accounts/auth-forms';
+import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
+import { inviteOwner } from '../utils/accounts/invite-owner';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  E2E_PASSWORD,
+  RESET_NEW_PASSWORD,
+  WRONG_PASSWORD,
+} from '../utils/accounts/test-credentials';
+import { createUniqueUnassignedApartment } from '../utils/hoa/create-unique-unassigned-apartment';
 import {
   extractLink,
   loginWithTurnstile,
@@ -22,14 +29,14 @@ import {
   TURNSTILE_INVALID_TOKEN,
   TURNSTILE_VALID_TOKEN,
   waitForMail,
-} from '../utils/mock-server';
+} from '../utils/mocks/mock-server';
 import {
   hasMetricPoint,
   latestPointValue,
   METRIC_EXPORT_TIMEOUT_MS,
   pollUntil,
-} from '../utils/otlp';
-import { listMetrics } from '../utils/otlp-capture';
+} from '../utils/mocks/otlp';
+import { listMetrics } from '../utils/mocks/otlp-capture';
 import {
   DB_SIZE_METRIC,
   EXPECTED_POINTS,
@@ -38,15 +45,8 @@ import {
   USER_TABLE,
   VOTING_COUNT_METRIC,
   VOTING_STATUSES,
-} from '../utils/otlp-metric-expectations';
-import { previewSettlementFile } from '../utils/settlement-preview';
-import {
-  ADMIN_EMAIL,
-  ADMIN_PASSWORD,
-  E2E_PASSWORD,
-  RESET_NEW_PASSWORD,
-  WRONG_PASSWORD,
-} from '../utils/test-credentials';
+} from '../utils/mocks/otlp-metric-expectations';
+import { previewSettlementFile } from '../utils/settlements/settlement-preview';
 
 const SECOND_MS = 1000;
 // Room for the flows before the export wait: the cap costs nothing when they are fast

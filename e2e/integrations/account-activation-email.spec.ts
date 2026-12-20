@@ -4,11 +4,14 @@
  */
 
 import { expect, test } from '../fixtures';
-import { createUniqueUnassignedApartment } from '../utils/create-unique-unassigned-apartment';
-import { expectDeliveredEmail } from '../utils/email-assertions';
-import { inviteOwner } from '../utils/invite-owner';
-import { loginWithTurnstile, waitForMail } from '../utils/mock-server';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../utils/test-credentials';
+import { inviteOwner } from '../utils/accounts/invite-owner';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+} from '../utils/accounts/test-credentials';
+import { createUniqueUnassignedApartment } from '../utils/hoa/create-unique-unassigned-apartment';
+import { expectDeliveredEmail } from '../utils/mocks/email-assertions';
+import { loginWithTurnstile, waitForMail } from '../utils/mocks/mock-server';
 
 const ACTIVATION_SUBJECT = 'Twoje konto zostało utworzone – ustaw nowe hasło';
 const TEMP_PASSWORD_LINE = /Tymczasowe hasło\s+(\S+)/;

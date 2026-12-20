@@ -34,7 +34,7 @@ jobs:
         uses: ./.github/actions/setup-node-pnpm
 
       - name: Seed test data
-        run: pnpm exec tsx e2e/utils/seed-test-data.ts
+        run: pnpm exec tsx e2e/utils/db/seed-test-data.ts
 
       - name: Seed performance data
         run: pnpm exec tsx perf/seed/seed-perf-data.ts

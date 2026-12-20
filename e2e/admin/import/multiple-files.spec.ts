@@ -4,7 +4,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 
 import { expect, test } from '../../fixtures';
-import { FILE_INPUT_SELECTOR } from '../../utils/file-input';
+import { FILE_INPUT_SELECTOR } from '../../utils/page/file-input';
 
 const HOA_ID = 'TEST06';
 const IMPORT_DIR = fileURLToPath(

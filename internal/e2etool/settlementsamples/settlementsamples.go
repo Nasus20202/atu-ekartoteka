@@ -1,5 +1,5 @@
 // Package settlementsamples prints the sample settlements that the E2E seed
-// inserts (e2e/utils/settlement-samples.ts):
+// inserts (e2e/utils/settlements/settlement-samples.ts):
 //
 //	bin/e2etool settlement-samples 2025
 //

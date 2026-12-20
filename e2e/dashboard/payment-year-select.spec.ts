@@ -3,9 +3,9 @@
  */
 
 import { expect, login, test } from '../fixtures';
-import { createMixedPaymentsUser } from '../utils/create-mixed-payments-user';
-import { deleteUserAndApartmentsByEmail } from '../utils/delete-user-and-apartments-by-email';
-import { USER_PASSWORD } from '../utils/test-credentials';
+import { createMixedPaymentsUser } from '../utils/accounts/create-mixed-payments-user';
+import { deleteUserAndApartmentsByEmail } from '../utils/accounts/delete-user-and-apartments-by-email';
+import { USER_PASSWORD } from '../utils/accounts/test-credentials';
 
 test.describe('Payment Year Select', () => {
   let email: string;

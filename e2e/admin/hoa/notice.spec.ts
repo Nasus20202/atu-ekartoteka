@@ -10,8 +10,8 @@ import {
   openHoaApartments,
   openHoaList,
   TEST_HOA,
-} from '../../utils/admin-apartments';
-import { setHoaNotice } from '../../utils/set-hoa-notice';
+} from '../../utils/hoa/admin-apartments';
+import { setHoaNotice } from '../../utils/hoa/set-hoa-notice';
 
 const HEADER = 'Nagłówek zawiadomienia wspólnoty';
 const FOOTER = 'Stopka zawiadomienia wspólnoty';

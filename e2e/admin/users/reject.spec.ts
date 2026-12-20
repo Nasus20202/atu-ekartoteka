@@ -12,8 +12,8 @@ import {
   openUsersPage,
   showAllUsers,
   userCard,
-} from '../../utils/admin-users';
-import { createUniqueUnassignedApartment } from '../../utils/create-unique-unassigned-apartment';
+} from '../../utils/accounts/admin-users';
+import { createUniqueUnassignedApartment } from '../../utils/hoa/create-unique-unassigned-apartment';
 
 const CONFIRM_TITLE = 'Odrzuć użytkownika';
 const LOAD_TIMEOUT_MS = 10000;

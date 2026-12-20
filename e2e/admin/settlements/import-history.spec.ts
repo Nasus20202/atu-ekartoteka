@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures';
-import { clickUntil } from '../../utils/click-until';
+import { clickUntil } from '../../utils/page/click-until';
 import {
   addCharges,
   addImportApartment,
@@ -11,7 +11,7 @@ import {
   deleteImportHoa,
   type ImportApartment,
   type ImportHoa,
-} from '../../utils/settlement-import-hoa';
+} from '../../utils/settlements/settlement-import-hoa';
 import {
   fileSection,
   importButton,
@@ -20,11 +20,11 @@ import {
   pdfFile,
   previewSettlementFiles,
   switchOnImportOption,
-} from '../../utils/settlement-preview';
+} from '../../utils/settlements/settlement-preview';
 import {
   utilityCharges,
   utilityPrintout,
-} from '../../utils/settlement-printouts';
+} from '../../utils/settlements/settlement-printouts';
 
 test.describe('Admin settlement import over stored settlements', () => {
   let hoa: ImportHoa;

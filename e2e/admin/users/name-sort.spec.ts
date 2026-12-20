@@ -6,8 +6,8 @@
 import * as pg from 'pg';
 
 import { expect, test } from '../../fixtures';
-import { openAllUsers, searchUsers } from '../../utils/admin-users';
-import { loadSql } from '../../utils/load-sql';
+import { openAllUsers, searchUsers } from '../../utils/accounts/admin-users';
+import { loadSql } from '../../utils/db/load-sql';
 
 const NAMES = ['Żaneta Nowak', 'Adam Nowak', 'Łukasz Nowak'];
 const EXPECTED_ORDER = ['Adam Nowak', 'Łukasz Nowak', 'Żaneta Nowak'];

@@ -7,8 +7,8 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { expectColumnBottomLock } from '../utils/column-lock';
-import { expandNotifications } from '../utils/expand-notifications';
+import { expectColumnBottomLock } from '../utils/page/column-lock';
+import { expandNotifications } from '../utils/page/expand-notifications';
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 // The navbar offset of the lock (web/src/components/dashboard/column-lockdown.ts)

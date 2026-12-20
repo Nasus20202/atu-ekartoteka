@@ -5,15 +5,15 @@
 import { randomUUID } from 'crypto';
 
 import { expect, test } from '../fixtures';
-import { createCredentialsUser } from '../utils/create-credentials-user';
-import { expectDeliveredEmail } from '../utils/email-assertions';
+import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
+import { ADMIN_EMAIL } from '../utils/accounts/test-credentials';
+import { expectDeliveredEmail } from '../utils/mocks/email-assertions';
 import {
   queueGoogleIdentity,
   stubTurnstileWidget,
   TURNSTILE_VALID_TOKEN,
   waitForMail,
-} from '../utils/mock-server';
-import { ADMIN_EMAIL } from '../utils/test-credentials';
+} from '../utils/mocks/mock-server';
 
 const ADMIN_NOTICE_SUBJECT =
   'Nowa rejestracja użytkownika - wymaga zatwierdzenia';

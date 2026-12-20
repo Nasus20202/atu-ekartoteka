@@ -3,11 +3,11 @@
  */
 
 import { expect, login, test } from '../fixtures';
-import { createMixedPaymentsUser } from '../utils/create-mixed-payments-user';
-import { POLISH_MONTHS } from '../utils/date-utils';
-import { deleteUserAndApartmentsByEmail } from '../utils/delete-user-and-apartments-by-email';
-import { insertChargesForPeriod } from '../utils/insert-charges-for-period';
-import { USER_PASSWORD } from '../utils/test-credentials';
+import { createMixedPaymentsUser } from '../utils/accounts/create-mixed-payments-user';
+import { deleteUserAndApartmentsByEmail } from '../utils/accounts/delete-user-and-apartments-by-email';
+import { USER_PASSWORD } from '../utils/accounts/test-credentials';
+import { insertChargesForPeriod } from '../utils/hoa/insert-charges-for-period';
+import { POLISH_MONTHS } from '../utils/page/date-utils';
 
 // Charge records exist for January (seeded), the current month and the next one
 const JANUARY_INDEX = 0;

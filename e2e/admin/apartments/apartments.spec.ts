@@ -8,9 +8,9 @@ import {
   searchApartments,
   SEEDED_APARTMENT_LABEL,
   seededApartmentCard,
-} from '../../utils/admin-apartments';
-import { createTwinUnassignedApartment } from '../../utils/create-twin-unassigned-apartment';
-import { deleteApartment } from '../../utils/delete-apartment';
+} from '../../utils/hoa/admin-apartments';
+import { createTwinUnassignedApartment } from '../../utils/hoa/create-twin-unassigned-apartment';
+import { deleteApartment } from '../../utils/hoa/delete-apartment';
 
 test.describe('Admin apartments list', () => {
   test('admin can view apartments in HOA', async ({ adminPage }) => {
