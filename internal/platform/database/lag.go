@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	replicaLagMetric     = "db.replica.lag_seconds"
-	readerFallbackMetric = "db_reader_fallback_total"
+	replicaLagMetric     = "ekartoteka.db.replica_lag"
+	readerFallbackMetric = "ekartoteka.db.reader_fallback"
 	databaseMeterScope   = "github.com/nasus20202/atu-ekartoteka/internal/platform/database"
 	lagCacheTTL          = 2 * time.Second
 	lagQueryTimeout      = 250 * time.Millisecond
@@ -59,7 +59,7 @@ func (p *pool) lagExceeded(ctx context.Context, maxLag time.Duration) bool {
 	return err != nil || time.Duration(lag*float64(time.Second)) > maxLag
 }
 
-// registerLagGauge exports db.replica.lag_seconds per reader pool.
+// registerLagGauge exports ekartoteka.db.replica_lag per reader pool.
 func (db *DB) registerLagGauge() (metric.Registration, error) {
 	gauge, err := otel.GetMeterProvider().Meter(databaseMeterScope).
 		Float64ObservableGauge(replicaLagMetric,

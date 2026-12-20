@@ -84,17 +84,17 @@ follows the rule in `AGENTS.md`: display reads may use the replica, every
 read that guards a write uses the writer, and a client that just mutated
 data reads from the writer for `READER_STICKY_WINDOW` (default `5s`).
 A replica that cannot be reached falls back to the writer with a warning
-log and the `db_reader_fallback_total` metric (labelled by pool); health
+log and the `ekartoteka.db.reader_fallback` metric (labelled by pool); health
 and readiness then report `degraded`, not failure. A writer outage still
 fails readiness. Set `DATABASE_MAX_REPLICA_LAG` (for example `10s`) to
-skip replicas lagging further than that; `db.replica.lag_seconds` is
+skip replicas lagging further than that; `ekartoteka.db.replica_lag` is
 exported per reader pool.
 
 Verify the split on staging:
 
 - Grafana: DB spans and pool metrics carry `db.client.connection.pool.name`
-  (`writer`, `reader-0`, ...); `db_reader_fallback_total` stays at 0 and
-  `db.replica.lag_seconds` shows the current lag.
+  (`writer`, `reader-0`, ...); `ekartoteka.db.reader_fallback` stays at 0 and
+  `ekartoteka.db.replica_lag` shows the current lag.
 - Make a change in the admin UI and immediately reload the list: it must
   show the change (sticky window), then keep showing it from the replica.
 - Browser dev tools: the answer to a save carries the
