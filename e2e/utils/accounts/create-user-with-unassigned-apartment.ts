@@ -10,6 +10,7 @@ import bcrypt from 'bcrypt';
 import * as pg from 'pg';
 
 import { loadSql } from '../db/load-sql';
+import { waitForReplicaCatchUp } from '../db/wait-for-replica';
 import { UNVERIFIED_PASSWORD } from './test-credentials';
 
 export async function createUserWithUnassignedApartment(): Promise<{
@@ -59,6 +60,8 @@ export async function createUserWithUnassignedApartment(): Promise<{
     );
     const apartmentId = aptResult.rows[0].id as string;
 
+    // The assignable list is read from the replica, so wait for both rows there
+    await waitForReplicaCatchUp(dbUrl);
     return { userId, apartmentId, email };
   } finally {
     await client.end();
