@@ -353,6 +353,24 @@ Row counts for core database tables SHALL be exposed as an observable gauge.
 
 ---
 
+### Requirement: Database replica metrics
+
+Custom metrics SHALL be named `ekartoteka.<area>.<name>`, without a unit or `_total` suffix; names outside that prefix are reserved for OpenTelemetry semantic conventions. The database pools SHALL export `ekartoteka.db.reader_fallback` (reads that fell back from a replica to the writer) and `ekartoteka.db.replica_lag` (seconds), both labelled with `db.client.connection.pool.name`.
+
+#### Scenario: Replica lag is exported
+
+- **GIVEN** a read replica is configured
+- **WHEN** the metric reader collects
+- **THEN** `ekartoteka.db.replica_lag` has a data point for each reader pool, with the unit `s`
+
+#### Scenario: A read falls back to the writer
+
+- **GIVEN** a replica cannot be reached
+- **WHEN** a display read is routed to the writer instead
+- **THEN** `ekartoteka.db.reader_fallback` is incremented for that reader pool
+
+---
+
 ### Requirement: Voting Metrics
 
 Voting lifecycle events SHALL be counted and exposed as OTLP metrics under the `ekartoteka.voting` meter. Voting emails are counted by the email metrics (`ekartoteka.email.sent` with type `vote_confirmation` or `voting_notification`), not by a voting counter. Recording a metric SHALL NOT change the outcome of a voting action, and no attribute SHALL carry a voting, owner or apartment identifier.
