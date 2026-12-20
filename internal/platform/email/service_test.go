@@ -115,6 +115,21 @@ func TestSendDeliversMultipartMessage(t *testing.T) {
 	assert.NotContains(t, out, "Zażółć", "log = %s", out)
 }
 
+func TestMessageIDHasOnePairOfBrackets(t *testing.T) {
+	t.Parallel()
+	srv := startFakeServer(t, func(*fakeServer) {})
+	id, err := localConfig(srv.port()).deliver(context.Background(),
+		Message{To: "owner@example.com", Subject: "Subject", Text: "text", HTML: "<p>html</p>"},
+		"noreply@ekartoteka.test", time.Now())
+	require.NoError(t, err)
+	assert.Regexp(t, `^<[0-9a-f-]+@ekartoteka\.test>$`, id)
+
+	mails := srv.received()
+	require.Len(t, mails, 1)
+	header, _, _ := parseCaptured(t, mails[0].Data)
+	assert.Equal(t, id, header.Get("Message-ID"))
+}
+
 func TestSendSkippedWithoutHost(t *testing.T) {
 	t.Parallel()
 	for _, development := range []bool{false, true} {

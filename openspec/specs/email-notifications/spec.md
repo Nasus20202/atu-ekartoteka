@@ -54,6 +54,11 @@ The system SHALL send email via the SMTP server named by `SMTP_HOST`, using `SMT
 - **WHEN** the message is sent
 - **THEN** the error is logged at `error` level with the message type and the underlying error, but no recipient address or subject; the metric is recorded with result `failure`; the result is `{ ok: false, reason: send-failed }`
 
+#### Scenario: Message ID
+
+- **WHEN** an email is sent
+- **THEN** it has a unique `Message-ID` in the form `<id@domain>`, with the domain of the sender address
+
 ### Requirement: Email Templates
 
 Every email type SHALL have an HTML template and a plain-text template in `internal/platform/email/templates/`, both embedded in the binary. Each type SHALL render its variables into a shared layout, one layout for HTML and one for plain text.
