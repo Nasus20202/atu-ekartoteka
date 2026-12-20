@@ -7,7 +7,7 @@ require (
 	github.com/cenkalti/backoff/v7 v7.0.3
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/exaring/otelpgx v0.14.0
-	github.com/gin-contrib/gzip v1.2.10
+	github.com/gin-contrib/gzip v1.2.11
 	github.com/gin-gonic/gin v1.12.0
 	github.com/giraffesyo/pdf v0.10.0
 	github.com/go-co-op/gocron/v2 v2.23.2
