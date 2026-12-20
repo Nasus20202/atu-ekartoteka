@@ -155,6 +155,21 @@ describe('useYearBalanceScroll', () => {
     expect(scrollTo).toHaveBeenCalledWith({ left: 200, behavior: 'auto' });
   });
 
+  it('updates the edges right after an instant scroll', () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+    }) as unknown as typeof window.matchMedia;
+    const { result } = setup(CONTENT_WIDTH - VIEWPORT_WIDTH);
+    const el = result.current.ref.current!;
+    scrollTo.mockImplementation(({ left }: ScrollToOptions) =>
+      define(el, 'scrollLeft', left)
+    );
+
+    act(() => result.current.scrollByYear('previous'));
+
+    expect(result.current.atEnd).toBe(false);
+  });
+
   it('does nothing before the table is attached', () => {
     const { result } = renderHook(() => useYearBalanceScroll());
 

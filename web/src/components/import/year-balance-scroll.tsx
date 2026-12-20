@@ -41,6 +41,7 @@ export function YearBalanceScroll({ children }: Props) {
       <div
         ref={ref}
         onScroll={onScroll}
+        onScrollEnd={onScroll}
         data-scrolled={!atStart}
         className="group/scroll overflow-x-auto rounded-lg border"
       >

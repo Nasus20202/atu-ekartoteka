@@ -35,47 +35,55 @@ export function useYearBalanceScroll() {
     return () => observer.disconnect();
   }, [update]);
 
-  const scrollByYear = useCallback((direction: Direction) => {
-    const el = ref.current;
-    if (!el) return;
-    // The border sits between the box edge and the scrolled content
-    const left = el.getBoundingClientRect().left + el.clientLeft;
-    const stickyWidth =
-      el.querySelector('thead th')?.getBoundingClientRect().width ?? 0;
-    const starts = [...el.querySelectorAll(`[${YEAR_START_ATTRIBUTE}]`)].map(
-      (cell) =>
-        cell.getBoundingClientRect().left - left + el.scrollLeft - stickyWidth
-    );
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    // Past the last (or before the first) year start, go to the edge itself
-    const target =
-      direction === 'next'
-        ? (starts.find((start) => start > el.scrollLeft + EDGE_TOLERANCE_PX) ??
-          (el.scrollLeft < maxScroll - EDGE_TOLERANCE_PX
-            ? maxScroll
-            : undefined))
-        : (starts.findLast(
-            (start) => start < el.scrollLeft - EDGE_TOLERANCE_PX
-          ) ?? (el.scrollLeft > EDGE_TOLERANCE_PX ? 0 : undefined));
-    if (target === undefined) return;
-    // A year starting within the tolerance of an edge ends at that edge. The
-    // browser clamps scrollWidth to its own, possibly fractional, right edge,
-    // the same position the grid opens on.
-    const destination =
-      target >= maxScroll - EDGE_TOLERANCE_PX
-        ? el.scrollWidth
-        : target <= EDGE_TOLERANCE_PX
-          ? 0
-          : Math.round(target);
+  const scrollByYear = useCallback(
+    (direction: Direction) => {
+      const el = ref.current;
+      if (!el) return;
+      // The border sits between the box edge and the scrolled content
+      const left = el.getBoundingClientRect().left + el.clientLeft;
+      const stickyWidth =
+        el.querySelector('thead th')?.getBoundingClientRect().width ?? 0;
+      const starts = [...el.querySelectorAll(`[${YEAR_START_ATTRIBUTE}]`)].map(
+        (cell) =>
+          cell.getBoundingClientRect().left - left + el.scrollLeft - stickyWidth
+      );
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      // Past the last (or before the first) year start, go to the edge itself
+      const target =
+        direction === 'next'
+          ? (starts.find(
+              (start) => start > el.scrollLeft + EDGE_TOLERANCE_PX
+            ) ??
+            (el.scrollLeft < maxScroll - EDGE_TOLERANCE_PX
+              ? maxScroll
+              : undefined))
+          : (starts.findLast(
+              (start) => start < el.scrollLeft - EDGE_TOLERANCE_PX
+            ) ?? (el.scrollLeft > EDGE_TOLERANCE_PX ? 0 : undefined));
+      if (target === undefined) return;
+      // A year starting within the tolerance of an edge ends at that edge. The
+      // browser clamps scrollWidth to its own, possibly fractional, right edge,
+      // the same position the grid opens on.
+      const destination =
+        target >= maxScroll - EDGE_TOLERANCE_PX
+          ? el.scrollWidth
+          : target <= EDGE_TOLERANCE_PX
+            ? 0
+            : Math.round(target);
 
-    const reduceMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-    el.scrollTo({
-      left: destination,
-      behavior: reduceMotion ? 'auto' : 'smooth',
-    });
-  }, []);
+      const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      el.scrollTo({
+        left: destination,
+        behavior: reduceMotion ? 'auto' : 'smooth',
+      });
+      // An instant scroll has already moved, so the buttons need not wait for a
+      // scroll event, which Firefox can drop
+      if (reduceMotion) update();
+    },
+    [update]
+  );
 
   return { ref, atStart, atEnd, onScroll: update, scrollByYear } as const;
 }
