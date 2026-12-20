@@ -36,9 +36,9 @@ test.describe('Mock inbox', () => {
     await page
       .getByRole('searchbox', { name: 'Filter messages' })
       .fill(recipient);
-    await page.getByRole('button', { name: subject }).click();
+    await page.getByRole('link', { name: subject }).click();
 
-    await expect(page.locator('#subject')).toHaveText(subject);
+    await expect(page.getByRole('heading', { name: subject })).toBeVisible();
     await expect(
       page
         .frameLocator('iframe[title="HTML body"]')
@@ -46,7 +46,7 @@ test.describe('Mock inbox', () => {
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Text', exact: true }).click();
-    await expect(page.locator('#html-view')).toBeHidden();
+    await expect(page.locator('iframe')).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: CONFIRM_LINK })
     ).toHaveAttribute('href', CONFIRM_LINK);

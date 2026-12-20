@@ -6,7 +6,7 @@ import {
   TURNSTILE_INVALID_TOKEN,
   TURNSTILE_VALID_TOKEN,
 } from '../mocks/constants';
-import type { CapturedMail } from '../mocks/mail-store';
+import type { CapturedMail } from '../mocks/mail/store';
 import { stubTurnstileWidget, TURNSTILE_SCRIPT_URL } from './turnstile-stub';
 
 export { stubTurnstileWidget } from './turnstile-stub';

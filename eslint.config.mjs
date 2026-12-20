@@ -7,6 +7,7 @@ import prettierConfig from 'eslint-config-prettier';
 import importPlugin from 'eslint-plugin-import';
 import playwright from 'eslint-plugin-playwright';
 import prettierPlugin from 'eslint-plugin-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
@@ -23,7 +24,7 @@ const INLINE_SQL = {
 
 const eslintConfig = defineConfig([
   {
-    files: ['**/*.{js,mjs,ts,mts}'],
+    files: ['**/*.{js,mjs,ts,tsx,mts}'],
     languageOptions: {
       globals: { ...globals.node },
       // Two tsconfigs exist (root and web/); pin this config to the root
@@ -83,6 +84,10 @@ const eslintConfig = defineConfig([
       'playwright/no-force-option': 'warn',
       'no-restricted-syntax': ['error', INLINE_SQL],
     },
+  },
+  {
+    files: ['e2e/mocks/ui/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat.recommended,
   },
   globalIgnores([
     'web/**',

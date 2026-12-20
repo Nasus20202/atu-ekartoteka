@@ -128,6 +128,9 @@ const integrationEnv = {
   SMTP_HOST: MOCK_HOST,
   SMTP_PORT: String(MOCK_SMTP_PORT),
   SMTP_SECURE: 'false',
+  // The mock has no AUTH; without this the app would use the credentials in .env
+  SMTP_USER: '',
+  SMTP_PASS: '',
   TURNSTILE_SITE_KEY: 'mock-site-key',
   TURNSTILE_SECRET_KEY: 'mock-secret-key',
   TURNSTILE_VERIFY_URL: `${MOCK_SERVER_URL}${MOCK_ENDPOINT_PATHS.turnstileVerify}`,
