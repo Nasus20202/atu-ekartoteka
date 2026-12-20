@@ -503,7 +503,7 @@ The repository SHALL contain a local mock server for E2E that Playwright, Docker
 - **THEN** the server answers with the React app in `e2e/mocks/ui`, which it bundles in memory with esbuild and Tailwind on request, so there is no build step and a reload shows an edited component
 - **AND** the overview at `/` links to the other pages with the number of items each holds, and all of them share a navigation bar labelled "Mock services" and the main app's colours and font
 - **AND** links change the page without loading it again, and the address holds the selected mail, trace or metric (`/inbox/{id}`, `/telemetry/traces/{id}`, `/telemetry/metrics/{name}`) or the trace whose logs are shown (`/telemetry/logs/{id}`)
-- **AND** an open page refreshes itself when its data changes
+- **AND** an open page refreshes itself when its data changes: the pages read and change the mock data through TanStack Query, poll `/summary` every two seconds and reload a store's data only when its revision changed, and a change made on a page reloads the summary at once
 - **AND** where a page shows a list next to the selected item, the two scroll independently; on a narrow screen they are stacked
 
 #### Scenario: Mail inbox UI

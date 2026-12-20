@@ -10,35 +10,31 @@ import { DataTable } from '../components/data-table';
 import { Page } from '../components/page';
 import { Toolbar } from '../components/toolbar';
 import { formatDateTime } from '../lib/format';
-import { useLive } from '../lib/use-live';
+import { useLive, useMockMutation } from '../lib/use-live';
 import { IdentityFields } from './identity-fields';
 
 const IDENTITY_URL = '/google/identity';
 const SOURCE_LABELS = { queue: 'Queued', form: 'Sign-in form' } as const;
 
 export function GooglePage() {
-  const { data, online, refresh } = useLive<GoogleState>(
-    'google',
-    IDENTITY_URL
-  );
+  const { data, online } = useLive<GoogleState>('google', IDENTITY_URL);
+  const { mutate: queueIdentity } = useMockMutation((fields: FormData) => ({
+    url: IDENTITY_URL,
+    method: 'POST',
+    body: JSON.stringify({
+      email: fields.get(GOOGLE_LOGIN_EMAIL_PARAM),
+      name: fields.get(GOOGLE_LOGIN_NAME_PARAM),
+    }),
+  }));
+  const { mutate: unqueue } = useMockMutation(() => ({
+    url: IDENTITY_URL,
+    method: 'DELETE',
+  }));
 
-  const queue = async (event: FormEvent<HTMLFormElement>) => {
+  const queue = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const fields = new FormData(form);
-    await fetch(IDENTITY_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        email: fields.get(GOOGLE_LOGIN_EMAIL_PARAM),
-        name: fields.get(GOOGLE_LOGIN_NAME_PARAM),
-      }),
-    });
-    form.reset();
-    await refresh();
-  };
-  const unqueue = async () => {
-    await fetch(IDENTITY_URL, { method: 'DELETE' });
-    await refresh();
+    queueIdentity(new FormData(form), { onSuccess: () => form.reset() });
   };
 
   return (
@@ -57,7 +53,7 @@ export function GooglePage() {
                   <strong>{data.queued.email}</strong> signs in next, without
                   the form.
                 </p>
-                <Button onClick={unqueue}>Cancel</Button>
+                <Button onClick={() => unqueue()}>Cancel</Button>
               </div>
             ) : (
               <p className="text-muted-foreground">

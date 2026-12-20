@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { useMockMutation } from '../lib/use-live';
 import { Button } from './button';
 import { INPUT_CLASS } from './field';
 
@@ -13,14 +14,16 @@ interface Props {
     value: string;
     onChange: (value: string) => void;
   };
-  clear?: { url: string; question: string; onCleared: () => void };
+  clear?: { url: string; question: string };
 }
 
 export function Toolbar({ title, online, children, filter, clear }: Props) {
-  const clearAll = async () => {
-    if (!clear || !window.confirm(clear.question)) return;
-    await fetch(clear.url, { method: 'DELETE' }).catch(() => undefined);
-    clear.onCleared();
+  const { mutate: deleteAll } = useMockMutation(() => ({
+    url: clear?.url ?? '',
+    method: 'DELETE',
+  }));
+  const clearAll = () => {
+    if (clear && window.confirm(clear.question)) deleteAll();
   };
   return (
     <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3">

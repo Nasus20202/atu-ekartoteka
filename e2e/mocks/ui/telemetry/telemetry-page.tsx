@@ -31,10 +31,7 @@ interface Props {
 export function TelemetryPage({ signal }: Props) {
   const { id = '' } = useParams({ strict: false });
   const [filter, setFilter] = useState('');
-  const { data, online, refresh } = useLive<never>(
-    signal,
-    `/otlp/view/${signal}`
-  );
+  const { data, online } = useLive<never>(signal, `/otlp/view/${signal}`);
   const View = VIEWS[signal];
   return (
     <>
@@ -50,7 +47,6 @@ export function TelemetryPage({ signal }: Props) {
         clear={{
           url: '/otlp/captured',
           question: 'Delete all captured telemetry?',
-          onCleared: refresh,
         }}
       >
         <div className={SEGMENTS_CLASS} role="group" aria-label="Signal">
