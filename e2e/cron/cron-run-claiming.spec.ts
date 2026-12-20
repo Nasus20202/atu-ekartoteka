@@ -17,6 +17,7 @@ const REPLICAS = 20;
 const SCHEDULER_REPLICAS = 3;
 const OBSERVE_MS = 3500;
 const MIN_RUNS = 2;
+const MAX_CLAIMS_CUT_BY_STOP = 1;
 const MARGIN_MS = 60_000;
 
 test.describe('Cron run claiming', () => {
@@ -62,7 +63,13 @@ test.describe('Cron run claiming', () => {
     );
 
     expect(executions).toBeGreaterThanOrEqual(MIN_RUNS);
-    expect(await countCronRuns(`${jobName}:`)).toBe(executions);
+    // Every execution has its own claim, so a run executed twice would leave
+    // fewer claims than executions. Stopping the schedulers cancels the claim
+    // in flight: it can commit and still be skipped, so one claim may be left
+    // without an execution.
+    const claims = await countCronRuns(`${jobName}:`);
+    expect(claims).toBeGreaterThanOrEqual(executions);
+    expect(claims).toBeLessThanOrEqual(executions + MAX_CLAIMS_CUT_BY_STOP);
   });
 
   test('winning a claim removes claims older than the retention period', async () => {
