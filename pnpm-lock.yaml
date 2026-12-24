@@ -219,8 +219,8 @@ importers:
         specifier: 4.4.1
         version: 4.4.1(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       globals:
-        specifier: 17.15.0
-        version: 17.15.0
+        specifier: 17.15.1
+        version: 17.15.1
       husky:
         specifier: 9.1.7
         version: 9.1.7
@@ -539,8 +539,8 @@ importers:
         specifier: 4.4.1
         version: 4.4.1(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       globals:
-        specifier: 17.15.0
-        version: 17.15.0
+        specifier: 17.15.1
+        version: 17.15.1
       jsdom:
         specifier: 31.3.0
         version: 31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1)
@@ -3387,8 +3387,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  globals@17.15.0:
-    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
+  globals@17.15.1:
+    resolution: {integrity: sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==}
     engines: {node: '>=18'}
 
   globalthis@1.0.4:
@@ -7668,7 +7668,7 @@ snapshots:
   eslint-plugin-playwright@2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
-      globals: 17.15.0
+      globals: 17.15.1
 
   eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3):
     dependencies:
@@ -7911,7 +7911,7 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  globals@17.15.0: {}
+  globals@17.15.1: {}
 
   globalthis@1.0.4:
     dependencies:
