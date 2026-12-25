@@ -57,7 +57,7 @@ function LoginForm() {
       {/* Until the session is read it is not known whether the form stays */}
       {status === 'loading' && <AppBusy reason="session" />}
       {signedIn && <AppBusy reason="redirect" />}
-      <ViewTransition view={step}>
+      <ViewTransition view={step} className="w-full max-w-md min-w-0">
         {totpRequired ? (
           <TotpStep
             form={signInForm.form}
