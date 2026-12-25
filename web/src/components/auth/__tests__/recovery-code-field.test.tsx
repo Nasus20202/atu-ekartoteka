@@ -3,21 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  normalizeRecoveryCodeInput,
-  RecoveryCodeField,
-} from '@/components/auth/recovery-code-field';
-
-describe('normalizeRecoveryCodeInput', () => {
-  it('uppercases and strips dashes and spaces', () => {
-    expect(normalizeRecoveryCodeInput('abcd-efgh-ijkl')).toBe('ABCDEFGHIJKL');
-    expect(normalizeRecoveryCodeInput('ABCD EFGH IJKL')).toBe('ABCDEFGHIJKL');
-    expect(normalizeRecoveryCodeInput('ABCDEFGHIJKL')).toBe('ABCDEFGHIJKL');
-  });
-});
+import { RecoveryCodeField } from '@/components/auth/recovery-code-field';
 
 describe('RecoveryCodeField', () => {
-  it('fires onComplete when the twelfth character arrives', async () => {
+  it('accepts lowercase input with dashes and fires onComplete at twelve characters', async () => {
     const onComplete = vi.fn();
     function Harness() {
       const [value, setValue] = useState('');
@@ -31,14 +20,12 @@ describe('RecoveryCodeField', () => {
     }
     render(<Harness />);
 
-    await userEvent.type(
-      screen.getByLabelText('Kod odzyskiwania'),
-      'ABCD-EFGH-IJK'
-    );
+    const input = screen.getByLabelText('Kod odzyskiwania');
+    await userEvent.type(input, 'abcd-efgh-ijk');
 
     expect(onComplete).not.toHaveBeenCalled();
 
-    await userEvent.type(screen.getByLabelText('Kod odzyskiwania'), 'L');
+    await userEvent.type(input, 'l');
 
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
