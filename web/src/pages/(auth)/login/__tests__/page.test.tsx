@@ -583,3 +583,155 @@ describe('LoginPage - form submission', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('LoginPage - second factor step', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockReturnValue(null);
+    setupMocks();
+    mockFetch();
+    // input-otp calls document.elementFromPoint for pointer handling, which
+    // jsdom does not implement.
+    document.elementFromPoint = vi.fn(() => null);
+  });
+
+  const otpInput = () =>
+    document.querySelector('input[autocomplete="one-time-code"]')!;
+
+  /** Signs in with credentials the server answers with a TOTP challenge. */
+  function totpChallenge() {
+    vi.mocked(signIn).mockResolvedValue({
+      ok: false,
+      error: 'Wprowadź kod z aplikacji uwierzytelniającej',
+      totpRequired: true,
+    });
+  }
+
+  it('replaces the credentials form with the code step when the server asks for a second factor', async () => {
+    totpChallenge();
+    render(<LoginPage />);
+
+    await submitLogin();
+
+    await screen.findByRole('button', { name: 'Wróć do logowania' });
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Wprowadź 6-cyfrowy kod z aplikacji uwierzytelniającej/)
+    ).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('submits the code automatically on the sixth digit and passes it to the sign-in', async () => {
+    vi.mocked(signIn)
+      .mockResolvedValueOnce({
+        ok: false,
+        error: 'Wprowadź kod z aplikacji uwierzytelniającej',
+        totpRequired: true,
+      })
+      .mockImplementationOnce(async () => {
+        setSessionStatus('authenticated');
+        return { ok: true };
+      });
+    render(<LoginPage />);
+
+    await submitLogin();
+    await screen.findByRole('button', { name: 'Wróć do logowania' });
+
+    await userEvent.type(otpInput(), '123456');
+
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(signIn).mock.calls[1]?.[0]).toMatchObject({
+      email: 'user@example.com',
+      password: 'password123',
+      totpCode: '123456',
+    });
+  });
+
+  it('shows the second-factor error and clears the code when the code is wrong', async () => {
+    vi.mocked(signIn)
+      .mockResolvedValueOnce({
+        ok: false,
+        error: 'Wprowadź kod z aplikacji uwierzytelniającej',
+        totpRequired: true,
+      })
+      .mockResolvedValueOnce({ ok: false, error: 'invalid-code' });
+    render(<LoginPage />);
+
+    await submitLogin();
+    await screen.findByRole('button', { name: 'Wróć do logowania' });
+
+    await userEvent.type(otpInput(), '000000');
+
+    await screen.findByText('Nieprawidłowy kod uwierzytelniający');
+    await waitFor(() => expect(otpInput()).toHaveValue(''));
+    // The credentials error must not replace the second-factor message.
+    expect(
+      screen.queryByText('Nieprawidłowy email lub hasło')
+    ).not.toBeInTheDocument();
+  });
+
+  it('returns to the credentials step without losing the entered email', async () => {
+    totpChallenge();
+    render(<LoginPage />);
+
+    await submitLogin();
+    await screen.findByRole('button', { name: 'Wróć do logowania' });
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Wróć do logowania' })
+    );
+
+    expect(screen.getByLabelText('Email')).toHaveValue('user@example.com');
+    expect(screen.getByLabelText('Hasło')).toBeInTheDocument();
+  });
+
+  it('shows a spinner and blocks the input while the code is verified', async () => {
+    vi.mocked(signIn)
+      .mockResolvedValueOnce({
+        ok: false,
+        error: 'Wprowadź kod z aplikacji uwierzytelniającej',
+        totpRequired: true,
+      })
+      .mockImplementationOnce(() => new Promise(() => {}));
+    render(<LoginPage />);
+
+    await submitLogin();
+    await screen.findByRole('button', { name: 'Wróć do logowania' });
+
+    await userEvent.type(otpInput(), '123456');
+
+    await screen.findByText('Weryfikacja...');
+    expect(otpInput()).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Wróć do logowania' })
+    ).toBeDisabled();
+  });
+
+  it('signs in with a recovery code entered in the recovery input', async () => {
+    vi.mocked(signIn)
+      .mockResolvedValueOnce({
+        ok: false,
+        error: 'Wprowadź kod z aplikacji uwierzytelniającej',
+        totpRequired: true,
+      })
+      .mockImplementationOnce(async () => {
+        setSessionStatus('authenticated');
+        return { ok: true };
+      });
+    render(<LoginPage />);
+
+    await submitLogin();
+    await screen.findByRole('button', { name: 'Wróć do logowania' });
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Użyj kodu odzyskiwania' })
+    );
+    const recoveryInput = screen.getByLabelText('Kod odzyskiwania');
+    await userEvent.type(recoveryInput, 'ABCD-EFGH-IJKL');
+
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(signIn).mock.calls[1]?.[0]).toMatchObject({
+      totpCode: 'ABCD-EFGH-IJKL',
+    });
+  });
+});
