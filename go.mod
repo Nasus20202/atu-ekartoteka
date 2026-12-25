@@ -13,7 +13,7 @@ require (
 	github.com/go-co-op/gocron/v2 v2.23.2
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/google/uuid v1.6.0
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.0
 	github.com/jonboulle/clockwork v0.5.0
 	github.com/lestrrat-go/jwx/v4 v4.8.0
 	github.com/nrednav/cuid2 v1.1.1
