@@ -14,13 +14,20 @@ interface Props {
 /**
  * Reserves the widget's height and matches its width to the form controls.
  * Turnstile never renders narrower than its minimum width, so on narrow
- * screens the widget is scaled down from its top left corner.
+ * screens the widget is scaled down from its top left corner. The widget
+ * box is absolutely positioned: its layout width must not prop up the
+ * min-content width of the card, or the fit measurement feeds back into
+ * the card width and locks in any transient overflow.
  */
 export function TurnstileFitSlot({ slotRef, fit, children }: Props) {
   return (
-    <div ref={slotRef} className="w-full" style={{ height: fit.height }}>
+    <div
+      ref={slotRef}
+      className="relative w-full"
+      style={{ height: fit.height }}
+    >
       <div
-        className="origin-top-left"
+        className="absolute left-0 top-0 origin-top-left"
         style={{
           width: fit.width,
           height: TURNSTILE_HEIGHT,

@@ -78,5 +78,11 @@ test.describe('Visual: public pages', () => {
     expect(Math.abs(widget.right - field.right)).toBeLessThanOrEqual(
       MAX_EDGE_DRIFT_PX
     );
+
+    // The card itself must fit the viewport: a wrapper that sizes to its
+    // content instead of the screen cuts the form off on both sides.
+    const card = await edges(page.locator('.max-w-md').first());
+    expect(card.left).toBeGreaterThanOrEqual(0);
+    expect(card.right).toBeLessThanOrEqual(NARROW_PHONE_VIEWPORT.width);
   });
 });
