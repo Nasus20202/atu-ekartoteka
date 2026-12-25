@@ -1,0 +1,324 @@
+---
+# Source: atu-ekartoteka/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  podSelector:
+    matchLabels:
+      app: ekartoteka
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gateway-system
+      ports:
+      - port: 3000
+        protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+        - ipBlock:
+            cidr: ::/0
+      ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5432
+
+---
+# Source: atu-ekartoteka/templates/poddisruptionbudget.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ekartoteka
+
+---
+# Source: atu-ekartoteka/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-weight: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+automountServiceAccountToken: false
+
+---
+# Source: atu-ekartoteka/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ekartoteka-config
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+
+---
+# Source: atu-ekartoteka/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  type: ClusterIP
+  selector:
+    app: ekartoteka
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: http
+
+---
+# Source: atu-ekartoteka/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ekartoteka
+  template:
+    metadata:
+      labels:
+        app: ekartoteka
+      annotations:
+        # envFrom does not roll pods on ConfigMap change; the hash does.
+        checksum/config: e895af6d222c132a3f48b40aa723e089694d12eb4ce0a242c3484d355b88a93c
+    spec:
+      serviceAccountName: ekartoteka
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: app
+          image: "ghcr.io/nasus20202/atu-ekartoteka:0.0.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: pg-test
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pg-test
+                  key: password
+            - name: POSTGRES_DB
+              value: "test"
+            - name: DATABASE_URL
+              value: "postgresql://$(POSTGRES_USER)@test-rw:5432/$(POSTGRES_DB)"
+            - name: DATABASE_REPLICA_URLS
+              value: "postgresql://$(POSTGRES_USER)@test-ro:5432/$(POSTGRES_DB)"
+          envFrom:
+            - configMapRef:
+                name: ekartoteka-config
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /api/health/readiness
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /api/health/liveness
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            limits:
+              memory: 384Mi
+            requests:
+              cpu: 20m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
+---
+# Source: atu-ekartoteka/templates/migrations-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ekartoteka-migrations
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: ekartoteka-migrations
+    spec:
+      restartPolicy: Never
+      serviceAccountName: ekartoteka
+      automountServiceAccountToken: false
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: migrations
+          image: "ghcr.io/nasus20202/atu-ekartoteka:0.0.0"
+          imagePullPolicy: IfNotPresent
+          command:
+            - /app/bin/ekartoteka
+            - migrate
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: pg-test
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pg-test
+                  key: password
+            - name: POSTGRES_DB
+              value: "test"
+            - name: DATABASE_URL
+              value: "postgresql://$(POSTGRES_USER)@test-rw:5432/$(POSTGRES_DB)"
+            - name: DATABASE_REPLICA_URLS
+              value: "postgresql://$(POSTGRES_USER)@test-ro:5432/$(POSTGRES_DB)"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
+---
+# Source: atu-ekartoteka/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+      - test.example.com
+      secretName: test-tls
+  rules:
+    - host: "test.example.com"
+      http:
+        paths:
+          - path: "/"
+            pathType: Prefix
+            backend:
+              service:
+                name: ekartoteka
+                port:
+                  number: 3000
+
+---
+# Source: atu-ekartoteka/templates/httproute.yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: test-route
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  parentRefs:
+    - name: test-gateway
+      namespace: gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: ekartoteka
+          port: 3000

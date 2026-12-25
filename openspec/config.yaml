@@ -46,6 +46,7 @@ context: |
   - Performance: k6 scenarios in `perf/`, run against the production image in CI.
   - Static checks: golangci-lint v2 (`make lint`) and gofmt; ESLint flat config with simple-import-sort, unused-imports, prettier and playwright plugins; Prettier (single quotes, semicolons, trailing commas es5, 80 columns, LF; SQL formatted by prettier-plugin-sql).
   - Target checks: deadcode (Go) and knip (web) for unused code and govulncheck; the Go tools run with `go tool` from the separate module `tools/go.mod`.
+  - Helm chart: `scripts/check-chart.sh` lints, renders and schema-validates the chart against the baselines in `deploy/helm/atu-ekartoteka/ci/` and compares the rendered manifests with the committed snapshots in `tests/snapshots/`; helm, kubeconform and helm-docs run with `go tool` from `tools/go.mod`, so Renovate tracks their versions.
   - Pre-commit (husky): `lint-staged` (Prettier/ESLint for TypeScript, `golangci-lint fmt` for Go), then `go vet ./...`, `go test ./... -short`, OpenAPI regeneration with a drift check on `web/openapi.json` and `schema.d.ts`, the web test run and `tsc`. Commits are blocked on failures.
 
   ## Conventions

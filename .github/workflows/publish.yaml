@@ -96,7 +96,7 @@ jobs:
           go-version-file: go.mod
 
       - name: Lint chart
-        run: helm lint deploy/helm/atu-ekartoteka
+        run: go tool -modfile=tools/go.mod helm lint deploy/helm/atu-ekartoteka
 
       - name: Package chart
         env:
@@ -111,7 +111,7 @@ jobs:
             "$RUNNER_TEMP/chart-src/Chart.yaml"
           go tool -modfile=tools/go.mod helm-docs --chart-search-root "$RUNNER_TEMP/chart-src"
 
-          helm package "$RUNNER_TEMP/chart-src" \
+          go tool -modfile=tools/go.mod helm package "$RUNNER_TEMP/chart-src" \
             --version "$VERSION" --app-version "$VERSION" \
             --destination "$RUNNER_TEMP/chart"
 

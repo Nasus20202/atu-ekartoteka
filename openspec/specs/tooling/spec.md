@@ -709,7 +709,7 @@ The `CI` workflow SHALL run in four stages, each waiting on the one before it: C
 
 ### Requirement: Dependency Updates With Renovate
 
-Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, the Go tools (golangci-lint, govulncheck, deadcode) SHALL be `tool` directives in the separate module `tools/go.mod`, run with `go tool -modfile`, so the gomod manager updates them, and every other tool version pinned outside `package.json`/`go.mod` (k6) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
+Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path updates) after Go module bumps via `postUpdateOptions`, the Go tools (golangci-lint, govulncheck, deadcode, helm, kubeconform, helm-docs, regctl) SHALL be `tool` directives in the separate module `tools/go.mod`, run with `go tool -modfile`, so the gomod manager updates them, and every other tool version pinned outside `package.json`/`go.mod` (k6, the Kubernetes version the chart is validated against) SHALL carry a `# renovate: datasource=... depName=...` annotation that the regex custom manager in `renovate.json` matches.
 
 #### Scenario: Go module bump tidies the module
 
@@ -727,6 +727,12 @@ Renovate SHALL maintain the dependencies, running `go mod tidy` (and import-path
 
 - **GIVEN** a workflow pinning k6 with a renovate annotation comment
 - **WHEN** Renovate scans the repository
+- **THEN** the pinned version is proposed for update like any other dependency
+
+#### Scenario: Chart validation kube version is tracked
+
+- **GIVEN** the default kube version in `scripts/check-chart.sh` carrying a renovate annotation for kubernetes/kubernetes releases
+- **WHEN** Kubernetes publishes a newer stable release
 - **THEN** the pinned version is proposed for update like any other dependency
 
 #### Scenario: Docker base images follow Debian
