@@ -896,6 +896,29 @@ TOTP code.
 
 ---
 
+### Requirement: TOTP Code Validation Window
+
+The system SHALL accept a TOTP code generated for the current 30-second period
+or either immediately adjacent period (±1 time step), so the previous period's
+code keeps working for up to 30 seconds after it rolls over and minor
+authenticator clock drift is tolerated. This window applies everywhere a TOTP
+code is verified: login, enrollment confirmation, disabling 2FA, and
+regenerating recovery codes.
+
+#### Scenario: Previous period code accepted
+
+- **GIVEN** an account with TOTP 2FA enabled
+- **WHEN** the user submits the code from the previous 30-second period
+- **THEN** the code is accepted
+
+#### Scenario: Code from two periods ago rejected
+
+- **GIVEN** an account with TOTP 2FA enabled
+- **WHEN** the user submits a code generated two or more 30-second periods ago
+- **THEN** the code is rejected
+
+---
+
 ### Requirement: TOTP Secret Protection
 
 The system SHALL store TOTP secrets encrypted at rest and SHALL store recovery
