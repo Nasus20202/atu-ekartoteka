@@ -85,6 +85,9 @@ func setupAuthHandlersFull(t *testing.T, publicURL string, googleClient ...useca
 		Logger:  func(string) *zap.Logger { return zap.NewNop() },
 		Now:     time.Now,
 		Later:   func(ctx context.Context, task func(context.Context)) { task(ctx) },
+		// The test key from the auth package tests: base64 of
+		// "0123456789abcdef0123456789abcdef".
+		TotpEncryptionKey: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
 	}
 	router := httpx.NewRouter(sessionAuthenticator{sessions}, httpx.DenyAdminChecker{}, zap.NewNop())
 	httpapi.Register(router, httpapi.Deps{

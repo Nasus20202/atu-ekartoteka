@@ -146,3 +146,36 @@ func TestNormalizeRecoveryCode(t *testing.T) {
 	assert.Equal(t, "ABCD1234EFGH", NormalizeRecoveryCode("  abcd-1234-efgh  "))
 	assert.Equal(t, "ABCD1234EFGH", NormalizeRecoveryCode("ABCD1234EFGH"))
 }
+
+func TestTotpProvisioningURIInvalidInput(t *testing.T) {
+	secret, err := GenerateTotpSecret()
+	require.NoError(t, err)
+
+	// A secret outside the base32 alphabet fails the decode.
+	_, err = TotpProvisioningURI("not-valid-base32!!!", "user@example.com", "ATU Ekartoteka")
+	require.Error(t, err)
+
+	// The underlying key generation refuses a missing account name.
+	_, err = TotpProvisioningURI(secret, "", "ATU Ekartoteka")
+	require.Error(t, err)
+}
+
+func TestDecryptWithInvalidKey(t *testing.T) {
+	_, err := DecryptTotpSecret("anything", "not-valid-base64!!!")
+	require.ErrorIs(t, err, ErrInvalidEncryptionKey)
+
+	// Valid base64 but wrong length.
+	shortKey := base64.StdEncoding.EncodeToString([]byte("too-short"))
+	_, err = DecryptTotpSecret("anything", shortKey)
+	require.ErrorIs(t, err, ErrInvalidEncryptionKey)
+}
+
+func TestRecoveryCodeHashAndCompare(t *testing.T) {
+	hash, err := HashRecoveryCode("ABCD1234EFGH")
+	require.NoError(t, err)
+	assert.NotEqual(t, "ABCD1234EFGH", hash, "the plaintext must never be stored")
+
+	assert.True(t, CompareRecoveryCode(hash, "ABCD1234EFGH"))
+	assert.False(t, CompareRecoveryCode(hash, "WXYZ9876KLMN"), "a different code must not match")
+	assert.False(t, CompareRecoveryCode("not-a-bcrypt-hash", "ABCD1234EFGH"), "a malformed hash must not match")
+}
