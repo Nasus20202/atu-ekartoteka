@@ -78,7 +78,7 @@ The system SHALL have unit tests for all non-trivial business logic.
 
 - **GIVEN** a store test that needs PostgreSQL
 - **WHEN** it runs
-- **THEN** it creates a throwaway database on the server named by `TEST_DATABASE_URL` (a local default when unset) and drops it afterwards
+- **THEN** it creates a throwaway database on the server named by `TEST_DATABASE_URL` when that variable is set, otherwise on a PostgreSQL testcontainer started on demand (image pinned by tag and digest, tracked by Renovate), and drops the database afterwards
 
 #### Scenario: Parser and importer tests
 

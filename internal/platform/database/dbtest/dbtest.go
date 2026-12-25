@@ -18,12 +18,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/database"
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbcontainer"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/migrate"
 )
 
 const (
-	urlEnv       = "TEST_DATABASE_URL"
-	defaultURL   = "postgresql://postgres:postgres@localhost:55432/postgres" //nolint:gosec // G101: the local test server, documented in CONTRACTS.md
 	namePrefix   = "gotest_"
 	setupTimeout = 2 * time.Minute
 	createTries  = 5
@@ -57,6 +56,7 @@ func Main(m *testing.M) {
 	if shared != nil {
 		shared.drop()
 	}
+	dbcontainer.Close(context.Background())
 	os.Exit(code)
 }
 
@@ -93,7 +93,10 @@ func create(migrated bool) (*Database, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
 
-	adminURL := AdminURL()
+	adminURL, err := dbcontainer.URL(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("test database server: %w", err)
+	}
 	name := uniqueName()
 	if err := adminExec(ctx, adminURL, fmt.Sprintf(`CREATE DATABASE %q TEMPLATE template0`, name)); err != nil {
 		return nil, fmt.Errorf("create database: %w", err)
@@ -123,17 +126,13 @@ func (d *Database) drop() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
+	adminURL, err := dbcontainer.URL(ctx)
+	if err != nil {
+		return
+	}
 	parsed, _ := url.Parse(d.URL)
 	name := strings.TrimPrefix(parsed.Path, "/")
-	_ = adminExec(ctx, AdminURL(), fmt.Sprintf(`DROP DATABASE IF EXISTS %q WITH (FORCE)`, name))
-}
-
-// AdminURL is the server the throwaway databases are created on.
-func AdminURL() string {
-	if value := os.Getenv(urlEnv); value != "" {
-		return value
-	}
-	return defaultURL
+	_ = adminExec(ctx, adminURL, fmt.Sprintf(`DROP DATABASE IF EXISTS %q WITH (FORCE)`, name))
 }
 
 // adminExec retries: concurrent CREATE DATABASE statements of parallel test

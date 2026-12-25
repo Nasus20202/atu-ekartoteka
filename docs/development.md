@@ -17,7 +17,7 @@ in the codebase day to day.
 | `pnpm tsc`                            | Type check the harness and the SPA.                                                  |
 | `pnpm test`                           | SPA unit and component tests (Vitest, watch mode).                                   |
 | `pnpm test:coverage`                  | Same, once, with the coverage thresholds.                                            |
-| `make test`                           | Go tests.                                                                            |
+| `make test`                           | Go tests (database tests use a PostgreSQL testcontainer).                            |
 | `make lint`                           | golangci-lint over the Go code (`go tool`, version in `tools/go.mod`).               |
 | `pnpm test:e2e*`                      | Browser tests. See [Testing](testing.md).                                            |
 | `pnpm test:perf`                      | k6 load test. Seed first with `perf/seed/seed-perf-data.ts`.                         |

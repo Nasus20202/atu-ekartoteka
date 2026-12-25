@@ -3,21 +3,20 @@ package database
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbcontainer"
 )
 
 func openTestDB(t *testing.T, opts ...Option) (*DB, string) {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
 	db, err := Open(context.Background(), Config{URL: url}, opts...)
 	require.NoError(t, err)
 	t.Cleanup(db.Close)

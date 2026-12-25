@@ -33,6 +33,16 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Track a Docker image pinned with tag and digest in a Go constant, annotated on the line above",
+      "managerFilePatterns": [
+        "/\\.go$/"
+      ],
+      "matchStrings": [
+        "//\\s*renovate:datasource=docker\\s+depName=(?<depName>\\S+)\\s*\\n[^\\n]*?[\"'][a-z0-9][a-z0-9./-]*:(?<currentValue>[^\"'@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)[\"']"
+      ]
+    },
+    {
+      "customType": "regex",
       "description": "Track any version pinned on the line after a renovate annotation comment",
       "managerFilePatterns": [
         "/.*/"
