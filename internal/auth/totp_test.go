@@ -91,12 +91,12 @@ func TestEncryptDecryptRoundTrip(t *testing.T) {
 
 func TestEncryptWithInvalidKey(t *testing.T) {
 	_, err := EncryptTotpSecret("secret", "not-valid-base64!!!")
-	assert.ErrorIs(t, err, ErrInvalidEncryptionKey)
+	require.ErrorIs(t, err, ErrInvalidEncryptionKey)
 
 	// Valid base64 but wrong length
 	shortKey := base64.StdEncoding.EncodeToString([]byte("too-short"))
 	_, err = EncryptTotpSecret("secret", shortKey)
-	assert.ErrorIs(t, err, ErrInvalidEncryptionKey)
+	require.ErrorIs(t, err, ErrInvalidEncryptionKey)
 }
 
 func TestDecryptWithWrongKey(t *testing.T) {
@@ -107,15 +107,15 @@ func TestDecryptWithWrongKey(t *testing.T) {
 	// Different valid key
 	otherKey := base64.StdEncoding.EncodeToString([]byte("fedcba9876543210fedcba9876543210"))
 	_, err = DecryptTotpSecret(encrypted, otherKey)
-	assert.ErrorIs(t, err, ErrDecryptionFailed)
+	require.ErrorIs(t, err, ErrDecryptionFailed)
 }
 
 func TestDecryptInvalidCiphertext(t *testing.T) {
 	_, err := DecryptTotpSecret("not-base64!!!", testEncryptionKey)
-	assert.ErrorIs(t, err, ErrDecryptionFailed)
+	require.ErrorIs(t, err, ErrDecryptionFailed)
 
 	_, err = DecryptTotpSecret(base64.StdEncoding.EncodeToString([]byte("short")), testEncryptionKey)
-	assert.ErrorIs(t, err, ErrDecryptionFailed)
+	require.ErrorIs(t, err, ErrDecryptionFailed)
 }
 
 func TestGenerateRecoveryCodes(t *testing.T) {

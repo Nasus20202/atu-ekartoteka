@@ -4,6 +4,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"encoding/base32"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -149,45 +150,18 @@ func decodeAESKey(base64Key string) ([]byte, error) {
 	return key, nil
 }
 
+// base32Codec is the RFC 4648 base32 codec without padding, matching the
+// format authenticator apps use for TOTP secrets.
+var base32Codec = base32.StdEncoding.WithPadding(base32.NoPadding)
+
 func base32Encode(b []byte) string {
-	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-	if len(b) == 0 {
-		return ""
-	}
-	var result strings.Builder
-	var buffer uint32
-	var bitsLeft int
-	for _, byteVal := range b {
-		buffer = (buffer << 8) | uint32(byteVal)
-		bitsLeft += 8
-		for bitsLeft >= 5 {
-			result.WriteByte(alphabet[(buffer>>(bitsLeft-5))&0x1F])
-			bitsLeft -= 5
-		}
-	}
-	if bitsLeft > 0 {
-		result.WriteByte(alphabet[(buffer<<(5-bitsLeft))&0x1F])
-	}
-	return result.String()
+	return base32Codec.EncodeToString(b)
 }
 
 func base32Decode(s string) ([]byte, error) {
-	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-	s = strings.ToUpper(strings.TrimSpace(s))
-	var buffer uint32
-	var bitsLeft int
-	var result []byte
-	for _, c := range s {
-		idx := strings.IndexRune(alphabet, c)
-		if idx < 0 {
-			return nil, fmt.Errorf("invalid base32 character: %c", c)
-		}
-		buffer = (buffer << 5) | uint32(idx)
-		bitsLeft += 5
-		if bitsLeft >= 8 {
-			result = append(result, byte(buffer>>(bitsLeft-8)))
-			bitsLeft -= 8
-		}
+	decoded, err := base32Codec.DecodeString(strings.ToUpper(strings.TrimSpace(s)))
+	if err != nil {
+		return nil, fmt.Errorf("invalid base32 secret: %w", err)
 	}
-	return result, nil
+	return decoded, nil
 }
