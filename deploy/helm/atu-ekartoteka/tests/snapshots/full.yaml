@@ -147,6 +147,8 @@ spec:
         runAsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: app
           image: "ghcr.io/nasus20202/atu-ekartoteka:0.0.0"
@@ -236,6 +238,8 @@ spec:
         runAsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: migrations
           image: "ghcr.io/nasus20202/atu-ekartoteka:0.0.0"

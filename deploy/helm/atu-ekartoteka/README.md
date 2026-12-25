@@ -70,7 +70,7 @@ helm install ekartoteka oci://ghcr.io/nasus20202/atu-ekartoteka/helm/atu-ekartot
 | podDisruptionBudget.maxUnavailable | string | `""` | Maximum number of pods that may be unavailable. Takes precedence over `minAvailable` when set. |
 | podDisruptionBudget.minAvailable | int | `1` | Minimum number of pods that must stay available. Used when `maxUnavailable` is empty. |
 | podLabels | object | `{}` | Labels added to the pod template. |
-| podSecurityContext | object | `{"runAsGroup":65532,"runAsNonRoot":true,"runAsUser":65532}` | Pod-level security context. |
+| podSecurityContext | object | `{"runAsGroup":65532,"runAsNonRoot":true,"runAsUser":65532,"seccompProfile":{"type":"RuntimeDefault"}}` | Pod-level security context. |
 | probes.liveness | object | `{"failureThreshold":30,"httpGet":{"path":"/api/health/liveness","port":"http"},"initialDelaySeconds":10,"periodSeconds":10}` | Liveness probe. Failing it restarts the container. |
 | probes.readiness | object | `{"failureThreshold":3,"httpGet":{"path":"/api/health/readiness","port":"http"},"initialDelaySeconds":10,"periodSeconds":10}` | Readiness probe. Failing it removes the pod from the Service. |
 | replicaCount | int | `1` | Number of replicas. |
