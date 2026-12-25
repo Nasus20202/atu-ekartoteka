@@ -59,12 +59,11 @@ export function TwoFactorSection({ totpStatus }: TwoFactorSectionProps) {
     }
   }
 
-  async function handleConfirm() {
-    if (!setupData) return;
+  async function handleConfirm(data: SetupData) {
     setError('');
     const result = await confirm.mutateAsync({
       code,
-      recoveryCodes: setupData.recoveryCodes,
+      recoveryCodes: data.recoveryCodes,
     });
     if (result.ok) {
       setRecoveryCodes(result.data.recoveryCodes);
@@ -146,7 +145,7 @@ export function TwoFactorSection({ totpStatus }: TwoFactorSectionProps) {
             setupData={setupData}
             code={code}
             onCodeChange={setCode}
-            onConfirm={handleConfirm}
+            onConfirm={() => void handleConfirm(setupData)}
             onCancel={resetToIdle}
             busy={busy}
           />

@@ -31,6 +31,8 @@ interface Call {
 let calls: Call[] = [];
 let session: unknown = null;
 let loginStatus = 200;
+let loginBody: unknown = { error: 'x' };
+let loginRawBody: string | null = null;
 const channels: FakeChannel[] = [];
 
 class FakeChannel {
@@ -70,7 +72,10 @@ function mockAuthApi() {
       return new Response(null, { status: 204 });
     }
     if (loginStatus !== 200) {
-      return Response.json({ error: 'x' }, { status: loginStatus });
+      if (loginRawBody !== null) {
+        return new Response(loginRawBody, { status: loginStatus });
+      }
+      return Response.json(loginBody, { status: loginStatus });
     }
     session = SESSION;
     return Response.json(SESSION);
@@ -103,6 +108,8 @@ beforeEach(() => {
   calls = [];
   session = null;
   loginStatus = 200;
+  loginBody = { error: 'x' };
+  loginRawBody = null;
   sessionStore.reset();
   mockAuthApi();
 });
@@ -236,6 +243,35 @@ describe('signIn', () => {
     expect((await signIn({ email: 'a', password: 'b' })).ok).toBe(false);
     error.mockRestore();
     expect(sessionStore.get()).toBeUndefined();
+  });
+
+  it('asks for the second factor when the server answers totp-required', async () => {
+    loginStatus = 401;
+    loginBody = { code: 'totp-required' };
+
+    expect(await signIn({ email: 'a', password: 'b' })).toEqual({
+      ok: false,
+      error: 'Wprowadź kod z aplikacji uwierzytelniającej',
+      totpRequired: true,
+    });
+    expect(sessionStore.get()).toBeUndefined();
+  });
+
+  it('refuses credentials when the refusal body carries no readable code', async () => {
+    loginStatus = 401;
+    // A JSON string: the body parses, but it is not an object with a code.
+    loginBody = 'just a string';
+    expect(await signIn({ email: 'a', password: 'b' })).toEqual({
+      ok: false,
+      error: INVALID_CREDENTIALS_MESSAGE,
+    });
+
+    // Not JSON at all: the body read fails and falls back to no code.
+    loginRawBody = 'not-json';
+    expect(await signIn({ email: 'a', password: 'b' })).toEqual({
+      ok: false,
+      error: INVALID_CREDENTIALS_MESSAGE,
+    });
   });
 });
 
