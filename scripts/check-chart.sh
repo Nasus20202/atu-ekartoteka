@@ -13,7 +13,7 @@ helm_docs() { go tool -modfile="$tools_mod" helm-docs "$@"; }
 
 chart="${1:-deploy/helm/atu-ekartoteka}"
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
-default_k8s_version="1.30.0"
+default_k8s_version="1.38.0"
 k8s_version="${KUBE_VERSION:-$default_k8s_version}"
 out_dir="$(mktemp -d)"
 trap 'rm -rf "$out_dir"' EXIT
