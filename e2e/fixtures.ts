@@ -156,7 +156,7 @@ async function waitForSignedInPage(page: Page) {
   await waitForSettledPage(page);
 }
 
-async function freezeVisualDate(page: Page) {
+export async function freezeVisualDate(page: Page) {
   // The app honours the header only with E2E_ALLOW_FIXED_NOW=true
   await page.setExtraHTTPHeaders({ [FIXED_NOW_HEADER]: VISUAL_FIXED_NOW });
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);

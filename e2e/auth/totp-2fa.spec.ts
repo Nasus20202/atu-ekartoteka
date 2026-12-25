@@ -5,10 +5,13 @@
 
 import { createHmac } from 'node:crypto';
 
-import { expect, login, test } from '../fixtures';
+import type { Page } from '@playwright/test';
+
+import { expect, login, test, waitForLoginFormReady } from '../fixtures';
 import { createCredentialsUser } from '../utils/accounts/create-credentials-user';
 import { deleteUserAndApartmentsByEmail } from '../utils/accounts/delete-user-and-apartments-by-email';
 import { E2E_PASSWORD } from '../utils/accounts/test-credentials';
+import { openNavigationMenu } from '../utils/page/navigation';
 
 const B32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -39,10 +42,29 @@ function totpCode(secret: string, at = new Date()): string {
   const offset = hash[hash.length - 1] & 0x0f;
   const binary =
     ((hash[offset] & 0x7f) << 24) |
-    (hash[offset + 1] << 16) |
-    (hash[offset + 2] << 8) |
-    hash[offset + 3];
+    ((hash[offset + 1] & 0xff) << 16) |
+    ((hash[offset + 2] & 0xff) << 8) |
+    (hash[offset + 3] & 0xff);
   return String(binary % 1_000_000).padStart(6, '0');
+}
+
+const SECOND_FACTOR_TITLE = 'Weryfikacja dwuskładnikowa';
+const INVALID_CODE_MESSAGE = 'Nieprawidłowy kod uwierzytelniający';
+
+/** Signs out through the navbar and waits for the login page. */
+async function signOut(page: Page) {
+  await openNavigationMenu(page);
+  await page.getByRole('button', { name: /Wyloguj/i }).click();
+  await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
+}
+
+/** Submits credentials that the server answers with a second-factor challenge. */
+async function signInExpectingSecondFactor(page: Page, email: string) {
+  await waitForLoginFormReady(page);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Hasło', { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
+  await expect(page.getByText(SECOND_FACTOR_TITLE)).toBeVisible();
 }
 
 test.describe('TOTP 2FA', () => {
@@ -71,7 +93,7 @@ test.describe('TOTP 2FA', () => {
       .click();
 
     // The QR code and the code input appear.
-    await expect(page.locator('svg').first()).toBeVisible();
+    await expect(page.locator('svg[width="180"]')).toBeVisible();
     await expect(page.getByText('Kod uwierzytelniający')).toBeVisible();
 
     // Reveal the manual key to read the secret.
@@ -79,15 +101,16 @@ test.describe('TOTP 2FA', () => {
     const secret = await page.locator('input[readonly]').first().inputValue();
     expect(secret.length).toBeGreaterThan(0);
 
-    // Confirm with a valid TOTP code — auto-submits on the sixth digit.
-    const code = totpCode(secret);
-    const otpInput = page.locator('input[autocomplete="one-time-code"]');
-    await otpInput.fill(code);
+    // Confirm with a valid TOTP code.
+    await page
+      .locator('input[autocomplete="one-time-code"]')
+      .fill(totpCode(secret));
+    await page.getByRole('button', { name: 'Potwierdź i włącz 2FA' }).click();
 
     // Recovery codes are shown once.
     await expect(page.getByText('Zapisałem kody')).toBeVisible();
     const recoveryCodes = await page
-      .locator('.font-mono.text-sm > div')
+      .locator('div.grid.font-mono > div')
       .allTextContents();
     expect(recoveryCodes).toHaveLength(10);
     await page.getByRole('button', { name: 'Zapisałem kody' }).click();
@@ -97,60 +120,33 @@ test.describe('TOTP 2FA', () => {
       page.getByRole('button', { name: 'Wyłącz 2FA' })
     ).toBeVisible();
 
-    // Sign out and back in: the second factor step appears.
-    await page.getByRole('button', { name: /Wyloguj|Sign out/i }).click();
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Hasło', { exact: true }).fill(E2E_PASSWORD);
-    await page.getByRole('button', { name: 'Zaloguj się' }).click();
-
-    // The TOTP step replaces the credentials form.
-    await expect(
-      page.getByRole('heading', { name: 'Weryfikacja dwuskładnikowa' })
-    ).toBeVisible();
+    // Sign out and back in: the second factor step replaces the form.
+    await signOut(page);
+    await signInExpectingSecondFactor(page, email);
     await expect(page.getByLabel('Email')).toBeHidden();
 
-    // Wrong code shows the TOTP-specific error and clears the input.
+    // Wrong code shows the second-factor error and clears the input.
     await page.locator('input[autocomplete="one-time-code"]').fill('000000');
-    await expect(
-      page.getByText('Nieprawidłowy kod uwierzytelniający')
-    ).toBeVisible();
+    await expect(page.getByText(INVALID_CODE_MESSAGE)).toBeVisible();
 
-    // Valid code signs in (auto-submits).
+    // Valid code signs in (auto-submits on the sixth digit).
     await page
       .locator('input[autocomplete="one-time-code"]')
       .fill(totpCode(secret));
     await page.waitForURL('**/dashboard**', { timeout: 10_000 });
 
     // Sign out, then sign in with a recovery code instead of TOTP.
-    await page.getByRole('button', { name: /Wyloguj|Sign out/i }).click();
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Hasło', { exact: true }).fill(E2E_PASSWORD);
-    await page.getByRole('button', { name: 'Zaloguj się' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Weryfikacja dwuskładnikowa' })
-    ).toBeVisible();
-
-    await page
-      .locator('input[autocomplete="one-time-code"]')
-      .fill(recoveryCodes[0].replace(/-/g, ''));
+    await signOut(page);
+    await signInExpectingSecondFactor(page, email);
+    await page.getByRole('button', { name: 'Użyj kodu odzyskiwania' }).click();
+    await page.getByLabel('Kod odzyskiwania').fill(recoveryCodes[0]);
     await page.waitForURL('**/dashboard**', { timeout: 10_000 });
 
     // The same recovery code must not work twice.
-    await page.getByRole('button', { name: /Wyloguj|Sign out/i }).click();
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Hasło', { exact: true }).fill(E2E_PASSWORD);
-    await page.getByRole('button', { name: 'Zaloguj się' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Weryfikacja dwuskładnikowa' })
-    ).toBeVisible();
-    await page
-      .locator('input[autocomplete="one-time-code"]')
-      .fill(recoveryCodes[0].replace(/-/g, ''));
-    await expect(
-      page.getByText('Nieprawidłowy kod uwierzytelniający')
-    ).toBeVisible();
+    await signOut(page);
+    await signInExpectingSecondFactor(page, email);
+    await page.getByRole('button', { name: 'Użyj kodu odzyskiwania' }).click();
+    await page.getByLabel('Kod odzyskiwania').fill(recoveryCodes[0]);
+    await expect(page.getByText(INVALID_CODE_MESSAGE)).toBeVisible();
   });
 });

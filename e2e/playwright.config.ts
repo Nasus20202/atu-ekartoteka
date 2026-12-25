@@ -105,6 +105,9 @@ function appServer(
       GOOGLE_CLIENT_SECRET: '',
       SMTP_HOST: '',
       E2E_ALLOW_FIXED_NOW: 'true',
+      // Fixed test key (base64 of "0123456789abcdef0123456789abcdef") so the
+      // 2FA endpoints work against the spawned servers.
+      TOTP_ENCRYPTION_KEY: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=',
       ...extraEnv,
     },
   };
