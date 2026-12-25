@@ -38,7 +38,7 @@
         "/\\.go$/"
       ],
       "matchStrings": [
-        "//\\s*renovate:datasource=docker\\s+depName=(?<depName>\\S+)\\s*\\n[^\\n]*?[\"'][a-z0-9][a-z0-9./-]*:(?<currentValue>[^\"'@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)[\"']"
+        "//\\s*renovate:datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n[^\\n]*?[\"'][a-z0-9][a-z0-9./-]*:(?<currentValue>[^\"'@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)[\"']"
       ]
     },
     {
