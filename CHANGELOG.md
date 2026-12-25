@@ -5,6 +5,94 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-25
+
+- test(auth): cover 2FA error paths, HTTP flow and store behavior
+- fix(ci): satisfy knip and the e2e lint rules
+- test(e2e): cover 2FA setup and login, wire the test encryption key
+- test(web): cover the 2FA settings and session flows
+- feat(auth): enter recovery codes on the login second factor
+- fix(web): keep the login card inside narrow viewports
+- fix(auth): replace hand-rolled base32 with the stdlib codec
+- chore(deps): mark pquerna/otp as direct dependency
+- feat(auth): add optional TOTP 2FA
+- chore: remove in-repo openspec skill copies, use global installation
+- chore(deps): update dependency globals to v17.15.1 (#1235)
+- chore(deps): update dependency @tanstack/react-table to v9.3.4 (#1234)
+- chore(deps): update dependency typescript-eslint to v8.77.0 (#1233)
+- fix(deps): update dependency mailparser to v3.15.7 (#1231)
+- fix(deps): update dependency smtp-server to v3.23.0 (#1232)
+- chore(deps): update dependency vite to v8.4.5 (#1230)
+- chore(deps): update dependency nodemailer to v10.6.10 (#1229)
+- chore(deps): update dependency nodemailer to v10.6.9 (#1228)
+- fix(deps): update module github.com/lestrrat-go/jwx/v4 to v4.8.0 (#1227)
+- chore(deps): update dependency @tanstack/react-table to v9.3.3 (#1226)
+- chore(deps): update dependency lint-staged to v17.7.1 (#1225)
+- fix(deps): update module github.com/cenkalti/backoff/v7 to v7.1.0 (#1224)
+- fix(deps): update module github.com/cenkalti/backoff/v7 to v7.0.4 (#1223)
+- chore(deps): update dependency knip to v6.57.0 (#1222)
+- fix(deps): update dependency smtp-server to v3.22.1 (#1221)
+- fix(deps): update dependency mailparser to v3.15.6 (#1220)
+- chore(deps): update dependency nodemailer to v10.6.8 (#1219)
+- fix(deps): update tanstack-query monorepo to v5.108.9 (#1218)
+- chore(deps): update dependency @playwright/test to v1.66.1 (#1217)
+- chore(deps): update dependency @typescript/native to v7.1.2 (#1213)
+- fix(deps): update radix-ui-primitives monorepo (#1215)
+- chore(deps): lock file maintenance (#1216)
+- chore(deps): lock file maintenance (#1214)
+- chore(deps): update golang:1.27.5 docker digest to 3e9fdd8 (#1212)
+- fix(deps): update tanstack-query monorepo to v5.108.8 (#1211)
+- fix(deps): update dependency lucide-react to v1.94.0 (#1208)
+- feat(e2e): read and change the mock data through tanstack query
+- test(e2e): allow one claim cut by the scheduler stop
+- test(e2e): wait for the replica after seeding an assignable apartment
+- fix(import): update the year buttons right after an instant scroll
+- chore(deps): update pnpm to v12.30.1 (#1209)
+- fix(deps): update module github.com/gin-contrib/gzip to v1.2.11 (#1207)
+- refactor(e2e): group the test helpers by what they work on
+- feat(e2e): add a UI for every mock service
+- refactor(telemetry)!: rename the database replica metrics
+- fix(email): send a well-formed Message-ID
+- chore(deps): update pnpm to v12.30.0 (#1205)
+- chore(deps): update node.js to v26.15.1
+- fix(deps): update dependency smtp-server to v3.22.0 (#1204)
+- fix(deps): update radix-ui-primitives monorepo (#1203)
+- fix(deps): update opentelemetry-js monorepo (#1202)
+- chore(deps): update dependency knip to v6.56.2 (#1200)
+- chore(deps): update grafana/otel-lgtm docker tag to v0.44.0 (#1201)
+- fix(deps): update dependency lucide-react to v1.93.0 (#1199)
+- chore(deps): update semgrep/semgrep docker tag to v1.190.0 (#1197)
+- chore(deps): update postgres:19.0-alpine docker digest to 6b82e2d (#1196)
+- ci: run the pipeline in four sequential stages (#1195)
+- chore(deps): update dependency vite to v8.4.4 (#1194)
+- fix(deps): update dependency lucide-react to v1.92.0 (#1193)
+- chore(deps): update module github.com/norwoodj/helm-docs to v1.16.1 (#1192)
+- test(e2e): wait for blocker notice to unmount before settlement import click
+- chore(deps): update node.js to v26.15.1 (#1191)
+- chore(deps): update dependency eslint-plugin-playwright to v2.12.3 (#1189)
+- chore(deps): update dependency typescript-eslint to v8.76.0 (#1187)
+- chore(deps): update module github.com/regclient/regclient to v0.12.0 (#1188)
+- chore(deps): update dependency @types/react to v19.3.4 (#1186)
+- chore(deps): update module github.com/regclient/regclient to v0.11.5 [security] (#1185)
+- ci(build): merge image architectures with regctl instead of a registry (#1183)
+- chore(deps): update module github.com/norwoodj/helm-docs to v1.16.0 (#1184)
+- chore(deps): pin docker images to patch versions (#1182)
+- chore(deps): update dependency vite to v8.4.3 (#1181)
+- chore(deps): update postgres:19-alpine docker digest to c11abae (#1179)
+- chore(deps): update postgres:19.0-alpine docker digest to c11abae (#1180)
+- chore(deps): update node.js to df75aad (#1177)
+- chore(deps): update registry:3 docker digest to 41d26af (#1178)
+- chore(deps): update dependency prettier to v3.10.3 (#1176)
+- chore(deps): update dependency nodemailer to v10.6.7 (#1172)
+- chore(deps): update dependency knip to v6.56.0 (#1171)
+- fix(deps): update module golang.org/x/crypto to v0.62.0 (#1175)
+- fix(deps): update dependency smtp-server to v3.21.12 (#1174)
+- fix(deps): update dependency mailparser to v3.15.5 (#1173)
+- chore(deps): update dependency jsdom to v31.3.0 (#1170)
+- fix(deps): update dependency tsx to v4.23.16 (#1168)
+- ci(e2e): retry transient infrastructure failures (#1169)
+- docs: cleanup CHANGELOG.md
+
 ## [0.12.10] - 2026-12-15
 
 - feat(dashboard): lock the shorter column while the taller one scrolls
