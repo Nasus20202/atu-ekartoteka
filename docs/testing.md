@@ -27,6 +27,13 @@ SPA tests run in jsdom and do not need a database. Put a test in the
 `__tests__` folder beside the file it covers; Go tests are `_test.go` files
 next to the code they cover.
 
+Go tests that need PostgreSQL create their throwaway databases on the server
+named by `TEST_DATABASE_URL` when it is set. When it is unset, they start a
+PostgreSQL testcontainer on demand (Docker must be running), with the image
+pinned by tag and digest in `internal/platform/database/dbcontainer` and
+tracked by Renovate like the compose files. Each test binary gets one
+container; the testcontainers reaper removes it when the binary exits.
+
 A run must be silent. Anything a test prints through `stderr` or `stdout` - a
 React `act` or suspension warning, a jsdom "not implemented" -
 is a defect to fix, not noise to scroll past. Run `CI=1 pnpm test` to get the

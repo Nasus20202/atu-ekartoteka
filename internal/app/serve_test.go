@@ -41,9 +41,6 @@ func TestServeFailsWithoutDatabaseURL(t *testing.T) {
 
 func TestServeRunsUntilCancelled(t *testing.T) {
 	url := dbtest.New(t).URL
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
 	port := freePort(t)
 	cfg := config.Config{DatabaseURL: url, Port: port}
 	cfg.Pool.Max = 4

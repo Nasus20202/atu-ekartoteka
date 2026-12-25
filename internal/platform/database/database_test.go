@@ -20,8 +20,13 @@ func TestMain(m *testing.M) { dbtest.Main(m) }
 func TestURLParametersReachTheServer(t *testing.T) {
 	shared := dbtest.Shared(t)
 	ctx := context.Background()
+	withSearchPath, err := url.Parse(shared.URL)
+	require.NoError(t, err)
+	query := withSearchPath.Query()
+	query.Set("search_path", "public")
+	withSearchPath.RawQuery = query.Encode()
 	db, err := database.Open(ctx, database.Config{
-		URL:      shared.URL + "?search_path=public",
+		URL:      withSearchPath.String(),
 		MaxConns: 2,
 	})
 	require.NoError(t, err)

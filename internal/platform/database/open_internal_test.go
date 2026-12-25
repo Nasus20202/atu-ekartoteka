@@ -3,22 +3,21 @@ package database
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbcontainer"
 )
 
 func TestOpenRejectsBadReplicaURL(t *testing.T) {
 	t.Parallel()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	_, err := Open(context.Background(), Config{URL: url, ReplicaURLs: []string{"://bad url"}})
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
+	_, err = Open(context.Background(), Config{URL: url, ReplicaURLs: []string{"://bad url"}})
 	require.Error(t, err, "a bad replica URL must fail Open")
 }
 
@@ -31,10 +30,8 @@ func TestReaderFailedToleratesMissingLoggerAndCounter(_ *testing.T) {
 
 func TestPoolsAndLaggingReaderSelection(t *testing.T) {
 	t.Parallel()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
 	db, err := Open(context.Background(), Config{
 		URL: url, ReplicaURLs: []string{url}, MaxReplicaLag: time.Hour,
 	})

@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,14 +9,14 @@ import (
 	"go.opentelemetry.io/otel"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbcontainer"
 )
 
 func TestConnectAndOpenSQL(t *testing.T) {
 	t.Parallel()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
 	ctx := context.Background()
 	conn, err := Connect(ctx, url)
 	require.NoError(t, err)
@@ -53,10 +52,8 @@ func TestConnectAndOpenSQL(t *testing.T) {
 
 func TestRegisterLagGaugeCallback(t *testing.T) {
 	t.Parallel()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
 	reader := sdkmetric.NewManualReader()
 	previous := otel.GetMeterProvider()
 	otel.SetMeterProvider(sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)))

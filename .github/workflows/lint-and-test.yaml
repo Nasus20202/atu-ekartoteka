@@ -8,19 +8,6 @@ jobs:
     name: Go
     runs-on: ubuntu-26.04
 
-    services:
-      postgres:
-        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 55432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -65,8 +52,6 @@ jobs:
         run: make lint
 
       - name: Run Go tests with coverage gate
-        env:
-          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:55432/postgres
         # JSON for the PR report; the summary prints failed tests' output here
         run: |
           status=0

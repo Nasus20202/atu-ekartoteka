@@ -45,14 +45,15 @@ openapi:
 
 # Statement-coverage gate over everything except generated sqlc code
 # (store db.go/models.go/queries.sql.go), cmd/ wiring and test helpers
-# (dbtest, logtest, settlementtest). The measured value on that set is
-# 95% or better; the gate sits at the measured value rounded down to a
-# multiple of 5. Web coverage is gated at 95% by the vitest thresholds.
+# (dbtest, dbcontainer, logtest, settlementtest). The measured value on
+# that set is 95% or better; the gate sits at the measured value rounded
+# down to a multiple of 5. Web coverage is gated at 95% by the vitest
+# thresholds.
 COVER_MIN ?= 95
 
 cover:
 	$(GO) test $(GO_TEST_FLAGS) ./... -count=1 -coverprofile=cover.out -covermode=atomic
-	@pct=$$(awk 'NR>1 { if ($$1 ~ /\/cmd\// || $$1 ~ /\/store\/(db|models|queries\.sql)\.go:/ || $$1 ~ /\/(dbtest|logtest|settlementtest)\//) next; tot+=$$2; if ($$3>0) cov+=$$2 } END { printf "%.1f", (tot ? 100*cov/tot : 0) }' cover.out); \
+	@pct=$$(awk 'NR>1 { if ($$1 ~ /\/cmd\// || $$1 ~ /\/store\/(db|models|queries\.sql)\.go:/ || $$1 ~ /\/(dbtest|dbcontainer|logtest|settlementtest)\//) next; tot+=$$2; if ($$3>0) cov+=$$2 } END { printf "%.1f", (tot ? 100*cov/tot : 0) }' cover.out); \
 		echo "$$pct" > cover-gate.txt; \
 		echo "Go statement coverage (excluding generated/cmd/test helpers): $$pct% (minimum $(COVER_MIN)%)"; \
 		awk -v t="$$pct" -v m="$(COVER_MIN)" 'BEGIN { if (t+0 < m) { print "coverage below minimum"; exit 1 } }'

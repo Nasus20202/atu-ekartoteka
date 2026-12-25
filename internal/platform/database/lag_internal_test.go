@@ -2,20 +2,19 @@ package database
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nasus20202/atu-ekartoteka/internal/platform/database/dbcontainer"
 )
 
 func TestLagSecondsOnPrimaryAndCache(t *testing.T) {
 	t.Parallel()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
 	db, err := Open(context.Background(), Config{URL: url})
 	require.NoError(t, err)
 	defer db.Close()
@@ -32,10 +31,8 @@ func TestLagSecondsOnPrimaryAndCache(t *testing.T) {
 
 func TestLagSecondsErrorPath(t *testing.T) {
 	t.Parallel()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	url, err := dbcontainer.URL(context.Background())
+	require.NoError(t, err)
 	db, err := Open(context.Background(), Config{URL: url})
 	require.NoError(t, err)
 	defer db.Close()
