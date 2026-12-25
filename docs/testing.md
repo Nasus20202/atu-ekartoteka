@@ -49,10 +49,30 @@ CI runs four checks that need no database. Run them from the repository root:
 | `make deadcode`          | Functions and methods no entry point reaches, tests included (deadcode)                               | any finding, except in generated `*.sql.go` files |
 | `pnpm --filter web knip` | Unused files, exports and production dependencies of the SPA (knip, `web/knip.json`)                  | any finding                                       |
 
-The Go tools (golangci-lint, govulncheck, deadcode) run with `go tool` from the
-separate module `tools/go.mod`, so their dependencies stay out of the app's
-`go.mod` and Renovate updates them like any other module. The first run
-downloads and builds the tool.
+The Go tools (golangci-lint, govulncheck, deadcode, helm, kubeconform,
+helm-docs, regctl) run with `go tool` from the separate module `tools/go.mod`,
+so their dependencies stay out of the app's `go.mod` and Renovate updates them
+like any other module. The first run downloads and builds the tool.
+
+### Helm chart
+
+`./scripts/check-chart.sh` validates the chart in `deploy/helm/atu-ekartoteka`
+against the baseline values in its `ci/` directory: strict lint, rendering,
+kubeconform schema validation, structural assertions and rejection of invalid
+values. It also compares the rendered manifests with the committed snapshots in
+`tests/snapshots/`, so a change to the rendered output fails the check until
+you regenerate the snapshots and review the diff:
+
+```sh
+UPDATE_SNAPSHOTS=1 ./scripts/check-chart.sh
+```
+
+Commit the regenerated snapshots together with the change that caused them.
+The render is deterministic — fixed release name, namespace and kube version,
+and the chart keeps a placeholder version in the repo (the release workflow
+stamps the real one at publish time) — so a snapshot changes only when the
+chart or a pinned tool version changes. Set `KUBE_VERSION` to validate against
+a different Kubernetes version; the default is tracked by Renovate.
 
 ## Browser tests
 

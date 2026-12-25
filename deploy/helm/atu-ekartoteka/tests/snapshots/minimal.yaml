@@ -1,0 +1,113 @@
+---
+# Source: atu-ekartoteka/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+automountServiceAccountToken: false
+
+---
+# Source: atu-ekartoteka/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ekartoteka-config
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+
+---
+# Source: atu-ekartoteka/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  type: ClusterIP
+  selector:
+    app: ekartoteka
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: http
+
+---
+# Source: atu-ekartoteka/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ekartoteka
+  labels:
+    app.kubernetes.io/name: ekartoteka
+    app.kubernetes.io/version: "0.0.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: atu-ekartoteka-0.0.0
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ekartoteka
+  template:
+    metadata:
+      labels:
+        app: ekartoteka
+      annotations:
+        # envFrom does not roll pods on ConfigMap change; the hash does.
+        checksum/config: e895af6d222c132a3f48b40aa723e089694d12eb4ce0a242c3484d355b88a93c
+    spec:
+      serviceAccountName: ekartoteka
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: app
+          image: "ghcr.io/nasus20202/atu-ekartoteka:0.0.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: ekartoteka-config
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /api/health/readiness
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /api/health/liveness
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

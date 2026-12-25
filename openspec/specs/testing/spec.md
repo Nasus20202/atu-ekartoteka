@@ -10,6 +10,7 @@ Defines the testing strategy, tooling, and conventions for the application. All 
 - **SPA unit and component tests**: Vitest + React Testing Library (`web/vitest.config.ts`)
 - **E2E tests**: Playwright (`playwright.config.ts`)
 - **Performance tests**: k6 (`perf/`), see `openspec/specs/performance-testing/spec.md`
+- **Helm chart tests**: `scripts/check-chart.sh` against the baselines in `deploy/helm/atu-ekartoteka/ci/`, with rendered output compared to the snapshots in `deploy/helm/atu-ekartoteka/tests/snapshots/`
 - **Coverage thresholds**: the SPA must reach 95% lines, branches, functions, and statements (Vitest); the server must reach 95% statement coverage on the gate set (`make cover`)
 
 ---
@@ -309,6 +310,24 @@ The system SHALL enforce stricter test behaviour in continuous integration envir
 - **GIVEN** the Playwright configuration with `failOnFlakyTests: true`
 - **WHEN** a test fails on one attempt and passes on a retry
 - **THEN** the run is reported as failed even though every test ended green, so the flake is fixed instead of hidden by the retry
+
+---
+
+### Requirement: Helm Chart Rendering Tests
+
+The Helm chart SHALL be checked by `scripts/check-chart.sh` against the baseline values in `deploy/helm/atu-ekartoteka/ci/`: strict lint, rendering, kubeconform schema validation, structural assertions on the rendered kinds and hooks, and rejection of invalid values. The rendered manifests of every baseline SHALL match the committed snapshots in `deploy/helm/atu-ekartoteka/tests/snapshots/`, so a change to the rendered output fails the check with a diff until the snapshot is regenerated with `UPDATE_SNAPSHOTS=1 ./scripts/check-chart.sh` and reviewed. The render SHALL stay deterministic: fixed release name, namespace and kube version, the `0.0.0` chart version placeholder kept in the repo and no `lookup` or `.Capabilities` fields in the templates.
+
+#### Scenario: A change alters the rendered manifests
+
+- **GIVEN** a committed snapshot for a baseline values file
+- **WHEN** a template or values change alters the rendered output
+- **THEN** the check fails with the diff, and the regenerated snapshot is reviewed and committed together with the change
+
+#### Scenario: A snapshot is missing
+
+- **GIVEN** a baseline values file without a committed snapshot
+- **WHEN** the check runs
+- **THEN** it fails and points to the `UPDATE_SNAPSHOTS=1` regeneration command
 
 ---
 

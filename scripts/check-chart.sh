@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Validates the Helm chart against the baseline values in ci/ and checks that
-# invalid input is rejected. Needs helm on PATH; kubeconform and helm-docs run
-# with `go tool` from tools/go.mod (versions tracked by Renovate).
+# Validates the Helm chart against the baseline values in ci/, compares the
+# rendered manifests with the committed snapshots and checks that invalid
+# input is rejected. helm, kubeconform and helm-docs run with `go tool` from
+# tools/go.mod (versions tracked by Renovate).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tools_mod="$root/tools/go.mod"
+helm() { go tool -modfile="$tools_mod" helm "$@"; }
 kubeconform() { go tool -modfile="$tools_mod" kubeconform "$@"; }
 helm_docs() { go tool -modfile="$tools_mod" helm-docs "$@"; }
 
 chart="${1:-deploy/helm/atu-ekartoteka}"
-k8s_version="${KUBE_VERSION:-1.30.0}"
+# renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
+default_k8s_version="1.30.0"
+k8s_version="${KUBE_VERSION:-$default_k8s_version}"
 out_dir="$(mktemp -d)"
 trap 'rm -rf "$out_dir"' EXIT
 
@@ -49,7 +53,32 @@ for values in "$chart"/ci/*-values.yaml; do
   fi
 done
 
-# 2. Minimal baseline renders exactly the workload resources; the full baseline
+# 2. Rendered output matches the committed snapshots, so every change to the
+# rendered manifests surfaces as a diff. Regenerate with
+# UPDATE_SNAPSHOTS=1 ./scripts/check-chart.sh and review the diff before
+# committing. The render is deterministic: the release name, namespace and
+# kube version are fixed, the chart keeps the 0.0.0 version placeholder and
+# the templates use no lookup or Capabilities fields.
+snapshots_dir="$chart/tests/snapshots"
+for values in "$chart"/ci/*-values.yaml; do
+  name="$(basename "$values" -values.yaml)"
+  rendered="$out_dir/$name.yaml"
+  snapshot="$snapshots_dir/$name.yaml"
+  [ -f "$rendered" ] || continue
+  echo "== snapshot: $name"
+  if [ "${UPDATE_SNAPSHOTS:-0}" = "1" ]; then
+    mkdir -p "$snapshots_dir"
+    cp "$rendered" "$snapshot"
+    echo "updated $snapshot"
+  elif [ ! -f "$snapshot" ]; then
+    fail "missing snapshot $snapshot; run UPDATE_SNAPSHOTS=1 ./scripts/check-chart.sh"
+  elif ! cmp -s "$rendered" "$snapshot"; then
+    fail "snapshot $snapshot is out of date; run UPDATE_SNAPSHOTS=1 ./scripts/check-chart.sh and commit the result"
+    diff -u "$snapshot" "$rendered" >&2 || true
+  fi
+done
+
+# 3. Minimal baseline renders exactly the workload resources; the full baseline
 # also renders the Ingress.
 if grep -q '^kind: Ingress$' "$out_dir/full.yaml"; then :; else fail "full baseline has no Ingress"; fi
 kinds="$(grep '^kind:' "$out_dir/minimal.yaml" | awk '{print $2}' | sort | tr '\n' ' ')"
@@ -65,7 +94,7 @@ if grep -q 'argocd.argoproj.io/hook' "$out_dir/minimal.yaml"; then
   fail "minimal baseline renders a hook it should not"
 fi
 
-# 3. Invalid input must be rejected.
+# 4. Invalid input must be rejected.
 expect_rejected() {
   local description="$1"; shift
   if helm template x "$chart" --kube-version "$k8s_version" "$@" >/dev/null 2>&1; then
