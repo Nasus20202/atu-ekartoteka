@@ -81,7 +81,7 @@
     "eslint-plugin-unused-imports": "4.4.1",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "openapi-fetch": "0.17.0",
     "openapi-typescript": "7.13.0",
     "prettier": "3.10.3",
