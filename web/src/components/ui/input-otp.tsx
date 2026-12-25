@@ -63,14 +63,4 @@ function InputOTPSlot({
   );
 }
 
-function InputOTPSeparator({
-  ...props
-}: React.ComponentPropsWithoutRef<'div'>) {
-  return (
-    <div role="separator" className="text-muted-foreground" {...props}>
-      −
-    </div>
-  );
-}
-
-export { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot };
+export { InputOTP, InputOTPGroup, InputOTPSlot };

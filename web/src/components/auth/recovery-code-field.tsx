@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 const NORMALIZED_CODE_LENGTH = 12;
 
 /** Strips formatting so typed and pasted codes compare equal. */
-export function normalizeRecoveryCodeInput(value: string): string {
+function normalizeRecoveryCodeInput(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 

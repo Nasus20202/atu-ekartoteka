@@ -1,12 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
+import { InputOTPSlot } from '@/components/ui/input-otp';
 
 // input-otp calls document.elementFromPoint for pointer handling, which jsdom
 // does not implement.
@@ -21,23 +16,5 @@ describe('InputOTPSlot', () => {
     );
 
     expect(document.querySelector('[data-slot="0"]')).toBeInTheDocument();
-  });
-});
-
-describe('InputOTPSeparator', () => {
-  it('renders a separator between groups', () => {
-    render(
-      <InputOTP maxLength={6} value="" onChange={() => {}}>
-        <InputOTPGroup>
-          <InputOTPSlot index={0} />
-        </InputOTPGroup>
-        <InputOTPSeparator />
-        <InputOTPGroup>
-          <InputOTPSlot index={1} />
-        </InputOTPGroup>
-      </InputOTP>
-    );
-
-    expect(screen.getByRole('separator')).toBeInTheDocument();
   });
 });

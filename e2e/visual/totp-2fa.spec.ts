@@ -35,7 +35,12 @@ async function snapshot(page: Page, name: string) {
   const header = page.locator('[data-stuck]').first();
   if ((await header.count()) > 0) {
     await expect(header).toHaveAttribute('data-stuck', 'false');
-    await page.waitForTimeout(300); // the un-stuck morph transition
+    // The un-stuck morph runs a transition; wait for the description to fade
+    // back in instead of sleeping a fixed amount.
+    const description = header.locator('p').first();
+    if ((await description.count()) > 0) {
+      await expect(description).toHaveCSS('opacity', '1');
+    }
   }
   await expect(page).toHaveScreenshot(name, { fullPage: true });
 }
