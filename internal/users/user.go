@@ -35,6 +35,16 @@ const (
 	AuthGoogle      AuthMethod = "GOOGLE"
 )
 
+// TotpStatus is the 2FA enrollment state of an account.
+type TotpStatus string
+
+// 2FA enrollment states.
+const (
+	TotpDisabled TotpStatus = "DISABLED"
+	TotpPending  TotpStatus = "PENDING"
+	TotpEnabled  TotpStatus = "ENABLED"
+)
+
 // User is an account. The password hash is not part of the DTOs.
 type User struct {
 	ID                 string
@@ -46,6 +56,8 @@ type User struct {
 	EmailVerified      bool
 	MustChangePassword bool
 	AuthMethod         *AuthMethod
+	TotpStatus         TotpStatus
+	TotpSecret         *string
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }

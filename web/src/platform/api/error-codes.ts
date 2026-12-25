@@ -19,4 +19,5 @@ export const ERROR_CODE_MESSAGES: Record<ErrorCode, string> = {
   'password-change-required': 'Aby kontynuować, zmień hasło.',
   'invalid-credentials': 'Nieprawidłowy email lub hasło',
   validation: 'Nieprawidłowe dane. Sprawdź wprowadzone informacje.',
+  'totp-required': 'Wprowadź kod z aplikacji uwierzytelniającej',
 };

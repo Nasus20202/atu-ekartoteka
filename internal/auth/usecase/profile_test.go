@@ -67,8 +67,8 @@ func TestUpdateProfile(t *testing.T) {
 	r = e.UpdateProfile(ctx, id, changes(`{"newPassword": "NewPassword1!", "currentPassword": "`+password+`"}`))
 	require.True(t, r.OK, "password = %+v", r)
 	require.False(t, r.Data.MustChangePassword, "password = %+v", r)
-	_, ok, _ := e.Login(ctx, usecase.LoginInput{Email: "u@example.com", Password: "NewPassword1!"})
-	assert.True(t, ok, "the new password does not sign in")
+	_, result, _ := e.Login(ctx, usecase.LoginInput{Email: "u@example.com", Password: "NewPassword1!"})
+	assert.Equal(t, usecase.LoginSuccess, result, "the new password does not sign in")
 	encoded, _ := json.Marshal(r.Data)
 	var body map[string]any
 	_ = json.Unmarshal(encoded, &body)

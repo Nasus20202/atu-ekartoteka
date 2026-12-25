@@ -29,9 +29,10 @@ func newAuthService(cfg config.Config, db *database.DB, shared Shared, sessions 
 			SiteKey: cfg.Turnstile.SiteKey, SecretKey: cfg.Turnstile.SecretKey, VerifyURL: cfg.Turnstile.VerifyURL,
 			Client: telemetry.OutgoingClient(gateway.DefaultTimeout),
 		}, logging.New("turnstile")),
-		Metrics: shared.Metrics.Auth,
-		Logger:  logging.New,
-		Now:     time.Now,
+		Metrics:           shared.Metrics.Auth,
+		Logger:            logging.New,
+		Now:               time.Now,
+		TotpEncryptionKey: cfg.TotpEncryptionKey,
 		Later: func(ctx context.Context, task func(context.Context)) {
 			go task(context.WithoutCancel(ctx))
 		},

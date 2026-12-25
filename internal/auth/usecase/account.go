@@ -23,6 +23,7 @@ type Me struct {
 	// AuthMethod is how the account signs in; an account from before the
 	// field existed signs in with credentials.
 	AuthMethod users.AuthMethod `json:"authMethod" enum:"CREDENTIALS,GOOGLE" description:"How the account signs in: CREDENTIALS (e-mail and password) or GOOGLE." example:"CREDENTIALS" required:"true"`
+	TotpStatus users.TotpStatus `json:"totpStatus" enum:"DISABLED,PENDING,ENABLED" description:"The 2FA enrollment state: DISABLED, PENDING (setup started, not confirmed) or ENABLED." example:"DISABLED" required:"true"`
 }
 
 // FindMe returns the account of the session, or nil when it no longer exists.
@@ -34,7 +35,7 @@ func (s *Service) FindMe(ctx context.Context, userID string) (*Me, error) {
 	return &Me{
 		ID: user.ID, Email: user.Email, Name: user.Name, Role: user.Role, Status: user.Status,
 		EmailVerified: user.EmailVerified, MustChangePassword: user.MustChangePassword,
-		AuthMethod: authMethodOf(user),
+		AuthMethod: authMethodOf(user), TotpStatus: user.TotpStatus,
 	}, nil
 }
 

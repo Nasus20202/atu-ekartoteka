@@ -208,6 +208,37 @@
     animation: scale-in 0.2s ease-out;
   }
 
+  /* Blinking caret of the OTP input slots, see InputOTPSlot */
+  @keyframes caret-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .animate-caret-blink {
+    animation: caret-blink 1.2s ease-out infinite;
+  }
+
+  /* View switch transition, see ViewTransition */
+  @keyframes view-switch {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .animate-view-switch {
+    animation: view-switch 0.25s ease-out;
+  }
+
   /* Scrolls overflowing text to its end and back, see MarqueeText */
   @keyframes marquee-scroll {
     0%,

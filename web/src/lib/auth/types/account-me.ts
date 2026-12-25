@@ -1,6 +1,7 @@
 import type {
   AccountStatus,
   AuthMethod,
+  TotpStatus,
   UserRole,
 } from '@/lib/auth/types/account';
 
@@ -14,4 +15,5 @@ export interface AccountMe {
   emailVerified: boolean;
   mustChangePassword: boolean;
   authMethod: AuthMethod;
+  totpStatus: TotpStatus;
 }

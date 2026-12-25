@@ -36,6 +36,7 @@ type SessionFields struct {
 	Role               users.Role
 	Status             users.Status
 	MustChangePassword bool
+	TotpStatus         users.TotpStatus
 }
 
 // NewAccount is the input of an account insert. The email must be normalised.
@@ -81,6 +82,7 @@ func (s *Users) FindSessionFields(ctx context.Context, id string) (*SessionField
 	}
 	return &SessionFields{
 		Role: users.Role(row.Role), Status: users.Status(row.Status), MustChangePassword: row.MustChangePassword,
+		TotpStatus: users.TotpStatus(row.TotpStatus),
 	}, nil
 }
 
@@ -183,7 +185,8 @@ func toUser(row User) users.User {
 		ID: row.ID, Email: row.Email, Password: row.Password, Name: row.Name,
 		Role: users.Role(row.Role), Status: users.Status(row.Status),
 		EmailVerified: row.EmailVerified, MustChangePassword: row.MustChangePassword,
-		AuthMethod: method, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+		AuthMethod: method, TotpStatus: users.TotpStatus(row.TotpStatus), TotpSecret: row.TotpSecret,
+		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
 }
 

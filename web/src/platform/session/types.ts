@@ -20,6 +20,8 @@ export interface Credentials {
   email: string;
   password: string;
   turnstileToken?: string | null;
+  totpCode?: string;
 }
 
-export type SignInResult = { ok: true } | { ok: false; error: string };
+export type SignInResult =
+  { ok: true } | { ok: false; error: string; totpRequired?: boolean };

@@ -66,6 +66,13 @@ func Register(r *httpx.Router, deps Deps) {
 	r.Get(httpx.User, "/api/account/me", h.me)
 	r.Patch(httpx.User, "/api/account/profile", h.updateProfile)
 	r.Post(httpx.User, "/api/account/verification", h.resendVerification)
+
+	// TOTP 2FA management. Rate limited to slow online brute-force of codes.
+	r.Post(httpx.User, "/api/account/totp/setup", h.setupTotp)
+	r.Post(httpx.User, "/api/account/totp/confirm", httpx.RateLimit(10, 5, ""), h.confirmTotp)
+	r.Post(httpx.User, "/api/account/totp/disable", httpx.RateLimit(10, 5, ""), h.disableTotp)
+	r.Post(httpx.User, "/api/account/totp/recovery-codes", httpx.RateLimit(10, 5, ""), h.regenerateRecoveryCodes)
+
 	registerSchemas(r)
 }
 
@@ -104,6 +111,7 @@ func registerSchemas(r *httpx.Router) {
 	httpx.EnumTypes[reflect.TypeOf(users.Role(""))] = []string{"ADMIN", "TENANT"}
 	httpx.EnumTypes[reflect.TypeOf(users.Status(""))] = []string{"PENDING", "APPROVED", "REJECTED"}
 	httpx.EnumTypes[reflect.TypeOf(users.AuthMethod(""))] = []string{"CREDENTIALS", "GOOGLE"}
+	httpx.EnumTypes[reflect.TypeOf(users.TotpStatus(""))] = []string{"DISABLED", "PENDING", "ENABLED"}
 
 	noContent := httpx.RouteSchema{SuccessStatus: http.StatusNoContent}
 	unused := httpx.RouteSchema{SuccessStatus: http.StatusFound}
@@ -122,9 +130,9 @@ func registerSchemas(r *httpx.Router) {
 	})
 	r.RegisterSchema(http.MethodPost, "/api/auth/login", httpx.RouteSchema{
 		OperationID: "login", Summary: "Sign in with e-mail and password",
-		Description: "Public endpoint; no session is required. Sets the session cookie on success. Every refusal (unknown address, wrong password, malformed body) gets the same 401 invalid-credentials answer, so it does not reveal which check failed. Rate limited by Turnstile when configured.",
+		Description: "Public endpoint; no session is required. Sets the session cookie on success. Every refusal (unknown address, wrong password, malformed body) gets the same 401 invalid-credentials answer, so it does not reveal which check failed. When 2FA is enabled and no second factor is supplied, answers 401 with code totp-required. Rate limited by Turnstile when configured.",
 		Request:     loginRequest{}, Response: sessionBody{},
-		ErrorCodes: []string{httpx.CodeInvalidCredentials, httpx.CodeFailed},
+		ErrorCodes: []string{httpx.CodeInvalidCredentials, httpx.CodeTotpRequired, httpx.CodeFailed},
 	})
 	r.RegisterSchema(http.MethodPost, "/api/auth/logout", httpx.RouteSchema{
 		OperationID: "logout", Summary: "Sign out",
@@ -184,5 +192,29 @@ func registerSchemas(r *httpx.Router) {
 		Description: "Requires a signed-in session. Sends a fresh single-use verification link to the caller's address; answers 400 when the address is already verified.",
 		Response:    usecase.Resent{},
 		ErrorCodes:  []string{httpx.CodeInvalid, httpx.CodeFailed},
+	})
+	r.RegisterSchema(http.MethodPost, "/api/account/totp/setup", httpx.RouteSchema{
+		OperationID: "setupTotp", Summary: "Start TOTP 2FA enrollment",
+		Description: "Requires a signed-in session. Generates a new TOTP secret, stores it encrypted as pending, and returns the secret, a provisioning URI for QR code rendering, and single-use recovery codes. The recovery codes are shown again on confirm.",
+		Response:    usecase.TotpSetupResult{},
+		ErrorCodes:  []string{httpx.CodeInvalid, httpx.CodeFailed},
+	})
+	r.RegisterSchema(http.MethodPost, "/api/account/totp/confirm", httpx.RouteSchema{
+		OperationID: "confirmTotp", Summary: "Confirm TOTP 2FA enrollment",
+		Description: "Requires a signed-in session. Validates the TOTP code against the pending secret; on success enables 2FA and stores the recovery code hashes. Returns the recovery codes one final time.",
+		Request:     totpConfirmRequest{}, Response: usecase.TotpConfirmResult{},
+		ErrorCodes: []string{httpx.CodeInvalid, httpx.CodeFailed},
+	})
+	r.RegisterSchema(http.MethodPost, "/api/account/totp/disable", httpx.RouteSchema{
+		OperationID: "disableTotp", Summary: "Disable TOTP 2FA",
+		Description: "Requires a signed-in session. Validates the current TOTP code; on success disables 2FA, clears the secret, and deletes all recovery codes.",
+		Request:     totpCodeRequest{},
+		ErrorCodes:  []string{httpx.CodeInvalid, httpx.CodeFailed},
+	})
+	r.RegisterSchema(http.MethodPost, "/api/account/totp/recovery-codes", httpx.RouteSchema{
+		OperationID: "regenerateRecoveryCodes", Summary: "Regenerate recovery codes",
+		Description: "Requires a signed-in session. Validates the current TOTP code; invalidates all existing recovery codes and returns a new set, shown once.",
+		Request:     totpCodeRequest{}, Response: usecase.TotpConfirmResult{},
+		ErrorCodes: []string{httpx.CodeInvalid, httpx.CodeFailed},
 	})
 }

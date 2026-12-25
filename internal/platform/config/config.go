@@ -47,9 +47,12 @@ type Config struct {
 
 	AuthSecret string `env:"AUTH_SECRET"`
 	AuthURL    string `env:"AUTH_URL"`
-	AppURL     string `env:"APP_URL" envDefault:"http://localhost:3000"`
-	AppEnv     string `env:"APP_ENV"`
-	LogLevel   string `env:"LOG_LEVEL"`
+	// TotpEncryptionKey is the base64-encoded 32-byte AES-256-GCM key for
+	// encrypting TOTP secrets at rest. Required for the 2FA endpoints.
+	TotpEncryptionKey string `env:"TOTP_ENCRYPTION_KEY"`
+	AppURL            string `env:"APP_URL" envDefault:"http://localhost:3000"`
+	AppEnv            string `env:"APP_ENV"`
+	LogLevel          string `env:"LOG_LEVEL"`
 
 	TrackingScript  string `env:"TRACKING_SCRIPT"`
 	TrackingOrigins string `env:"TRACKING_ORIGINS"`

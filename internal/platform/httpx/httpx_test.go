@@ -272,6 +272,7 @@ func TestErrorCodesAreStable(t *testing.T) {
 	want := []string{
 		"invalid", "not-found", "failed", "unauthenticated",
 		"forbidden", "password-change-required", "invalid-credentials", "validation",
+		"totp-required",
 	}
 	require.Len(t, httpx.ErrorCodes, len(want), "codes = %v, want %v", httpx.ErrorCodes, want)
 	for i, code := range want {

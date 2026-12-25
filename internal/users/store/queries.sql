@@ -5,7 +5,45 @@ SELECT * FROM "User" WHERE "email" = $1;
 SELECT * FROM "User" WHERE "id" = $1;
 
 -- name: FindUserSessionFields :one
-SELECT "role", "status", "mustChangePassword" FROM "User" WHERE "id" = $1;
+SELECT "role", "status", "mustChangePassword", "totpStatus" FROM "User" WHERE "id" = $1;
+
+-- name: FindUserTotpFields :one
+SELECT "totpStatus", "totpSecret" FROM "User" WHERE "id" = $1;
+
+-- name: SetUserTotpPending :one
+UPDATE "User"
+SET "totpStatus" = 'PENDING', "totpSecret" = @secret, "updatedAt" = @now
+WHERE "id" = @id
+RETURNING *;
+
+-- name: ConfirmUserTotp :one
+UPDATE "User"
+SET "totpStatus" = 'ENABLED', "updatedAt" = @now
+WHERE "id" = @id AND "totpStatus" = 'PENDING'
+RETURNING *;
+
+-- name: DisableUserTotp :one
+UPDATE "User"
+SET "totpStatus" = 'DISABLED', "totpSecret" = NULL, "updatedAt" = @now
+WHERE "id" = @id
+RETURNING *;
+
+-- name: InsertRecoveryCode :one
+INSERT INTO "RecoveryCode" ("id", "userId", "codeHash", "createdAt", "updatedAt")
+VALUES (@id, @user_id, @code_hash, @now, @now)
+RETURNING *;
+
+-- name: FindUnusedRecoveryCodesByUserID :many
+SELECT * FROM "RecoveryCode"
+WHERE "userId" = @user_id AND used = FALSE
+ORDER BY "createdAt" ASC;
+
+-- name: MarkRecoveryCodeUsed :execrows
+UPDATE "RecoveryCode" SET used = TRUE, "updatedAt" = @now
+WHERE "id" = @id AND used = FALSE;
+
+-- name: DeleteRecoveryCodesByUserID :execrows
+DELETE FROM "RecoveryCode" WHERE "userId" = @user_id;
 
 -- name: FindAnyAdminID :one
 SELECT "id" FROM "User" WHERE "role" = 'ADMIN' LIMIT 1;

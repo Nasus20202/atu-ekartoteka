@@ -12,6 +12,7 @@ const SERVER_CODES: ErrorCode[] = [
   'invalid-credentials',
   'not-found',
   'password-change-required',
+  'totp-required',
   'unauthenticated',
   'validation',
 ];

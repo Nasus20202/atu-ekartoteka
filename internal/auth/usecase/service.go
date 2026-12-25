@@ -20,10 +20,17 @@ type Users interface {
 	FindByEmail(ctx context.Context, email string) (*users.User, error)
 	FindByID(ctx context.Context, id string) (*users.User, error)
 	FindSessionFields(ctx context.Context, id string) (*userstore.SessionFields, error)
+	FindTotpFields(ctx context.Context, id string) (*userstore.TotpFields, error)
 	Create(ctx context.Context, account userstore.NewAccount) (*users.User, error)
 	CreateFirstAdmin(ctx context.Context, account userstore.NewAccount) (*users.User, error)
 	UpdateProfile(ctx context.Context, id string, change userstore.ProfileChange) (*users.User, error)
 	FindAdminEmails(ctx context.Context) ([]userstore.AdminRecipient, error)
+	SetTotpPending(ctx context.Context, id, encryptedSecret string, now time.Time) (*users.User, error)
+	ConfirmTotpWithCodes(ctx context.Context, id string, codeHashes []string, now time.Time) (*users.User, error)
+	DisableTotpWithCleanup(ctx context.Context, id string, now time.Time) (*users.User, error)
+	ReplaceRecoveryCodes(ctx context.Context, userID string, codeHashes []string, now time.Time) error
+	FindUnusedRecoveryCodes(ctx context.Context, userID string) ([]userstore.StoredRecoveryCode, error)
+	MarkRecoveryCodeUsed(ctx context.Context, id string, now time.Time) (bool, error)
 }
 
 // Tokens is the verification code and reset token store.
@@ -69,6 +76,9 @@ type Service struct {
 	Mail      Mailer
 	Turnstile Turnstile
 	Metrics   Metrics
+	// TotpEncryptionKey is the base64-encoded AES-256 key for TOTP secret
+	// encryption at rest.
+	TotpEncryptionKey string
 	// Google is nil when Google sign-in is not configured.
 	Google GoogleClient
 	// Logger returns the logger of a module ("auth.register",
@@ -96,6 +106,7 @@ const (
 	moduleNewUserNotice = "auth.notifications"
 	moduleCleanupCodes  = "cron.cleanup-verifications"
 	moduleCleanupResets = "cron.cleanup-password-resets"
+	moduleTotp          = "auth.totp"
 )
 
 // Shared API messages (English; the SPA translates them for display).

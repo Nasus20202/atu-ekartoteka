@@ -25,6 +25,10 @@ func TestMain(m *testing.M) { dbtest.Main(m) }
 const wantRoutes = `METHOD  PATH                                                       POLICY  NOTES
 GET     /api/account/me                                            User    
 PATCH   /api/account/profile                                       User    
+POST    /api/account/totp/confirm                                  User    
+POST    /api/account/totp/disable                                  User    
+POST    /api/account/totp/recovery-codes                           User    
+POST    /api/account/totp/setup                                    User    
 POST    /api/account/verification                                  User    
 GET     /api/admin/apartments                                      Admin   
 PATCH   /api/admin/apartments                                      Admin   

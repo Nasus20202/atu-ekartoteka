@@ -34,6 +34,7 @@ func TestOpenAPISpecIsComplete(t *testing.T) {
 		"POST /api/auth/session":         true,
 		"POST /api/auth/logout":          true,
 		"POST /api/account/verification": true,
+		"POST /api/account/totp/setup":   true,
 		// OTLP protobuf, not JSON
 		"POST /api/telemetry/traces": true,
 		"POST /api/telemetry/logs":   true,
@@ -209,6 +210,7 @@ var codeToStatuses = map[string][]string{
 	"invalid":                  {"400"},
 	"validation":               {"400", "422"},
 	"invalid-credentials":      {"401"},
+	"totp-required":            {"401"},
 	"unauthenticated":          {"401"},
 	"forbidden":                {"403"},
 	"password-change-required": {"403"},
