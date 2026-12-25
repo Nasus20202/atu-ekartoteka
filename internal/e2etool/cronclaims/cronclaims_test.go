@@ -48,7 +48,12 @@ func TestCommands(t *testing.T) {
 	err := db.DB.Writer().QueryRow(context.Background(), `SELECT count(*) FROM "CronRun" WHERE "key" LIKE 'job:%'`).Scan(&stored)
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, executions, float64(1), "executions=%v stored=%d", executions, stored)
-	assert.Equal(t, stored, int(executions), "executions=%v stored=%d", executions, stored)
+	// Every execution holds its claim row, so a run executed twice would leave
+	// fewer rows than executions. Stopping the schedulers can commit a claim
+	// whose callback never runs, leaving up to one extra row per replica (2
+	// here); the E2E spec asserts the same bounded invariant.
+	assert.GreaterOrEqual(t, stored, int(executions), "executions=%v stored=%d", executions, stored)
+	assert.LessOrEqual(t, stored, int(executions)+2, "executions=%v stored=%d", executions, stored)
 
 	for _, args := range [][]string{{}, {"claim", "k"}, {"claim", "k", "x"}, {"schedule", "j", "1", "0"}, {"nope"}} {
 		err := Run(args, &bytes.Buffer{})
