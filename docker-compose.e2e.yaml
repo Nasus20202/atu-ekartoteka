@@ -17,6 +17,9 @@ x-app-common: &app-common
     APP_ENV: production
     RUN_MIGRATIONS_ON_STARTUP: 'true'
     AUTH_SECRET: e2e-test-secret-key-for-nextauth-sessions
+    # Fixed test key (base64 of "0123456789abcdef0123456789abcdef") so the
+    # 2FA endpoints work in the suites.
+    TOTP_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
     # Disable Turnstile and SMTP for E2E tests
     TURNSTILE_SITE_KEY: ''
     TURNSTILE_SECRET_KEY: ''
