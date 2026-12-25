@@ -143,8 +143,8 @@ func TestResetPassword(t *testing.T) {
 
 	r := e.ResetPassword(ctx, usecase.ResetPasswordInput{Token: "good", Password: "12345678"})
 	require.True(t, r.OK, "reset = %+v", r)
-	_, ok, _ := e.Login(ctx, usecase.LoginInput{Email: "u@example.com", Password: "12345678"})
-	assert.True(t, ok, "the new password does not sign in")
+	_, result, _ := e.Login(ctx, usecase.LoginInput{Email: "u@example.com", Password: "12345678"})
+	assert.Equal(t, usecase.LoginSuccess, result, "the new password does not sign in")
 	check(usecase.ResetPasswordInput{Token: "good", Password: newPassword}, "Token has already been used")
 	e.assertLogsOmit(t, "12345678", newPassword)
 }

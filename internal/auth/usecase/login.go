@@ -8,6 +8,7 @@ import (
 	"github.com/nasus20202/atu-ekartoteka/internal/auth"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/logging"
 	"github.com/nasus20202/atu-ekartoteka/internal/platform/telemetry"
+	"github.com/nasus20202/atu-ekartoteka/internal/users"
 )
 
 // Identity is the signed-in account: its ID, which the session token carries,
@@ -22,23 +23,39 @@ type LoginInput struct {
 	Email          string
 	Password       string
 	TurnstileToken string
+	TotpCode       string
 }
+
+// LoginResult is the outcome of a login attempt.
+type LoginResult int
+
+const (
+	// LoginRefused means the credentials or second factor were wrong.
+	LoginRefused LoginResult = iota
+	// LoginSuccess means the session may be created.
+	LoginSuccess
+	// LoginTotpRequired means the password was correct but a second factor is needed.
+	LoginTotpRequired
+)
 
 // Login checks credentials. It returns false for every refusal; the reason
 // is logged and counted, never shown, so the answer does not reveal whether
 // an account exists. An error is a failure to check, not a refusal.
-func (s *Service) Login(ctx context.Context, in LoginInput) (Identity, bool, error) {
+func (s *Service) Login(ctx context.Context, in LoginInput) (Identity, LoginResult, error) {
 	logger := s.Logger(moduleProviders)
 	email := auth.NormalizeEmail(in.Email)
 	if email == "" || in.Password == "" {
-		return Identity{}, false, nil
+		return Identity{}, LoginRefused, nil
 	}
-	refuse := func(reason telemetry.LoginFailureReason) (Identity, bool, error) {
+	refuse := func(reason telemetry.LoginFailureReason) (Identity, LoginResult, error) {
 		s.Metrics.RecordLogin(ctx, telemetry.ProviderCredentials, telemetry.AuthFailure, reason)
-		return Identity{}, false, nil
+		return Identity{}, LoginRefused, nil
 	}
 
-	if s.Turnstile.Enabled() {
+	// Turnstile is skipped when a TOTP code is submitted: that is the second
+	// step of a login whose first step already passed Turnstile and the
+	// password check (that is the only way a totp-required answer is sent).
+	if s.Turnstile.Enabled() && in.TotpCode == "" {
 		if in.TurnstileToken == "" {
 			logging.FromContext(ctx, logger).Warn("Login attempt failed: missing Turnstile token")
 			return refuse(telemetry.ReasonMissingTurnstile)
@@ -51,7 +68,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Identity, bool, err
 
 	user, err := s.Users.FindByEmail(ctx, email)
 	if err != nil {
-		return Identity{}, false, err
+		return Identity{}, LoginRefused, err
 	}
 	if user == nil {
 		auth.BurnPasswordComparison(logger, in.Password)
@@ -68,9 +85,65 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Identity, bool, err
 		return refuse(telemetry.ReasonInvalidCredentials)
 	}
 
+	// Password is correct. Check the second factor when 2FA is enabled.
+	if user.TotpStatus == users.TotpEnabled {
+		result, err := s.verifySecondFactor(ctx, user, in.TotpCode)
+		if err != nil {
+			return Identity{}, LoginRefused, err
+		}
+		if result == LoginRefused {
+			logging.FromContext(ctx, logger).Warn("Failed login attempt: invalid second factor", zap.Any("user_id", user.ID))
+			return refuse(telemetry.ReasonInvalidCredentials)
+		}
+		if result == LoginTotpRequired {
+			return Identity{}, LoginTotpRequired, nil
+		}
+	}
+
 	logging.FromContext(ctx, logger).Info("User logged in successfully", zap.Any("user_id", user.ID), zap.String("role", string(user.Role)), zap.String("status", string(user.Status)), zap.Any("emailVerified", user.EmailVerified), zap.Any("mustChangePassword", user.MustChangePassword))
 	s.Metrics.RecordLogin(ctx, telemetry.ProviderCredentials, telemetry.AuthSuccess, "")
-	return Identity{UserID: user.ID, MustChangePassword: user.MustChangePassword}, true, nil
+	return Identity{UserID: user.ID, MustChangePassword: user.MustChangePassword}, LoginSuccess, nil
+}
+
+// verifySecondFactor checks the TOTP code or a recovery code for an account
+// with 2FA enabled.
+func (s *Service) verifySecondFactor(ctx context.Context, user *users.User, code string) (LoginResult, error) {
+	if code == "" {
+		return LoginTotpRequired, nil
+	}
+	if user.TotpSecret == nil {
+		return LoginRefused, nil
+	}
+	secret, err := auth.DecryptTotpSecret(*user.TotpSecret, s.TotpEncryptionKey)
+	if err != nil {
+		return LoginRefused, err
+	}
+	if auth.ValidateTotpCode(secret, code, s.now()) {
+		return LoginSuccess, nil
+	}
+	// Not a valid TOTP code — try recovery codes.
+	return s.tryRecoveryCode(ctx, user.ID, code)
+}
+
+// tryRecoveryCode checks the submitted code against the unused recovery codes.
+func (s *Service) tryRecoveryCode(ctx context.Context, userID, code string) (LoginResult, error) {
+	normalized := auth.NormalizeRecoveryCode(code)
+	codes, err := s.Users.FindUnusedRecoveryCodes(ctx, userID)
+	if err != nil {
+		return LoginRefused, err
+	}
+	for _, rc := range codes {
+		if auth.CompareRecoveryCode(rc.CodeHash, normalized) {
+			used, err := s.Users.MarkRecoveryCodeUsed(ctx, rc.ID, s.now())
+			if err != nil {
+				return LoginRefused, err
+			}
+			if used {
+				return LoginSuccess, nil
+			}
+		}
+	}
+	return LoginRefused, nil
 }
 
 // RefreshSession reads the forced password change of a session's account. It

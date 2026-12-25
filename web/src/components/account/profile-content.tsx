@@ -1,4 +1,5 @@
 import { ProfileForm } from '@/components/account/profile-form';
+import { TwoFactorSection } from '@/components/account/two-factor-section';
 import { REVEAL_CLASS } from '@/components/layout/reveal';
 import { FormCardSkeleton } from '@/components/skeletons/form-card-skeleton';
 import {
@@ -21,17 +22,22 @@ export function ProfileContent() {
   if (account === null) return <Navigate to={LOGIN_PATH} replace />;
 
   return (
-    <Card className={REVEAL_CLASS}>
-      <CardHeader>
-        <CardTitle>Edytuj profil</CardTitle>
-        <CardDescription>Zmień swoje imię i nazwisko lub hasło</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ProfileForm
-          initialName={account.name}
-          authMethod={account.authMethod}
-        />
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <Card className={REVEAL_CLASS}>
+        <CardHeader>
+          <CardTitle>Edytuj profil</CardTitle>
+          <CardDescription>
+            Zmień swoje imię i nazwisko lub hasło
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ProfileForm
+            initialName={account.name}
+            authMethod={account.authMethod}
+          />
+        </CardContent>
+      </Card>
+      <TwoFactorSection totpStatus={account.totpStatus} />
+    </div>
   );
 }

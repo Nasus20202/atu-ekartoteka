@@ -70,6 +70,39 @@ func (q *Queries) ClearUserApartments(ctx context.Context, arg ClearUserApartmen
 	return result.RowsAffected(), nil
 }
 
+const confirmUserTotp = `-- name: ConfirmUserTotp :one
+UPDATE "User"
+SET "totpStatus" = 'ENABLED', "updatedAt" = $1
+WHERE "id" = $2 AND "totpStatus" = 'PENDING'
+RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret"
+`
+
+type ConfirmUserTotpParams struct {
+	Now time.Time
+	ID  string
+}
+
+func (q *Queries) ConfirmUserTotp(ctx context.Context, arg ConfirmUserTotpParams) (User, error) {
+	row := q.db.QueryRow(ctx, confirmUserTotp, arg.Now, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Name,
+		&i.Role,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EmailVerified,
+		&i.AuthMethod,
+		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
+	)
+	return i, err
+}
+
 const countAdminUsers = `-- name: CountAdminUsers :one
 SELECT COUNT(*)
 FROM "User" u
@@ -102,6 +135,51 @@ func (q *Queries) CountAdminUsers(ctx context.Context, arg CountAdminUsersParams
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const deleteRecoveryCodesByUserID = `-- name: DeleteRecoveryCodesByUserID :execrows
+DELETE FROM "RecoveryCode" WHERE "userId" = $1
+`
+
+func (q *Queries) DeleteRecoveryCodesByUserID(ctx context.Context, userID string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteRecoveryCodesByUserID, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const disableUserTotp = `-- name: DisableUserTotp :one
+UPDATE "User"
+SET "totpStatus" = 'DISABLED', "totpSecret" = NULL, "updatedAt" = $1
+WHERE "id" = $2
+RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret"
+`
+
+type DisableUserTotpParams struct {
+	Now time.Time
+	ID  string
+}
+
+func (q *Queries) DisableUserTotp(ctx context.Context, arg DisableUserTotpParams) (User, error) {
+	row := q.db.QueryRow(ctx, disableUserTotp, arg.Now, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Name,
+		&i.Role,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EmailVerified,
+		&i.AuthMethod,
+		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
+	)
+	return i, err
 }
 
 const findAdminEmails = `-- name: FindAdminEmails :many
@@ -158,8 +236,41 @@ func (q *Queries) FindDefaultApartmentID(ctx context.Context, userid *string) (s
 	return id, err
 }
 
+const findUnusedRecoveryCodesByUserID = `-- name: FindUnusedRecoveryCodesByUserID :many
+SELECT id, "userId", "codeHash", used, "createdAt", "updatedAt" FROM "RecoveryCode"
+WHERE "userId" = $1 AND used = FALSE
+ORDER BY "createdAt" ASC
+`
+
+func (q *Queries) FindUnusedRecoveryCodesByUserID(ctx context.Context, userID string) ([]RecoveryCode, error) {
+	rows, err := q.db.Query(ctx, findUnusedRecoveryCodesByUserID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecoveryCode{}
+	for rows.Next() {
+		var i RecoveryCode
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserId,
+			&i.CodeHash,
+			&i.Used,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findUserByEmail = `-- name: FindUserByEmail :one
-SELECT id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword" FROM "User" WHERE "email" = $1
+SELECT id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret" FROM "User" WHERE "email" = $1
 `
 
 func (q *Queries) FindUserByEmail(ctx context.Context, email string) (User, error) {
@@ -177,12 +288,14 @@ func (q *Queries) FindUserByEmail(ctx context.Context, email string) (User, erro
 		&i.EmailVerified,
 		&i.AuthMethod,
 		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
 	)
 	return i, err
 }
 
 const findUserByID = `-- name: FindUserByID :one
-SELECT id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword" FROM "User" WHERE "id" = $1
+SELECT id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret" FROM "User" WHERE "id" = $1
 `
 
 func (q *Queries) FindUserByID(ctx context.Context, id string) (User, error) {
@@ -200,24 +313,80 @@ func (q *Queries) FindUserByID(ctx context.Context, id string) (User, error) {
 		&i.EmailVerified,
 		&i.AuthMethod,
 		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
 	)
 	return i, err
 }
 
 const findUserSessionFields = `-- name: FindUserSessionFields :one
-SELECT "role", "status", "mustChangePassword" FROM "User" WHERE "id" = $1
+SELECT "role", "status", "mustChangePassword", "totpStatus" FROM "User" WHERE "id" = $1
 `
 
 type FindUserSessionFieldsRow struct {
 	Role               UserRole
 	Status             AccountStatus
 	MustChangePassword bool
+	TotpStatus         TotpStatus
 }
 
 func (q *Queries) FindUserSessionFields(ctx context.Context, id string) (FindUserSessionFieldsRow, error) {
 	row := q.db.QueryRow(ctx, findUserSessionFields, id)
 	var i FindUserSessionFieldsRow
-	err := row.Scan(&i.Role, &i.Status, &i.MustChangePassword)
+	err := row.Scan(
+		&i.Role,
+		&i.Status,
+		&i.MustChangePassword,
+		&i.TotpStatus,
+	)
+	return i, err
+}
+
+const findUserTotpFields = `-- name: FindUserTotpFields :one
+SELECT "totpStatus", "totpSecret" FROM "User" WHERE "id" = $1
+`
+
+type FindUserTotpFieldsRow struct {
+	TotpStatus TotpStatus
+	TotpSecret *string
+}
+
+func (q *Queries) FindUserTotpFields(ctx context.Context, id string) (FindUserTotpFieldsRow, error) {
+	row := q.db.QueryRow(ctx, findUserTotpFields, id)
+	var i FindUserTotpFieldsRow
+	err := row.Scan(&i.TotpStatus, &i.TotpSecret)
+	return i, err
+}
+
+const insertRecoveryCode = `-- name: InsertRecoveryCode :one
+INSERT INTO "RecoveryCode" ("id", "userId", "codeHash", "createdAt", "updatedAt")
+VALUES ($1, $2, $3, $4, $4)
+RETURNING id, "userId", "codeHash", used, "createdAt", "updatedAt"
+`
+
+type InsertRecoveryCodeParams struct {
+	ID       string
+	UserID   string
+	CodeHash string
+	Now      time.Time
+}
+
+func (q *Queries) InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) (RecoveryCode, error) {
+	row := q.db.QueryRow(ctx, insertRecoveryCode,
+		arg.ID,
+		arg.UserID,
+		arg.CodeHash,
+		arg.Now,
+	)
+	var i RecoveryCode
+	err := row.Scan(
+		&i.ID,
+		&i.UserId,
+		&i.CodeHash,
+		&i.Used,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
 	return i, err
 }
 
@@ -229,7 +398,7 @@ INSERT INTO "User" (
     $1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $10
 )
-RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword"
+RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret"
 `
 
 type InsertUserParams struct {
@@ -271,6 +440,8 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (User, e
 		&i.EmailVerified,
 		&i.AuthMethod,
 		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
 	)
 	return i, err
 }
@@ -449,6 +620,58 @@ func (q *Queries) ListApartmentsOfUsers(ctx context.Context, userIds []string) (
 	return items, nil
 }
 
+const markRecoveryCodeUsed = `-- name: MarkRecoveryCodeUsed :execrows
+UPDATE "RecoveryCode" SET used = TRUE, "updatedAt" = $1
+WHERE "id" = $2 AND used = FALSE
+`
+
+type MarkRecoveryCodeUsedParams struct {
+	Now time.Time
+	ID  string
+}
+
+func (q *Queries) MarkRecoveryCodeUsed(ctx context.Context, arg MarkRecoveryCodeUsedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markRecoveryCodeUsed, arg.Now, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setUserTotpPending = `-- name: SetUserTotpPending :one
+UPDATE "User"
+SET "totpStatus" = 'PENDING', "totpSecret" = $1, "updatedAt" = $2
+WHERE "id" = $3
+RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret"
+`
+
+type SetUserTotpPendingParams struct {
+	Secret *string
+	Now    time.Time
+	ID     string
+}
+
+func (q *Queries) SetUserTotpPending(ctx context.Context, arg SetUserTotpPendingParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserTotpPending, arg.Secret, arg.Now, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Name,
+		&i.Role,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EmailVerified,
+		&i.AuthMethod,
+		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
+	)
+	return i, err
+}
+
 const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE "User" SET
     "name" = CASE WHEN $1::boolean THEN $2 ELSE "name" END,
@@ -456,7 +679,7 @@ UPDATE "User" SET
     "mustChangePassword" = CASE WHEN $3::boolean THEN false ELSE "mustChangePassword" END,
     "updatedAt" = $5
 WHERE "id" = $6
-RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword"
+RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret"
 `
 
 type UpdateUserProfileParams struct {
@@ -490,6 +713,8 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.EmailVerified,
 		&i.AuthMethod,
 		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
 	)
 	return i, err
 }
@@ -498,7 +723,7 @@ const updateUserStatus = `-- name: UpdateUserStatus :one
 UPDATE "User"
 SET "status" = $1, "updatedAt" = $2
 WHERE "id" = $3
-RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword"
+RETURNING id, email, password, name, role, status, "createdAt", "updatedAt", "emailVerified", "authMethod", "mustChangePassword", "totpStatus", "totpSecret"
 `
 
 type UpdateUserStatusParams struct {
@@ -522,6 +747,8 @@ func (q *Queries) UpdateUserStatus(ctx context.Context, arg UpdateUserStatusPara
 		&i.EmailVerified,
 		&i.AuthMethod,
 		&i.MustChangePassword,
+		&i.TotpStatus,
+		&i.TotpSecret,
 	)
 	return i, err
 }

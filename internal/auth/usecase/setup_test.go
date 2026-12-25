@@ -131,9 +131,10 @@ func newEnv(t *testing.T, turnstile bool) *env {
 	e.Service = &usecase.Service{
 		Users: userstore.NewUsers(db), Tokens: store.NewTokens(db), Mail: e.mail,
 		Turnstile: fakeTurnstile{enabled: turnstile}, Metrics: e.metrics,
-		Logger: func(module string) *zap.Logger { return zap.New(core).With(zap.String("context", module)) },
-		Now:    func() time.Time { return e.now },
-		Later:  func(_ context.Context, task func(context.Context)) { e.later = append(e.later, task) },
+		Logger:            func(module string) *zap.Logger { return zap.New(core).With(zap.String("context", module)) },
+		Now:               func() time.Time { return e.now },
+		TotpEncryptionKey: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+		Later:             func(_ context.Context, task func(context.Context)) { e.later = append(e.later, task) },
 	}
 	return e
 }

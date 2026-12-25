@@ -44,6 +44,86 @@ export interface paths {
     patch: operations['updateProfile'];
     trace?: never;
   };
+  '/api/account/totp/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm TOTP 2FA enrollment
+     * @description Requires a signed-in session. Validates the TOTP code against the pending secret; on success enables 2FA and stores the recovery code hashes. Returns the recovery codes one final time.
+     */
+    post: operations['confirmTotp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/totp/disable': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Disable TOTP 2FA
+     * @description Requires a signed-in session. Validates the current TOTP code; on success disables 2FA, clears the secret, and deletes all recovery codes.
+     */
+    post: operations['disableTotp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/totp/recovery-codes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Regenerate recovery codes
+     * @description Requires a signed-in session. Validates the current TOTP code; invalidates all existing recovery codes and returns a new set, shown once.
+     */
+    post: operations['regenerateRecoveryCodes'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/totp/setup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start TOTP 2FA enrollment
+     * @description Requires a signed-in session. Generates a new TOTP secret, stores it encrypted as pending, and returns the secret, a provisioning URI for QR code rendering, and single-use recovery codes. The recovery codes are shown again on confirm.
+     */
+    post: operations['setupTotp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account/verification': {
     parameters: {
       query?: never;
@@ -591,7 +671,7 @@ export interface paths {
     put?: never;
     /**
      * Sign in with e-mail and password
-     * @description Public endpoint; no session is required. Sets the session cookie on success. Every refusal (unknown address, wrong password, malformed body) gets the same 401 invalid-credentials answer, so it does not reveal which check failed. Rate limited by Turnstile when configured.
+     * @description Public endpoint; no session is required. Sets the session cookie on success. Every refusal (unknown address, wrong password, malformed body) gets the same 401 invalid-credentials answer, so it does not reveal which check failed. When 2FA is enabled and no second factor is supplied, answers 401 with code totp-required. Rate limited by Turnstile when configured.
      */
     post: operations['login'];
     delete?: never;
@@ -2342,7 +2422,8 @@ export interface components {
         | 'forbidden'
         | 'password-change-required'
         | 'invalid-credentials'
-        | 'validation';
+        | 'validation'
+        | 'totp-required';
       /**
        * @description Per-field validation messages for 422 answers, keyed by field name.
        * @example {
@@ -3010,6 +3091,11 @@ export interface components {
        */
       password: string;
       /**
+       * @description The 6-digit TOTP code or a recovery code when 2FA is enabled.
+       * @example 123456
+       */
+      totpCode?: string;
+      /**
        * @description The Turnstile token of the sign-in form.
        * @example 1x00000000000000000000AA
        */
@@ -3060,6 +3146,12 @@ export interface components {
        * @enum {string}
        */
       status: 'PENDING' | 'APPROVED' | 'REJECTED';
+      /**
+       * @description The 2FA enrollment state: DISABLED, PENDING (setup started, not confirmed) or ENABLED.
+       * @example DISABLED
+       * @enum {string}
+       */
+      totpStatus: 'DISABLED' | 'PENDING' | 'ENABLED';
     };
     MeetingApartments: {
       /** @description Apartments assigned to the caller that have data for this view, ordered by address; empty when the caller has none. */
@@ -4277,6 +4369,52 @@ export interface components {
       /** @description The settlements of the apartment: its periods and the selected documents. */
       data: components['schemas']['ApartmentSettlements'];
     };
+    TotpCodeRequest: {
+      /**
+       * @description The current 6-digit TOTP code from the authenticator app.
+       * @example 123456
+       */
+      code: string;
+    };
+    TotpConfirmRequest: {
+      /**
+       * @description The 6-digit TOTP code from the authenticator app.
+       * @example 123456
+       */
+      code: string;
+      /** @description The recovery codes returned by the setup endpoint. */
+      recoveryCodes: string[];
+    };
+    TotpConfirmResult: {
+      /**
+       * @description Single-use recovery codes, shown once.
+       * @example [
+       *       "ABCD-EFGH-IJKL",
+       *       "MNOP-QRST-UVWX"
+       *     ]
+       */
+      recoveryCodes: string[];
+    };
+    TotpSetupResult: {
+      /**
+       * @description The otpauth:// URI for QR code rendering.
+       * @example otpauth://totp/ATU%20Ekartoteka:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=ATU%20Ekartoteka
+       */
+      provisioningUri: string;
+      /**
+       * @description Single-use recovery codes, shown once.
+       * @example [
+       *       "ABCD-EFGH-IJKL",
+       *       "MNOP-QRST-UVWX"
+       *     ]
+       */
+      recoveryCodes: string[];
+      /**
+       * @description The base32-encoded TOTP secret for manual entry.
+       * @example JBSWY3DPEHPK3PXP
+       */
+      secret: string;
+    };
     /** @description Public Turnstile configuration: site key and whether captcha is enabled. */
     TurnstileBody: {
       /**
@@ -4984,6 +5122,267 @@ export interface operations {
       };
       /** @description Invalid request data */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  confirmTotp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['TotpConfirmRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TotpConfirmResult'];
+        };
+      };
+      /** @description Malformed or invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Not signed in, or the credentials were refused */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Signed in but not allowed (or a cross-origin mutation) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Request body too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  disableTotp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['TotpCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Malformed or invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Not signed in, or the credentials were refused */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Signed in but not allowed (or a cross-origin mutation) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Request body too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  regenerateRecoveryCodes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['TotpCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TotpConfirmResult'];
+        };
+      };
+      /** @description Malformed or invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Not signed in, or the credentials were refused */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Signed in but not allowed (or a cross-origin mutation) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Request body too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  setupTotp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TotpSetupResult'];
+        };
+      };
+      /** @description Malformed or invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Not signed in, or the credentials were refused */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Signed in but not allowed (or a cross-origin mutation) */
+      403: {
         headers: {
           [name: string]: unknown;
         };

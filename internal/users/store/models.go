@@ -95,6 +95,49 @@ func (ns NullAuthMethod) Value() (driver.Value, error) {
 	return string(ns.AuthMethod), nil
 }
 
+type TotpStatus string
+
+const (
+	TotpStatusDISABLED TotpStatus = "DISABLED"
+	TotpStatusPENDING  TotpStatus = "PENDING"
+	TotpStatusENABLED  TotpStatus = "ENABLED"
+)
+
+func (e *TotpStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TotpStatus(s)
+	case string:
+		*e = TotpStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TotpStatus: %T", src)
+	}
+	return nil
+}
+
+type NullTotpStatus struct {
+	TotpStatus TotpStatus
+	Valid      bool // Valid is true if TotpStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTotpStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.TotpStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TotpStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTotpStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TotpStatus), nil
+}
+
 type UserRole string
 
 const (
@@ -160,6 +203,15 @@ type Apartment struct {
 	ValidTo                 *time.Time
 }
 
+type RecoveryCode struct {
+	ID        string
+	UserId    string
+	CodeHash  string
+	Used      bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type User struct {
 	ID                 string
 	Email              string
@@ -172,4 +224,6 @@ type User struct {
 	EmailVerified      bool
 	AuthMethod         *AuthMethod
 	MustChangePassword bool
+	TotpStatus         TotpStatus
+	TotpSecret         *string
 }

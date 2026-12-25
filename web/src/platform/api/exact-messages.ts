@@ -24,11 +24,17 @@ export const EXACT_MESSAGES: Readonly<Record<string, string>> = {
   'Enter the voting title': 'Podaj tytuł głosowania',
   'Failed to check the setup state':
     'Nie udało się sprawdzić stanu konfiguracji',
+  'Failed to confirm two-factor authentication':
+    'Nie udało się potwierdzić uwierzytelniania dwuskładnikowego',
   'Failed to create the account': 'Nie udało się utworzyć konta',
+  'Failed to disable two-factor authentication':
+    'Nie udało się wyłączyć uwierzytelniania dwuskładnikowego',
   'Failed to process the request': 'Nie udało się przetworzyć żądania',
   'Failed to refresh the session': 'Nie udało się odświeżyć sesji',
   'Failed to reset the password': 'Nie udało się zresetować hasła',
   'Failed to send the email': 'Nie udało się wysłać emaila',
+  'Failed to set up two-factor authentication':
+    'Nie udało się skonfigurować uwierzytelniania dwuskładnikowego',
   'Failed to sign in': 'Nie udało się zalogować',
   'Failed to update the profile': 'Nie udało się zaktualizować profilu',
   'Failed to verify the email': 'Nie udało się zweryfikować emaila',
@@ -36,6 +42,7 @@ export const EXACT_MESSAGES: Readonly<Record<string, string>> = {
   'Incorrect password': 'Nieprawidłowe hasło',
   'Invalid email format': 'Nieprawidłowy format email',
   'Invalid email or password': 'Nieprawidłowy email lub hasło',
+  'Invalid authentication code': 'Nieprawidłowy kod uwierzytelniający',
   'Invalid name': 'Nieprawidłowe imię',
   'Invalid or expired token': 'Nieprawidłowy lub wygasły token',
   'Invalid role': 'Nieprawidłowa rola',
@@ -44,12 +51,16 @@ export const EXACT_MESSAGES: Readonly<Record<string, string>> = {
   'Invalid verification token': 'Nieprawidłowy token weryfikacyjny',
   'Invalid voting deadline': 'Nieprawidłowy termin głosowania',
   'Not found': 'Nie znaleziono',
+  'No pending two-factor authentication setup':
+    'Brak oczekującej konfiguracji uwierzytelniania dwuskładnikowego',
   'Password change required': 'Wymagana zmiana hasła',
   'Question text cannot be empty': 'Treść pytania nie może być pusta',
   'Request is too large': 'Żądanie jest zbyt duże',
   'The verification token has expired. Request a new link.':
     'Token weryfikacyjny wygasł. Poproś o nowy link.',
   'This token has already been used': 'Ten token został już użyty',
+  'Two-factor authentication is already enabled':
+    'Uwierzytelnianie dwuskładnikowe jest już włączone',
   'Token and password are required': 'Token i hasło są wymagane',
   'Token expired': 'Token wygasł',
   'Token has already been used': 'Token został już użyty',

@@ -19,27 +19,27 @@ func TestLogin(t *testing.T) {
 		name      string
 		turnstile bool
 		in        usecase.LoginInput
-		ok        bool
+		result    usecase.LoginResult
 		metric    string
 	}{
-		{"success, any casing", false, usecase.LoginInput{Email: " User@Example.com", Password: password}, true, "login credentials success "},
-		{"wrong password", false, usecase.LoginInput{Email: "user@example.com", Password: "nope"}, false, "login credentials failure invalid_credentials"},
-		{"unknown account", false, usecase.LoginInput{Email: "who@example.com", Password: password}, false, "login credentials failure user_not_found"},
-		{"Google account", false, usecase.LoginInput{Email: "g@example.com", Password: password}, false, "login credentials failure no_password"},
-		{"missing password", false, usecase.LoginInput{Email: "user@example.com"}, false, ""},
-		{"missing Turnstile", true, usecase.LoginInput{Email: "user@example.com", Password: password}, false, "login credentials failure missing_turnstile"},
-		{"invalid Turnstile", true, usecase.LoginInput{Email: "user@example.com", Password: password, TurnstileToken: "bad"}, false, "login credentials failure invalid_turnstile"},
-		{"valid Turnstile", true, usecase.LoginInput{Email: "user@example.com", Password: password, TurnstileToken: "valid"}, true, "login credentials success "},
+		{"success, any casing", false, usecase.LoginInput{Email: " User@Example.com", Password: password}, usecase.LoginSuccess, "login credentials success "},
+		{"wrong password", false, usecase.LoginInput{Email: "user@example.com", Password: "nope"}, usecase.LoginRefused, "login credentials failure invalid_credentials"},
+		{"unknown account", false, usecase.LoginInput{Email: "who@example.com", Password: password}, usecase.LoginRefused, "login credentials failure user_not_found"},
+		{"Google account", false, usecase.LoginInput{Email: "g@example.com", Password: password}, usecase.LoginRefused, "login credentials failure no_password"},
+		{"missing password", false, usecase.LoginInput{Email: "user@example.com"}, usecase.LoginRefused, ""},
+		{"missing Turnstile", true, usecase.LoginInput{Email: "user@example.com", Password: password}, usecase.LoginRefused, "login credentials failure missing_turnstile"},
+		{"invalid Turnstile", true, usecase.LoginInput{Email: "user@example.com", Password: password, TurnstileToken: "bad"}, usecase.LoginRefused, "login credentials failure invalid_turnstile"},
+		{"valid Turnstile", true, usecase.LoginInput{Email: "user@example.com", Password: password, TurnstileToken: "valid"}, usecase.LoginSuccess, "login credentials success "},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			e := newEnv(t, c.turnstile)
 			id := e.addUser(t, "user@example.com", password, "TENANT", "CREDENTIALS", true)
 			e.addUser(t, "g@example.com", "", "TENANT", "GOOGLE", false)
-			identity, ok, err := e.Login(context.Background(), c.in)
-			require.NoError(t, err, "ok = %v, err = %v", ok, err)
-			require.Equal(t, c.ok, ok, "ok = %v, err = %v", ok, err)
-			assert.False(t, ok && (identity.UserID != id || !identity.MustChangePassword), "identity = %+v", identity)
+			identity, result, err := e.Login(context.Background(), c.in)
+			require.NoError(t, err, "result = %v, err = %v", result, err)
+			require.Equal(t, c.result, result, "result = %v, err = %v", result, err)
+			assert.False(t, result == usecase.LoginSuccess && (identity.UserID != id || !identity.MustChangePassword), "identity = %+v", identity)
 			got := e.metrics.String()
 			assert.Equal(t, c.metric, got, "metrics = %q, want %q", got, c.metric)
 			e.assertLogsOmit(t, "user@example.com", "who@example.com", password)

@@ -34,12 +34,14 @@ const (
 	CodePasswordChange     = "password-change-required"
 	CodeInvalidCredentials = "invalid-credentials" //nolint:gosec // stable error code name, not a credential
 	CodeValidation         = "validation"
+	CodeTotpRequired       = "totp-required"
 )
 
 // ErrorCodes lists every stable error code.
 var ErrorCodes = []string{
 	CodeInvalid, CodeNotFound, CodeFailed, CodeUnauthenticated,
 	CodeForbidden, CodePasswordChange, CodeInvalidCredentials, CodeValidation,
+	CodeTotpRequired,
 }
 
 type errorBody struct {

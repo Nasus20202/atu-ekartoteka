@@ -158,6 +158,320 @@
         ]
       }
     },
+    "/api/account/totp/confirm": {
+      "post": {
+        "tags": ["Account"],
+        "summary": "Confirm TOTP 2FA enrollment",
+        "description": "Requires a signed-in session. Validates the TOTP code against the pending secret; on success enables 2FA and stores the recovery code hashes. Returns the recovery codes one final time.",
+        "operationId": "confirmTotp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpConfirmResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the credentials were refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (or a cross-origin mutation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-error-codes": ["invalid", "failed", "unauthenticated", "forbidden"]
+      }
+    },
+    "/api/account/totp/disable": {
+      "post": {
+        "tags": ["Account"],
+        "summary": "Disable TOTP 2FA",
+        "description": "Requires a signed-in session. Validates the current TOTP code; on success disables 2FA, clears the secret, and deletes all recovery codes.",
+        "operationId": "disableTotp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Malformed or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the credentials were refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (or a cross-origin mutation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-error-codes": ["invalid", "failed", "unauthenticated", "forbidden"]
+      }
+    },
+    "/api/account/totp/recovery-codes": {
+      "post": {
+        "tags": ["Account"],
+        "summary": "Regenerate recovery codes",
+        "description": "Requires a signed-in session. Validates the current TOTP code; invalidates all existing recovery codes and returns a new set, shown once.",
+        "operationId": "regenerateRecoveryCodes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpConfirmResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the credentials were refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (or a cross-origin mutation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-error-codes": ["invalid", "failed", "unauthenticated", "forbidden"]
+      }
+    },
+    "/api/account/totp/setup": {
+      "post": {
+        "tags": ["Account"],
+        "summary": "Start TOTP 2FA enrollment",
+        "description": "Requires a signed-in session. Generates a new TOTP secret, stores it encrypted as pending, and returns the secret, a provisioning URI for QR code rendering, and single-use recovery codes. The recovery codes are shown again on confirm.",
+        "operationId": "setupTotp",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpSetupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the credentials were refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (or a cross-origin mutation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-error-codes": ["invalid", "failed", "unauthenticated", "forbidden"]
+      }
+    },
     "/api/account/verification": {
       "post": {
         "tags": ["Account"],
@@ -3427,7 +3741,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Sign in with e-mail and password",
-        "description": "Public endpoint; no session is required. Sets the session cookie on success. Every refusal (unknown address, wrong password, malformed body) gets the same 401 invalid-credentials answer, so it does not reveal which check failed. Rate limited by Turnstile when configured.",
+        "description": "Public endpoint; no session is required. Sets the session cookie on success. Every refusal (unknown address, wrong password, malformed body) gets the same 401 invalid-credentials answer, so it does not reveal which check failed. When 2FA is enabled and no second factor is supplied, answers 401 with code totp-required. Rate limited by Turnstile when configured.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -3490,7 +3804,12 @@
             }
           }
         },
-        "x-error-codes": ["invalid-credentials", "failed", "forbidden"]
+        "x-error-codes": [
+          "invalid-credentials",
+          "totp-required",
+          "failed",
+          "forbidden"
+        ]
       }
     },
     "/api/auth/logout": {
@@ -6924,7 +7243,8 @@
               "forbidden",
               "password-change-required",
               "invalid-credentials",
-              "validation"
+              "validation",
+              "totp-required"
             ],
             "examples": ["invalid"],
             "type": "string"
@@ -7814,6 +8134,11 @@
             "examples": ["SekretneHaslo1!"],
             "type": "string"
           },
+          "totpCode": {
+            "description": "The 6-digit TOTP code or a recovery code when 2FA is enabled.",
+            "examples": ["123456"],
+            "type": "string"
+          },
           "turnstileToken": {
             "description": "The Turnstile token of the sign-in form.",
             "examples": ["1x00000000000000000000AA"],
@@ -7868,6 +8193,12 @@
             "enum": ["PENDING", "APPROVED", "REJECTED"],
             "examples": ["APPROVED"],
             "type": "string"
+          },
+          "totpStatus": {
+            "description": "The 2FA enrollment state: DISABLED, PENDING (setup started, not confirmed) or ENABLED.",
+            "enum": ["DISABLED", "PENDING", "ENABLED"],
+            "examples": ["DISABLED"],
+            "type": "string"
           }
         },
         "required": [
@@ -7878,7 +8209,8 @@
           "status",
           "emailVerified",
           "mustChangePassword",
-          "authMethod"
+          "authMethod",
+          "totpStatus"
         ],
         "type": "object"
       },
@@ -9645,6 +9977,75 @@
           }
         },
         "required": ["apartments", "apartment", "data"],
+        "type": "object"
+      },
+      "TotpCodeRequest": {
+        "properties": {
+          "code": {
+            "description": "The current 6-digit TOTP code from the authenticator app.",
+            "examples": ["123456"],
+            "type": "string"
+          }
+        },
+        "required": ["code"],
+        "type": "object"
+      },
+      "TotpConfirmRequest": {
+        "properties": {
+          "code": {
+            "description": "The 6-digit TOTP code from the authenticator app.",
+            "examples": ["123456"],
+            "type": "string"
+          },
+          "recoveryCodes": {
+            "description": "The recovery codes returned by the setup endpoint.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["code", "recoveryCodes"],
+        "type": "object"
+      },
+      "TotpConfirmResult": {
+        "properties": {
+          "recoveryCodes": {
+            "description": "Single-use recovery codes, shown once.",
+            "examples": [["ABCD-EFGH-IJKL", "MNOP-QRST-UVWX"]],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["recoveryCodes"],
+        "type": "object"
+      },
+      "TotpSetupResult": {
+        "properties": {
+          "provisioningUri": {
+            "description": "The otpauth:// URI for QR code rendering.",
+            "examples": [
+              "otpauth://totp/ATU%20Ekartoteka:user@example.com?secret=JBSWY3DPEHPK3PXP\u0026issuer=ATU%20Ekartoteka"
+            ],
+            "type": "string"
+          },
+          "recoveryCodes": {
+            "description": "Single-use recovery codes, shown once.",
+            "examples": [["ABCD-EFGH-IJKL", "MNOP-QRST-UVWX"]],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "secret": {
+            "description": "The base32-encoded TOTP secret for manual entry.",
+            "examples": ["JBSWY3DPEHPK3PXP"],
+            "type": "string"
+          }
+        },
+        "required": ["secret", "provisioningUri", "recoveryCodes"],
         "type": "object"
       },
       "TurnstileBody": {

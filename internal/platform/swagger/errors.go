@@ -30,6 +30,7 @@ var codeStatuses = map[string][]int{
 	httpx.CodeInvalid:            {http.StatusBadRequest},
 	httpx.CodeValidation:         {http.StatusBadRequest, http.StatusUnprocessableEntity},
 	httpx.CodeInvalidCredentials: {http.StatusUnauthorized},
+	httpx.CodeTotpRequired:       {http.StatusUnauthorized},
 	httpx.CodeUnauthenticated:    {http.StatusUnauthorized},
 	httpx.CodeForbidden:          {http.StatusForbidden},
 	httpx.CodePasswordChange:     {http.StatusForbidden},

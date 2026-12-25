@@ -24,6 +24,7 @@ import type {
 
 const HTTP_UNAUTHORIZED = 401;
 const INVALID_CREDENTIALS_MESSAGE = 'Nieprawidłowy email lub hasło';
+const TOTP_REQUIRED_MESSAGE = 'Wprowadź kod z aplikacji uwierzytelniającej';
 
 /** Signs in with email and password; the answer carries the session, so nothing is read again. */
 export async function signIn(credentials: Credentials): Promise<SignInResult> {
@@ -34,6 +35,14 @@ export async function signIn(credentials: Credentials): Promise<SignInResult> {
       body: jsonBody({ ...credentials }),
     });
     if (response.status === HTTP_UNAUTHORIZED) {
+      const body: unknown = await response.json().catch(() => null);
+      const code =
+        typeof body === 'object' && body !== null && 'code' in body
+          ? String((body as { code: unknown }).code)
+          : '';
+      if (code === 'totp-required') {
+        return { ok: false, error: TOTP_REQUIRED_MESSAGE, totpRequired: true };
+      }
       return { ok: false, error: INVALID_CREDENTIALS_MESSAGE };
     }
     const body: unknown = response.ok ? await response.json() : null;

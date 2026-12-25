@@ -8,6 +8,7 @@ type Me = components['schemas']['Me'];
 export type AuthMethod = Me['authMethod'];
 export type UserRole = Me['role'];
 export type AccountStatus = Me['status'];
+export type TotpStatus = Me['totpStatus'];
 
 export const AuthMethod = {
   CREDENTIALS: 'CREDENTIALS',
@@ -24,3 +25,9 @@ export const AccountStatus = {
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
 } as const satisfies Record<AccountStatus, AccountStatus>;
+
+export const TotpStatus = {
+  DISABLED: 'DISABLED',
+  PENDING: 'PENDING',
+  ENABLED: 'ENABLED',
+} as const satisfies Record<TotpStatus, TotpStatus>;
