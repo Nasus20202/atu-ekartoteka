@@ -115,14 +115,14 @@ export function TwoFactorSection({ totpStatus }: TwoFactorSectionProps) {
           <Button
             onClick={handleSetup}
             disabled={busy}
-            className="motion-safe:animate-fade-in"
+            className="h-auto min-h-9 whitespace-normal text-center motion-safe:animate-fade-in"
           >
             Włącz uwierzytelnianie dwuskładnikowe
           </Button>
         )}
 
         {view === 'idle' && enabled && (
-          <div className="flex gap-2 motion-safe:animate-fade-in">
+          <div className="flex flex-wrap gap-2 motion-safe:animate-fade-in">
             <Button
               variant="outline"
               onClick={() => setView('disable')}
@@ -167,7 +167,7 @@ export function TwoFactorSection({ totpStatus }: TwoFactorSectionProps) {
                   : 'Wprowadź aktualny kod, aby wygenerować nowe kody odzyskiwania.'
               }
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant={view === 'disable' ? 'destructive' : 'default'}
                 onClick={view === 'disable' ? handleDisable : handleRegenerate}

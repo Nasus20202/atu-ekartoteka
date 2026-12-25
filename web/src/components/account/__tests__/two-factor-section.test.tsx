@@ -91,6 +91,26 @@ describe('TwoFactorSection', () => {
     ).toBeEnabled();
   });
 
+  it('lets the long enrollment label wrap instead of overflowing', () => {
+    renderSection('DISABLED');
+
+    const button = screen.getByRole('button', {
+      name: 'Włącz uwierzytelnianie dwuskładnikowe',
+    });
+    expect(button.className).toContain('whitespace-normal');
+    expect(button.className).toContain('h-auto');
+    expect(button.className).toContain('min-h-9');
+  });
+
+  it('wraps the 2FA action buttons instead of overflowing the card', () => {
+    renderSection('ENABLED');
+
+    const row = screen.getByRole('button', {
+      name: 'Wyłącz 2FA',
+    }).parentElement;
+    expect(row?.className).toContain('flex-wrap');
+  });
+
   it('shows the enrollment view after a successful setup', async () => {
     vi.mocked(setupTotp).mockResolvedValue({ ok: true, data: SETUP_DATA });
     renderSection('DISABLED');

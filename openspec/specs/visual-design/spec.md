@@ -220,6 +220,11 @@ The application SHALL be fully usable on mobile viewports (>= 375 px) as well as
 - **WHEN** any page is viewed at any viewport width >= 375 px
 - **THEN** the page body does not scroll horizontally; all content is contained within the viewport
 
+#### Scenario: Long button labels on mobile
+
+- **WHEN** an action button with a long Polish label is rendered on a viewport narrower than 640 px
+- **THEN** the label wraps inside the button (`whitespace-normal` with `h-auto min-h-9`) and rows of action buttons wrap to the next line (`flex-wrap`) instead of overflowing their container
+
 #### Scenario: Page wrapper padding on mobile
 
 - **WHEN** any admin or dashboard page is rendered on a viewport narrower than 768 px
