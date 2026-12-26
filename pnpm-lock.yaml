@@ -321,8 +321,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       smtp-server:
-        specifier: 3.23.3
-        version: 3.23.3
+        specifier: 3.23.4
+        version: 3.23.4
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -4042,6 +4042,10 @@ packages:
     resolution: {integrity: sha512-00pNn/8K3BI7rff7NzXkxNfzZ5c9mjqgsgQ0nzRzTE9IvrZgTwxWwrB8SRTdKnsH+vtmcQIRo2e9f+xlx088jA==}
     engines: {node: '>=20.0.0'}
 
+  nodemailer@11.4.0:
+    resolution: {integrity: sha512-QBKGdTjfrPZQaqVYiq8fORsH4/kDb3gSoYtARkD0RPTP51OXm1eZdWW1lBapbTpHWq5vQrrL7vj60O3fYZzUSw==}
+    engines: {node: '>=20.0.0'}
+
   normalize-svg-path@1.1.0:
     resolution: {integrity: sha512-r9KHKG2UUeB5LoTouwDzBy2VxXlHsiM6fyLQvnJa0S5hrhzqElH/CH7TUGhT1fVvIYBIKf3OpY4YJ4CK+iaqHg==}
 
@@ -4565,8 +4569,8 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  smtp-server@3.23.3:
-    resolution: {integrity: sha512-UneDSskdE3hQevV9r2roT0jkrko6Snh+kSrHkrwdtlHVj7g44QTsSMjwnfaLtNWQH6yqC3Xp70O2uKhPzbJ4dg==}
+  smtp-server@3.23.4:
+    resolution: {integrity: sha512-6UTKX2QE3UiC9EVn9Q8QcUbOpEDpWm6uLo4gZG44HvjC0k07eo85yzLtGU0LJzSte+MaWlSLZ7JPTLS+DgP1+Q==}
     engines: {node: '>=20.0.0'}
 
   solid-js@1.9.21:
@@ -8676,6 +8680,8 @@ snapshots:
 
   nodemailer@11.3.0: {}
 
+  nodemailer@11.4.0: {}
+
   normalize-svg-path@1.1.0:
     dependencies:
       svg-arc-to-cubic-bezier: 3.2.0
@@ -9302,9 +9308,9 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  smtp-server@3.23.3:
+  smtp-server@3.23.4:
     dependencies:
-      nodemailer: 11.3.0
+      nodemailer: 11.4.0
       punycode.js: 2.3.1
 
   solid-js@1.9.21:
