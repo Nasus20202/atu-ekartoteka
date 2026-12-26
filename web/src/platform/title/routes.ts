@@ -26,7 +26,7 @@ export function findRouteByPattern(pattern: string): RouteEntry | undefined {
 const segmentsOf = (path: string) => path.split('/').filter(Boolean);
 
 /** Whether a path has the shape of a pattern: `:name` matches one segment. */
-export function matchesPattern(pattern: string, pathname: string): boolean {
+function matchesPattern(pattern: string, pathname: string): boolean {
   const expected = segmentsOf(pattern);
   const actual = segmentsOf(pathname);
   return (
