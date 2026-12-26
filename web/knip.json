@@ -6,6 +6,7 @@
   "ignoreIssues": {
     "src/pages/routes.tsx": ["exports"],
     "src/platform/title/routes.ts": ["exports"],
-    "src/platform/router/segment.tsx": ["exports"]
+    "src/platform/router/segment.tsx": ["exports"],
+    "src/platform/router/address-search.ts": ["exports"]
   }
 }

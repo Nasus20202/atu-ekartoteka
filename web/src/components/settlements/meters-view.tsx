@@ -10,7 +10,7 @@ import { periodMeters } from '@/lib/settlements/rules/period-meters';
 
 interface Props extends Pick<
   ApartmentSettlementsDto,
-  'readings' | 'readingMeters' | 'readingsQuery'
+  'readings' | 'readingMeters'
 > {
   settlement: UtilitySettlementDto;
   /** True while only one period is visible, so the table has nothing earlier */

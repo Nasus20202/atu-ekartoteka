@@ -484,13 +484,19 @@ In the table view of the admin users page, users SHALL be shown as table rows un
 
 ### Requirement: User Table Sorting
 
-The user table SHALL sort by `Użytkownik`, `E-mail`, `Status` and `Mieszkania` from the column headers, with the sort column and direction sent to the users API so every page arrives in that order. Names SHALL fall back to the email and use locale-aware order, status SHALL use the order `Oczekuje`, `Zatwierdzony`, `Odrzucony` and the apartment count SHALL sort numerically.
+The user table SHALL sort by `Użytkownik`, `E-mail`, `Status` and `Mieszkania` from the column headers, with the sort column and direction sent to the users API so every page arrives in that order. Names SHALL fall back to the email and use locale-aware order, emails SHALL order with the numbers in them naturally, so `user2@example.com` comes before `user10@example.com`, status SHALL use the order `Oczekuje`, `Zatwierdzony`, `Odrzucony` and the apartment count SHALL sort numerically.
 
 #### Scenario: Sort by name
 
 - **GIVEN** users `Zed` and `Anna Nowak`
 - **WHEN** the admin sorts by `Użytkownik` ascending
 - **THEN** `Anna Nowak` comes first
+
+#### Scenario: Sort by email with numbers
+
+- **GIVEN** users with the emails `user10@example.com` and `user2@example.com`
+- **WHEN** the admin sorts by `E-mail` ascending
+- **THEN** `user2@example.com` comes first
 
 #### Scenario: Sort users without a name
 

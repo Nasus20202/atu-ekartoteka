@@ -1,5 +1,7 @@
 import { useTable } from '@tanstack/react-table';
+import { useMemo } from 'react';
 
+import { useSettlementSearch } from '@/components/settlements/settlement-search-params';
 import { SETTLEMENT_PARAMS } from '@/components/settlements/settlement-view-key';
 import { useSettlementParams } from '@/components/settlements/use-settlement-params';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -16,6 +18,10 @@ import type {
   MeterReadingDto,
 } from '@/lib/settlements/dto/settlement-view-dto';
 import { formatDay } from '@/lib/settlements/rules/format';
+import {
+  selectReadings,
+  toReadingsQuery,
+} from '@/lib/settlements/rules/readings-query';
 import { formatVolume } from '@/lib/settlements/rules/view-format';
 
 const ALL_METERS = '';
@@ -42,6 +48,8 @@ const COLUMNS = helper.columns([
   helper.accessor('serialNumber', { header: 'Nr seryjny' }),
   helper.accessor('startDate', {
     header: 'Data pocz.',
+    // A date column starts with the newest first, as the default order does
+    sortDescFirst: true,
     cell: (info) => formatDay(info.getValue()),
   }),
   helper.accessor('startValue', {
@@ -50,6 +58,7 @@ const COLUMNS = helper.columns([
   }),
   helper.accessor('endDate', {
     header: 'Data końc.',
+    sortDescFirst: true,
     cell: (info) => formatDay(info.getValue()),
   }),
   helper.accessor('endValue', {
@@ -63,22 +72,32 @@ const COLUMNS = helper.columns([
   }),
 ]);
 
-type Props = Pick<
-  ApartmentSettlementsDto,
-  'readings' | 'readingMeters' | 'readingsQuery'
->;
+type Props = Pick<ApartmentSettlementsDto, 'readings' | 'readingMeters'>;
 
-export function ReadingsTable({
-  readings,
-  readingMeters,
-  readingsQuery,
-}: Props) {
+export function ReadingsTable({ readings, readingMeters }: Props) {
   const { update } = useSettlementParams();
-  const { meter, sort } = readingsQuery;
+  const search = useSettlementSearch();
+  // The whole list of readings is already loaded, so the table narrows and
+  // orders it in the browser; the address only carries the choice.
+  const query = useMemo(
+    () =>
+      toReadingsQuery(
+        search[SETTLEMENT_PARAMS.meter] ?? null,
+        search[SETTLEMENT_PARAMS.readingSort] ?? null,
+        search[SETTLEMENT_PARAMS.readingOrder] ?? null
+      ),
+    [search]
+  );
+  const visible = useMemo(
+    () => selectReadings(readings, query),
+    [readings, query]
+  );
+  const { meter, sort } = query;
+
   const table = useTable({
     features: SORTABLE_TABLE_FEATURES,
     columns: COLUMNS,
-    data: readings,
+    data: visible,
     getRowId: (reading) => reading.id,
     ...useTableSorting({
       sort,
@@ -140,7 +159,7 @@ export function ReadingsTable({
                 ))}
               </TableRow>
             ))}
-            {readings.length === 0 && (
+            {visible.length === 0 && (
               <TableRow>
                 <TableCell
                   colSpan={COLUMNS.length}

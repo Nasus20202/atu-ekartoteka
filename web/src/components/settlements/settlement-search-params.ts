@@ -1,6 +1,8 @@
-import { useSearch } from '@tanstack/react-router';
+import { useMemo } from 'react';
 
 import { SETTLEMENT_PARAMS } from '@/components/settlements/settlement-view-key';
+import { useSearchString } from '@/platform/router/address-search';
+import { parseSearchParams } from '@/platform/router/location';
 
 type SettlementParam =
   (typeof SETTLEMENT_PARAMS)[keyof typeof SETTLEMENT_PARAMS];
@@ -11,13 +13,15 @@ export type SettlementSearch = Partial<Record<SettlementParam, string>>;
 const SEARCH_PARAMS: readonly SettlementParam[] =
   Object.values(SETTLEMENT_PARAMS);
 
-/** Query parameters of the API read, in the order the address carries them. */
+/**
+ * Query parameters of the API read, in the order the address carries them:
+ * only the selected records. The readings table narrows and orders in the
+ * browser, where the whole list already is, so its `meter`, `readingSort` and
+ * `readingOrder` stay in the address without reaching the API.
+ */
 const SETTLEMENT_SELECTION_PARAMS = [
   SETTLEMENT_PARAMS.utility,
   SETTLEMENT_PARAMS.annual,
-  SETTLEMENT_PARAMS.meter,
-  SETTLEMENT_PARAMS.readingSort,
-  SETTLEMENT_PARAMS.readingOrder,
 ] as const;
 
 /**
@@ -36,15 +40,23 @@ export function validateSettlementSearch(
   return validated;
 }
 
-/** The validated settlements search of the address. */
+/**
+ * The validated settlements search of the live address. The selection changes
+ * through the history API, without a router navigation, so the router's own
+ * search snapshot is not the source here.
+ */
 export function useSettlementSearch(): SettlementSearch {
-  return useSearch({ strict: false });
+  const search = useSearchString();
+  return useMemo(
+    () => validateSettlementSearch(parseSearchParams(search)),
+    [search]
+  );
 }
 
 /**
  * The selection parameters of the search, ready for the API query string.
  * The `view` parameter is not sent: the tabs are client state over the same
- * data.
+ * data, and so are the readings table state.
  */
 export function settlementSelectionQuery(search: SettlementSearch): string {
   const query = new URLSearchParams();

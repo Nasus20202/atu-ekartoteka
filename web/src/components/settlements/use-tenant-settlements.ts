@@ -10,16 +10,30 @@ import { useApiData } from '@/pages/dashboard/use-api-data';
 import { useParams } from '@/platform/router/hooks';
 
 /**
- * The settlements of the apartment of the address, with the selection the
- * address names (`period`, `year`, `meter`, `readingSort`, `readingOrder`).
- * One query read per address; the tab of the view is client state and not sent.
+ * The settlements of the apartment of the address, with the records the
+ * address selects (`period`, `year`). One query read per address; the tab of
+ * the view and the readings table state are client state and not sent. The
+ * previous read stays on screen while a new selection loads, so a changed
+ * period does not blink the section; a read of another apartment never shows
+ * under the address that names this one.
  */
 export function useTenantSettlements() {
   const { apartmentId } = useParams<{ apartmentId: string }>();
   const query = settlementSelectionQuery(useSettlementSearch());
   const path = `/api/settlements/apartments/${apartmentId}${query ? `?${query}` : ''}`;
 
-  return useApiData<TenantSettlementsResponse>(path);
+  const { data, error, isLoading } = useApiData<TenantSettlementsResponse>(
+    path,
+    { keepPreviousData: true }
+  );
+
+  const current = data?.apartment.id === apartmentId ? data : undefined;
+
+  return {
+    data: current,
+    error,
+    isLoading: isLoading || (data !== undefined && current === undefined),
+  } as const;
 }
 
 export function useDefaultApartment() {

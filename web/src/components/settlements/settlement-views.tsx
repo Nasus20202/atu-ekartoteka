@@ -74,7 +74,6 @@ export function SettlementViews({ data, view, onViewChange }: Props) {
               settlement={utility}
               readings={data.readings}
               readingMeters={data.readingMeters}
-              readingsQuery={data.readingsQuery}
               singlePeriod={data.utilityPeriods.length === 1}
             />
           </ViewTransition>

@@ -1,38 +1,38 @@
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const replace = vi.hoisted(() => vi.fn());
-
-vi.mock('@/platform/router', () => ({
-  useRouter: () => ({ replace }),
-  usePathname: () => '/dashboard/settlements/a1',
-  useSearchParams: () => new URLSearchParams('period=u1&year=r1'),
-}));
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useSettlementParams } from '@/components/settlements/use-settlement-params';
+import { resetAddressSearch } from '@/platform/router/address-search';
+
+const PATH = '/dashboard/settlements/a1';
+
+const open = (query = '') => {
+  window.history.replaceState(null, '', `${PATH}${query}`);
+};
 
 describe('useSettlementParams', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    resetAddressSearch();
+    open();
+  });
 
   it('replaces one parameter and keeps the others', () => {
+    open('?period=u1&year=r1');
     const { result } = renderHook(() => useSettlementParams());
 
-    result.current.select('period', 'u2');
+    act(() => result.current.select('period', 'u2'));
 
-    expect(replace).toHaveBeenCalledWith(
-      '/dashboard/settlements/a1?period=u2&year=r1',
-      { scroll: false }
-    );
+    expect(window.location.search).toBe('?period=u2&year=r1');
   });
 
   it('sets several parameters at once and removes the null ones', () => {
+    open('?period=u1&year=r1');
     const { result } = renderHook(() => useSettlementParams());
 
-    result.current.update({ year: null, readingSort: 'consumption' });
-
-    expect(replace).toHaveBeenCalledWith(
-      '/dashboard/settlements/a1?period=u1&readingSort=consumption',
-      { scroll: false }
+    act(() =>
+      result.current.update({ year: null, readingSort: 'consumption' })
     );
+
+    expect(window.location.search).toBe('?period=u1&readingSort=consumption');
   });
 });

@@ -82,13 +82,25 @@ The page `/admin/votings` SHALL show the votings as cards or as the table `Głos
 
 ### Requirement: Admin Voting List Query
 
-The filters and the order of the admin voting list SHALL be applied by the database query and named by the `hoa`, `status`, `sort` and `order` query parameters; unknown values SHALL be ignored. By default the newest votings come first, and a voting without a deadline SHALL follow the dated ones when ordered by deadline.
+The filters of the admin voting list SHALL be applied by the database query and named by the `hoa` and `status` query parameters; unknown values SHALL be ignored. The order SHALL be named by the `sort` and `order` query parameters and applied in the browser over the list the page holds: choosing an order SHALL NOT read the list again, and the previous list SHALL stay on screen while a new filter loads. By default the newest votings come first, a voting without a deadline SHALL follow the dated ones in both directions, the status SHALL order by its lifecycle (`DRAFT`, `ACTIVE`, `CLOSED`, `ARCHIVED`), and titles and HOA names SHALL order with the numbers in them naturally, so `List 2` comes before `List 10`.
 
 #### Scenario: Unknown value
 
 - **GIVEN** an address with an unknown `status`
 - **WHEN** the page is opened
 - **THEN** votings of every status are listed, newest first
+
+#### Scenario: Order changed without a read
+
+- **GIVEN** a page holding the list of votings
+- **WHEN** the admin chooses a column heading or the select `Sortowanie`
+- **THEN** the list reorders at once, the address names the order, and no request for the list is made
+
+#### Scenario: Status in lifecycle order
+
+- **GIVEN** votings in every status
+- **WHEN** the admin orders by status ascending
+- **THEN** drafts come first, then active, closed and archived votings
 
 ### Requirement: Voting Form Pickers
 

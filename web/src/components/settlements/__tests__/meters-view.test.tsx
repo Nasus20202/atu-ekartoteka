@@ -3,10 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { utilityDto } from '@/__tests__/helpers/settlement-pdf/settlement-dtos';
 import { MetersView } from '@/components/settlements/meters-view';
-const ALL_READINGS = {
-  meter: null,
-  sort: { key: 'endDate', direction: 'desc' },
-} as const;
 
 vi.mock('@/components/settlements/use-settlement-params', () => ({
   useSettlementParams: () => ({ update: vi.fn() }),
@@ -17,7 +13,6 @@ const settlement = utilityDto();
 const [meter] = settlement.utilities[0].meters;
 const table = {
   readingMeters: [{ device: meter.device, label: meter.label }],
-  readingsQuery: ALL_READINGS,
 };
 
 describe('MetersView', () => {
@@ -78,7 +73,6 @@ describe('MetersView', () => {
         settlement={other}
         readings={[]}
         readingMeters={[]}
-        readingsQuery={ALL_READINGS}
         singlePeriod
       />
     );
@@ -95,7 +89,6 @@ describe('MetersView', () => {
         settlement={utilityDto({ meters: [] })}
         readings={[]}
         readingMeters={[]}
-        readingsQuery={ALL_READINGS}
         singlePeriod={false}
       />
     );

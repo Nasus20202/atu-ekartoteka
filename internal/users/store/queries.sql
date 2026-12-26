@@ -104,16 +104,16 @@ WHERE u."role" = @role
 ORDER BY
     CASE WHEN @sort_key::text = 'name' AND @direction::text = 'asc' THEN u."name" END ASC NULLS LAST,
     CASE WHEN @sort_key::text = 'name' AND @direction::text = 'desc' THEN u."name" END DESC NULLS LAST,
-    CASE WHEN @sort_key::text = 'email' AND @direction::text = 'asc' THEN u."email" END ASC,
-    CASE WHEN @sort_key::text = 'email' AND @direction::text = 'desc' THEN u."email" END DESC,
+    CASE WHEN @sort_key::text = 'email' AND @direction::text = 'asc' THEN u."email" COLLATE public.pl_numeric END ASC,
+    CASE WHEN @sort_key::text = 'email' AND @direction::text = 'desc' THEN u."email" COLLATE public.pl_numeric END DESC,
     CASE WHEN @sort_key::text = 'status' AND @direction::text = 'asc' THEN (CASE u."status"::text WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END) END ASC,
     CASE WHEN @sort_key::text = 'status' AND @direction::text = 'desc' THEN (CASE u."status"::text WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END) END DESC,
     CASE WHEN @sort_key::text = 'apartments' AND @direction::text = 'asc' THEN (SELECT COUNT(*) FROM "Apartment" a WHERE a."userId" = u."id") END ASC,
     CASE WHEN @sort_key::text = 'apartments' AND @direction::text = 'desc' THEN (SELECT COUNT(*) FROM "Apartment" a WHERE a."userId" = u."id") END DESC,
     CASE WHEN @sort_key::text = '' THEN u."createdAt" END DESC,
-    CASE WHEN @sort_key::text = 'name' AND @direction::text = 'asc' THEN u."email" END ASC,
-    CASE WHEN @sort_key::text = 'name' AND @direction::text = 'desc' THEN u."email" END DESC,
-    CASE WHEN @sort_key::text IN ('status', 'apartments') THEN u."email" END ASC,
+    CASE WHEN @sort_key::text = 'name' AND @direction::text = 'asc' THEN u."email" COLLATE public.pl_numeric END ASC,
+    CASE WHEN @sort_key::text = 'name' AND @direction::text = 'desc' THEN u."email" COLLATE public.pl_numeric END DESC,
+    CASE WHEN @sort_key::text IN ('status', 'apartments') THEN u."email" COLLATE public.pl_numeric END ASC,
     u."createdAt" DESC,
     u."id" ASC
 LIMIT @limit_count OFFSET @offset_count;

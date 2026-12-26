@@ -185,3 +185,36 @@ func TestListAllUserEmailsAndGhostUpdate(t *testing.T) {
 	assert.Nil(t, updated, "ghost update = %+v %+v %v, want nil result", updated, owned, err)
 	assert.Nil(t, owned, "ghost update = %+v %+v %v, want nil result", updated, owned, err)
 }
+
+func TestListAdminUsersEmailNaturalOrder(t *testing.T) {
+	db := dbtest.New(t).DB
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := db.Writer().Exec(ctx, sql, args...)
+		require.NoError(t, err)
+	}
+	user := `INSERT INTO "User" (id, email, name, role, status, "createdAt", "updatedAt")
+		VALUES ($1, $2, $3, 'TENANT', 'APPROVED', now(), now())`
+	exec(user, "u10", "user10@example.com", "Ten")
+	exec(user, "u2", "user2@example.com", "Two")
+	exec(user, "u1", "user1@example.com", "One")
+
+	s := store.NewUsers(db)
+	emailKey := admin.UserSortEmail
+	query := admin.UsersQuery{
+		Role:  users.RoleTenant,
+		Page:  1,
+		Limit: 50,
+		Sort:  &emailKey,
+		Order: sorting.Asc,
+	}
+	list, _, err := s.ListAdminUsers(ctx, query)
+	require.NoError(t, err, "email sort asc: %v err=%v", idsOf(list), err)
+	assert.Equal(t, []string{"u1", "u2", "u10"}, idsOf(list), "email sort asc: %v, want the numbers in the addresses in their natural order", idsOf(list))
+
+	query.Order = sorting.Desc
+	list, _, err = s.ListAdminUsers(ctx, query)
+	require.NoError(t, err, "email sort desc: %v err=%v", idsOf(list), err)
+	assert.Equal(t, []string{"u10", "u2", "u1"}, idsOf(list), "email sort desc: %v, want the natural order reversed", idsOf(list))
+}

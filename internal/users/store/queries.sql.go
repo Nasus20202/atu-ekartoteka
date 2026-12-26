@@ -471,16 +471,16 @@ WHERE u."role" = $1
 ORDER BY
     CASE WHEN $4::text = 'name' AND $5::text = 'asc' THEN u."name" END ASC NULLS LAST,
     CASE WHEN $4::text = 'name' AND $5::text = 'desc' THEN u."name" END DESC NULLS LAST,
-    CASE WHEN $4::text = 'email' AND $5::text = 'asc' THEN u."email" END ASC,
-    CASE WHEN $4::text = 'email' AND $5::text = 'desc' THEN u."email" END DESC,
+    CASE WHEN $4::text = 'email' AND $5::text = 'asc' THEN u."email" COLLATE public.pl_numeric END ASC,
+    CASE WHEN $4::text = 'email' AND $5::text = 'desc' THEN u."email" COLLATE public.pl_numeric END DESC,
     CASE WHEN $4::text = 'status' AND $5::text = 'asc' THEN (CASE u."status"::text WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END) END ASC,
     CASE WHEN $4::text = 'status' AND $5::text = 'desc' THEN (CASE u."status"::text WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END) END DESC,
     CASE WHEN $4::text = 'apartments' AND $5::text = 'asc' THEN (SELECT COUNT(*) FROM "Apartment" a WHERE a."userId" = u."id") END ASC,
     CASE WHEN $4::text = 'apartments' AND $5::text = 'desc' THEN (SELECT COUNT(*) FROM "Apartment" a WHERE a."userId" = u."id") END DESC,
     CASE WHEN $4::text = '' THEN u."createdAt" END DESC,
-    CASE WHEN $4::text = 'name' AND $5::text = 'asc' THEN u."email" END ASC,
-    CASE WHEN $4::text = 'name' AND $5::text = 'desc' THEN u."email" END DESC,
-    CASE WHEN $4::text IN ('status', 'apartments') THEN u."email" END ASC,
+    CASE WHEN $4::text = 'name' AND $5::text = 'asc' THEN u."email" COLLATE public.pl_numeric END ASC,
+    CASE WHEN $4::text = 'name' AND $5::text = 'desc' THEN u."email" COLLATE public.pl_numeric END DESC,
+    CASE WHEN $4::text IN ('status', 'apartments') THEN u."email" COLLATE public.pl_numeric END ASC,
     u."createdAt" DESC,
     u."id" ASC
 LIMIT $7 OFFSET $6

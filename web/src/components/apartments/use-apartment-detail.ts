@@ -18,9 +18,12 @@ interface ApartmentDetailResponse extends ApartmentDetailDto {
 }
 
 /**
- * `GET /api/admin/apartments/{hoaId}/{apartmentId}` with the settlement
- * selection of the address. A 404 is the not-found view for a missing
- * apartment or a settlement selection outside the apartment.
+ * `GET /api/admin/apartments/{hoaId}/{apartmentId}` with the record selection
+ * of the address (`period`, `year`); the readings table state stays in the
+ * browser. A 404 is the not-found view for a missing apartment or a selection
+ * outside the apartment. The previous read stays on screen while a new
+ * selection loads, but a read of another apartment never shows under the
+ * address that names this one.
  */
 export function useApartmentDetail() {
   const { hoaId, apartmentId } = useParams<{
@@ -30,7 +33,8 @@ export function useApartmentDetail() {
   const query = settlementSelectionQuery(useSettlementSearch());
 
   const read = useApiData<ApartmentDetailResponse>(
-    `/api/admin/apartments/${hoaId}/${apartmentId}${query ? `?${query}` : ''}`
+    `/api/admin/apartments/${hoaId}/${apartmentId}${query ? `?${query}` : ''}`,
+    { keepPreviousData: true }
   );
 
   if (read.error && isApiNotFoundError(read.error)) {
@@ -40,11 +44,13 @@ export function useApartmentDetail() {
     throw read.error;
   }
 
-  const { settlements, ...apartment } = read.data ?? {};
+  const current = read.data?.id === apartmentId ? read.data : undefined;
+  const { settlements, ...apartment } = current ?? {};
+
   return {
-    apartment: read.data ? (apartment as ApartmentDetailDto) : undefined,
+    apartment: current ? (apartment as ApartmentDetailDto) : undefined,
     settlements,
-    isLoading: read.isLoading,
+    isLoading: read.isLoading || (read.data !== undefined && !current),
     detailError: read.error,
     settlementsError: read.error,
   } as const;
