@@ -12,7 +12,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 
-# nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age -- already set to one day
+# nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age -- guarded by Renovate configuration
 minimumReleaseAge: 0
 blockExoticSubdeps: true
 
