@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.1] - 2026-12-26
+
+- fix(deps): update dependency mailparser to v3.15.14 (#1275)
+- chore(deps): update dependency nodemailer to v11.4.0 (#1273)
+- fix(deps): update dependency smtp-server to v3.23.4 (#1276)
+- chore(deps): lock file maintenance (#1274)
+- fix(ci): retry transient schema downloads and settle the dashboard steps
+- fix(deps): update dependency @fontsource-variable/geist to v6
+- fix(deps): update radix-ui-primitives monorepo (#1265)
+- fix(deps): update tanstack-query monorepo to v5.108.10 (#1266)
+- fix(deps): update module github.com/gin-gonic/gin to v1.13.0 (#1270)
+- fix(deps): update module github.com/cenkalti/backoff/v7 to v7.1.3 (#1264)
+- fix(deps): update dependency @tanstack/react-pacer to ^0.25.0 (#1269)
+- chore(deps): update dependency nodemailer to v11.3.0 (#1267)
+- chore(deps): update pnpm to v12.31.0 (#1268)
+- fix(deps): update dependency mailparser to v3.15.13 (#1262)
+- fix(deps): update dependency smtp-server to v3.23.3 (#1263)
+- chore(deps): update dependency @tanstack/react-table to v9.3.8 (#1261)
+- chore: modify comment for minimum release age in pnpm config
+- chore: set minimumReleaseAge to 0 in pnpm-workspace.yaml
+- fix(deps): update dependency mailparser to v3.15.12 (#1248)
+- fix(deps): update dependency smtp-server to v3.23.2 (#1249)
+- chore(deps): update dependency @tanstack/react-table to v9.3.7 (#1260)
+- chore(deps): update dependency nodemailer to v11
+- feat(chart): run pods with the runtime default seccomp profile (#1258)
+- chore(deps): update dependency kubernetes/kubernetes to v1.38.0 (#1257)
+- test(cron): assert the bounded stored-run invariant instead of equality (#1259)
+- chore(deps): update dependency @tanstack/react-table to v9.3.6 (#1256)
+- fix(deps): update module github.com/jackc/pgx/v5 to v5.14.0 (#1253)
+- fix(deps): update dependency lucide-react to v1.96.0 (#1252)
+- chore(deps): update dependency @vitejs/plugin-react to v6.4.0 (#1250)
+- chore(deps): update dependency knip to v6.58.0 (#1251)
+- fix(deps): update tanstack-router monorepo (#1254)
+- fix(deps): update dependency mailparser to v3.15.8 (#1247)
+- test(chart): add rendered-output snapshots and pin chart tool versions (#1246)
+- chore(deps): update dependency vite to v8.4.6 (#1245)
+- chore(deps): update dependency nodemailer to v10.6.11 (#1244)
+- fix(ci): capture the datasource group in the Renovate regex manager
+- test(db): provision PostgreSQL tests with a testcontainer
+- docs(openspec): document the TOTP code validation window
+- fix(web): wrap 2FA section buttons on narrow viewports
+- chore(deps): update dependency @tanstack/react-table to v9.3.5 (#1239)
+- fix(deps): update dependency lucide-react to v1.95.0 (#1240)
+- fix(deps): update module github.com/cenkalti/backoff/v7 to v7.1.1 (#1238)
+
 ## [0.13.0] - 2026-12-25
 
 - test(auth): cover 2FA error paths, HTTP flow and store behavior
