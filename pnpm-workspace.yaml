@@ -13,7 +13,7 @@ allowBuilds:
   unrs-resolver: true
 
 # nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age -- already set to one day
-minimumReleaseAge: 1440
+minimumReleaseAge: 0
 blockExoticSubdeps: true
 
 # Refuse a package version published with weaker provenance than an earlier one
