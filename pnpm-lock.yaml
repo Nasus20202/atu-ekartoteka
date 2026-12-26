@@ -273,8 +273,8 @@ importers:
         specifier: 18.0.10
         version: 18.0.10
       nodemailer:
-        specifier: 11.1.0
-        version: 11.1.0
+        specifier: 11.3.0
+        version: 11.3.0
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
