@@ -1,26 +1,19 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AdminVotingsBrowser } from '@/components/votings/admin-votings-browser';
 import type { VotingListItemDto } from '@/lib/voting/dto/voting-dto';
 import { type VotingListQuery } from '@/lib/voting/rules/voting-list-query';
+import { resetAddressSearch } from '@/platform/router/address-search';
+
 const ALL_VOTINGS = {
   hoaId: null,
   status: null,
   sort: { key: 'createdAt', direction: 'desc' },
 } as const;
 
-const replace = vi.hoisted(() => vi.fn());
-
-vi.mock('@/platform/router', () => ({
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-  useRouter: () => ({ replace }),
-  usePathname: () => '/admin/votings',
-  useSearchParams: () => new URLSearchParams(),
-}));
+const PATH = '/admin/votings';
 
 const VOTING: VotingListItemDto = {
   id: 'v1',
@@ -36,23 +29,27 @@ const VOTING: VotingListItemDto = {
 
 const renderBrowser = (
   query: VotingListQuery = ALL_VOTINGS,
-  votings = [VOTING]
-) =>
-  render(
+  votings = [VOTING],
+  address = PATH
+) => {
+  window.history.replaceState(null, '', address);
+  return render(
     <AdminVotingsBrowser
       votings={votings}
       query={query}
       hoas={[{ id: 'h1', name: 'Lipowa' }]}
     />
   );
+};
 
 const click = (name: string) =>
   userEvent.click(screen.getByRole('button', { name }));
 
 describe('AdminVotingsBrowser', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    resetAddressSearch();
     window.localStorage.clear();
+    window.history.replaceState(null, '', PATH);
   });
 
   it('switches from cards to an animated table with sortable columns', async () => {
@@ -77,10 +74,7 @@ describe('AdminVotingsBrowser', () => {
 
     await click('Oddane głosy');
 
-    expect(replace).toHaveBeenCalledWith(
-      '/admin/votings?sort=ballots&order=asc',
-      { scroll: false }
-    );
+    expect(window.location.search).toBe('?sort=ballots&order=asc');
   });
 
   it('sorts the cards with the select', async () => {
@@ -91,10 +85,7 @@ describe('AdminVotingsBrowser', () => {
       screen.getByRole('menuitemradio', { name: 'Tytuł, rosnąco' })
     );
 
-    expect(replace).toHaveBeenCalledWith(
-      '/admin/votings?sort=title&order=asc',
-      { scroll: false }
-    );
+    expect(window.location.search).toBe('?sort=title&order=asc');
   });
 
   it('filters by state and by association', async () => {
@@ -104,23 +95,24 @@ describe('AdminVotingsBrowser', () => {
     await userEvent.click(
       screen.getByRole('menuitemradio', { name: 'Zakończone' })
     );
-    expect(replace).toHaveBeenLastCalledWith('/admin/votings?status=CLOSED', {
-      scroll: false,
-    });
+    expect(window.location.search).toBe('?status=CLOSED');
 
     await click('Filtr wspólnoty');
     await userEvent.click(screen.getByRole('option', { name: 'Lipowa' }));
-    expect(replace).toHaveBeenLastCalledWith('/admin/votings?hoa=h1', {
-      scroll: false,
-    });
+    expect(window.location.search).toBe('?status=CLOSED&hoa=h1');
   });
 
   it('offers to clear filters that match nothing', async () => {
-    renderBrowser({ ...ALL_VOTINGS, status: 'DRAFT' }, []);
+    renderBrowser(
+      { ...ALL_VOTINGS, status: 'DRAFT' },
+      [],
+      `${PATH}?status=DRAFT&hoa=h1`
+    );
 
     await click('Wyczyść filtry');
 
-    expect(replace).toHaveBeenCalledWith('/admin/votings', { scroll: false });
+    expect(window.location.search).toBe('');
+    expect(window.location.pathname).toBe(PATH);
   });
 
   it.each([

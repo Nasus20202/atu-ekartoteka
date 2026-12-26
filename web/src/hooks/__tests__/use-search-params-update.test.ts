@@ -1,50 +1,66 @@
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useSearchParamsUpdate } from '@/hooks/use-search-params-update';
+import { resetAddressSearch } from '@/platform/router/address-search';
 
-const replace = vi.hoisted(() => vi.fn());
+const PATH = '/list';
 
-vi.mock('@/platform/router', () => ({
-  useRouter: () => ({ replace }),
-  usePathname: () => '/list',
-  useSearchParams: () => new URLSearchParams('a=1&b=2'),
-}));
+const open = (query = '') => {
+  window.history.replaceState(null, '', `${PATH}${query}`);
+};
 
-const update = (values: Record<string, string | null>) =>
-  renderHook(() => useSearchParamsUpdate()).result.current.update(values);
+const setup = (query = '') => {
+  open(query);
+  return renderHook(() => useSearchParamsUpdate());
+};
 
 describe('useSearchParamsUpdate', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    resetAddressSearch();
+    open();
+  });
 
   it('sets values and keeps the other parameters', () => {
-    update({ b: '3', c: '4' });
+    const { result } = setup('?a=1&b=2');
 
-    expect(replace).toHaveBeenCalledWith('/list?a=1&b=3&c=4', {
-      scroll: false,
-    });
+    act(() => result.current.update({ b: '3', c: '4' }));
+
+    expect(window.location.search).toBe('?a=1&b=3&c=4');
   });
 
   it.each([null, ''])('removes a parameter given %j', (value) => {
-    update({ a: value });
+    const { result } = setup('?a=1&b=2');
 
-    expect(replace).toHaveBeenCalledWith('/list?b=2', { scroll: false });
+    act(() => result.current.update({ a: value }));
+
+    expect(window.location.search).toBe('?b=2');
   });
 
-  it('keeps parameters written through the history API', () => {
-    window.history.replaceState(null, '', '/list?view=meters');
+  it('merges a second update over the first one', () => {
+    const { result } = setup('?a=1');
 
-    update({ meter: 'CW 01' });
+    act(() => result.current.update({ b: '2' }));
+    act(() => result.current.update({ c: '3' }));
 
-    expect(replace).toHaveBeenCalledWith('/list?view=meters&meter=CW+01', {
-      scroll: false,
-    });
-    window.history.replaceState(null, '', '/list');
+    expect(window.location.search).toBe('?a=1&b=2&c=3');
   });
 
   it('leaves the bare path without parameters', () => {
-    update({ a: null, b: null });
+    const { result } = setup('?a=1&b=2');
 
-    expect(replace).toHaveBeenCalledWith('/list', { scroll: false });
+    act(() => result.current.update({ a: null, b: null }));
+
+    expect(window.location.pathname).toBe(PATH);
+    expect(window.location.search).toBe('');
+  });
+
+  it('adds no history entry and does not scroll', () => {
+    const { result } = setup('?a=1');
+    const length = window.history.length;
+
+    act(() => result.current.update({ b: '2' }));
+
+    expect(window.history.length).toBe(length);
   });
 });

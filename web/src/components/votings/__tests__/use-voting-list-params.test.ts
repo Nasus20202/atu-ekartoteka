@@ -1,35 +1,47 @@
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useVotingListParams } from '@/components/votings/use-voting-list-params';
+import { resetAddressSearch } from '@/platform/router/address-search';
 
-const replace = vi.hoisted(() => vi.fn());
+const PATH = '/admin/votings';
 
-vi.mock('@/platform/router', () => ({
-  useRouter: () => ({ replace }),
-  usePathname: () => '/admin/votings',
-  useSearchParams: () => new URLSearchParams('hoa=h1&status=ACTIVE&sort=title'),
-}));
+const open = (query = '') => {
+  window.history.replaceState(null, '', `${PATH}${query}`);
+};
 
-const params = () => renderHook(() => useVotingListParams()).result.current;
+const params = (query = '') => {
+  open(query);
+  return renderHook(() => useVotingListParams()).result.current;
+};
 
 describe('useVotingListParams', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    resetAddressSearch();
+    open();
+  });
 
   it('removes an emptied filter and keeps the rest', () => {
-    params().setHoa('');
+    const current = params('?hoa=h1&status=ACTIVE&sort=title');
 
-    expect(replace).toHaveBeenCalledWith(
-      '/admin/votings?status=ACTIVE&sort=title',
-      { scroll: false }
-    );
+    act(() => current.setHoa(''));
+
+    expect(window.location.search).toBe('?status=ACTIVE&sort=title');
   });
 
   it('clears both filters but not the order', () => {
-    params().clearFilters();
+    const current = params('?hoa=h1&status=ACTIVE&sort=title');
 
-    expect(replace).toHaveBeenCalledWith('/admin/votings?sort=title', {
-      scroll: false,
-    });
+    act(() => current.clearFilters());
+
+    expect(window.location.search).toBe('?sort=title');
+  });
+
+  it('puts the order into the address', () => {
+    const current = params();
+
+    act(() => current.setSort({ key: 'title', direction: 'asc' }));
+
+    expect(window.location.search).toBe('?sort=title&order=asc');
   });
 });

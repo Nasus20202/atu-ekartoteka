@@ -60,6 +60,41 @@ export function mockAppApi() {
         { status: 404 }
       );
     }
+    if (/^\/api\/admin\/apartments\/[^/]+\/[^/]+$/.test(url)) {
+      return Response.json({
+        id: 'x1',
+        externalOwnerId: 'own-1',
+        externalApartmentId: 'apt-1',
+        owner: 'Jan Kowalski',
+        email: null,
+        address: 'Lipowa',
+        building: '5',
+        number: '1',
+        postalCode: '00-001',
+        city: 'Warszawa',
+        shareRatio: 0.5,
+        isActive: true,
+        homeownersAssociation: { id: 'x1', externalId: 'HOA', name: 'Lipowa' },
+        user: null,
+        charges: [],
+        chargeNotifications: [],
+        payments: [],
+        validFrom: null,
+        validTo: null,
+        settlements: {
+          utilityPeriods: [],
+          utility: null,
+          readings: [],
+          readingMeters: [],
+          readingsQuery: {
+            meter: null,
+            sort: { key: 'endDate', direction: 'desc' },
+          },
+          annualPeriods: [],
+          annual: null,
+        },
+      });
+    }
     if (url === '/api/expired') return new Response(null, { status: 401 });
     if (url === '/api/config/turnstile') {
       return Response.json({ enabled: false, siteKey: null });

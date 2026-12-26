@@ -67,6 +67,8 @@ const COLUMNS = helper.columns([
   helper.accessor('endsAt', {
     id: 'endsAt',
     header: VOTING_SORT_LABELS.endsAt,
+    // A date column starts with the newest first, as the default order does
+    sortDescFirst: true,
     cell: (info) => {
       const endsAt = info.getValue();
       return endsAt ? formatDateTime(endsAt) : '—';
@@ -75,6 +77,7 @@ const COLUMNS = helper.columns([
   helper.accessor('createdAt', {
     id: 'createdAt',
     header: VOTING_SORT_LABELS.createdAt,
+    sortDescFirst: true,
     cell: (info) => formatDateTime(info.getValue()),
   }),
 ]);

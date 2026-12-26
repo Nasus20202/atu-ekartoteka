@@ -7,6 +7,7 @@ import {
   computeDuplicateActiveAddresses,
 } from '@/components/apartments/apartment-list-utils';
 import { useHoaApartments } from '@/components/apartments/use-hoa-apartments';
+import { resetAddressSearch } from '@/platform/router/address-search';
 import { toLocation } from '@/platform/router/location';
 
 const renderAt = <T,>(address: string, hook: () => T) =>
@@ -46,6 +47,7 @@ const requestedUrl = (fetchMock: ReturnType<typeof vi.fn>, call = 0) =>
 
 describe('useHoaApartments', () => {
   afterEach(() => {
+    resetAddressSearch();
     vi.unstubAllGlobals();
   });
 
@@ -170,9 +172,13 @@ describe('useHoaApartments', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => result.current.updateURL({ search: '', activeOnly: 'true' }));
+
+    // The address bar changes through the history API, without a router
+    // navigation: the router stays on the location it holds.
     await waitFor(() =>
-      expect(router.state.location.searchStr).toBe('?activeOnly=true')
+      expect(window.location.search).toBe('?activeOnly=true')
     );
+    expect(router.state.location.searchStr).toBe('?page=2&search=17');
   });
 
   it('uses the provided first page without fetching it again', async () => {

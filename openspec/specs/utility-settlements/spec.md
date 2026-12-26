@@ -452,7 +452,7 @@ The apartment SHALL be part of the path: `/dashboard/settlements` SHALL redirect
 
 ### Requirement: Settlement View Address
 
-The tenant page and the admin apartment page SHALL name the chosen view by the `view` query parameter, `meters` or `annual`; without it, or with an unknown value, `Media` SHALL be shown. Choosing a view SHALL keep the other query parameters and SHALL NOT read the data again.
+The tenant page and the admin apartment page SHALL name the chosen view by the `view` query parameter, `meters` or `annual`; without it, or with an unknown value, `Media` SHALL be shown. Choosing a view SHALL keep the other query parameters and SHALL NOT read the data again. Every change of the state the address carries — the view, the chosen period, the meter or the order of the readings — SHALL update the address through the history API without a router navigation, so the page SHALL NOT reload, rerun its guards or scroll. Choosing a period or a year reads the newly named record; the previous read SHALL stay on screen until it arrives, and a read of another apartment SHALL NOT show under the address that names this one.
 
 #### Scenario: Shared address
 
@@ -465,6 +465,12 @@ The tenant page and the admin apartment page SHALL name the chosen view by the `
 - **GIVEN** an address with `view=meters` and a chosen period
 - **WHEN** the `Media` view is chosen
 - **THEN** the address keeps the period and names no view
+
+#### Scenario: Period chosen without a blink
+
+- **GIVEN** a page showing the settlements of a period
+- **WHEN** the reader chooses another period
+- **THEN** the address names it, the previous settlements stay visible while the new record loads, and the page does not fall back to its skeleton
 
 ### Requirement: Utility View
 
@@ -506,7 +512,7 @@ The `Liczniki` view SHALL show each meter of the chosen period with its serial n
 
 ### Requirement: Readings Table Filter And Order
 
-When the readings come from more than one meter, or the address names one, the table `Odczyty` SHALL offer the select `Licznik` that narrows it to one meter or shows `Wszystkie liczniki`. Every column heading SHALL sort the table by its column, reversing the order when chosen again. The meter cards above the table SHALL NOT change.
+When the readings come from more than one meter, or the address names one, the table `Odczyty` SHALL offer the select `Licznik` that narrows it to one meter or shows `Wszystkie liczniki`. Every column heading SHALL sort the table by its column, reversing the order when chosen again. A date column SHALL start with the newest first, and text SHALL order with the numbers in it naturally, so `CW 2` comes before `CW 10`. The meter cards above the table SHALL NOT change.
 
 #### Scenario: One meter
 
@@ -520,15 +526,27 @@ When the readings come from more than one meter, or the address names one, the t
 - **WHEN** the reader chooses the heading `Zużycie`
 - **THEN** the readings are listed by consumption, smallest first
 
+#### Scenario: Date column chosen first
+
+- **GIVEN** the default order
+- **WHEN** the reader chooses the heading `Data pocz.` for the first time
+- **THEN** the readings are listed by start date, newest first
+
 ### Requirement: Readings Table Query
 
-The filter and the order of the table `Odczyty` SHALL be applied by the database query and named by the `meter`, `readingSort` and `readingOrder` query parameters. Unknown sort values SHALL fall back to the newest readings first.
+The filter and the order of the table `Odczyty` SHALL be named by the `meter`, `readingSort` and `readingOrder` query parameters and applied in the browser over the readings the page already holds: the whole list is read once with the record selection, and choosing a meter or an order SHALL NOT read the data again. Unknown sort values SHALL fall back to the newest readings first.
 
 #### Scenario: Unknown sort value
 
 - **GIVEN** an address with an unknown `readingSort`
 - **WHEN** the page is opened
 - **THEN** the newest readings are listed first
+
+#### Scenario: Order changed without a read
+
+- **GIVEN** a page holding the readings of the apartment
+- **WHEN** the reader chooses a column heading or a meter
+- **THEN** the table reorders or narrows at once, the address names the choice, and no request for the settlements is made
 
 ### Requirement: Annual Costs View
 

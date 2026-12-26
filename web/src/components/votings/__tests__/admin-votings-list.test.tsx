@@ -1,12 +1,12 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { renderRouted } from '@/__tests__/render-routed';
 import { AdminVotingsList } from '@/components/votings/admin-votings-list';
 import { mockApiFetch } from '@/pages/dashboard/__tests__/mock-api';
 
 const HOAS_PATH = '/api/admin/hoa';
-const DEFAULT_LIST = '/api/admin/votings?sort=createdAt&order=desc';
+const LIST_PATH = '/api/admin/votings';
 
 async function show(
   routes: Record<string, { body: unknown; status?: number }>,
@@ -24,10 +24,25 @@ async function show(
   return fetchMock;
 }
 
+const voting = (overrides: Record<string, unknown> = {}) => ({
+  id: 'v1',
+  title: 'Remont dachu',
+  status: 'ACTIVE',
+  endsAt: '2026-12-01T10:00:00.000Z',
+  createdAt: '2026-06-01T10:00:00.000Z',
+  hoaId: 'h1',
+  hoaName: 'Wspólnota Lipowa',
+  questionCount: 3,
+  ballotCount: 7,
+  ...overrides,
+});
+
 describe('AdminVotingsList', () => {
+  afterEach(() => window.localStorage.clear());
+
   it('redirects to the dashboard when the API refuses', async () => {
     await show({
-      [DEFAULT_LIST]: { body: { error: 'Forbidden' }, status: 403 },
+      [LIST_PATH]: { body: { error: 'Forbidden' }, status: 403 },
     });
 
     expect(await screen.findByText('dashboard')).toBeInTheDocument();
@@ -35,7 +50,7 @@ describe('AdminVotingsList', () => {
 
   it('shows an empty state without votings', async () => {
     await show({
-      [DEFAULT_LIST]: { body: { votings: [], countsByStatus: {} } },
+      [LIST_PATH]: { body: { votings: [], countsByStatus: {} } },
     });
 
     expect(await screen.findByText('Brak głosowań')).toBeInTheDocument();
@@ -44,7 +59,7 @@ describe('AdminVotingsList', () => {
   it('asks the API for the filters named in the address', async () => {
     const fetchMock = await show(
       {
-        '/api/admin/votings?hoa=h1&status=ACTIVE&sort=createdAt&order=desc': {
+        [`${LIST_PATH}?hoa=h1&status=ACTIVE`]: {
           body: { votings: [], countsByStatus: {} },
         },
       },
@@ -56,30 +71,47 @@ describe('AdminVotingsList', () => {
     ).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(
-        ([url]) =>
-          url ===
-          '/api/admin/votings?hoa=h1&status=ACTIVE&sort=createdAt&order=desc'
+        ([url]) => url === `${LIST_PATH}?hoa=h1&status=ACTIVE`
       )
     ).toBe(true);
   });
 
+  it('orders the loaded list in the browser, without asking the API', async () => {
+    window.localStorage.setItem('atu:list-view:votings', 'table');
+    const fetchMock = await show(
+      {
+        [LIST_PATH]: {
+          body: {
+            votings: [
+              voting({ id: 'v1', title: 'List 10' }),
+              voting({ id: 'v2', title: 'List 2' }),
+            ],
+            countsByStatus: {},
+          },
+        },
+      },
+      '/admin/votings?sort=title&order=asc'
+    );
+
+    const table = await screen.findByRole('table', { name: 'Głosowania' });
+    const titles = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+
+    expect(titles[0]).toContain('List 2');
+    expect(titles[1]).toContain('List 10');
+    // The order stays in the address; the read does not carry it
+    expect(fetchMock.mock.calls.every(([url]) => !url.includes('sort='))).toBe(
+      true
+    );
+  });
+
   it('links every voting to its page with status, HOA and counts', async () => {
     await show({
-      [DEFAULT_LIST]: {
+      [LIST_PATH]: {
         body: {
-          votings: [
-            {
-              id: 'v1',
-              title: 'Remont dachu',
-              status: 'ACTIVE',
-              endsAt: '2026-12-01T10:00:00.000Z',
-              createdAt: '2026-06-01T10:00:00.000Z',
-              hoaId: 'h1',
-              hoaName: 'Wspólnota Lipowa',
-              questionCount: 3,
-              ballotCount: 7,
-            },
-          ],
+          votings: [voting()],
           countsByStatus: {},
         },
       },
@@ -102,7 +134,7 @@ describe('AdminVotingsList', () => {
         [HOAS_PATH]: {
           body: { homeownersAssociations: [{ id: 'h1', name: 'Lipowa' }] },
         },
-        '/api/admin/votings?hoa=h1&sort=createdAt&order=desc': {
+        [`${LIST_PATH}?hoa=h1`]: {
           body: { votings: [], countsByStatus: {} },
         },
       },

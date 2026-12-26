@@ -17,6 +17,7 @@ vi.mock('@/components/pdf/download-settlement-pdf-button', () => ({
 import { settlementsDto } from '@/__tests__/helpers/settlement-pdf/settlement-dtos';
 import { renderRouted } from '@/__tests__/render-routed';
 import { TenantSettlementsShell } from '@/components/settlements/tenant-settlements-shell';
+import { resetAddressSearch } from '@/platform/router/address-search';
 
 const APARTMENTS = [
   { value: 'a1', label: 'Lipowa 5/1' },
@@ -28,7 +29,8 @@ const ADDRESS = '/dashboard/settlements/a1';
 function renderShell(
   apartmentId: string,
   owner: string | null,
-  apartments = APARTMENTS
+  apartments = APARTMENTS,
+  address = ADDRESS
 ) {
   return renderRouted(
     <TenantSettlementsShell
@@ -38,13 +40,14 @@ function renderShell(
       hoaName="Wspólnota Testowa"
       data={settlementsDto()}
     />,
-    { path: ADDRESS }
+    { path: ADDRESS, address }
   );
 }
 
 describe('TenantSettlementsShell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAddressSearch();
     window.history.replaceState(null, '', ADDRESS);
   });
 
@@ -97,9 +100,7 @@ describe('TenantSettlementsShell', () => {
   });
 
   it('opens the view named by the address', async () => {
-    window.history.replaceState(null, '', `${ADDRESS}?view=annual`);
-
-    await renderShell('a1', null);
+    await renderShell('a1', null, APARTMENTS, `${ADDRESS}?view=annual`);
 
     expect(
       screen.getByRole('tab', { name: 'Koszty rzeczywiste' })
