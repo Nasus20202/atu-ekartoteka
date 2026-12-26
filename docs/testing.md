@@ -73,6 +73,9 @@ and the chart keeps a placeholder version in the repo (the release workflow
 stamps the real one at publish time) — so a snapshot changes only when the
 chart or a pinned tool version changes. Set `KUBE_VERSION` to validate against
 a different Kubernetes version; the default is tracked by Renovate.
+kubeconform downloads the schemas it validates against, so a download that
+fails is retried before the check reports it; a chart defect still fails on the
+first attempt.
 
 ## Browser tests
 

@@ -329,6 +329,12 @@ The Helm chart SHALL be checked by `scripts/check-chart.sh` against the baseline
 - **WHEN** the check runs
 - **THEN** it fails and points to the `UPDATE_SNAPSHOTS=1` regeneration command
 
+#### Scenario: A schema download fails
+
+- **GIVEN** the kubeconform validation of a rendered baseline
+- **WHEN** downloading a schema fails, for example on a raw.githubusercontent.com error or rate limit
+- **THEN** the check retries the validation up to three times, keeping the schemas the earlier attempts downloaded, and reports `schema <baseline>` only when a download still fails or the manifests are invalid
+
 ---
 
 ### Requirement: Visual Regression Tests

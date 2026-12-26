@@ -25,6 +25,33 @@ schema_location='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{
 failures=0
 fail() { echo "FAIL: $*" >&2; failures=$((failures + 1)); }
 
+# kubeconform downloads every schema over HTTPS on each run. A download that
+# gives up (a raw.githubusercontent.com hiccup, a rate limit on the shared CI
+# runner) is a network failure, not a defect in the chart, so it is retried;
+# the schemas that did arrive stay in the cache folder for the next attempt.
+# Invalid manifests fail on the first attempt, without a retry.
+schema_cache="$out_dir/schemas"
+mkdir -p "$schema_cache"
+schema_attempts=3
+validate_schema() {
+  local file="$1" result attempt
+  for ((attempt = 1; attempt <= schema_attempts; attempt++)); do
+    if result="$(kubeconform -strict -summary -cache "$schema_cache" \
+        -kubernetes-version "$k8s_version" \
+        -schema-location default -schema-location "$schema_location" \
+        "$file" 2>&1)"; then
+      printf '%s\n' "$result"
+      return 0
+    fi
+    printf '%s\n' "$result"
+    grep -q 'failed downloading schema' <<<"$result" || return 1
+    [ "$attempt" -lt "$schema_attempts" ] || break
+    echo "retrying the schema download (attempt $attempt of $schema_attempts)" >&2
+    sleep $((attempt * 5))
+  done
+  return 1
+}
+
 # 0. README: regenerate it from values.yaml comments in a copy of the chart and
 # require the committed file to match.
 echo "== README"
@@ -46,9 +73,7 @@ for values in "$chart"/ci/*-values.yaml; do
   if ! helm template ekartoteka "$chart" -f "$values" --namespace ci --kube-version "$k8s_version" >"$out_dir/$name.yaml"; then
     fail "render $name"; continue
   fi
-  if ! kubeconform -strict -summary -kubernetes-version "$k8s_version" \
-      -schema-location default -schema-location "$schema_location" \
-      "$out_dir/$name.yaml"; then
+  if ! validate_schema "$out_dir/$name.yaml"; then
     fail "schema $name"
   fi
 done
