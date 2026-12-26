@@ -58,7 +58,7 @@
   "devDependencies": {
     "@eslint/compat": "2.1.1",
     "@tailwindcss/postcss": "4.3.5",
-    "@tanstack/react-query-devtools": "5.108.9",
+    "@tanstack/react-query-devtools": "5.108.10",
     "@tanstack/react-router-devtools": "1.167.7",
     "@tanstack/router-plugin": "1.170.3",
     "@testing-library/jest-dom": "8.0.0",
