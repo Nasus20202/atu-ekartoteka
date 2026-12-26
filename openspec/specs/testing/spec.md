@@ -329,6 +329,12 @@ The Helm chart SHALL be checked by `scripts/check-chart.sh` against the baseline
 - **WHEN** the check runs
 - **THEN** it fails and points to the `UPDATE_SNAPSHOTS=1` regeneration command
 
+#### Scenario: A schema download fails
+
+- **GIVEN** the kubeconform validation of a rendered baseline
+- **WHEN** downloading a schema fails, for example on a raw.githubusercontent.com error or rate limit
+- **THEN** the check retries the validation up to three times, keeping the schemas the earlier attempts downloaded, and reports `schema <baseline>` only when a download still fails or the manifests are invalid
+
 ---
 
 ### Requirement: Visual Regression Tests
@@ -377,6 +383,12 @@ hydration before interacting.
 - **WHEN** `page.goto` rejects, including Firefox reporting the abort as `NS_ERROR_FAILURE`, `NS_BINDING_ABORTED` or only `<unknown error>`
 - **THEN** the shared page fixture waits for the navigation that won to finish loading and for the streamed content and hydration, instead of failing the test
 
+#### Scenario: Repeated navigations do not overtake each other
+
+- **GIVEN** a test that opens the same page again after every link click, to follow several links in a row
+- **WHEN** the client-side route change of a click is still rendering as the next `goto` is issued and aborts it
+- **THEN** the test waits for the clicked page to settle before the next step and repeats the `goto` until the expected page is open, so a step never looks for its link on the page the previous click opened
+
 #### Scenario: Login survives a lost form interaction
 
 - **GIVEN** a fill or a Turnstile token that arrived before the login form was ready
@@ -388,6 +400,12 @@ hydration before interacting.
 - **GIVEN** a link click, a scroll or a reload that races a page that is still streaming or saving
 - **WHEN** the click is lost, the reload is aborted, or the document is too short to scroll past the header
 - **THEN** the test retries the action until the content it needs is on screen, instead of failing on the first attempt
+
+#### Scenario: A confirmation dialog closes before the next assertion
+
+- **GIVEN** a confirm dialog that renders in a portal with its own copy of the button that opened it
+- **WHEN** a helper clicks the confirm button in the dialog
+- **THEN** it waits for the dialog to close before the test asserts on the page, so a name the page and the dialog share cannot match two elements and fail on strict mode while the dialog animates out
 
 #### Scenario: Measurements wait for animations
 

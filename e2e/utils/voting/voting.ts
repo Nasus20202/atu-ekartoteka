@@ -102,8 +102,13 @@ export async function reopen(page: Page) {
 
 /** Confirms the dialog of an admin action button, e.g. "Opublikuj". */
 export async function confirmAdminAction(page: Page, label: string) {
+  const dialog = page.getByRole('dialog');
   await page.getByRole('button', { name: label }).click();
-  await page.getByRole('button', { name: label }).last().click();
+  await dialog.getByRole('button', { name: label }).click();
+  // The dialog is a portal with its own copy of the button and keeps it while
+  // it animates out. A step that then matches the action by name would find
+  // two buttons and fail on strict mode, so wait for the dialog to go.
+  await expect(dialog).toBeHidden();
 }
 
 export async function publishVoting(page: Page) {
