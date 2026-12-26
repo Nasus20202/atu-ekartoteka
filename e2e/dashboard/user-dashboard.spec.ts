@@ -7,12 +7,14 @@ import { USER_NAME } from '../utils/accounts/test-credentials';
 import { CURRENT_MONTH_YEAR } from '../utils/page/date-utils';
 import { expandNotifications } from '../utils/page/expand-notifications';
 import { openNavigationMenu } from '../utils/page/navigation';
+import { waitForSettledPage } from '../utils/page/wait-for-settled-page';
 
 const APARTMENT = 'ul. Testowa 1/1A';
 // The seeded balance and the charges of the current month
 const BALANCE = '-444,25 zł';
 const CHARGES_TOTAL = '444,25 zł';
 const MONTH_LINK = { name: new RegExp(CURRENT_MONTH_YEAR, 'i') };
+const DASHBOARD_URL = /\/dashboard$/;
 
 test.describe('Dashboard Home', () => {
   test('greets the user and shows the apartment with its balance', async ({
@@ -77,10 +79,19 @@ test.describe('Dashboard Home', () => {
   test('links to the payments, the charges and the account', async ({
     userPage,
   }) => {
+    // A click starts a client-side route change, and a goto issued while that
+    // change is still rendering is aborted: the browser stays on the page the
+    // click opened, so the link of the next step is missing and the click waits
+    // for it until the test times out. Wait for the click to settle, and repeat
+    // the goto if an in-flight route change overtook it anyway.
     const follow = async (link: () => Promise<void>, url: RegExp) => {
-      await userPage.goto('/dashboard');
+      await expect(async () => {
+        await userPage.goto('/dashboard');
+        await expect(userPage).toHaveURL(DASHBOARD_URL);
+      }).toPass();
       await link();
       await expect(userPage).toHaveURL(url);
+      await waitForSettledPage(userPage);
     };
 
     await follow(

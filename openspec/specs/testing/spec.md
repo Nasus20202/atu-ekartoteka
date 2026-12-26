@@ -383,6 +383,12 @@ hydration before interacting.
 - **WHEN** `page.goto` rejects, including Firefox reporting the abort as `NS_ERROR_FAILURE`, `NS_BINDING_ABORTED` or only `<unknown error>`
 - **THEN** the shared page fixture waits for the navigation that won to finish loading and for the streamed content and hydration, instead of failing the test
 
+#### Scenario: Repeated navigations do not overtake each other
+
+- **GIVEN** a test that opens the same page again after every link click, to follow several links in a row
+- **WHEN** the client-side route change of a click is still rendering as the next `goto` is issued and aborts it
+- **THEN** the test waits for the clicked page to settle before the next step and repeats the `goto` until the expected page is open, so a step never looks for its link on the page the previous click opened
+
 #### Scenario: Login survives a lost form interaction
 
 - **GIVEN** a fill or a Turnstile token that arrived before the login form was ready
