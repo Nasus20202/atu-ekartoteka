@@ -401,6 +401,12 @@ hydration before interacting.
 - **WHEN** the click is lost, the reload is aborted, or the document is too short to scroll past the header
 - **THEN** the test retries the action until the content it needs is on screen, instead of failing on the first attempt
 
+#### Scenario: A confirmation dialog closes before the next assertion
+
+- **GIVEN** a confirm dialog that renders in a portal with its own copy of the button that opened it
+- **WHEN** a helper clicks the confirm button in the dialog
+- **THEN** it waits for the dialog to close before the test asserts on the page, so a name the page and the dialog share cannot match two elements and fail on strict mode while the dialog animates out
+
 #### Scenario: Measurements wait for animations
 
 - **GIVEN** a test that measures an element or clicks at measured coordinates
