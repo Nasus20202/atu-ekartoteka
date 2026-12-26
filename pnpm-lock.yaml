@@ -273,8 +273,8 @@ importers:
         specifier: 18.0.10
         version: 18.0.10
       nodemailer:
-        specifier: 11.3.0
-        version: 11.3.0
+        specifier: 11.4.0
+        version: 11.4.0
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -4040,6 +4040,10 @@ packages:
 
   nodemailer@11.3.0:
     resolution: {integrity: sha512-00pNn/8K3BI7rff7NzXkxNfzZ5c9mjqgsgQ0nzRzTE9IvrZgTwxWwrB8SRTdKnsH+vtmcQIRo2e9f+xlx088jA==}
+    engines: {node: '>=20.0.0'}
+
+  nodemailer@11.4.0:
+    resolution: {integrity: sha512-QBKGdTjfrPZQaqVYiq8fORsH4/kDb3gSoYtARkD0RPTP51OXm1eZdWW1lBapbTpHWq5vQrrL7vj60O3fYZzUSw==}
     engines: {node: '>=20.0.0'}
 
   normalize-svg-path@1.1.0:
@@ -8675,6 +8679,8 @@ snapshots:
       big-integer: 1.6.52
 
   nodemailer@11.3.0: {}
+
+  nodemailer@11.4.0: {}
 
   normalize-svg-path@1.1.0:
     dependencies:
