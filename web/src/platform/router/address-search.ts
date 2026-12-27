@@ -56,6 +56,8 @@ function notify() {
 /**
  * Drops the written address. For tests that move the address bar without a
  * notification, which no reader of the page would do.
+ *
+ * @lintignore
  */
 export function resetAddressSearch(): void {
   written = null;

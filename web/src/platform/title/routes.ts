@@ -16,7 +16,11 @@ export interface RouteEntry {
   public?: { description: string };
 }
 
-/** The route table shared with the server (`internal/platform/webshell/routes.json`). */
+/**
+ * The route table shared with the server (`internal/platform/webshell/routes.json`).
+ *
+ * @lintignore
+ */
 export const ROUTES = routes as RouteEntry[];
 
 export function findRouteByPattern(pattern: string): RouteEntry | undefined {
