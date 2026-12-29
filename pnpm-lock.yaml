@@ -370,8 +370,8 @@ importers:
         specifier: 3.2.2
         version: 3.2.2(react@19.3.1)
       '@marsidev/react-turnstile':
-        specifier: 1.7.0
-        version: 1.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.8.0
+        version: 1.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -990,8 +990,8 @@ packages:
     peerDependencies:
       solid-js: ^1.9.8
 
-  '@marsidev/react-turnstile@1.7.0':
-    resolution: {integrity: sha512-UOXLSx1AE1VcceOs79VFJbXYNDWTrs+G4zg90UbbOMzyR+42pZXxvGEUI7uw+0N+WxBTbo8Hb6UHINpCRFD7rg==}
+  '@marsidev/react-turnstile@1.8.0':
+    resolution: {integrity: sha512-sYBcok+wavKZceacGxKBCTcqvIhZFltAmBHUYWvQRhg12PJ2kctgJz/CMXJ9dhm0NZsBb/ek0/irtVgVQCJ8TA==}
     peerDependencies:
       react: ^17.0.2 || ^18.0.0 || ^19.0
       react-dom: ^17.0.2 || ^18.0.0 || ^19.0
@@ -5502,7 +5502,7 @@ snapshots:
       '@solid-primitives/utils': 6.4.3(solid-js@1.9.21)
       solid-js: 1.9.21
 
-  '@marsidev/react-turnstile@1.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@marsidev/react-turnstile@1.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
