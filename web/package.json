@@ -19,7 +19,7 @@
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
-    "@marsidev/react-turnstile": "1.7.0",
+    "@marsidev/react-turnstile": "1.8.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/browser-instrumentation": "^0.15.0",
     "@opentelemetry/core": "^3.1.2",
