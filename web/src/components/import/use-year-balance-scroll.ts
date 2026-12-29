@@ -29,10 +29,19 @@ export function useYearBalanceScroll() {
     // Years rise to the right, so open on the newest one
     el.scrollLeft = el.scrollWidth;
     update();
-    if (typeof ResizeObserver === 'undefined') return;
+    // A native scrollend listener is more reliable than React's synthetic
+    // onScrollEnd, which can miss the event when Firefox drops scroll events
+    // during a smooth scroll
+    el.addEventListener('scrollend', update);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => el.removeEventListener('scrollend', update);
+    }
     const observer = new ResizeObserver(update);
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      el.removeEventListener('scrollend', update);
+      observer.disconnect();
+    };
   }, [update]);
 
   const scrollByYear = useCallback(
@@ -78,24 +87,9 @@ export function useYearBalanceScroll() {
         left: destination,
         behavior: reduceMotion ? 'auto' : 'smooth',
       });
-      if (reduceMotion) {
-        // An instant scroll has already moved, so refresh the buttons now
-        update();
-        return;
-      }
-      // Firefox can drop scroll events during a smooth scroll, so poll the
-      // position until it settles rather than relying on scroll events alone
-      let last = el.scrollLeft;
-      let still = 0;
-      const tick = () => {
-        const current = ref.current;
-        if (!current) return;
-        still = current.scrollLeft === last ? still + 1 : 0;
-        last = current.scrollLeft;
-        update();
-        if (still < 5) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      // An instant scroll has already moved, so refresh the buttons now.
+      // Smooth scrolls are handled by the scrollend listener.
+      if (reduceMotion) update();
     },
     [update]
   );
