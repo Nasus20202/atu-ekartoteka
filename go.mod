@@ -15,7 +15,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/jonboulle/clockwork v0.5.0
-	github.com/lestrrat-go/jwx/v4 v4.9.1
+	github.com/lestrrat-go/jwx/v4 v4.10.0
 	github.com/nrednav/cuid2 v1.1.1
 	github.com/pquerna/otp v1.5.0
 	github.com/pressly/goose/v3 v3.30.2
